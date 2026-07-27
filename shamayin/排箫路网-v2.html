@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>排箫路网 · 第二版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f0ebe0;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif}
+canvas{background:#faf6ee;border:1px solid #d4c0a0;box-shadow:0 4px 24px rgba(0,0,0,0.06)}
+</style>
+</head>
+<body>
+<canvas id="c" width="1600" height="620"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+
+// === BASELINE ===
+const baseY=520, baseX0=80, baseX1=1520;
+ctx.strokeStyle='#6a5a40';
+ctx.lineWidth=5;
+ctx.beginPath();
+ctx.moveTo(baseX0,baseY);
+ctx.lineTo(baseX1,baseY);
+ctx.stroke();
+ctx.fillStyle='#5e5040';
+ctx.font='12px sans-serif';
+ctx.textAlign='center';
+ctx.fillText('基 准 主 街（底 线）',800,baseY+20);
+
+// === Note blocks ===
+// 茉莉花前四小节: 3 3 5 6 | 5 — — | 3 3 5 6 | 5 —
+// 3=E(pitch 3, low)  5=G(pitch 5, medium)  6=A(pitch 6, high)
+// — = open area (no top line, no enclosure)
+const melody=[
+  // Bar 1: 3 3 5 6 = 四个封闭块
+  {p:3,h:60,l:'E/3'},{p:3,h:60,l:'E/3'},{p:5,h:120,l:'G/5'},{p:6,h:170,l:'A/6'},
+  // Bar 2: 5 — — = 一个块+两个空地
+  {p:5,h:120,l:'G/5'},{rest:true},{rest:true},
+  // Bar 3: 3 3 5 6
+  {p:3,h:60,l:'E/3'},{p:3,h:60,l:'E/3'},{p:5,h:120,l:'G/5'},{p:6,h:170,l:'A/6'},
+  // Bar 4: 5 —
+  {p:5,h:120,l:'G/5'},{rest:true},
+];
+
+const blockW=40, gap=20, restW=60;
+let x=baseX0+30;
+
+function drawBlock(x,topY,label,pitch){
+  const w=blockW;
+  // Left vertical road
+  ctx.fillStyle='#e0d5c0';
+  ctx.fillRect(x,topY,6,baseY-topY);
+  ctx.strokeStyle='#c8b898';
+  ctx.lineWidth=1;
+  ctx.strokeRect(x,topY,6,baseY-topY);
+  // Right vertical road
+  ctx.fillStyle='#e0d5c0';
+  ctx.fillRect(x+w-6,topY,6,baseY-topY);
+  ctx.strokeStyle='#c8b898';
+  ctx.lineWidth=1;
+  ctx.strokeRect(x+w-6,topY,6,baseY-topY);
+  // Top horizontal road (caps the block)
+  ctx.fillStyle='#d8ccb8';
+  ctx.fillRect(x,topY,w,6);
+  ctx.strokeStyle='#c8b898';
+  ctx.lineWidth=1;
+  ctx.strokeRect(x,topY,w,6);
+  // Inner block fill
+  ctx.fillStyle='rgba(240,232,215,0.6)';
+  ctx.fillRect(x+8,topY+7,w-16,baseY-topY-8);
+  // Label
+  ctx.fillStyle='#5e4030';
+  ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(label,x+w/2,topY-6);
+  ctx.font='9px sans-serif';
+  ctx.fillText('音'+pitch,x+w/2,topY-18);
+}
+
+function drawRest(x){
+  ctx.fillStyle='rgba(200,210,180,0.35)';
+  ctx.fillRect(x,baseY-200,restW,200);
+  ctx.fillStyle='#a0b890';
+  ctx.font='11px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('休止·空地',x+restW/2,baseY-110);
+}
+
+let barCount=0;
+for(let i=0;i<melody.length;i++){
+  const n=melody[i];
+  
+  // Bar line before notes 4 and 8? Actually at 4 and 8
+  if(i===4||i===8){
+    ctx.strokeStyle='rgba(140,100,80,0.35)';
+    ctx.lineWidth=1.5;
+    ctx.setLineDash([6,6]);
+    ctx.beginPath();
+    ctx.moveTo(x-5,baseY-210);
+    ctx.lineTo(x-5,baseY+5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#b0a090';
+    ctx.font='10px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('小节线',x-5,baseY-218);
+    barCount++;
+  }
+
+  if(n.rest){
+    drawRest(x);
+    x+=restW+10;
+  }else{
+    const topY=baseY-n.h;
+    drawBlock(x,topY,n.l,n.p);
+    x+=blockW+gap;
+  }
+}
+
+// === Grid labels ===
+ctx.fillStyle='#4a3020';
+ctx.font='bold 14px sans-serif';
+ctx.textAlign='center';
+ctx.fillText('第一格·公共广场',250,580);
+ctx.fillText('第二格·生活街',650,580);
+ctx.fillText('第三格·边缘',1050,580);
+// Underline
+ctx.strokeStyle='rgba(180,150,120,0.2)';
+ctx.lineWidth=1;
+[250,650,1050].forEach(cx=>{
+  ctx.beginPath();
+  ctx.moveTo(cx-130,585);
+  ctx.lineTo(cx+130,585);
+  ctx.stroke();
+});
+
+// === Title ===
+ctx.fillStyle='#3a2818';
+ctx.font='bold 18px sans-serif';
+ctx.textAlign='center';
+ctx.fillText('茉莉花 · 排箫路网（第二版）',800,30);
+ctx.fillStyle='#b0a090';
+ctx.font='11px sans-serif';
+ctx.fillText('底线 + 竖向音符对 + 顶线封口 = 围合地块 = 每个音符   |   无顶线 = 休止空地   |   地块高度 = 音高',800,50);
+
+// === Legend ===
+const lx=20,ly=70;
+ctx.fillStyle='rgba(255,255,255,0.9)';
+ctx.fillRect(lx,ly,180,120);
+ctx.strokeStyle='#d4c0a0';
+ctx.lineWidth=1;
+ctx.strokeRect(lx,ly,180,120);
+ctx.fillStyle='#4a3020';
+ctx.font='bold 11px sans-serif';
+ctx.textAlign='left';
+ctx.fillText('图例',lx+10,ly+18);
+ctx.fillText('矮块 = 低音 (3/E)',lx+10,ly+38);
+ctx.fillText('中块 = 中音 (5/G)',lx+10,ly+56);
+ctx.fillText('高块 = 高音 (6/A)',lx+10,ly+74);
+ctx.fillText('空地 = 休止符 (−)',lx+10,ly+92);
+ctx.fillText('虚线竖线 = 小节线',lx+10,ly+110);
+</script>
+</body>
+</html>

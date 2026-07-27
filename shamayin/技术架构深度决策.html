@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>如是 · 技术架构深度决策</title>
+<style>
+:root{--bg:#fdfbf7;--card:#fff;--border:#e0d4c0;--text:#3a2a18;--muted:#8b7e6e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Noto Serif SC','SimSun',system-ui,serif;line-height:1.8;padding:40px 20px;max-width:1000px;margin:0 auto}
+h1{font-size:24px;text-align:center;margin-bottom:4px}
+.sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:32px}
+.section{margin-bottom:32px;page-break-inside:avoid}
+.section-title{font-size:16px;font-weight:bold;border-bottom:2px solid var(--border);padding-bottom:6px;margin-bottom:14px;color:#4a3020}
+
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border:1px solid var(--border);vertical-align:top}
+th{background:#f8f4ec;font-weight:bold;color:#4a3020;white-space:nowrap}
+tr:nth-child(even){background:#fdfaf5}
+
+.danger{background:#fef0ec;border-left:3px solid #d06040;padding:12px 18px;margin:16px 0;border-radius:0 6px 6px 0;font-size:13px}
+.danger strong{color:#8a3020}
+.advice{background:#f0f6ec;border-left:3px solid #70a050;padding:12px 18px;margin:16px 0;border-radius:0 6px 6px 0;font-size:13px}
+.advice strong{color:#4a7030}
+.warn{background:#fef8ee;border-left:3px solid #d4b040;padding:12px 18px;margin:16px 0;border-radius:0 6px 6px 0;font-size:13px}
+
+code{background:#f4ece0;padding:1px 6px;border-radius:3px;font-family:Consolas,monospace;font-size:12px}
+pre{background:#2a1a08;color:#e8dcc8;padding:14px 18px;border-radius:6px;font-size:12px;overflow-x:auto;margin:14px 0;line-height:1.6}
+
+.choice{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:bold}
+.pick{background:#d0e8c8;color:#4a7030}
+.avoid{background:#f0d8d0;color:#8a4030}
+.info{background:#d8dce8;color:#4a5a70}
+
+ul,ol{padding-left:20px;margin:8px 0}
+li{margin-bottom:4px}
+strong{color:#4a3020}
+</style>
+</head>
+<body>
+
+<h1>如是 · 一次性做对的决策</h1>
+<div class="sub">防止未来大面积重构 &nbsp;|&nbsp; 每个选择都影响 2-5 年的开发 &nbsp;|&nbsp; 2026-07-07</div>
+
+<!-- ===== PRINCIPLE ===== -->
+<div class="section">
+<div class="section-title">零、什么最容易导致重构灾难</div>
+
+<div class="danger">
+<strong>重构的发生不是因为你选了错的引擎。是因为三件事：</strong><br>
+1. <strong>数据结构</strong>：一开始存错了格式，后来发现不够用。改一行数据结构 = 改全部代码。<br>
+2. <strong>模块耦合</strong>：阳台的代码引用了街道的变量。改阳台 → 街道崩了。<br>
+3. <strong>没有文档</strong>：新来的人看不懂你在写什么。重写比看懂快。→ 重写。<br>
+<br>
+引擎可以换。语言可以换。数据库可以换。<strong>数据和模块边界一旦写死——换的代价是重做。</strong>
+</div>
+</div>
+
+<!-- ===== DATA MODEL ===== -->
+<div class="section">
+<div class="section-title">一、数据模型（最关键——决定一切）</div>
+
+<p>我们所有的"内容"——NPC、对话、事件、建筑、街道布局——全部存在纯文本文件中。不是硬编码在网页源码里。</p>
+
+<div class="advice">
+<strong>原则：数据和代码分开。</strong><br>
+代码说"怎么展示"——滑动逻辑、颜色、动画。<br>
+数据说"展示什么"——谁叫什么、说什么话、在什么位置。<br>
+二者不混在一起。将来换引擎（HTML→Godot）——数据文件直接搬过去用。不用重写。
+</div>
+
+<div class="section">下面是每一个数据类型的精确格式。这些格式一旦确定，未来三年不改。</div>
+
+<pre><strong>// NPC 数据模型 (npcs.json)</strong>
+{
+  "npcs": [
+    {
+      "id": "alin",                    <em>// 唯一ID——永远不重名</em>
+      "name": "阿琳",                   <em>// 显示名字</em>
+      "role": "面包店老板",              <em>// 身份</em>
+      "grid": 1,                       <em>// 在哪一格（0广场/1生活街/2边缘）</em>
+      "x": 120, "y": 340,             <em>// 在天际线导出坐标系里的位置</em>
+      "shop": true,                    <em>// 有店吗</em>
+      "schedule": {                    <em>// 作息时间</em>
+        "opens": "08:30",
+        "closes": "18:00",
+        "idleSpot": "门口第三块台阶"     <em>// 没客人的时候在哪</em>
+      },
+      "dialogues": {                   <em>// 三类台词</em>
+        "active": [                    <em>// 主动说的（诱饵触发）</em>
+          "烤面包？烤包子？烤馒头？万物皆可烤",
+          "中国烤箱烤中国粮，不能松懈"
+        ],
+        "respond": [                   <em>// 回应玩家</em>
+          "今天想吃什么？甜的没做太多，最近大家都不太喜欢太甜的东西了"
+        ],
+        "idle": [                      <em>// 自言自语</em>
+          "我能烤出快乐"
+        ]
+      },
+      "sound_lure": "oven_hum",       <em>// 诱饵声音（烤箱嗡嗡声）</em>
+      "visual_lure": "steam_cloud"    <em>// 诱饵画面（蒸汽团）</em>
+    }
+    // ... 25个NPC全在这里
+  ]
+}</pre>
+
+<pre><strong>// 偶发善意事件模型 (events.json)</strong>
+{
+  "events": [
+    {
+      "id": "meiayi_5pm",
+      "name": "梅阿姨的下午五点",
+      "npc_id": "meiayi",
+      "trigger": {
+        "type": "time_proximity",     <em>// 触发类型：时间+距离</em>
+        "time": "17:00",
+        "range": 200                   <em>// 距离NPC多少像素范围内触发</em>
+      },
+      "lure": {
+        "sound": "steam_hiss",
+        "visual": "steam_burst",
+        "emojis": ["包子🫓","卤蛋🥚","豆干"]
+      },
+      "on_click": {
+        "dialogue": "遇到麻烦了？拿些包子吃吧。拿完就走。",
+        "effect": "warmth"            <em>// 情感标记（用于统计）</em>
+      },
+      "on_ignore": {
+        "effect": null                <em>// 不理就什么都没发生</em>
+      },
+      "principle": "不歌颂苦难"       <em>// 设计原则标注</em>
+    },
+    {
+      "id": "yafen_park",
+      "name": "亚芬的广场石桌",
+      "npc_id": "yafen",
+      "trigger": {
+        "type": "time_proximity",
+        "time": "weekend_afternoon",
+        "range": 150
+      },
+      "lure": {
+        "sound": "pencil_scratch",
+        "visual": null
+      },
+      "on_click": {
+        "dialogue": "有什么事情，可以和我说说吗？我想听你跟我说那些'废话'，只要你能安心。",
+        "effect": "listened"
+      }
+    }
+  ]
+}</pre>
+
+<pre><strong>// 街道布局模型 (street_grid.json)</strong>
+{
+  "grids": [
+    {
+      "id": "grid_0",
+      "name": "公共广场",
+      "bounds": [0, 0, 1600, 600],   <em>// 画轴坐标范围</em>
+      "zones": [
+        {
+          "id": "park_centre",
+          "type": "park",             <em>// 类型：park/plaza/building/shop/hospital/school/field/bench/tree</em>
+          "label": "中央公园",
+          "x": 200, "y": 100, "w": 400, "h": 300,
+          "features": [
+            { "type": "tree", "x": 350, "y": 200, "label": "老树" },
+            { "type": "tree", "x": 500, "y": 220, "label": "第三棵树·刘浪猫" },
+            { "type": "bench", "x": 510, "y": 230, "label": "长椅" }
+          ]
+        },
+        {
+          "id": "football_field",
+          "type": "field",
+          "label": "告辰的足球场",
+          "x": 50, "y": 400, "w": 150, "h": 100
+        }
+      ]
+    },
+    { "id": "grid_1", "name": "生活街", "bounds": [1600, 0, 1600, 600], "zones": [] },
+    { "id": "grid_2", "name": "边缘", "bounds": [3200, 0, 1600, 600], "zones": [] }
+  ]
+}</pre>
+
+<div class="warn">
+<strong>为什么这个格式花这么大篇幅：</strong><br>
+你加一个NPC、改一句台词、调一下位置——不想动代码，就改这个文件。<br>
+将来换了引擎——这个文件不用改。<br>
+将来来了一个剧情设计师——他不需要懂代码，打开记事本就能加NPC。<br>
+这就是"一次性做对"。数据格式先定死，后面的代码怎么写都行。
+</div>
+</div>
+
+<!-- ===== FILE STRUCTURE ===== -->
+<div class="section">
+<div class="section-title">二、文件目录结构</div>
+
+<p>项目文件夹怎么放——这决定了新来的人能不能快速看懂。</p>
+
+<pre><strong>rushiyuanxing/              ← Godot 项目根目录</strong>
+├── project.godot             游戏引擎配置文件
+├── <strong>scenes/                    场景文件（可视的）</strong>
+│   ├── main.tscn              主场景——阳台环视空间
+│   ├── street.tscn            街道画轴场景
+│   └── transition.tscn        转场动画
+├── <strong>scripts/                   代码文件</strong>
+│   ├── main.gd                主逻辑
+│   ├── street_scroll.gd       街道滑动
+│   ├── npc_interact.gd        NPC交互
+│   └── events.gd              偶发善意
+├── <strong>data/                      数据文件（纯文本，可修改）</strong>
+│   ├── npcs.json              NPC信息
+│   ├── events.json            偶发善意事件
+│   ├── street_grid.json       街道布局
+│   ├── dialogues.json         所有对话文本
+│   └── contract_wall.json     契约壁数据
+├── <strong>assets/                    美术资源</strong>
+│   ├── textures/              贴图/材质
+│   ├── sounds/                声音文件
+│   └── fonts/                 字体
+└── <strong>docs/                      文档</strong>
+    ├── data_model.md           数据格式说明
+    ├── npc_guide.md            如何添加一个新NPC
+    └── api.md                  模块之间的接口说明
+</pre>
+
+<div class="advice">
+<strong>新来的人三分钟找到要改的东西：</strong><br>
+改一句NPC台词 → <code>data/npcs.json</code><br>
+换一张贴图 → <code>assets/textures/</code><br>
+加一个新场景 → <code>scenes/</code><br>
+看接口怎么调用 → <code>docs/api.md</code>
+</div>
+</div>
+
+<!-- ===== MODULE BOUNDARIES ===== -->
+<div class="section">
+<div class="section-title">三、模块解耦（防止"改一个崩全部"）</div>
+
+<p>这是一条铁律：<strong>阳台、街道、星球——三个独立的模块。它们之间只能通过"接口"对话。</strong></p>
+
+<div class="advice">
+<strong>接口是什么？</strong><br>
+就像一个前台。阳台要进入街道——它不去翻街道的代码。它只敲前台的窗户："我要进街道，玩家ID是xxx。"前台回它："通道开了。"<br>
+<br>
+为什么这样？将来街道模块整个重写——阳台不用动。因为阳台只跟前台说话，不跟街道说话。
+</div>
+
+<pre><strong>// 模块间通信规则（这些是合同——签了就不能改）</strong>
+
+阳台 → 契约壁：open_street(player_id)
+  ← 返回：{ status: "opened", scene: "street_1" }
+
+阳台 → 星球：fly_to_planet(player_id)
+  ← 返回：{ status: "flying", target: "planet_view" }
+
+街道 → NPC系统：interact(npc_id, action_type)
+  ← 返回：{ dialogue: "...", animation: "wave", effect: "warmth" }
+
+街道 → 偶发善意：trigger_event(event_id, player_position)
+  ← 返回：{ triggered: true/false, event_data: {...} }</pre>
+
+<div class="danger">
+<strong>绝对禁止的事情：</strong><br>
+❌ 街道的代码直接修改阳台的变量<br>
+❌ NPC系统直接操作街道的滑动动画<br>
+❌ 偶发善意直接读取玩家的数据库<br>
+<br>
+违反一次=将来一个人的改动要另一个人排查三天的bug。
+</div>
+</div>
+
+<!-- ===== ENGINE DECISION ===== -->
+<div class="section">
+<div class="section-title">四、引擎选型的一次性决策</div>
+
+<table>
+<tr><th style="width:100px">维度</th><th>HTML5 Canvas</th><th>Godot Engine</th></tr>
+<tr><td><strong>Phase 1 目标</strong></td><td>✅ 快速验证想法——2小时内出可交互原型</td><td>⚠️ 初始搭建需要1-2天，但建成后可持续迭代</td></tr>
+<tr><td><strong>Casey 能否自己改</strong></td><td>❌ 需要懂JavaScript</td><td>✅ 可视化编辑器——拖拽、移动、调整属性</td></tr>
+<tr><td><strong>多人团队可用性</strong></td><td>⚠️ 前端程序员友好，但无标准协作流程</td><td>✅ 标准场景+脚本分离，多人可并行工作</td></tr>
+<tr><td><strong>性能</strong></td><td>⚠️ 超过100个NPC+动画会开始卡</td><td>✅ 原生2D渲染，数百个NPC流畅</td></tr>
+<tr><td><strong>导出平台</strong></td><td>✅ 浏览器直接运行</td><td>✅ Windows/Mac/Linux/Web/iOS/Android</td></tr>
+<tr><td><strong>画师协作</strong></td><td>⚠️ 需要程序把美术资源写进代码</td><td>✅ 画师直接导入PNG→拖到场景中</td></tr>
+<tr><td><strong>迁移成本</strong></td><td>从HTML迁到Godot≈重写</td><td>Phase 1→Phase 2 自然升级，不需重写</td></tr>
+</table>
+</div>
+
+<!-- ===== LANGUAGE ===== -->
+<div class="section">
+<div class="section-title">五、编程语言——跟着引擎走，不要另起炉灶</div>
+
+<table>
+<tr><th>语言</th><th>用在什么引擎</th><th>团队可用性</th><th>结论</th></tr>
+<tr><td>GDScript</td><td>Godot 原生</td><td>学习曲线最低——像写英文句子。Python 程序员 1 天上手。</td><td><span class="choice pick">✅ 首选</span></td></tr>
+<tr><td>JavaScript</td><td>HTML5 / Web</td><td>最广泛的前端语言。全世界最多程序员会。</td><td><span class="choice info">⚠️ 过渡期用</span></td></tr>
+<tr><td>C#</td><td>Godot / Unity</td><td>企业级语言。团队大了自然有人会。但 GDScript 更快上手。</td><td><span class="choice info">🔮 可选</span></td></tr>
+<tr><td>C++</td><td>Unreal / 底层</td><td>性能极致。但我们不是3A大作。学习曲线太陡。</td><td><span class="choice avoid">❌ 不需要</span></td></tr>
+</table>
+</div>
+
+<!-- ===== FUTURE-PROOF ===== -->
+<div class="section">
+<div class="section-title">六、今天的选择对未来 2-5 年的影响</div>
+
+<table>
+<tr><th>如果今天选了…</th><th>1 年后招了 3 个程序员</th><th>1 年后招了 2 个画师</th><th>想上手机/iPad</th></tr>
+<tr><td>HTML Canvas</td><td>❌ 需要一起学 JS，且画师没法自行导入资源</td><td>❌ 需要程序员配合每次换图</td><td>⚠️ 能跑但体验很差</td></tr>
+<tr><td>Godot + GDScript</td><td>✅ 独立场景文件，各写各的不冲突</td><td>✅ PNG 拖进编辑器直接用</td><td>✅ 原生支持移动端导出</td></tr>
+</table>
+</div>
+
+<!-- ===== FINAL ===== -->
+<div class="section" style="background:#f8f4ec;padding:24px;border-radius:8px;margin-top:32px">
+<div style="font-size:16px;font-weight:bold;color:#4a3020;margin-bottom:14px">📋 一次性做对清单</div>
+
+<table>
+<tr><th style="width:160px">决定</th><th>选什么</th><th>定了就不能改了</th></tr>
+<tr><td>数据格式</td><td>JSON —— NPC/事件/布局全部纯文本</td><td>✅ 一旦发布，此格式就是接口</td></tr>
+<tr><td>模块边界</td><td>阳台·街道·星球 独立，仅通过接口通信</td><td>✅ 跨模块直接引用=重构炸弹</td></tr>
+<tr><td>文件目录</td><td>scenes/ scripts/ data/ assets/ docs/</td><td>⚠️ 可以加子目录，不能改顶层结构</td></tr>
+<tr><td>引擎</td><td>Phase 1 HTML → Phase 2 Godot</td><td>⚠️ Phase 2 启动后不再用 HTML 出新功能</td></tr>
+<tr><td>语言</td><td>GDScript（Godot 原生）</td><td>✅ 团队扩张后统一语言</td></tr>
+<tr><td>版本管理</td><td>Git + GitHub</td><td>✅ 今天就开始</td></tr>
+<tr><td>文档标准</td><td>每个模块必须有 docs/ 下的说明文件</td><td>⚠️ 强制执行，不加文档=审查不通过</td></tr>
+<tr><td>代码注释语言</td><td>中文注释 + 英文变量名</td><td>⚠️ Casey 和未来团队都能看懂</td></tr>
+</table>
+</div>
+
+</body>
+</html>

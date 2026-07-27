@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 好一朵美丽的茉莉花 · 300×8 + 中路</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;height:100%;background:#100e0c;font-family:sans-serif;touch-action:none}
+#map{display:block;cursor:grab;width:100%;height:100%}
+#map:active{cursor:grabbing}
+#overlay{position:fixed;top:10px;left:10px;color:#c8c0b0;font:12px/1.5 monospace;background:rgba(10,10,8,0.92);padding:10px 12px;border-radius:6px;pointer-events:none;min-width:240px;border:1px solid #3a3a28;z-index:5}
+#overlay .c{color:#d4a574}
+#overlay .n{color:#6a9a4a}
+#statusL{position:fixed;bottom:8px;right:8px;color:rgba(100,80,60,0.4);font:10px serif;z-index:10}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="overlay"><span class="c">—</span></div>
+<div id="statusL">—</div>
+
+<script>
+// ════════════════════════════════════
+// 参数
+// ════════════════════════════════════
+const COLS=300, GR=8, RR=1, TR=GR+RR, RD=4;
+const CELL=22;
+function cl(i){if(i<26)return String.fromCharCode(65+i);const h=Math.floor(i/26),l=i%26;return String.fromCharCode(64+h)+String.fromCharCode(65+l);}
+
+// 数据行: [0,1,2,3, 4=道路, 5,6,7,8]
+// 可见网格行: 0-3(上路4行) + 5-8(下路4行)
+// 
+// 五线谱映射 (从下往上, 8行+道路):
+//   L1(线): 数据行8和7之间 → pitch 1 → 虚线跨行
+//   S1(间): 数据行7居中      → pitch 2 → 实线全格
+//   L2(线): 数据行7和6之间 → pitch 3 → 虚线跨行
+//   S2(间): 数据行6居中      → pitch 4 → 实线全格
+//   L3(线): 数据行6和5之间 → pitch 5 → 虚线跨行
+//   S3(间): 数据行5居中      → pitch 6 → 实线全格
+//   L4(线): 数据行5和4之间 → pitch 7(高1̇) → 虚线跨行(碰道路)
+
+const PITCH_MAP = {
+  // pitch → { type: 'line'|'space', dataRows: [受影响的数集行] }
+  1: { type:'line',  lo:8, hi:7 },  // 线: 落在数据行7和8之间
+  2: { type:'space', lo:7, hi:7 },  // 间: 数据行7全格
+  3: { type:'line',  lo:7, hi:6 },  // 线: 落在数据行6和7之间
+  4: { type:'space', lo:6, hi:6 },  // 间: 数据行6全格
+  5: { type:'line',  lo:6, hi:5 },  // 线: 落在数据行5和6之间
+  6: { type:'space', lo:5, hi:5 },  // 间: 数据行5全格
+  7: { type:'line',  lo:5, hi:4 },  // 线: 落在数据行4(道路)和5之间 — 高音1̇碰道路
+};
+
+// ════════════════════════════════════
+// 地块
+// ════════════════════════════════════
+const G=[];
+for(let c=0;c<COLS;c++){G[c]=[];for(let r=0;r<TR;r++){
+  if(r===RD){G[c][r]={t:'道路',c:cl(c)+'路',l:'',n:[],bar:'',div:false};}
+  else{const gr=r<RD?r:r-1;G[c][r]={t:'空地',c:cl(c)+(gr+1),l:'',n:[],bar:'',note:null};}
+}}
+
+// ════════════════════════════════════
+// 好一朵美丽的茉莉花 · 钢琴谱
+// ════════════════════════════════════
+const score=[
+  {k:'n',p:3,d:1},{k:'n',p:3,d:1},{k:'bar',v:'|'},{k:'n',p:5,d:1},{k:'n',p:6,d:1},{k:'bar',v:'|'},{k:'n',p:7,d:2},{k:'n',p:6,d:2},{k:'bar',v:'|'},{k:'n',p:5,d:4},{k:'bar',v:'‖'},
+  {k:'n',p:3,d:1},{k:'n',p:3,d:1},{k:'bar',v:'|'},{k:'n',p:5,d:1},{k:'n',p:6,d:1},{k:'bar',v:'|'},{k:'n',p:7,d:2},{k:'n',p:6,d:2},{k:'bar',v:'|'},{k:'n',p:5,d:4},{k:'bar',v:'‖'},
+  {k:'n',p:5,d:1},{k:'n',p:5,d:1},{k:'bar',v:'|'},{k:'n',p:5,d:1},{k:'n',p:3,d:1},{k:'bar',v:'|'},{k:'n',p:5,d:1},{k:'n',p:6,d:1},{k:'bar',v:'|'},{k:'n',p:6,d:1},{k:'n',p:5,d:1},{k:'bar',v:'|'},{k:'n',p:3,d:4},{k:'bar',v:'‖'},
+  {k:'n',p:3,d:1},{k:'n',p:2,d:1},{k:'bar',v:'|'},{k:'n',p:3,d:1},{k:'n',p:5,d:1},{k:'bar',v:'|'},{k:'n',p:3,d:1},{k:'n',p:2,d:1},{k:'bar',v:'|'},{k:'n',p:1,d:2},{k:'n',p:1,d:2},{k:'bar',v:'|'},{k:'n',p:2,d:2},{k:'n',p:1,d:2},{k:'bar',v:'‖'},
+  {k:'n',p:1,d:1},{k:'n',p:2,d:1},{k:'bar',v:'|'},{k:'n',p:3,d:1},{k:'n',p:1,d:1},{k:'bar',v:'|'},{k:'n',p:2,d:4},{k:'bar',v:'|'},{k:'n',p:1,d:4},{k:'bar',v:'‖'},
+];
+
+// ════════════════════════════════════
+// 展开乐谱
+// ════════════════════════════════════
+let cp=0;
+const noteCells=[];
+
+// 谱号
+for(let c=0;c<6&&c<COLS;c++){G[c][RD].l='𝄞';cp++;}
+
+for(const tk of score){
+  if(cp>=COLS) break;
+
+  if(tk.k==='bar'){
+    const isDbl=tk.v==='‖';
+    for(let r=0;r<TR;r++){
+      if(r!==RD&&r>=1&&r<=5) G[cp][r].bar=tk.v;
+      else if(r===RD){G[cp][r].bar=tk.v;G[cp][r].div=isDbl;G[cp][r].l=isDbl?'‖':'';}
+    }
+    cp++;continue;
+  }
+
+  if(tk.k==='n'){
+    const pos=PITCH_MAP[tk.p];
+    for(let d=0;d<tk.d;d++){
+      if(cp>=COLS) break;
+
+      if(pos.type==='space'){
+        // 在间: 单行实线格
+        const r=pos.lo;
+        if(r!==RD&&r>=0&&r<TR){
+          G[cp][r].note={p:tk.p,line:false,first:(d===0)};
+          G[cp][r].t='♪间';
+          noteCells.push({c:cp,r,p:tk.p,line:false,first:(d===0)});
+        }
+      } else {
+        // 在线: 跨两行虚线格
+        for(let r=pos.lo;r<=pos.hi;r++){
+          if(r!==RD&&r>=0&&r<TR){
+            G[cp][r].note={p:tk.p,line:true,first:(d===0)};
+            G[cp][r].t='♪线';
+          }
+        }
+        noteCells.push({c:cp,r:Math.min(pos.lo,pos.hi),p:tk.p,line:true,first:(d===0)});
+      }
+      cp++;
+    }
+  }
+}
+
+// ════════════════════════════════════
+// 渲染
+// ════════════════════════════════════
+let viewX=10*CELL,viewY=TR*CELL/2;
+let ZOOM=0.8,ZMIN=0.12,ZMAX=3.5;
+let vx=0,vy=0,inId=null;
+let dragging=false,lmX=0,lmY=0,track=[];
+let hover=null;
+
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
+function rs(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+window.addEventListener('resize',()=>{rs();draw();});
+
+function draw(){
+  const VW=canvas.width,VH=canvas.height,S=ZOOM,P=CELL*S;
+  const hw=VW/(2*S),hh=VH/(2*S);
+  const L=Math.max(0,Math.floor((viewX-hw)/CELL)),R=Math.min(COLS-1,Math.ceil((viewX+hw)/CELL));
+  const T=Math.max(0,Math.floor((viewY-30/S-hh)/CELL)),B=Math.min(TR-1,Math.ceil((viewY-30/S+hh)/CELL));
+
+  ctx.fillStyle='#100e0c';ctx.fillRect(0,0,VW,VH);
+  ctx.save();ctx.translate(VW/2,0);ctx.scale(S,S);ctx.translate(-viewX,-(viewY-30/S));
+
+  for(let c=L;c<=R;c++){for(let r=T;r<=B;r++){
+    const g=G[c][r],x=c*P,y=r*P;
+
+    // 底色
+    if(r===RD){ctx.fillStyle='#1a1812'}else{ctx.fillStyle='#141410'}
+    ctx.fillRect(x,y,P,P);
+
+    // 格线
+    if(r===RD){
+      ctx.strokeStyle='#3a3020';ctx.lineWidth=0.4;ctx.setLineDash([3,5]);
+      ctx.strokeRect(x+1,y+1,P-2,P-2);ctx.setLineDash([]);
+    }else{
+      ctx.strokeStyle='#1a1a16';ctx.lineWidth=0.25;ctx.strokeRect(x,y,P,P);
+    }
+
+    // 音符·间 (full cell, solid border)
+    if(g.note&&!g.note.line&&r!==RD){
+      const isHd=g.note.first;
+      ctx.strokeStyle='#5a8a3a';ctx.lineWidth=isHd?2:0.8;
+      ctx.strokeRect(x+1,y+1,P-2,P-2);
+      if(isHd){
+        const cx=x+P/2,cy=y+P/2;
+        ctx.fillStyle='#80c060';ctx.beginPath();ctx.arc(cx,cy,Math.max(2.5,P*.22),0,Math.PI*2);ctx.fill();
+        if(S>0.4){ctx.fillStyle='#4a6a2a';ctx.font=`${Math.max(6,P*.22)}px monospace`;ctx.textAlign='center';ctx.fillText(g.note.p===7?'1̇':String(g.note.p),cx,cy+P*.28);}
+      }
+    }
+
+    // 音符·线 (two half-cells, dashed border)
+    // 线落在两行之间 → 下行显示上半格高亮, 上行显示下半格高亮
+    if(g.note&&g.note.line&&r!==RD){
+      const isHd=g.note.first;
+      const pos=PITCH_MAP[g.note.p];
+      const isTop=(r===pos.lo);  // 上半行
+
+      ctx.strokeStyle='#8a6a4a';ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      if(isTop){
+        // 上半行 — 高亮下半格
+        ctx.strokeRect(x+1,y+P/2,P-2,P/2-1);
+        ctx.fillStyle='rgba(180,140,80,0.15)';ctx.fillRect(x+1,y+P/2,P-2,P/2-1);
+        if(isHd){
+          ctx.fillStyle='#d4a060';ctx.beginPath();ctx.arc(x+P/2,y+P*.75,Math.max(2.5,P*.2),0,Math.PI*2);ctx.fill();
+          if(S>0.4){ctx.fillStyle='#8a6a3a';ctx.font=`${Math.max(6,P*.22)}px monospace`;ctx.textAlign='center';ctx.fillText(g.note.p===7?'1̇':String(g.note.p),x+P/2,y+P*.95);}
+        }
+      } else {
+        // 下半行
+        ctx.strokeRect(x+1,y+1,P-2,P/2-1);
+        ctx.fillStyle='rgba(180,140,80,0.15)';ctx.fillRect(x+1,y+1,P-2,P/2-1);
+        if(isHd){
+          ctx.fillStyle='#d4a060';ctx.beginPath();ctx.arc(x+P/2,y+P*.25,Math.max(2.5,P*.2),0,Math.PI*2);ctx.fill();
+          if(S>0.4){ctx.fillStyle='#8a6a3a';ctx.font=`${Math.max(6,P*.22)}px monospace`;ctx.textAlign='center';ctx.fillText(g.note.p===7?'1̇':String(g.note.p),x+P/2,y+P*.45);}
+        }
+      }
+      ctx.setLineDash([]);
+    }
+
+    // 小节线
+    if(g.bar&&r!==RD){
+      ctx.strokeStyle=g.bar==='‖'?'#7a5a3a':'#5a4a30';ctx.lineWidth=g.bar==='‖'?1.5:1;
+      ctx.beginPath();ctx.moveTo(x+P/2,y+2);ctx.lineTo(x+P/2,y+P-2);ctx.stroke();
+    }
+    if(g.bar&&r===RD){
+      ctx.fillStyle='#4a3a20';ctx.fillRect(x+P*.35,y+2,P*.3,P-4);
+      if(g.div&&S>0.4){ctx.fillStyle='#6a5040';ctx.font=`${Math.max(7,P*.22)}px serif`;ctx.textAlign='center';ctx.fillText('‖',x+P/2,y+P/2+4);}
+    }
+    if(r===RD&&!g.bar&&S>0.3){ctx.fillStyle='#2a2820';ctx.font=`${Math.max(5,P*.1)}px sans-serif`;ctx.textAlign='center';ctx.fillText('─',x+P/2,y+P/2+4);}
+  }}
+
+  // 列号
+  if(S>0.3){ctx.fillStyle='#3a3a28';ctx.textAlign='center';for(let c=Math.max(0,L-L%5);c<=R;c+=5){const lb=cl(c);const fs=lb.length>1?Math.max(6,P*.12):Math.max(8,P*.16);ctx.font=`${fs}px monospace`;ctx.fillText(lb,c*P+P/2,-10);}}
+
+  // 行号
+  ctx.textAlign='right';
+  for(let r=0;r<TR;r++){if(r===RD)continue;const gr=r<RD?r:r-1;ctx.fillStyle='#4a4a38';ctx.font=`${Math.max(8,P*.2)}px monospace`;ctx.fillText(`${gr+1}`,-4,r*P+P/2+4);}
+
+  // 50列标尺
+  for(let c=0;c<COLS;c+=50){ctx.strokeStyle='#2a2a20';ctx.lineWidth=0.3;ctx.setLineDash([2,6]);ctx.beginPath();ctx.moveTo(c*P,0);ctx.lineTo(c*P,TR*P);ctx.stroke();ctx.setLineDash([]);}
+
+  // 悬浮
+  if(hover&&!dragging){ctx.strokeStyle='#d4a574';ctx.lineWidth=2;ctx.strokeRect(hover.c*P,hover.r*P,P,P);ctx.fillStyle='rgba(212,165,116,0.1)';ctx.fillRect(hover.c*P,hover.r*P,P,P);}
+
+  ctx.restore();
+  document.getElementById('statusL').textContent='好一朵美丽的茉莉花 · '+Math.round(ZOOM*100)+'%';
+}
+
+// 交互
+function iner(){if(dragging)return;if(Math.abs(vx)<0.05&&Math.abs(vy)<0.05){vx=0;vy=0;inId=null;return;}vx*=0.92;vy*=0.92;viewX+=vx;viewY+=vy;const mw=Math.max(0,COLS*CELL-canvas.width/ZOOM),mh=Math.max(0,TR*CELL-canvas.height/ZOOM);if(viewX<-100){viewX=-100;vx=Math.abs(vx)*.3}else if(viewX>mw+100){viewX=mw+100;vx=-Math.abs(vx)*.3}if(viewY<-100+30/ZOOM){viewY=-100+30/ZOOM;vy=Math.abs(vy)*.3}else if(viewY>mh+100+30/ZOOM){viewY=mh+100+30/ZOOM;vy=-Math.abs(vy)*.3}clampV();draw();inId=requestAnimationFrame(iner);}
+function clampV(){viewX=Math.max(0,Math.min(viewX,Math.max(0,COLS*CELL-canvas.width/ZOOM)));viewY=Math.max(0,Math.min(viewY,Math.max(0,TR*CELL-canvas.height/ZOOM)));}
+canvas.addEventListener('mousedown',e=>{e.preventDefault();dragging=true;vx=0;vy=0;if(inId){cancelAnimationFrame(inId);inId=null;}lmX=e.clientX;lmY=e.clientY;track=[{x:e.clientX,y:e.clientY,t:performance.now()}];});
+canvas.addEventListener('mousemove',e=>{e.preventDefault();if(dragging){viewX-=(e.clientX-lmX)/ZOOM;viewY-=(e.clientY-lmY)/ZOOM;lmX=e.clientX;lmY=e.clientY;track.push({x:e.clientX,y:e.clientY,t:performance.now()});if(track.length>12)track.shift();clampV();draw();return;}const wx=(e.clientX-canvas.width/2)/ZOOM+viewX,wy=(e.clientY-30)/ZOOM+viewY,c=Math.floor(wx/CELL),r=Math.floor(wy/CELL);if(c>=0&&c<COLS&&r>=0&&r<TR){hover={c,r};const g=G[c][r];let h=`<span class="c">📍 ${g.c}</span> | ${g.t}`;if(g.note)h+=` | ♪${g.note.p===7?'1̇':g.note.p} ${g.note.line?'线(虚框)':'间(实框)'}`;if(g.bar)h+=' | '+g.bar;document.getElementById('overlay').innerHTML=h;}else{hover=null;document.getElementById('overlay').innerHTML='<span class="c">—</span>';}if(!dragging)draw();});
+function rel(){if(!dragging)return;dragging=false;if(track.length>=2){const f=track[0],l=track[track.length-1];const dt=l.t-f.t;if(dt>0&&dt<200){vx=-(l.x-f.x)/dt*8/ZOOM;vy=-(l.y-f.y)/dt*8/ZOOM;const s=Math.sqrt(vx*vx+vy*vy);if(s>40){vx*=40/s;vy*=40/s;}}}track=[];if(Math.abs(vx)>0.05||Math.abs(vy)>0.05)inId=requestAnimationFrame(iner);}
+canvas.addEventListener('mouseup',rel);canvas.addEventListener('mouseleave',rel);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();if(e.touches.length===1){dragging=true;vx=0;vy=0;if(inId){cancelAnimationFrame(inId);inId=null;}lmX=e.touches[0].clientX;lmY=e.touches[0].clientY;track=[{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}];}},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();if(e.touches.length===1&&dragging){viewX-=(e.touches[0].clientX-lmX)/ZOOM;viewY-=(e.touches[0].clientY-lmY)/ZOOM;lmX=e.touches[0].clientX;lmY=e.touches[0].clientY;track.push({x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()});if(track.length>12)track.shift();clampV();draw();}},{passive:false});
+canvas.addEventListener('touchend',rel);canvas.addEventListener('touchcancel',rel);
+canvas.addEventListener('wheel',e=>{e.preventDefault();const mwx=(e.clientX-canvas.width/2)/ZOOM+viewX,mwy=(e.clientY-30)/ZOOM+viewY;ZOOM=Math.max(ZMIN,Math.min(ZMAX,ZOOM*(e.deltaY>0?0.93:1.07)));vx=0;vy=0;viewX=mwx-(e.clientX-canvas.width/2)/ZOOM;viewY=mwy-(e.clientY-30)/ZOOM;clampV();draw();},{passive:false});
+rs();clampV();draw();
+</script>
+</body>
+</html>

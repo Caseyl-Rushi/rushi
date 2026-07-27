@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>如是 · 全貌档案</title>
+<style>
+:root{--bg:#fdfbf7;--card:#fff;--border:#e0d4c0;--text:#3a2a18;--muted:#8b7e6e;--accent:#5a6a40;--warm:#c08040}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Noto Serif SC','SimSun',system-ui,serif;line-height:1.8;padding:40px 20px;max-width:1000px;margin:0 auto}
+h1{font-size:26px;text-align:center;margin-bottom:4px}
+.subtitle{text-align:center;color:var(--muted);font-size:13px;margin-bottom:36px}
+.section{margin-bottom:36px}
+.section-title{font-size:16px;font-weight:bold;border-bottom:2px solid var(--border);padding-bottom:6px;margin-bottom:16px;color:#4a3020}
+.section-subtitle{font-size:14px;font-weight:bold;margin:20px 0 10px;color:#5a4030}
+
+/* tables */
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+th,td{padding:8px 12px;text-align:left;border:1px solid var(--border)}
+th{background:#f8f4ec;font-weight:bold;color:#4a3020}
+tr:nth-child(even){background:#fdfaf5}
+
+/* cards */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px}
+.card-title{font-size:14px;font-weight:bold;color:#4a3020;margin-bottom:6px}
+.card-text{font-size:12px;color:var(--muted);line-height:1.7}
+
+/* inline labels */
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:3px;margin-right:4px}
+.tag-green{background:#d8e8d0;color:#5a6a40}
+.tag-amber{background:#f0e8d0;color:#8a6a30}
+.tag-blue{background:#d8dce8;color:#4a5a70}
+
+.quote{background:#fef8ee;border-left:3px solid #d4b860;padding:12px 18px;margin:16px 0;border-radius:0 6px 6px 0;font-size:13px;font-style:italic}
+.note{background:#f8f4ec;padding:14px 18px;border-radius:6px;font-size:12px;color:var(--muted);margin:14px 0}
+.pipeline{display:flex;gap:1px;margin:14px 0}
+.pipe{flex:1;background:var(--card);border:1px solid var(--border);padding:12px;text-align:center;font-size:12px}
+.pipe .num{display:inline-block;width:22px;height:22px;border-radius:11px;background:var(--border);line-height:22px;font-size:11px;margin-bottom:4px}
+.pipe.done .num{background:#8ab070;color:#fff}
+.pipe.active .num{background:#4a3020;color:#fff}
+.pipe .title{font-weight:bold;color:#3a2818;margin-bottom:2px}
+.pipe .desc{color:var(--muted);font-size:11px}
+
+ul,ol{padding-left:20px;margin:8px 0}
+li{margin-bottom:4px}
+strong{color:#4a3020}
+</style>
+</head>
+<body>
+
+<h1>如是 · 全貌档案</h1>
+<div class="subtitle">项目完整参考文档 · 可供任何 AI 模型或合作者阅读 · 2026-07-06</div>
+
+<!-- ===== WHAT ===== -->
+<div class="section">
+<div class="section-title">一、是什么</div>
+
+<p><strong>"如是"</strong>——如其本来。如实观察，如其所是。</p>
+<p>一个三层的虚拟世界：<strong>阳台</strong>（个人修炼空间）→ <strong>街道</strong>（社区温暖空间）→ <strong>星球</strong>（AI 文明模拟器）。玩家在阳台上安静地生活，在街道上遇见真实的人，在星球上推演文明的因果。</p>
+<p>核心理念：<strong>人是由精神组成的，而非物质。</strong> 不是在互联网和算法之外找一个"干净地方"——是在系统里面种出一棵树。</p>
+
+<div class="quote">"认清生活真相之后依然热爱生活。" —— 罗曼·罗兰。如实，而后如是。</div>
+
+<div class="card-grid">
+<div class="card"><div class="card-title">🌙 阳台 · 小卷</div><div class="card-text">一个人的四方盒子。环视空间——四面墙（契约壁/阳台/工作面/留白角落），惯性滑行。照顾植物、回看自己、眺望星球。这里是成为更好的人的地方。</div></div>
+<div class="card"><div class="card-title">🏮 街道 · 中卷</div><div class="card-text">清明上河图式的活着的大长卷。手艺街，不是商店街。NPC 有性格有温度。茉莉花乐谱藏在路网里。停留 3 秒→NPC 抬头说话。偶发善意——橘子挂在门把手上，不告诉你谁放的。</div></div>
+<div class="card"><div class="card-title">🌏 星球 · 大卷</div><div class="card-text">五行相生相克驱动的文明模拟引擎。六个维度（水自然/木科技/火经济/土人口/金文化）在全图上多步传播。玩家用投票调节。五区分立，终局趋向共生。气球不破，生生不息。</div></div>
+</div>
+</div>
+
+<!-- ===== PHILOSOPHY ===== -->
+<div class="section">
+<div class="section-title">二、哲学根基</div>
+
+<div class="section-subtitle">道与德</div>
+<table>
+<tr><th style="width:80px">层</th><th>内容</th><th>含义</th></tr>
+<tr><td>道（下层）</td><td>星球：自然法则、因果推演、AI 纯模拟</td><td>物质世界的基础——旱就是旱，没有人该负责</td></tr>
+<tr><td>德（上层）</td><td>阳台+街道：人类修行、精神纯粹、社区温暖</td><td>人在道上修出来的东西——你看见了规律，你选择了怎么活</td></tr>
+</table>
+<p><strong>道德不是一个标签。是站在阳台上往下看了很久，然后你知道了。</strong></p>
+
+<div class="section-subtitle">双引擎</div>
+<table>
+<tr><th>刘慈欣·魂</th><td>文明在撕裂中走向死穴。黑暗森林。给文明以岁月还是给岁月以文明。科学断层就是文明断层。</td></tr>
+<tr><th>马斯克·骨</th><td>太空算力中心推演百年走向。第一性原理——不伪装成玩具。断层式跨越。</td></tr>
+</table>
+<p>大刘给了为什么这个世界是对的。马斯克给了这个世界凭什么能跑起来。</p>
+
+<div class="section-subtitle">三体威胁不在宇宙</div>
+<p>在算法、诱惑、乱言。互联网、资本、算法已触及现实所有维度——无法逃离。<strong>逆行</strong>不是逃离系统，是在系统里种树。别人用算法放大欲望，你用它推演文明的因果。</p>
+</div>
+
+<!-- ===== 5 ELEMENTS ENGINE ===== -->
+<div class="section">
+<div class="section-title">三、星球引擎 · 五行</div>
+
+<table>
+<tr><th>元素</th><th>文明维度</th><th>一句话</th></tr>
+<tr><td>水</td><td>自然</td><td>地理、气候、资源、灾害——行星的物理身体</td></tr>
+<tr><td>木</td><td>科技</td><td>知识、技术、工具、传播——文明改变自然的能力</td></tr>
+<tr><td>火</td><td>经济</td><td>生产、交易、分配、增长——能量在文明中的流动</td></tr>
+<tr><td>土</td><td>人口</td><td>数量、分布、健康、流动——承载一切的人</td></tr>
+<tr><td>金</td><td>文化</td><td>信仰、语言、艺术、习俗、记忆——人为什么而活</td></tr>
+</table>
+
+<div class="section-subtitle">关键设计</div>
+<ul>
+<li><strong>政治被内化</strong>——五行相生相克本身就是治理。不需要政府——水克火自动限制经济扩张边界。</li>
+<li><strong>阴阳虚实寒热</strong>六字一体——每个元素内部有质地（阴阳比、虚实程度），决定生克的行为方式，不是数值大小。</li>
+<li><strong>五区星图</strong>——水区/木区/火区/土区/金区，各有偏向但内部仍有完整五行流转。同一话题同时注入五区，内生不同涟漪。</li>
+<li><strong>外部驱动力</strong>——AI 每日读取热点新闻→分类→赋五行值→投入虚拟世界。玩家也可通过小纸条（填空式论坛）提供"燃料"。</li>
+<li><strong>投票赞踩</strong>——角力后一分为二：赞推、踩压，两股力同时在五行上作用。投票不是决定方向，是调节。</li>
+<li><strong>气球不破</strong>——系统永远在趋向平衡的路上。虚了会补，旺了会克。人类灭亡≠地球灭亡。</li>
+<li><strong>赛季</strong>——一季=一个农历年。除夕关服发文明报告，初一零点新赛季。过年=新世界诞生。</li>
+<li><strong>分阶段生态</strong>——S1 土地 → S2 大气 → S3 水 → S4 生物。一季一季逐步引入新变量。</li>
+<li><strong>终局：五区合一</strong>——不是统一，不是兼并。是五种意志力能在同一颗星球上共生。</li>
+</ul>
+
+<div class="section-subtitle">一条因果链示例</div>
+<div class="quote">
+<strong>事件：</strong>玩家投票通过"森林保护区扩大"（水·自然 +）<br>
+<strong>推演：</strong>水生木（科技微升）→ 水克火（经济微降）→ 火弱→火生土减弱→失业率微升<br>
+<strong>AI 叙事：</strong>"伐木工人阿佐失业了，在公告板上贴纸条问有没有人需要修东西。生物学家在森林里发现了改良作物的真菌。阿佐的纸条下有人回了：会修屋顶吗。"
+</div>
+</div>
+
+<!-- ===== STREET ===== -->
+<div class="section">
+<div class="section-title">四、街道设计</div>
+
+<div class="section-subtitle">核心理念</div>
+<ul>
+<li><strong>反美团</strong>——把目标还给事情本身。阿琳烤面包不是"赚钱"，是"这是今天"。</li>
+<li><strong>活着的大长卷</strong>——不是游戏地图，是清明上河图式浏览。玩家不控制小人走动——是视线滑过画轴。</li>
+<li><strong>乐谱路网</strong>——茉莉花乐谱作为路网基底。五线谱线=主街，小节线=岔路，休止符=空地/广场。不是把乐谱画在地上——懂音乐的人走在这条街上，会觉得这个起伏很熟悉。</li>
+<li><strong>含蓄·隐藏意图</strong>——借用元素，不完整呈现。橘子挂在门把手上不告诉你谁放的。看见的人自己会笑。</li>
+</ul>
+
+<div class="section-subtitle">初始三格布局</div>
+<table>
+<tr><th>格</th><th>内容</th><th>感觉</th></tr>
+<tr><td>第一格·公共广场</td><td>中央公园、老树、公告板、公交站、足球场</td><td>热闹，人来人往</td></tr>
+<tr><td>第二格·生活街</td><td>便利店铺——阿琳面包、老张修理、苏姐茶馆、梅阿姨厨房…</td><td>紧凑，市井温暖</td></tr>
+<tr><td>第三格·边缘</td><td>医院、学校、修车铺、装修店</td><td>安静，各自忙碌</td></tr>
+</table>
+
+<div class="section-subtitle">个人建筑机制</div>
+<p>表达理念→社区认同（动态阈值 N%）→建筑落成→渐进公开真实坐标→现实收益。公共设施无实际功能——NPC 在门口说一句话。</p>
+</div>
+
+<!-- ===== CHARACTERS ===== -->
+<div class="section">
+<div class="section-title">五、居民（女娲计划）</div>
+<p>共 <strong>25 人 + 1 猫</strong>，按三个标准：名字、一个固定时间行为、一句只有他会说的话。不是英雄，不是智者。就是普通人。</p>
+
+<div class="section-subtitle">第一格 · 公共广场（8人+1猫）</div>
+<table>
+<tr><th>名字</th><th>身份</th><th>日常</th><th>一句话</th></tr>
+<tr><td>卫哥</td><td>退休工人·麻将馆</td><td>下午开门</td><td>"想那么多干啥，该干啥干啥"</td></tr>
+<tr><td>媛老师</td><td>小学老师</td><td>下班后广场散步</td><td>"现在的孩子太难了"</td></tr>
+<tr><td>告辰</td><td>青训足球教练</td><td>空地上教孩子们踢球</td><td>"生命之始，爱永不止"</td></tr>
+<tr><td>杨鹏鹏</td><td>公交车司机</td><td>公交站边打盹</td><td>"我还得睡一会儿"</td></tr>
+<tr><td>亦晨</td><td>记者</td><td>出现在任何地方</td><td>"为了心中的光，也为了可爱的你"</td></tr>
+<tr><td>粽子爷爷</td><td>—</td><td>什么时候来他什么时候在。不说话</td><td>"呵~"</td></tr>
+<tr><td>亚芬</td><td>退休老太太</td><td>周末公园石桌教画</td><td>"我很知足"</td></tr>
+<tr><td>雪山大哥</td><td>快递员</td><td>三轮快递车穿梭</td><td>"宁可直中取，不要曲中求"</td></tr>
+<tr><td><strong>刘浪猫</strong></td><td>橘猫</td><td>广场第三棵树下，长椅边</td><td>"有猫粮吗？喵~"</td></tr>
+</table>
+
+<div class="section-subtitle">第二格 · 生活街（10人）</div>
+<table>
+<tr><th>名字</th><th>身份</th><th>日常</th><th>一句话</th></tr>
+<tr><td>阿琳</td><td>面包店</td><td>早上八点半开门，盲盒放门口</td><td>"最近大家都不太喜欢太甜的东西了"</td></tr>
+<tr><td>老张</td><td>修理铺</td><td>门半掩，门口一把坏椅子</td><td>—</td></tr>
+<tr><td>苏姐</td><td>茶馆</td><td>水在烧。蒸汽</td><td>—</td></tr>
+<tr><td>梅阿姨</td><td>退休</td><td><strong>每天下午 5 点卤味包子出锅</strong></td><td>"现在的孩子吃不到好东西了"</td></tr>
+<tr><td>利红</td><td>电信营业员·手机店</td><td>朝九晚五</td><td>"有新套餐，要不要升级"</td></tr>
+<tr><td>何美美</td><td>宝妈·鲜食店</td><td>做不完的家务</td><td>"我的隶书写得很不错的"</td></tr>
+<tr><td>华伟</td><td>裁缝·裁缝店</td><td>晨跑+夜跑+周末越野跑</td><td>"热爱生活，闪闪发光"</td></tr>
+<tr><td>耀光</td><td>摄影师·照相馆</td><td>—</td><td>"爱恨随缘，亲疏随意"</td></tr>
+<tr><td>雅栋</td><td>杂货店·小老板</td><td>开皮卡进货送货</td><td>"年轻是理由，不是借口"</td></tr>
+<tr><td>燕萍</td><td>普通职员</td><td>朝九晚五，路上走过</td><td>"微笑面对"</td></tr>
+</table>
+
+<div class="section-subtitle">第三格 · 边缘（8人）</div>
+<table>
+<tr><th>名字</th><th>身份</th><th>日常</th><th>一句话</th></tr>
+<tr><td>丽媛医生</td><td>牙医</td><td>早八点到晚</td><td>"勤刷牙"</td></tr>
+<tr><td>文敏</td><td>老师</td><td>起很早睡很晚</td><td>"美的东西都应当长远存在"</td></tr>
+<tr><td>老庄</td><td>程序工程师</td><td>周末摆弄二手电子设备</td><td>"这些可都是好东西啊"</td></tr>
+<tr><td>小丁师傅</td><td>电子产品维修</td><td>朝九晚五</td><td>"这个……你试试……"</td></tr>
+<tr><td>喜乐师傅</td><td>建筑工人·装修店</td><td>修修补补</td><td>"装修装修，装完再修"</td></tr>
+<tr><td>建伟</td><td>汽车修理工</td><td>起早贪黑</td><td>"大哥，你说！"</td></tr>
+<tr><td>祥文教练</td><td>武术教练·武术馆</td><td>—</td><td>"生活可不是一帆风顺，但一定会苦尽甘来"</td></tr>
+<tr><td>诗娟</td><td>图书馆管理员</td><td>每晚 7 点牵大金毛穿过小公园</td><td>"我很幸福"</td></tr>
+</table>
+
+<div class="section-subtitle">NPC 设计原则</div>
+<ul>
+<li><strong>NPC 可以是任何东西</strong>——人、动物、甚至一件东西（一个总是亮着的路灯、一双长椅下的旧鞋）。要的是暗示，不是角色。</li>
+<li>普通人的日常节奏——几时开门、几时发呆。每一句话是说给自己或空气的，不是说给玩家的。</li>
+<li>细节暴露性格，不需要解释。</li>
+</ul>
+</div>
+
+<!-- ===== KINDNESS ===== -->
+<div class="section">
+<div class="section-title">六、偶发善意</div>
+
+<p><strong>核心原则：绝不歌颂苦难。</strong> 善意是日常的、轻的、不需要解释的。没有人需要被同情。</p>
+
+<div class="section-subtitle">第一件 · 梅阿姨的下午五点</div>
+<p>下午 5 点，包子先出锅。蒸汽从店门口涌出来。玩家若正好滑过——被蒸汽吸引。随后卤味端出来。梅阿姨头顶出现食物小表情。玩家点她→她抬头："遇到麻烦了？拿些包子吃吧。拿完就走。"不点→什么都没发生。</p>
+</div>
+
+<!-- ===== VISUAL ===== -->
+<div class="section">
+<div class="section-title">七、视觉风格</div>
+<ul>
+<li><strong>漫画风（comic style）</strong>——2D 手绘质感，温暖干净</li>
+<li><strong>中国元素 + 现代故事</strong>——淡墨线条、宣纸质感、皮影关节，但不是古代场景</li>
+<li>参考基调：宫崎骏电影里那种"不知道哪个年代、但很舒服"的建筑</li>
+<li>AI 生图必须避免：古建筑、宫殿、寺庙、汉服、古装</li>
+<li><strong>NPC 视觉</strong>——皮影人风格。关节连接、薄纸质感、背面写字</li>
+<li><strong>概念图已产出</strong>——阳台面 v10、留白角落 v2、工作面 v3、契约壁 v5（均可作为画师参考）</li>
+<li><strong>街道视觉</strong>——等距斜 45°、水平延伸画轴、清明上河图式浏览</li>
+<li><strong>星球视觉</strong>——扁平大地图（星图），非 3D 球体，数据浮动+事件闪烁</li>
+</ul>
+</div>
+
+<!-- ===== TECH ===== -->
+<div class="section">
+<div class="section-title">八、技术方案</div>
+<table>
+<tr><th>层</th><th>前端</th><th>后端</th></tr>
+<tr><td>阳台</td><td>Godot Engine（可视化编辑器+2D等距渲染，Casey 偏好）</td><td>本地/云端同步</td></tr>
+<tr><td>街道</td><td>HTML Canvas 或 Godot</td><td>Node.js + Socket.IO</td></tr>
+<tr><td>星球</td><td>扁平大地图 Web 渲染</td><td>AI 引擎（外部 API）+ 五行推演算法</td></tr>
+</table>
+<p><strong>Godot 原型已运行：</strong>环视空间惯性滚动 + 双全息转场动画（契约壁→街道：向前推→中心扩散；阳台→星球：下端中心放大）。四张概念图已嵌入 Godot。</p>
+<p><strong>视觉开发偏好：</strong>Casey 倾向于 Godot 的可视化编辑器——拖拽摆放、时间轴动画，比纯代码更直观。</p>
+</div>
+
+<!-- ===== PRICING ===== -->
+<div class="section">
+<div class="section-title">九、商业模式</div>
+<ul>
+<li><strong>定价：¥29.9/月</strong>，单一档位，无免费层，无氪金</li>
+<li>付费 = AI 计算电费账单，不是买特权</li>
+<li>每个人付同一笔钱，拥有同一个位置</li>
+<li>"交换"非"交易"——物品是手工品，装饰作用，不改变核心功能</li>
+</ul>
+</div>
+
+<!-- ===== DESIGN PRINCIPLES ===== -->
+<div class="section">
+<div class="section-title">十、设计原则（团队宪章）</div>
+<ol>
+<li><strong>纯粹</strong>——不与游戏无关的信息、攻略、消费引导</li>
+<li><strong>融合</strong>——中国元素，现代故事。皮影人是视觉语言，不是历史符号</li>
+<li><strong>含蓄</strong>——隐藏真实意图，借用元素，不完整呈现。看见的人自己会笑</li>
+<li><strong>平等</strong>——同一笔钱，同一个位置。不区分玩家等级</li>
+<li><strong>有限</strong>——一季一年，服务器容量有上限。存在因为有限而珍贵</li>
+<li><strong>迭代自己</strong>——比来的时候更清楚自己是谁</li>
+<li><strong>平衡</strong>——投票不是推动，是推拉平衡。力量的方向比大小更重要</li>
+</ol>
+</div>
+
+<!-- ===== STATUS ===== -->
+<div class="section">
+<div class="section-title">十一、当前状态与路线</div>
+
+<div class="pipeline">
+<div class="pipe done"><div class="num">1</div><div class="title">世界观</div><div class="desc">道与德<br>五行引擎<br>三层空间</div></div>
+<div class="pipe done"><div class="num">2</div><div class="title">NPC</div><div class="desc">25人+1猫<br>偶发善意×1</div></div>
+<div class="pipe active"><div class="num">3</div><div class="title">街道形态</div><div class="desc">← 当前位置<br>Cities:Skylines<br>路网画图</div></div>
+<div class="pipe"><div class="num">4</div><div class="title">视觉风格</div><div class="desc">画师招募<br>概念图迭代</div></div>
+<div class="pipe"><div class="num">5</div><div class="title">工程搭建</div><div class="desc">Godot 框架<br>街道渲染<br>交互实现</div></div>
+</div>
+
+<div class="section-subtitle">已完成</div>
+<ul>
+<li>哲学思想总纲（9 章）</li>
+<li>GDD 01-09</li>
+<li>行星文明要素分解</li>
+<li>女娲计划（25 NPC + 1 猫）</li>
+<li>偶发善意 ×1（梅阿姨包子）</li>
+<li>茉莉花乐谱（完整简谱+五线谱）</li>
+<li>街道居民册 + 三格分配</li>
+<li>Godot 环视空间原型（四墙+全息转场动画）</li>
+<li>概念图四张（阳台/留白/工作/契约）</li>
+<li>HTML 路网规划图多版</li>
+<li>Cities:Skylines 选型确认（路网绘制工具）</li>
+</ul>
+
+<div class="section-subtitle">待完成（近期）</div>
+<table>
+<tr><th>#</th><th>事项</th><th>说明</th></tr>
+<tr><td>1</td><td>天际线产出第一版路网</td><td>排箫结构→加小节线→三格分区</td></tr>
+<tr><td>2</td><td>路网标注 NPC 位置</td><td>25 人落到地块上</td></tr>
+<tr><td>3</td><td>画师需求文档发出</td><td>米画师/猪八戒</td></tr>
+<tr><td>4</td><td>偶发善意 ×2</td><td>第二个善意事件设计</td></tr>
+<tr><td>5</td><td>小纸条论坛 UI 方案</td><td>玩家燃料管道界面</td></tr>
+<tr><td>6</td><td>Godot 街道原型</td><td>街道 SPA 嵌入环视空间</td></tr>
+<tr><td>7</td><td>五行关键词库</td><td>新闻→元素匹配</td></tr>
+<tr><td>8</td><td>第一条因果链纸面推演</td><td>验证五行全图传播</td></tr>
+</table>
+</div>
+
+<!-- ===== DELIVERABLES ===== -->
+<div class="section">
+<div class="section-title">十二、文档清单</div>
+<p>以下文件均位于 <code>shamayin/</code> 目录，可供直接查阅：</p>
+<table>
+<tr><th>文件</th><th>内容</th></tr>
+<tr><td>哲学思想总纲.md</td><td>完整的哲学框架——道与德、三层空间、五行引擎</td></tr>
+<tr><td>项目总览.md</td><td>2026-06-24 完整项目归档</td></tr>
+<tr><td>街道居民册.md</td><td>25 人+1 猫，三格分配，偶发善意记录</td></tr>
+<tr><td>茉莉花-五线谱.html</td><td>标准五线谱渲染（高音谱号+2/4拍+全曲）</td></tr>
+<tr><td>茉莉花-标准乐谱.html</td><td>完整简谱逐小节+音名映射+歌词</td></tr>
+<tr><td>茉莉花街道总体规划总平图.html</td><td>俯视城市规划图——五线主路+小节线+建筑标注</td></tr>
+<tr><td>七月工作计划.html</td><td>进度总览+五阶段流水线+7项任务清单</td></tr>
+<tr><td>行星文明要素分解.md</td><td>七维文明要素→五行映射</td></tr>
+<tr><td>画师需求文档-房间全景图.md</td><td>阳台四方盒子画师需求</td></tr>
+<tr><td>GDD-01 ~ GDD-09</td><td>9 章游戏设计文档</td></tr>
+</table>
+<p>Godot 项目文件位于 <code>rushiyuanxing/</code>：<code>project.godot</code> + <code>scenes/main.tscn</code> + <code>scripts/main.gd</code></p>
+<p>概念图位于 <code>concept-art/balcony/</code>：阳台面 v10 / 留白角落 v2 / 工作面 v3 / 契约壁 v5</p>
+</div>
+
+<!-- ===== CREATOR ===== -->
+<div class="section">
+<div class="section-title">十三、创作者</div>
+<p><strong>刘欣（Casey）</strong>——1986 年，水瓶座。零编程基础（2026-06-10 开始学）。</p>
+<p><strong>合作 AI：AutoClaw（虚拟or现实）</strong></p>
+<p>合作模式：Casey 出想法、画面、设计、NPC 性格。AI 出代码、架构、技术实现。</p>
+<p>目标：这不是一个人和一个 AI 的项目——是一个纯粹的人造给一群纯粹的人的世界。</p>
+</div>
+
+<div class="note" style="margin-top:40px">
+本文件旨在让任何读者——包括其他 AI 模型——完整理解"如是"项目。不预设背景知识。不省略关键决策背后的原因。欲了解更多细节，请查阅上述文档清单中的对应文件。
+</div>
+
+</body>
+</html>

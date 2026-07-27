@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四面墙 — 人机界面设计草图</title>
+<style>
+:root{--bg:#100e0c;--wall:#1a1a18;--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b;--text:#a0a090}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+.room{position:relative;width:min(90vw,90vh * 1.6);height:min(90vh,90vw * 0.625);perspective:800px}
+/* 四面墙 — 等距投影成一个打开的长方体 */
+.wall{position:absolute;background:var(--wall);border:1px solid #2a2a22;border-radius:4px;overflow:hidden;transition:all .3s}
+/* 正面墙 — 契约壁(背后的墙) */
+.wall-front{top:5%;left:10%;width:80%;height:78%;transform:rotateX(2deg);z-index:1}
+/* 左面墙 — 留白角落 */
+.wall-left{top:12%;left:0;width:15%;height:68%;transform:rotateY(20deg) rotateX(1deg);z-index:3}
+/* 右面墙 — 阳台面(面向星球的窗口) */
+.wall-right{top:5%;right:3%;width:22%;height:78%;transform:rotateY(-18deg) rotateX(1deg);z-index:3}
+/* 天花 — 工作面(俯视) */
+.wall-ceiling{top:0;left:15%;width:70%;height:12%;transform:rotateX(-55deg);z-index:2}
+/* 地板 — 脚下的面 */
+.wall-floor{bottom:0;left:10%;width:80%;height:15%;transform:rotateX(60deg);z-index:0;background:#0e0e0a}
+/* 墙内标签 */
+.wall-label{position:absolute;top:8px;left:0;right:0;text-align:center;color:var(--text);font-size:.75rem;letter-spacing:.05em;opacity:.6}
+.wall-content{position:absolute;top:30px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+/* 阳台面上的"窗口" — 连接街道/星球 */
+.viewport{width:80%;height:60%;border:1px solid #3a3a28;border-radius:6px;position:relative;overflow:hidden;background:#141410}
+.viewport-label{position:absolute;top:4px;left:8px;font-size:.65rem;color:var(--accent);z-index:5}
+/* 伪阵元网格 */
+.grid{position:absolute;top:0;left:0;right:0;bottom:0;background-image:linear-gradient(#1a1a18 1px,transparent 1px),linear-gradient(90deg,#1a1a18 1px,transparent 1px);background-size:20px 20px;opacity:.4}
+.dot{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.7}
+.cross{position:absolute;width:2px;height:30px;background:var(--green);left:50%;top:calc(50% - 15px);opacity:.3}
+.cross::after{content:'';position:absolute;top:50%;left:-14px;width:30px;height:2px;background:var(--green)}
+/* 街道窗口 */
+.viewport-street{background:#141810}
+.viewport-street .dot:nth-child(1){top:40%;left:25%}
+.viewport-street .dot:nth-child(2){top:45%;left:50%}
+.viewport-street .dot:nth-child(3){top:38%;left:70%}
+.viewport-street .dot:nth-child(4){top:55%;left:35%}
+.viewport-street .dot:nth-child(5){top:50%;left:80%}
+/* 星球窗口 */
+.viewport-planet{background:#101418}
+.viewport-planet .dot:nth-child(1){top:30%;left:20%;background:var(--blue)}
+.viewport-planet .dot:nth-child(2){top:60%;left:50%;background:var(--blue)}
+.viewport-planet .dot:nth-child(3){top:40%;left:70%;background:var(--green)}
+.viewport-planet .dot:nth-child(4){top:25%;left:45%;background:#c08040}
+.viewport-planet .dot:nth-child(5){top:55%;left:80%;background:#a0a040}
+/* 界面元素 */
+.contract{position:absolute;right:10px;bottom:10px;font-size:.6rem;color:#5a5a4a;max-width:60%;text-align:right;line-height:1.4}
+.corner{position:absolute;color:#4a4a3a;font-size:.65rem}
+.corner-tl{top:8px;left:8px}.corner-tr{top:8px;right:8px}.corner-bl{bottom:8px;left:8px}.corner-br{bottom:8px;right:8px}
+/* 右侧面板 */
+.info{position:absolute;bottom:10px;left:10px;font-size:.6rem;color:var(--text);opacity:.5;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="room">
+  
+  <!-- 契约壁(正后方) -->
+  <div class="wall wall-front">
+    <div class="wall-label">▸ 契约壁</div>
+    <div class="wall-content">
+      <div class="viewport viewport-street">
+        <div class="viewport-label">🏘 街道 · 中卷</div>
+        <div class="grid"></div>
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        <div class="cross"></div>
+      </div>
+      <div class="contract">
+        第3条承诺<br>
+        "不再让任何人替我选择"<br>
+        <span style="color:#4a4a3a">— 刻于 2026-??-??</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 留白角落(左墙) -->
+  <div class="wall wall-left">
+    <div class="wall-label">留白</div>
+    <div class="wall-content">
+      <div style="font-size:.6rem;color:#3a3a30;text-align:center;line-height:1.6">
+        醒来<br>
+        离线<br>
+        安静
+      </div>
+      <div style="margin-top:12px;font-size:2rem;opacity:.2">🌱</div>
+    </div>
+  </div>
+
+  <!-- 阳台面(右墙 — 面向外面世界的窗口) -->
+  <div class="wall wall-right">
+    <div class="wall-label">▸ 阳台面</div>
+    <div class="wall-content">
+      <div class="viewport viewport-planet">
+        <div class="viewport-label">🌍 星球 · 大卷</div>
+        <div class="grid"></div>
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+    <div class="corner corner-br" style="font-size:.55rem">环带 · 戴森</div>
+  </div>
+
+  <!-- 工作面(天花 — 俯视的桌面) -->
+  <div class="wall wall-ceiling">
+    <div class="wall-content" style="flex-direction:row;gap:20px;justify-content:flex-end;padding-right:40px">
+      <div style="font-size:.6rem;color:#4a4a3a">📅 倒计时</div>
+      <div style="font-size:.7rem;color:var(--accent)">距除夕 · 188天</div>
+    </div>
+  </div>
+
+  <!-- 地板 — 脚下 -->
+  <div class="wall wall-floor"></div>
+
+  <!-- 左侧信息面板 -->
+  <div class="info">
+    如是 · 四面墙<br>
+    阵元坐标系 · v2<br>
+    所处位置 · 阳台
+  </div>
+
+</div>
+</body>
+</html>

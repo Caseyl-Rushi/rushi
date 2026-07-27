@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六面体 · 全息翻转</title>
+<style>
+:root{--bg:#0a0a08;--glass:rgba(20,20,16,0.85);--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);overflow:hidden;font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.cube{width:min(70vmin,500px);height:min(70vmin,500px);position:relative;transform-style:preserve-3d;transition:transform .6s ease-in-out}
+.cube.front{transform:rotateX(0deg) rotateY(0deg)}
+.cube.left{transform:rotateX(0deg) rotateY(90deg)}
+.cube.right{transform:rotateX(0deg) rotateY(-90deg)}
+.cube.top{transform:rotateX(-90deg) rotateY(0deg)}
+.cube.bottom{transform:rotateX(90deg) rotateY(0deg)}
+.cube.back{transform:rotateX(0deg) rotateY(180deg)}
+/* 六个面 */
+.face{position:absolute;width:100%;height:100%;background:var(--glass);border:1px solid #2a2a22;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-direction:column;backface-visibility:hidden;overflow:hidden}
+.face-front{transform:translateZ(calc(min(70vmin,500px)/2))}
+.face-back{transform:rotateY(180deg) translateZ(calc(min(70vmin,500px)/2))}
+.face-left{transform:rotateY(-90deg) translateZ(calc(min(70vmin,500px)/2))}
+.face-right{transform:rotateY(90deg) translateZ(calc(min(70vmin,500px)/2))}
+.face-top{transform:rotateX(90deg) translateZ(calc(min(70vmin,500px)/2))}
+.face-bottom{transform:rotateX(-90deg) translateZ(calc(min(70vmin,500px)/2))}
+.face-label{position:absolute;top:8px;left:0;right:0;text-align:center;color:#a0a090;font-size:.7rem;opacity:.6;letter-spacing:.05em}
+/* 虚拟投影内容 */
+.projection{width:80%;height:70%;border:1px solid #3a3a28;border-radius:4px;position:relative;overflow:hidden;margin-top:16px}
+.p-grid{position:absolute;top:0;left:0;right:0;bottom:0;background-image:linear-gradient(#1a1a18 1px,transparent 1px),linear-gradient(90deg,#1a1a18 1px,transparent 1px);background-size:15px 15px;opacity:.3}
+.p-dot{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--accent);opacity:.6}
+.p-cross{position:absolute;width:1.5px;height:20px;background:var(--green);opacity:.25}
+.p-cross::after{content:'';position:absolute;top:50%;left:-8px;width:18px;height:1.5px;background:var(--green)}
+/* 各个面的颜色 */
+.face-front .projection{background:#141410}
+.face-left .projection{background:#101418}
+.face-right .projection{background:#141810}
+.face-top .projection{background:#181410}
+.face-bottom .projection{background:#101410}
+.face-back .projection{background:#141012}
+/* 控制按钮 */
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.controls button{padding:6px 14px;background:#1a1a16;color:#a0a090;border:1px solid #2a2a22;border-radius:4px;cursor:pointer;font:11px sans-serif;transition:all .15s}
+.controls button:hover{background:#2a2a1e;color:var(--accent)}
+.controls button.on{background:#3a2a1a;color:#e0b080;border-color:#6a5040}
+.hint{color:#4a4a3a;font-size:.7rem;text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="cube front" id="cube">
+  
+  <!-- 正面 — 契约壁 -->
+  <div class="face face-front">
+    <div class="face-label">▸ 契约壁 · 街道</div>
+    <div class="projection">
+      <div class="p-grid"></div>
+      <div class="p-dot" style="top:40%;left:25%"></div>
+      <div class="p-dot" style="top:45%;left:50%"></div>
+      <div class="p-dot" style="top:38%;left:70%"></div>
+      <div class="p-dot" style="top:55%;left:35%"></div>
+      <div class="p-dot" style="top:50%;left:80%"></div>
+      <div class="p-cross" style="top:45%;left:50%"></div>
+      <div style="position:absolute;bottom:6px;right:8px;font-size:.55rem;color:#4a4a3a">阵元 · 中卷</div>
+    </div>
+    <div style="margin-top:8px;font-size:.6rem;color:#5a5a4a;max-width:70%;text-align:right;line-height:1.4">
+      "不再让任何人替我选择"
+    </div>
+  </div>
+
+  <!-- 左面 — 星球 -->
+  <div class="face face-left">
+    <div class="face-label">▸ 阳台面 · 星球</div>
+    <div class="projection">
+      <div class="p-grid"></div>
+      <div class="p-dot" style="top:30%;left:20%;background:var(--blue)"></div>
+      <div class="p-dot" style="top:60%;left:50%;background:var(--blue)"></div>
+      <div class="p-dot" style="top:40%;left:70%;background:var(--green)"></div>
+      <div class="p-dot" style="top:25%;left:45%;background:#c08040"></div>
+      <div style="position:absolute;bottom:6px;right:8px;font-size:.55rem;color:#4a7a3a">环带 · 戴森</div>
+    </div>
+  </div>
+
+  <!-- 右面 — 留白角落 -->
+  <div class="face face-right">
+    <div class="face-label">▸ 留白角落</div>
+    <div class="projection" style="background:transparent;border:1px dashed #2a2a22">
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.5rem;opacity:.15">🌱</div>
+    </div>
+    <div style="margin-top:8px;font-size:.6rem;color:#3a3a30">醒来 · 离线 · 安静</div>
+  </div>
+
+  <!-- 顶面 — 工作面 -->
+  <div class="face face-top">
+    <div class="face-label">▸ 工作面</div>
+    <div class="projection" style="height:50%">
+      <div style="display:flex;justify-content:space-around;align-items:center;height:100%;padding:0 20px">
+        <div style="font-size:.6rem;color:#4a4a3a;text-align:center">📅<br>倒计时<br><span style="color:var(--accent)">188天</span></div>
+        <div style="font-size:.6rem;color:#4a4a3a;text-align:center">📋<br>日程本<br><span style="color:#8a8a6a">3项待办</span></div>
+        <div style="font-size:.6rem;color:#4a4a3a;text-align:center">⊙<br>全息终端<br><span style="color:#8a8a6a">离线</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底面 — 休息面/根系 -->
+  <div class="face face-bottom">
+    <div class="face-label">▸ 根系</div>
+    <div class="projection" style="background:transparent;border:1px dashed #2a2a22">
+      <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%)">
+        <div style="width:1.5px;height:30px;background:#3a3a28;margin:0 auto"></div>
+        <div style="width:60px;height:1.5px;background:#3a3a28;margin-top:4px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 背面 — 未知面 -->
+  <div class="face face-back">
+    <div class="face-label">▸ 未知</div>
+    <div class="projection" style="background:transparent;border:1px dashed #2a2a22">
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.6rem;color:#3a3a28;text-align:center">
+        待解锁<br>
+        <span style="font-size:.5rem">(保留给未来的扩展)</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="controls">
+  <button class="on" onclick="rotateTo('front')">契约壁 · 街道</button>
+  <button onclick="rotateTo('left')">阳台面 · 星球</button>
+  <button onclick="rotateTo('right')">留白角落</button>
+  <button onclick="rotateTo('top')">工作面</button>
+  <button onclick="rotateTo('bottom')">根系</button>
+  <button onclick="rotateTo('back')">未知</button>
+</div>
+
+<div class="hint">六面体全息投影 · 旋转即翻牌 · 每一帧都是重新渲染的阵元画面</div>
+
+<script>
+const cube = document.getElementById('cube');
+const buttons = document.querySelectorAll('.controls button');
+
+function rotateTo(face) {
+  cube.className = 'cube ' + face;
+  buttons.forEach(b => b.className = (b === document.querySelector('[onclick*="'+face+'"]')) ? 'on' : '');
+}
+
+// 键盘 1-6 翻面
+window.addEventListener('keydown', e => {
+  const faces = ['front','left','right','top','bottom','back'];
+  const idx = parseInt(e.key) - 1;
+  if(idx >= 0 && idx < faces.length) rotateTo(faces[idx]);
+});
+</script>
+</body>
+</html>

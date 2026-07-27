@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 项目拆解 — 从骨架到活体</title>
+<style>
+:root{--bg:#faf8f5;--card:#ffffff;--text:#2c2c2c;--muted:#8c8c8c;--accent:#7b5ea7;--accent-light:#f3eff8;--border:#e8e4dd;--ok:#5a9b5a;--warn:#c77d5a;--info:#4a7a9b}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem 1rem;max-width:960px;margin:0 auto}
+header{text-align:center;padding:3rem 0 2rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+header h1{font-size:1.8rem;font-weight:600}
+header p{color:var(--muted);margin-top:.4rem;font-size:.9rem}
+.section{margin-bottom:2.5rem}
+h2{font-size:1.15rem;color:var(--accent);padding-bottom:.4rem;border-bottom:2px solid var(--accent-light);margin-bottom:1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin-bottom:1rem}
+.table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.9rem}
+.table th{background:var(--accent-light);color:var(--accent);text-align:left;padding:.6rem .8rem;font-weight:600}
+.table td{padding:.5rem .8rem;border-bottom:1px solid var(--border)}
+.status-done{color:var(--ok);font-weight:600}
+.status-wip{color:var(--warn);font-weight:600}
+.status-todo{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8rem;margin:1rem 0}
+.org{text-align:center;padding:1.2rem .8rem;border-radius:8px;background:var(--card);border:1px solid var(--border)}
+.org .icon{font-size:2rem;margin-bottom:.3rem}
+.org .name{font-weight:600;font-size:.95rem;margin-bottom:.3rem}
+.org .role{font-size:.8rem;color:var(--muted);line-height:1.4}
+.org.done{border-color:var(--ok)}
+.org.wip{border-color:var(--warn)}
+.org.todo{border-color:var(--border)}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:2rem 0;border-top:1px solid var(--border);margin-top:3rem}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>如是 · 项目拆解</h1>
+<p>从骨架到活体——容器/造血/框架之外还需要什么</p>
+<p style="font-size:.8rem;margin-top:.3rem">Casey & 虚拟or现实 · 2026-07-20</p>
+</header>
+
+<div class="section">
+<h2>一、已有基础</h2>
+<div class="grid3">
+<div class="org done"><div class="icon">🏛️</div><div class="name">如是（容器）</div><div class="role">三层空间哲学<br>阳台·街道·星球<br>设计文档完稿</div></div>
+<div class="org done"><div class="icon">🧬</div><div class="name">女娲（造血系统）</div><div class="role">NPC 生成与演化<br>P1-P5 全部跑通<br>10 个核心模块</div></div>
+<div class="org done"><div class="icon">⊞</div><div class="name">阵元（结构框架）</div><div class="role">统一坐标体系<br>cells[col][row]<br>三层同构</div></div>
+</div>
+</div>
+
+<div class="section">
+<h2>二、完整生物体 — 还缺什么</h2>
+
+<div class="grid2">
+<div class="org todo"><div class="icon">🦴</div><div class="name">骨骼 · 渲染引擎</div><div class="role">把阵元坐标系变成<br>玩家眼睛看到的画面<br>Canvas / Godot / WebGL</div></div>
+<div class="org wip"><div class="icon">🩸</div><div class="name">血液 · 数据泵</div><div class="role">阵元状态实时更新、<br>NPC 调度推进、<br>玩家数据持久化</div></div>
+<div class="org todo"><div class="icon">🧠</div><div class="name">神经 · 通信网络</div><div class="role">多人实时同步<br>WebSocket + Socket.IO<br>服务端 + 客户端</div></div>
+<div class="org todo"><div class="icon">❤️</div><div class="name">心脏 · 经济循环</div><div class="role">通用货币 + 贡献值 +<br>交换系统 + 赛季结算<br>Excel 模型已通过</div></div>
+<div class="org todo"><div class="icon">🫁</div><div class="name">肺 · 呼吸节律</div><div class="role">赛季制度<br>除夕停服/初一开服<br>五行周期循环</div></div>
+<div class="org todo"><div class="icon">⚖️</div><div class="name">肝脏 · 检测调解</div><div class="role">操行分系统<br>违规检测 + 限制 +<br>永久关闭(真人审核)</div></div>
+<div class="org todo"><div class="icon">🛡️</div><div class="name">免疫 · 安全与护栏</div><div class="role">内容审核 + 防作弊 +<br>质量护栏(P5已部分完成)</div></div>
+<div class="org wip"><div class="icon">👁️</div><div class="name">眼睛 · UI 交互</div><div class="role">阳台的日程本/契约壁<br>街道的 NPC 对话/公告板<br>星球的全息终端/投票</div></div>
+<div class="org todo"><div class="icon">👂</div><div class="name">耳朵 · 感知输入</div><div class="role">声音诱饵（麻将声/蒸汽）<br>音乐驱动路网<br>环境音效</div></div>
+<div class="org todo"><div class="icon">🗣️</div><div class="name">嘴巴 · 叙事输出</div><div class="role">AI 生成 NPC 对话<br>因果链叙事<br>赛季文明报告</div></div>
+</div>
+</div>
+
+<div class="section">
+<h2>三、开发优先级</h2>
+
+<table class="table">
+<tr><th>优先级</th><th>器官</th><th>为什么先做</th><th>依赖</th></tr>
+<tr><td><span class="status-wip">P0 · 进行中</span></td><td>骨骼 · 渲染</td><td>没画面什么都看不到。目前在 Canvas 上走。v7 交互层已稳定。300×9 阵元街道正在叠加。</td><td>阵元坐标系</td></tr>
+<tr><td><span class="status-todo">P0</span></td><td>眼睛 · UI</td><td>有了画面就要能点。NPC 对话、阳台日程本翻页、公告板——交互是玩家感知世界的入口。</td><td>渲染引擎</td></tr>
+<tr><td><span class="status-todo">P1</span></td><td>血液 · 数据泵</td><td>阵元里的 NPC 要会动。目前女娲的调度器在 Node.js 里跑，需要挂到渲染循环上。</td><td>阵元 + 女娲</td></tr>
+<tr><td><span class="status-todo">P1</span></td><td>嘴巴 · 叙事</td><td>NPC 要会说话。偶发善意要能被触发。最低版本：NPC 点一下说一句固定台词。</td><td>女娲 P2 调度器</td></tr>
+<tr><td><span class="status-todo">P2</span></td><td>肺 · 节律</td><td>赛季周期。当前女娲 P4 演化引擎已做好，需要接入真实时间 + 渲染。</td><td>数据泵</td></tr>
+<tr><td><span class="status-todo">P2</span></td><td>心脏 · 经济</td><td>Excel 纸面验证通过。需要代码化。赛季结算、货币流转。</td><td>节律</td></tr>
+<tr><td><span class="status-todo">P3</span></td><td>神经 · 多人</td><td>多人同步。需要后端 + 数据库。看到彼此、一起投票。</td><td>数据泵</td></tr>
+<tr><td><span class="status-todo">P3</span></td><td>肝脏 · 操行分</td><td>多人环境才需要操行分。单人版不需要。</td><td>多人</td></tr>
+<tr><td><span class="status-todo">P3</span></td><td>免疫 · 安全</td><td>防止作弊、内容审核。多人环境下必要。</td><td>多人</td></tr>
+<tr><td><span class="status-todo">P3</span></td><td>耳朵 · 音效</td><td>诱饵系统。后期画师+音效师介入时做。</td><td>渲染 + UI</td></tr>
+</table>
+</div>
+
+<div class="section">
+<h2>四、当前状态总结</h2>
+
+<div class="card">
+<p><strong>已有</strong>：如是（容器）、女娲（造血系统）、阵元（结构框架）。三个完备。</p>
+<p style="margin-top:.8rem"><strong>进行中</strong>：骨骼（Canvas 渲染引擎）——v7 交互层已验证，正在叠加 300×9 阵元街道。</p>
+<p style="margin-top:.8rem"><strong>下一步</strong>：UI 交互（眼睛）——NPC 可点击、对话可显示。这是让骨架变成"能互动的生物体"的关键一步。</p>
+<p style="margin-top:.8rem"><strong>远期</strong>：数据泵 → 节律 → 经济 → 多人 → 安全。一个接一个，不跳步。</p>
+</div>
+</div>
+
+<footer>
+<p>如是项目 · 内部拆解文档 · 2026-07-20</p>
+</footer>
+</body>
+</html>

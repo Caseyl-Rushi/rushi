@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>步骤1 · 300×9网格（v7交互模型）</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;height:100%;background:#100e0c}
+canvas{display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// ═══════════════════════════════════════
+// 交互层 — v7 完整保留，一字不改
+// ═══════════════════════════════════════
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+function rs(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+rs();window.addEventListener('resize',rs);
+
+const WW=6600,WH=198,BOUNCE=80;
+let vX=100,vY=WH/2;
+let zm=0.8;
+const MZ=0.3,XZ=3;
+function cz(z){return Math.max(MZ,Math.min(XZ,z));}
+
+let dr=false,mv=[],ivx=0,ivy=0;
+let lx=0,ly=0,lpd=0;
+const MS=0.04,SD=0.82;
+
+function am(){
+  zm=cz(zm);
+  const vw=canvas.width,vh=canvas.height;
+  const mxV=WW-vw/zm,myV=WH-vh/zm;
+  if(!dr){
+    vX+=ivx;vY+=ivy;
+    ivx*=(0.92+0.0008*Math.abs(ivx));
+    ivy*=(0.92+0.0008*Math.abs(ivy));
+    if(Math.abs(ivx)<MS)ivx=0;
+    if(Math.abs(ivy)<MS)ivy=0;
+    if(vX<-BOUNCE){vX=-BOUNCE;ivx=Math.abs(ivx)*0.3;}
+    if(vX>mxV+BOUNCE){vX=mxV+BOUNCE;ivx=-Math.abs(ivx)*0.3;}
+    if(vY<-BOUNCE){vY=-BOUNCE;ivy=Math.abs(ivy)*0.3;}
+    if(vY>myV+BOUNCE){vY=myV+BOUNCE;ivy=-Math.abs(ivy)*0.3;}
+  }
+  draw();
+  if(!dr&&(Math.abs(ivx)>MS||Math.abs(ivy)>MS||vX<-BOUNCE+1||vX>mxV+BOUNCE-1||vY<-BOUNCE+1||vY>myV+BOUNCE-1))
+    requestAnimationFrame(am);
+}
+
+// ═══════════════════════════════════════
+// 渲染层 — 只换这里：300×9 网格 + 坐标
+// ═══════════════════════════════════════
+function draw(){
+  zm=cz(zm);
+  const vw=canvas.width,vh=canvas.height;
+  ctx.clearRect(0,0,vw,vh);
+  ctx.fillStyle='#100e0c';ctx.fillRect(0,0,vw,vh);
+
+  ctx.save();
+  ctx.translate(vw/2,vh/2);
+  ctx.scale(zm,zm);
+  ctx.translate(-vX,-vY);
+
+  const C=300,R=9,ROAD=4,P=22;
+  const L=Math.max(0,Math.floor(vX/P)-1);
+  const RT=Math.min(C-1,Math.ceil((vX+vw/zm)/P)+1);
+  const TP=Math.max(0,Math.floor(vY/P)-1);
+  const BT=Math.min(R-1,Math.ceil((vY+vh/zm)/P)+1);
+
+  for(let c=L;c<=RT;c++){for(let r=TP;r<=BT;r++){
+    const x=c*P,y=r*P;
+    if(r===ROAD){
+      ctx.fillStyle='#1a1812';ctx.fillRect(x,y,P,P);
+      ctx.strokeStyle='#3a3020';ctx.lineWidth=1.2;ctx.setLineDash([4,6]);
+      ctx.beginPath();ctx.moveTo(x,y+P/2);ctx.lineTo(x+P,y+P/2);ctx.stroke();ctx.setLineDash([]);
+    }else{
+      ctx.fillStyle='#141410';ctx.fillRect(x,y,P,P);
+      ctx.strokeStyle='#1a1a16';ctx.lineWidth=0.3;ctx.strokeRect(x,y,P,P);
+    }
+  }}
+
+  // 列号
+  if(zm>0.3){ctx.fillStyle='#5a5a4a';ctx.textAlign='center';
+    for(let c=Math.max(0,L-L%5);c<=RT;c+=5){const lb=c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floor(c/26))+String.fromCharCode(65+c%26);ctx.font=`${Math.max(7,P*.2)}px monospace`;ctx.fillText(lb,c*P+P/2,-6);}}
+  // 行号
+  ctx.textAlign='right';for(let r=0;r<R;r++){if(r===ROAD)continue;ctx.fillStyle='#5a5a4a';ctx.font=`${Math.max(8,P*.24)}px monospace`;ctx.fillText(r<ROAD?`${r+1}`:`${r}`,-4,r*P+P/2+4);}
+
+  ctx.restore();
+
+  // 状态栏
+  const mxV=WW-vw/zm;const bh=4,by=vh-bh-2;
+  ctx.fillStyle='rgba(0,0,0,0.15)';ctx.fillRect(0,by,vw,bh);
+  const px=Math.max(0,Math.min(1,vX/Math.max(1,mxV)));
+  ctx.fillStyle='rgba(150,130,100,0.5)';ctx.fillRect(px*(vw-40),by,40,bh);
+  ctx.fillStyle='rgba(100,80,60,0.4)';ctx.font='11px serif';ctx.textAlign='right';
+  ctx.fillText('▸ 300×9网格 | '+Math.round(zm*100)+'%',vw-10,vh-10);
+}
+
+// ═══════════════════════════════════════
+// 事件 — v7 完整保留
+// ═══════════════════════════════════════
+function os(ex,ey){dr=true;ivx=0;ivy=0;mv=[];lx=ex;ly=ey;canvas.style.cursor='grabbing';}
+function om(ex,ey){if(!dr)return;const dx=(lx-ex)/zm,dy=(ly-ey)/zm;vX+=dx;vY+=dy;lx=ex;ly=ey;mv.push({x:ex,y:ey,t:performance.now()});if(mv.length>8)mv.shift();draw();}
+function oe(){if(!dr)return;dr=false;canvas.style.cursor='grab';if(mv.length>=2){const f=mv[0],l=mv[mv.length-1];const dt=l.t-f.t;if(dt>0){const vx=(f.x-l.x)/dt*16,vy=(f.y-l.y)/dt*16;const sp=Math.sqrt(vx*vx+vy*vy);const fc=0.015*Math.pow(sp,1.65);ivx=vx*Math.min(fc,0.65);ivy=vy*Math.min(fc,0.65);}}mv=[];requestAnimationFrame(am);}
+
+canvas.addEventListener('mousedown',e=>{e.preventDefault();os(e.clientX,e.clientY);});
+canvas.addEventListener('mousemove',e=>{e.preventDefault();if(dr)om(e.clientX,e.clientY);});
+canvas.addEventListener('mouseup',oe);
+canvas.addEventListener('mouseleave',oe);
+
+canvas.addEventListener('touchstart',e=>{e.preventDefault();
+  if(e.touches.length===1){os(e.touches[0].clientX,e.touches[0].clientY);lpd=0;}
+  else if(e.touches.length>=2){dr=false;const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;lpd=Math.sqrt(dx*dx+dy*dy);}
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();
+  if(e.touches.length===1&&dr){om(e.touches[0].clientX,e.touches[0].clientY);}
+  else if(e.touches.length>=2){dr=false;const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const dist=Math.sqrt(dx*dx+dy*dy);
+    if(lpd>0){const o=zm;zm=cz(zm*dist/lpd);const vw=canvas.width,vh=canvas.height;vX=(vX+vw/2/o)-vw/2/zm;vY=(vY+vh/2/o)-vh/2/zm;draw();}lpd=dist;}
+},{passive:false});
+canvas.addEventListener('touchend',oe);
+canvas.addEventListener('touchcancel',oe);
+
+canvas.addEventListener('wheel',e=>{e.preventDefault();const o=zm;zm=cz(zm*(e.deltaY>0?0.97:1.03));const vw=canvas.width,vh=canvas.height;vX=(vX+vw/2/o)-vw/2/zm;vY=(vY+vh/2/o)-vh/2/zm;ivx=0;ivy=0;draw();},{passive:false});
+
+setTimeout(()=>{const vw=canvas.width,vh=canvas.height;vX=120-vw/2/zm;vY=WH/2-vh/2/zm;draw();},100);
+</script>
+</body>
+</html>

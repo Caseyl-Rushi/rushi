@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阵元 v2 · NPC 挂载</title>
+<style>
+:root{--bg:#100e0c;--accent:#d4a574;--green:#6a9a3a}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+#bar{display:flex;gap:8px;padding:8px 12px;background:#141410;border-bottom:1px solid #1a1a18;align-items:center;flex-shrink:0;flex-wrap:wrap}
+#bar button{padding:5px 12px;background:#1a1a18;color:#a0a090;border:1px solid #2a2a22;border-radius:4px;cursor:pointer;font:11px sans-serif}
+#bar button:hover{background:#2a2a1e;color:#d4a574}
+#bar button.on{background:#3a2a1a;color:#e0b080;border-color:#6a5040}
+#bar span{color:#6a6a5a;font-size:10px;margin-left:6px}
+#info{position:fixed;bottom:6px;left:0;right:0;text-align:center;color:#5a5a4a;font:10px monospace;pointer-events:none;z-index:5}
+#npcPanel{position:fixed;top:50px;right:10px;width:280px;background:rgba(20,20,16,0.95);border:1px solid #3a3a28;border-radius:8px;padding:14px;color:#c8c0b0;font:12px/1.6 sans-serif;z-index:10;display:none;max-height:70vh;overflow-y:auto}
+#npcPanel .name{color:#d4a574;font-size:14px;font-weight:700;margin-bottom:6px}
+#npcPanel .tag{display:inline-block;background:#2a2a20;color:#8a8a6a;padding:1px 6px;margin:1px;border-radius:3px;font-size:10px}
+#npcPanel .phrase{color:#6a9a3a;font-style:italic;margin-top:6px}
+#npcPanel .close{position:absolute;top:6px;right:10px;cursor:pointer;color:#6a6a5a}
+canvas{flex:1;display:block;cursor:grab;touch-action:none;min-height:0}
+canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button class="on" data-mode="street">🏘 街道</button>
+  <button data-mode="balcony">🏠 阳台</button>
+  <button data-mode="planet">🌍 星球</button>
+  <button data-mode="mixed">⊞ 混合</button>
+  <span id="stat">—</span>
+</div>
+<canvas id="c"></canvas>
+<div id="npcPanel">
+  <span class="close" onclick="document.getElementById('npcPanel').style.display='none'">✕</span>
+  <div id="npcContent"></div>
+</div>
+<div id="info">阵元 v2 · 点击有 NPC 的格子查看详情</div>
+
+<script>
+/* ============================================================
+   阵元引擎（精简内核 — 和 v1 一致）
+   ============================================================ */
+const Engine = (()=>{
+  class W {
+    constructor(cols,rows,cs=22){
+      this.C=cols; this.R=rows; this.cs=cs;
+      this._g=new Array(cols); for(let c=0;c<cols;c++) this._g[c]=new Array(rows);
+      this._idx=new Map(); this.st={cr:0,ac:0,ex:0}
+    }
+    _pt(c,r){return c+':'+r}
+    el(c,r){
+      const p=this._pt(c,r);
+      let e=this._idx.get(p); if(e) return e;
+      if(c<0||c>=this.C||r<0||r>=this.R) return null;
+      const ex=this._g[c][r]; if(ex){this._idx.set(p,ex); return ex}
+      const ne={p,c,r,t:'空地',l:'',ch:null,cc:0,d:0,ac:false,npc:null};
+      this._g[c][r]=ne; this._idx.set(p,ne); this.st.cr++; return ne
+    }
+    set(c,r,type,label){const e=this.el(c,r); if(e){e.t=type;e.l=label} return e}
+    setNPC(c,r,npcData){const e=this.el(c,r); if(e){e.npc=npcData; if(!e.l) e.l=npcData.name} return e}
+    expand(c,r,n=8){
+      const e=this.el(c,r); if(!e||e.ch) return;
+      const ch=[]; const pp=this._pt(c,r);
+      for(let sc=0;sc<n;sc++) for(let sr=0;sr<n;sr++){
+        const ne={p:pp+'/'+sc+':'+sr,c:sc,r:sr,t:'空地',l:'',ch:null,cc:0,d:1,ac:false,npc:null,parent:e};
+        ch.push(ne); this._idx.set(ne.p,ne); this.st.cr++;
+      }
+      e.ch=ch; e.cc=n; this.st.ex++;
+    }
+    query(vx,vy,vw,vh,zm){
+      const rs=[];
+      const sc=Math.max(0,Math.floor(vx/this.cs)-1), ec=Math.min(this.C-1,Math.ceil((vx+vw/zm)/this.cs)+1);
+      const sr=Math.max(0,Math.floor(vy/this.cs)-1), er=Math.min(this.R-1,Math.ceil((vy+vh/zm)/this.cs)+1);
+      for(let c=sc;c<=ec;c++) for(let r=sr;r<=er;r++){
+        const e=this.el(c,r); if(!e) continue;
+        e.ac=true; rs.push(e);
+        if(e.ch&&zm>1.5) for(const ch of e.ch) rs.push(ch);
+      }
+      this.st.ac=rs.length; return rs
+    }
+    gs(){return `${this.st.cr}阵元 · ${this.st.ac}活跃 · ${this.st.ex}展开`}
+  }
+  return W;
+})();
+
+/* ============================================================
+   女娲 NPC 数据（从 npc-factory.js 精简移植）
+   ============================================================ */
+const SURNAMES = ['王','李','张','刘','陈','杨','赵','黄','周','吴','徐','孙','马','朱','胡','郭','林','何','高','梁','罗','宋','谢','唐','韩','曹','许','邓','冯','彭'];
+const MALE_NAMES = ['建国','伟','志强','明','磊','刚','勇','强','军','杰','涛','彬','超','飞','阳','鹏','林','龙','亮','辉','浩然','子轩','俊杰','思远','逸飞','良','安','君','平','诚','信','健','恒','维','晨'];
+const FEMALE_NAMES = ['芳','秀英','丽','敏','静','娟','艳','玲','霞','丽华','萍','燕','红','雪','梅','琳','云','雯','慧','宁','晓婷','雨桐','诗涵','思琪','雅琴','婉清','若兰','梦洁','月','秀','兰','凤','珍','春','桂'];
+const PHRASES = {
+  '店主':['来了啊','随便看看','东西不多但都是好的','过日子嘛就这样'],
+  '教师':['学问是学不完的','孩子们需要被看见','再想想'],
+  '医生':['身体是自己的','好好吃饭睡觉','别太拼了'],
+  '教练':['坚持一下','身体不会骗你','你可以的'],
+  '匠人':['坏了能修','急什么急不来','一针一线'],
+  '快递员':['马上到','谁的东西到了','风雨无阻'],
+  '茶馆主人':['茶要慢慢喝','水开了','坐下喝一杯吧'],
+  '退休':['慢慢来来得及','想那么多干啥','活着就好'],
+  '艺人':['好听吗','没人听我也拉','每个路人都有故事'],
+  '花贩':['花不会说话但你知道','这朵比较配你'],
+  '环卫':['这条街我最认识地上的裂缝','扫完特别亮'],
+};
+const ROLES = ['店主','教师','医生','教练','匠人','快递员','茶馆主人','退休','艺人','花贩','环卫'];
+const TAGS_STATE = ['开始新的','在路上','扛着','放下了','在找','等着','刚醒','角落里的','燃烧着的','一个人的'];
+const TAGS_ESSENCE = ['温暖的','温柔的','可靠的','有趣的','安静的','坚韧的','清醒的','豁达的','天真的','沉默的'];
+const TAGS_FACET = ['话少的','慢热的','心软的','多愁善感的','爱发呆的','一根筋的','怕麻烦的','倔强的','太认真的','爱操心的'];
+
+function rand(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function clamp(v){return Math.max(0.05,Math.min(0.95,v))}
+
+// 生成一个 NPC
+function createNPC(gridName){
+  const role = rand(ROLES);
+  const gender = Math.random()<0.5?'male':'female';
+  const name = rand(SURNAMES) + rand(gender==='male'?MALE_NAMES:FEMALE_NAMES);
+  const age = role==='退休' ? 55+Math.floor(Math.random()*25) : 25+Math.floor(Math.random()*35);
+  
+  // 格位气质偏置
+  let eBase = 0.5;
+  if(gridName==='广场') eBase = 0.65;
+  else if(gridName==='边缘') eBase = 0.35;
+  
+  const personality = {
+    openness: clamp(0.5+(Math.random()-0.5)*0.4),
+    conscientiousness: clamp(0.5+(Math.random()-0.5)*0.4),
+    extraversion: clamp(eBase+(Math.random()-0.5)*0.3),
+    agreeableness: clamp(0.55+(Math.random()-0.5)*0.3),
+    neuroticism: clamp(0.15+Math.random()*0.7),
+  };
+  
+  // 镜像标签
+  const tags = [];
+  tags.push(rand(TAGS_STATE));
+  if(personality.agreeableness > 0.55) tags.push(rand(['温暖的','温柔的','可靠的']));
+  else if(personality.agreeableness < 0.4) tags.push(rand(['清醒的','沉默的','坚韧的']));
+  else tags.push(rand(['豁达的','有趣的','天真的']));
+  if(personality.extraversion < 0.4) tags.push(rand(['话少的','慢热的','怕麻烦的']));
+  else if(personality.neuroticism > 0.6) tags.push(rand(['心软的','多愁善感的','爱操心的']));
+  else tags.push(rand(['爱发呆的','一根筋的','倔强的']));
+  
+  const phrase = rand(PHRASES[role] || ['还行吧','挺好的','习惯了']);
+  
+  return {
+    id: 'npc_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+    name, age, gender, role,
+    occupation: role,
+    personality, tags, phrase,
+    mood: (Math.random()-0.5)*0.4,
+    grid: gridName,
+  };
+}
+
+/* ============================================================
+   配置
+   ============================================================ */
+const configs = {
+  street:  {cols:300,rows:9, cs:22, label:'街道·中卷'},
+  balcony: {cols:16, rows:16,cs:40, label:'阳台·小卷'},
+  planet:  {cols:120,rows:12,cs:14, label:'星球·大卷'},
+  mixed:   {cols:200,rows:20,cs:22, label:'混合演示'},
+};
+
+let mode = 'street';
+let world = new Engine(300,9,22);
+let allNPCs = []; // 所有 NPC 的引用
+
+/* ============================================================
+   街道播种 — 15 个 NPC 挂载到阵元上
+   ============================================================ */
+function seedStreet(w){
+  // 手工标记关键位置
+  w.set(6,3,'公园','中央公园'); w.set(6,4,'道路','第三棵树');
+  w.set(38,5,'设施','麻将馆'); w.set(75,2,'设施','丽媛牙医');
+  w.set(80,3,'建筑','老庄维修'); w.set(90,2,'设施','祥文武馆');
+  
+  // 15 个 NPC 挂到阵元上
+  const npcPositions = [
+    [12,2,'广场'],[14,1,'广场'],[16,3,'广场'],[18,2,'广场'],[20,4,'广场'],
+    [22,2,'生活街'],[24,3,'生活街'],[26,1,'生活街'],[28,4,'生活街'],[30,2,'生活街'],
+    [82,2,'边缘'],[84,3,'边缘'],[86,1,'边缘'],[88,4,'边缘'],[92,3,'边缘'],
+  ];
+  
+  for(const [c,r,gridName] of npcPositions){
+    const npc = createNPC(gridName);
+    allNPCs.push(npc);
+    w.setNPC(c, r, npc);
+    w.set(c, r, '建筑', npc.name);
+  }
+  
+  // 展开阿琳的面包店（第一个 NPC）
+  if(allNPCs.length > 0){
+    w.expand(12, 2, 8);
+  }
+}
+
+function seedBalcony(w){
+  w.set(0,0,'墙','留白角落'); w.set(15,0,'墙','阳台');
+  w.set(4,4,'植物','茉莉花'); w.set(10,5,'座位','矮凳');
+  w.set(8,8,'契约','承诺1');
+}
+
+function seedPlanet(w){
+  const colors=['水','木','火','土','金'];
+  for(let c=0;c<120;c++) for(let r=0;r<12;r++){
+    w.set(c,r,colors[Math.floor(c/24)%5],colors[Math.floor(c/24)%5]+'区');
+  }
+}
+
+seedStreet(world);
+
+/* ============================================================
+   渲染
+   ============================================================ */
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let view={x:60,y:40,zoom:0.65};
+let dragging=false,lx=0,ly=0;
+let hoverCell=null;
+let selectedNPC=null;
+
+function rs(){canvas.width=canvas.clientWidth;canvas.height=canvas.clientHeight}
+rs();window.addEventListener('resize',()=>{rs();draw()});
+
+function draw(){
+  const s=configs[mode],VW=canvas.width,VH=canvas.height,P=s.cs*view.zoom;
+  ctx.fillStyle='#100e0c';ctx.fillRect(0,0,VW,VH);
+  ctx.save();ctx.translate(-view.x*view.zoom,-view.y*view.zoom);ctx.scale(view.zoom,view.zoom);
+
+  const elements=world.query(view.x,view.y,VW,VH,view.zoom);
+  const map=new Map(); elements.forEach(e=>map.set(e.p,e));
+
+  const L=Math.max(0,Math.floor(view.x/s.cs)-1);
+  const R=Math.min(s.cols-1,Math.ceil((view.x+VW/view.zoom)/s.cs)+1);
+  const T=Math.max(0,Math.floor(view.y/s.cs)-1);
+  const B=Math.min(s.rows-1,Math.ceil((view.y+VH/view.zoom)/s.cs)+1);
+
+  const cols={道路:'#1a1812',公园:'#1a2a15',建筑:'#1e1a14',设施:'#1c1a16',墙:'#1c1a14',
+    植物:'#181a16',座位:'#1a1816',水:'#0e1a2a',木:'#0e1a18',火:'#1e140e',土:'#1a1a14',金:'#181a1a'};
+
+  for(let c=L;c<=R;c++)for(let r=T;r<=B;r++){
+    const e=map.get(c+':'+r),x=c*s.cs,y=r*s.cs;
+    const bg=cols[e?e.t:'空地']||'#141410';
+    ctx.fillStyle=bg;ctx.fillRect(x,y,s.cs,s.cs);
+
+    if(e&&e.t==='道路'&&mode==='street'){
+      ctx.strokeStyle='#3a3020';ctx.lineWidth=1;ctx.setLineDash([4,6]);
+      ctx.beginPath();ctx.moveTo(x,y+s.cs/2);ctx.lineTo(x+s.cs,y+s.cs/2);ctx.stroke();ctx.setLineDash([]);
+    }else{
+      ctx.strokeStyle='#1a1a18';ctx.lineWidth=0.3;ctx.strokeRect(x,y,s.cs,s.cs);
+    }
+
+    // NPC 圆点
+    if(e&&e.npc){
+      const nx=x+s.cs/2, ny=y+s.cs/2;
+      ctx.fillStyle = e.npc.mood > 0.2 ? '#8ac060' : (e.npc.mood < -0.2 ? '#c06040' : '#d4a574');
+      ctx.beginPath();ctx.arc(nx,ny,Math.max(3,s.cs*0.18),0,Math.PI*2);ctx.fill();
+      
+      // 名字
+      if(s.cs > 14){
+        ctx.fillStyle='#f0d8b0';ctx.font=`${Math.max(7,s.cs*.16)}px sans-serif`;ctx.textAlign='center';
+        ctx.fillText(e.npc.name, nx, ny - s.cs*0.25);
+      }
+    }
+
+    // 标签（无 NPC 的格子）
+    if(e&&e.l&&!e.npc&&s.cs>12){
+      ctx.fillStyle='#5a5a4a';ctx.font=`${Math.max(6,s.cs*.15)}px sans-serif`;ctx.textAlign='center';
+      ctx.fillText(e.l.slice(0,5),x+s.cs/2,y+s.cs-3);
+    }
+
+    // 嵌套标记
+    if(e&&e.ch&&s.cs>14){
+      ctx.strokeStyle='#4a6a3a';ctx.lineWidth=0.5;ctx.setLineDash([1,3]);
+      ctx.strokeRect(x+1,y+1,s.cs-2,s.cs-2);ctx.setLineDash([]);
+      ctx.fillStyle='#4a6a3a';ctx.font=`${Math.max(5,s.cs*.1)}px monospace`;ctx.textAlign='right';
+      ctx.fillText(e.cc+'×',x+s.cs-3,y+s.cs-4);
+    }
+
+    // 悬浮高亮
+    if(hoverCell&&hoverCell.c===c&&hoverCell.r===r&&!dragging){
+      ctx.strokeStyle='#d4a574';ctx.lineWidth=2;ctx.strokeRect(x,y,s.cs,s.cs);
+      ctx.fillStyle='rgba(212,165,116,0.1)';ctx.fillRect(x,y,s.cs,s.cs);
+    }
+  }
+
+  // 列号
+  if(view.zoom>0.2){ctx.fillStyle='#5a5a4a';ctx.textAlign='center';
+    const step=s.cols<=20?1:s.cols<=50?2:5;
+    for(let c=Math.max(0,L-L%step);c<=R;c+=step){
+      const lb=c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floor(c/26))+String.fromCharCode(65+c%26);
+      ctx.font=`${Math.max(6,s.cs*.14)}px monospace`;ctx.fillText(lb,c*s.cs+s.cs/2,-4);
+    }}
+  ctx.textAlign='right';
+  for(let r=0;r<s.rows;r++){
+    if(mode==='street'&&r===4)continue;
+    ctx.fillStyle='#5a5a4a';ctx.font=`${Math.max(8,s.cs*.22)}px monospace`;
+    ctx.fillText(`${r+1}`,-4,r*s.cs+s.cs/2+4);
+  }
+  ctx.restore();
+  
+  // NPC 计数
+  const npcCount = allNPCs.length;
+  document.getElementById('stat').textContent=s.label+' · '+world.gs()+' · '+npcCount+' NPC';
+}
+
+/* ============================================================
+   NPC 面板
+   ============================================================ */
+function showNPCPanel(npc){
+  const panel = document.getElementById('npcPanel');
+  const content = document.getElementById('npcContent');
+  const p = npc.personality;
+  
+  content.innerHTML = `
+    <div class="name">${npc.name}</div>
+    <div>${npc.role} · ${npc.age}岁 · ${npc.grid}</div>
+    <div style="margin-top:6px;color:#8a8a6a;font-size:11px">
+      开放性 ${p.openness.toFixed(2)} · 尽责性 ${p.conscientiousness.toFixed(2)}<br>
+      外向性 ${p.extraversion.toFixed(2)} · 宜人性 ${p.agreeableness.toFixed(2)} · 神经质 ${p.neuroticism.toFixed(2)}
+    </div>
+    <div style="margin-top:6px">
+      ${npc.tags.map(t=>`<span class="tag">${t}</span>`).join(' ')}
+    </div>
+    <div class="phrase">"${npc.phrase}"</div>
+    <div style="margin-top:6px;color:#6a6a5a;font-size:11px">心情: ${npc.mood>0?'+':''}${npc.mood.toFixed(2)}</div>
+  `;
+  panel.style.display = 'block';
+}
+
+/* ============================================================
+   交互
+   ============================================================ */
+function getPos(e){
+  if(e.touches) return {x:e.touches[0].clientX, y:e.touches[0].clientY};
+  return {x:e.clientX, y:e.clientY};
+}
+
+function getCellAt(clientX, clientY){
+  const s=configs[mode];
+  const rect = canvas.getBoundingClientRect();
+  const wx = view.x + (clientX - rect.left) / view.zoom;
+  const wy = view.y + (clientY - rect.top) / view.zoom;
+  const c = Math.floor(wx / s.cs);
+  const r = Math.floor(wy / s.cs);
+  if(c<0||c>=s.cols||r<0||r>=s.rows) return null;
+  return {c, r, element: world.el(c, r)};
+}
+
+// 鼠标
+canvas.addEventListener('mousedown',e=>{e.preventDefault();
+  const p=getPos(e); dragging=true; lx=p.x; ly=p.y; canvas.style.cursor='grabbing';
+});
+canvas.addEventListener('mousemove',e=>{e.preventDefault(); if(!dragging){
+  // 悬浮检测
+  const cell = getCellAt(e.clientX, e.clientY);
+  hoverCell = cell;
+  draw();
+  return;
+}
+  const cfg=configs[mode],p=getPos(e);
+  view.x-=(p.x-lx)/view.zoom; view.y-=(p.y-ly)/view.zoom;
+  lx=p.x; ly=p.y;
+  const mw=Math.max(0,cfg.cols*cfg.cs-canvas.width/view.zoom);
+  const mh=Math.max(0,cfg.rows*cfg.cs-canvas.height/view.zoom);
+  view.x=Math.max(0,Math.min(view.x,mw)); view.y=Math.max(0,Math.min(view.y,mh));
+  draw();
+});
+canvas.addEventListener('mouseup',()=>{dragging=false;canvas.style.cursor='grab'});
+canvas.addEventListener('mouseleave',()=>{dragging=false;hoverCell=null;draw()});
+
+// 点击 — 显示 NPC 面板
+canvas.addEventListener('click',e=>{
+  if(dragging) return;
+  const cell = getCellAt(e.clientX, e.clientY);
+  if(cell && cell.element && cell.element.npc){
+    showNPCPanel(cell.element.npc);
+  } else {
+    document.getElementById('npcPanel').style.display = 'none';
+  }
+});
+
+// 触控
+let pinch0=0, pinchCX=0, pinchCY=0;
+let touchStartPos = null;
+
+canvas.addEventListener('touchstart',e=>{e.preventDefault();
+  if(e.touches.length===1){
+    const p={x:e.touches[0].clientX,y:e.touches[0].clientY};
+    dragging=true; lx=p.x; ly=p.y; pinch0=0;
+    touchStartPos = p;
+  } else if(e.touches.length===2){
+    dragging=false; pinch0=0;
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    pinch0=Math.sqrt(dx*dx+dy*dy);
+    pinchCX=(e.touches[0].clientX+e.touches[1].clientX)/2;
+    pinchCY=(e.touches[0].clientY+e.touches[1].clientY)/2;
+  }
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();
+  if(e.touches.length===1&&dragging){
+    const cfg=configs[mode];
+    view.x-=(e.touches[0].clientX-lx)/view.zoom;
+    view.y-=(e.touches[0].clientY-ly)/view.zoom;
+    lx=e.touches[0].clientX; ly=e.touches[0].clientY;
+    const mw=Math.max(0,cfg.cols*cfg.cs-canvas.width/view.zoom);
+    const mh=Math.max(0,cfg.rows*cfg.cs-canvas.height/view.zoom);
+    view.x=Math.max(0,Math.min(view.x,mw)); view.y=Math.max(0,Math.min(view.y,mh));
+    draw();
+  } else if(e.touches.length===2&&pinch0>10){
+    const dx=e.touches[0].clientX-e.touches[1].clientX;
+    const dy=e.touches[0].clientY-e.touches[1].clientY;
+    const dist=Math.sqrt(dx*dx+dy*dy);
+    const wx=view.x+pinchCX/view.zoom;
+    const wy=view.y+pinchCY/view.zoom;
+    view.zoom=Math.max(0.15,Math.min(20,view.zoom*dist/pinch0));
+    view.x=wx-pinchCX/view.zoom;
+    view.y=wy-pinchCY/view.zoom;
+    pinch0=dist;
+    pinchCX=(e.touches[0].clientX+e.touches[1].clientX)/2;
+    pinchCY=(e.touches[0].clientY+e.touches[1].clientY)/2;
+    const cfg=configs[mode];
+    const mw=Math.max(0,cfg.cols*cfg.cs-canvas.width/view.zoom);
+    const mh=Math.max(0,cfg.rows*cfg.cs-canvas.height/view.zoom);
+    view.x=Math.max(0,Math.min(view.x,mw)); view.y=Math.max(0,Math.min(view.y,mh));
+    draw();
+  }
+},{passive:false});
+canvas.addEventListener('touchend',e=>{
+  // 如果几乎没有移动，视为点击
+  if(touchStartPos && e.changedTouches.length===1){
+    const dx = Math.abs(e.changedTouches[0].clientX - touchStartPos.x);
+    const dy = Math.abs(e.changedTouches[0].clientY - touchStartPos.y);
+    if(dx < 5 && dy < 5){
+      const cell = getCellAt(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      if(cell && cell.element && cell.element.npc){
+        showNPCPanel(cell.element.npc);
+      } else {
+        document.getElementById('npcPanel').style.display = 'none';
+      }
+    }
+  }
+  dragging=false;pinch0=0;touchStartPos=null;
+});
+canvas.addEventListener('touchcancel',()=>{dragging=false;pinch0=0;touchStartPos=null});
+
+// 滚轮
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  const cfg=configs[mode];
+  const mx=view.x+e.offsetX/view.zoom,my=view.y+e.offsetY/view.zoom;
+  view.zoom=Math.max(0.15,Math.min(20,view.zoom*(e.deltaY>0?0.92:1.08)));
+  view.x=mx-e.offsetX/view.zoom;view.y=my-e.offsetY/view.zoom;
+  const mw=Math.max(0,cfg.cols*cfg.cs-canvas.width/view.zoom);
+  const mh=Math.max(0,cfg.rows*cfg.cs-canvas.height/view.zoom);
+  view.x=Math.max(0,Math.min(view.x,mw));view.y=Math.max(0,Math.min(view.y,mh));
+  draw();
+},{passive:false});
+
+// 模式切换
+function switchMode(m){
+  mode=m; const cfg=configs[m];
+  world=new Engine(cfg.cols,cfg.rows,cfg.cs);
+  allNPCs = [];
+  document.getElementById('npcPanel').style.display='none';
+  if(m==='street') seedStreet(world);
+  else if(m==='balcony') seedBalcony(world);
+  else if(m==='planet') seedPlanet(world);
+  else if(m==='mixed'){
+    world=new Engine(200,20,22);
+    for(let c=0;c<8;c++)for(let r=0;r<8;r++) world.set(c,r,'建筑','阳台');
+    world.set(0,0,'墙','留白'); world.set(7,0,'墙','瞭望'); world.set(3,3,'植物','茉莉');
+    for(let c=50;c<70;c++)for(let r=3;r<17;r++) world.set(c,r,(r===10)?'道路':'空地','街道');
+    // 在混合模式也放几个 NPC
+    const npcPos=[[55,8,'街道'],[58,12,'街道'],[62,6,'街道']];
+    for(const [c,r,g] of npcPos){
+      const npc = createNPC(g); allNPCs.push(npc);
+      world.setNPC(c,r,npc); world.set(c,r,'建筑',npc.name);
+    }
+    for(let c=120;c<190;c++)for(let r=3;r<17;r++) world.set(c,r,['水','木','火','土','金'][Math.floor(c/14)%5],'');
+    world.expand(55,8,6);
+  }
+  document.querySelectorAll('#bar button').forEach(b=>{b.className=b.dataset.mode===m?'on':''});
+  view={x:m==='mixed'?800:m==='street'?60:0,y:m==='mixed'?80:0,zoom:m==='mixed'?1.0:0.65};
+  draw();
+}
+
+document.querySelectorAll('#bar button').forEach(b=>{
+  b.addEventListener('click',()=>switchMode(b.dataset.mode));
+});
+
+draw();
+</script>
+</body>
+</html>

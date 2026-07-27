@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阵元膜 · 翻牌演示</title>
+<style>
+:root{--bg:#0a0a08;--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;touch-action:none}
+body{display:flex;flex-direction:column}
+#bar{display:flex;gap:6px;padding:8px 12px;background:#141410;border-bottom:1px solid #1a1a18;align-items:center;flex-shrink:0;flex-wrap:wrap;gap:4px 8px}
+#bar button{padding:6px 14px;background:#1a1a16;color:#a0a090;border:1px solid #2a2a22;border-radius:4px;cursor:pointer;font:11px sans-serif;transition:all .15s}
+#bar button:hover{background:#2a2a1e;color:var(--accent)}
+#bar button.on{background:#3a2a1a;color:#e0b080;border-color:#6a5040}
+#bar span{color:#6a6a5a;font-size:10px;margin:0 4px}
+canvas{flex:1;display:block}
+#hint{position:fixed;bottom:8px;left:0;right:0;text-align:center;color:#4a4a3a;font:.65rem sans-serif;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button onclick="flip('checker')" id="btn-checker" class="on">♟ 棋盘</button>
+  <button onclick="flip('wave')" id="btn-wave">🌊 波浪</button>
+  <button onclick="flip('random')" id="btn-random">🎲 随机</button>
+  <button onclick="flip('ripple')" id="btn-ripple">⭕ 波纹</button>
+  <button onclick="flip('spiral')" id="btn-spiral">🌀 螺旋</button>
+  <span>|</span>
+  <span id="status">等待触发</span>
+</div>
+<canvas id="c"></canvas>
+<div id="hint">阵元膜 · 翻牌切换演示 — 点击上方按钮翻到另一个场景</div>
+
+<script>
+/* ═══════════════════════════════════════
+   阵元膜翻牌引擎
+   ═══════════════════════════════════════ */
+
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+const COLS=40,ROWS=30;       // 膜上的阵元数量
+const CELL=16;                // 阵元基础大小
+
+let state={
+  scene:parseInt(localStorage.getItem('膜场景')||'0'),
+  tiles:[],
+  flipping:false,
+  startTime:0,
+  duration:1200,
+  mode:'checker',
+};
+
+// 生成场景颜色（两种场景）
+function sceneColor(scene,c,r){
+  const hue=scene===0?30:210; // 街道暖金 vs 星球冷蓝
+  const sat=scene===0?40:30;
+  const light=scene===0?18+Math.sin(c*0.3+r*0.5)*4:15+Math.cos(c*0.2+r*0.4)*4;
+  return `hsl(${hue+(c*2+r*3)%20},${sat}%,${light}%)`;
+}
+function sceneAccent(scene,c,r){
+  return scene===0?'#d4a574':'#6a9a9a';
+}
+
+// 初始化阵元（根据当前场景状态）
+function initTiles(){
+  state.tiles=[];
+  for(let c=0;c<COLS;c++){
+    state.tiles[c]=[];
+    for(let r=0;r<ROWS;r++){
+      state.tiles[c][r]={flip:state.scene?1:0,angle:0,delay:0};
+    }
+  }
+}
+
+// 计算每个阵元的延迟（根据模式）
+function computeDelays(mode){
+  const rows=ROWS,cols=COLS;
+  for(let c=0;c<cols;c++){
+    for(let r=0;r<rows;r++){
+      let d=0;
+      switch(mode){
+        case 'checker':
+          // 棋盘模式 — 黑白交替，每次切换一组
+          d=(c+r)%2*300;
+          break;
+        case 'wave':
+          // 波浪 — 从左下到右上
+          d=(c+(rows-1-r))*35;
+          break;
+        case 'random':
+          // 随机 — 每个阵元独立延迟
+          d=Math.random()*state.duration;
+          break;
+        case 'ripple':
+          // 波纹 — 从中心向外扩散
+          const cx=cols/2,cy=rows/2;
+          d=Math.sqrt((c-cx)**2+(r-cy)**2)*40;
+          break;
+        case 'spiral':
+          // 螺旋 — 从中心旋转扩散
+          const sx=cols/2,sy=rows/2;
+          const angle=Math.atan2(r-sy,c-sx);
+          const dist=Math.sqrt((c-sx)**2+(r-sy)**2);
+          d=(dist*30+angle*200+1000)%state.duration;
+          break;
+      }
+      state.tiles[c][r].delay=Math.min(d,state.duration-50);
+    }
+  }
+}
+
+// 触发翻牌
+function flip(mode){
+  if(state.flipping) return;
+  
+  document.querySelectorAll('#bar button').forEach(b=>b.className='');
+  document.getElementById('btn-'+mode).className='on';
+  
+  state.mode=mode;
+  state.flipping=true;
+  state.startTime=performance.now();
+  computeDelays(mode);
+  document.getElementById('status').textContent='翻牌中…';
+  
+  requestAnimationFrame(animate);
+}
+
+// 点击按钮也直接切换场景（如果当前没有动画）
+function flipTo(sceneIdx,mode){
+  if(state.flipping) return;
+  if(state.scene===sceneIdx) return; // 已经是目标场景
+  
+  document.querySelectorAll('#bar button').forEach(b=>b.className='');
+  document.getElementById('btn-'+mode).className='on';
+  
+  state.mode=mode;
+  state.flipping=true;
+  state.startTime=performance.now();
+  computeDelays(mode);
+  document.getElementById('status').textContent='翻牌中…';
+  
+  requestAnimationFrame(animate);
+}
+
+// 动画循环
+function animate(now){
+  if(!state.flipping){
+    draw();
+    return;
+  }
+  
+  const elapsed=now-state.startTime;
+  const progress=Math.min(1,elapsed/state.duration); // 0→1
+  
+  // 更新角度
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<ROWS;r++){
+      const tile=state.tiles[c][r];
+      const tileStart=tile.delay/state.duration;      // 0→1 归一化延迟
+      const tileDuration=0.3;                           // 每个阵元翻 30% 的总时间
+      const localT=(progress-tileStart)/tileDuration;  // 这个阵元的局部进度
+      
+      if(localT<=0){tile.flip=0;tile.angle=0;continue}
+      if(localT>=1){tile.flip=1;tile.angle=Math.PI;continue}
+      
+      tile.flip=0; // 还在翻转中
+      tile.angle=localT*Math.PI; // 0→π
+    }
+  }
+  
+  draw();
+  
+  if(progress<1){
+    requestAnimationFrame(animate);
+  }else{
+    // 翻完 — 切换场景
+    state.scene=1-state.scene;
+    localStorage.setItem('膜场景',state.scene);
+    state.flipping=false;
+    for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++)state.tiles[c][r]={flip:0,angle:0,delay:0};
+    document.getElementById('status').textContent=state.scene===0?'街道场景':'星球场景';
+    draw();
+  }
+}
+
+// 渲染
+function draw(){
+  const VW=canvas.width/devicePixelRatio,VH=canvas.height/devicePixelRatio;
+  ctx.save();
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  ctx.fillStyle='#0a0a08';ctx.fillRect(0,0,VW,VH);
+  
+  // 缩放适配
+  const scale=Math.min(VW/(COLS*CELL),VH/(ROWS*CELL));
+  const ox=(VW-COLS*CELL*scale)/2,oy=(VH-ROWS*CELL*scale)/2;
+  
+  ctx.save();
+  ctx.translate(ox,oy);
+  ctx.scale(scale,scale);
+  
+  const P=CELL;
+  
+  for(let c=0;c<COLS;c++){
+    for(let r=0;r<ROWS;r++){
+      const tile=state.tiles[c][r];
+      const x=c*P,y=r*P;
+      const cx=x+P/2,cy=y+P/2;
+      
+      ctx.save();
+      ctx.translate(cx,cy);
+      
+      if(tile.flip===0&&tile.angle===0){
+        // 完全未翻 — 直画当前场景
+        ctx.fillStyle=sceneColor(state.scene,c,r);
+        ctx.fillRect(-P/2,-P/2,P,P);
+        ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=0.5;
+        ctx.strokeRect(-P/2,-P/2,P,P);
+      }else if(tile.flip===1){
+        // 完全翻过 — 画另一场景
+        ctx.fillStyle=sceneColor(1-state.scene,c,r);
+        ctx.fillRect(-P/2,-P/2,P,P);
+        ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=0.5;
+        ctx.strokeRect(-P/2,-P/2,P,P);
+      }else{
+        // 翻转中 — 3D模拟
+        const a=tile.angle; // 0→π
+        const cosA=Math.cos(a);
+        const w=P*Math.abs(cosA);
+        
+        if(w<0.5){
+          // 糊成一根线 — 亮光闪烁
+          ctx.fillStyle='rgba(255,240,220,0.7)';
+          ctx.fillRect(-w/2,-P/2,w,P);
+        }else if(cosA>0){
+          // 正面 — 旧场景
+          ctx.fillStyle=sceneColor(state.scene,c,r);
+          ctx.fillRect(-w/2,-P/2,w,P);
+          ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=0.5;
+          ctx.strokeRect(-w/2,-P/2,w,P);
+        }else{
+          // 背面 — 新场景
+          ctx.fillStyle=sceneColor(1-state.scene,c,r);
+          ctx.fillRect(-w/2,-P/2,w,P);
+          ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=0.5;
+          ctx.strokeRect(-w/2,-P/2,w,P);
+        }
+        
+        // 高光
+        if(w<2){
+          const glow=Math.max(0,1-a/Math.PI);
+          ctx.fillStyle=`rgba(255,240,200,${glow*0.3})`;
+          ctx.fillRect(-1,-P/2,2,P);
+        }
+      }
+      
+      ctx.restore();
+    }
+  }
+  
+  // 场景标签
+  ctx.fillStyle='rgba(0,0,0,0.5)';
+  ctx.fillRect(COLS*P-80,ROWS*P-16,80,16);
+  ctx.fillStyle=state.scene===0?'#d4a574':'#6a9a9a';
+  ctx.font='9px sans-serif';ctx.textAlign='right';
+  ctx.fillText(state.scene===0?'街道 · 暖色':'星球 · 冷色',COLS*P-5,ROWS*P-4);
+  
+  ctx.restore();
+  ctx.restore();
+}
+
+function rs(){
+  canvas.width=window.innerWidth*devicePixelRatio;
+  canvas.height=window.innerHeight*devicePixelRatio;
+  canvas.style.width=window.innerWidth+'px';
+  canvas.style.height=window.innerHeight+'px';
+}
+rs();window.addEventListener('resize',()=>{rs();draw()});
+initTiles();draw();
+</script>
+</body>
+</html>

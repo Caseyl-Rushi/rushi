@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>女娲 2.0 — 完整技术手册</title>
+<style>
+  :root {
+    --bg: #faf8f5; --card: #ffffff; --text: #2c2c2c; --muted: #8c8c8c;
+    --accent: #7b5ea7; --accent-light: #f3eff8; --border: #e8e4dd;
+    --warn: #c77d5a; --info: #4a7a9b; --ok: #5a9b5a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height:1.8; padding:2rem 1rem; max-width:960px; margin:0 auto;
+  }
+  header {
+    text-align:center; padding:3rem 0 2rem; border-bottom:1px solid var(--border); margin-bottom:2rem;
+  }
+  header h1 { font-size:1.8rem; font-weight:600; letter-spacing:0.02em; }
+  header .sub { color:var(--muted); margin-top:0.3rem; font-size:0.9rem; }
+  header .tag {
+    display:inline-block; background:var(--accent-light); color:var(--accent);
+    padding:0.15rem 0.8rem; border-radius:20px; font-size:0.8rem; font-weight:600; margin-top:0.8rem;
+  }
+  section { margin-bottom:2.5rem; }
+  .section-title {
+    font-size:1.2rem; font-weight:600; color:var(--accent); margin-bottom:1rem;
+    padding-bottom:0.4rem; border-bottom:2px solid var(--accent-light);
+  }
+  .card {
+    background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:1.5rem; margin-bottom:1rem;
+  }
+  .card .label { font-size:0.8rem; font-weight:600; letter-spacing:0.06em; color:var(--accent); margin-bottom:0.5rem; text-transform:uppercase; }
+  .highlight {
+    background:var(--accent-light); padding:1rem 1.5rem; border-radius:8px;
+    margin:1.5rem 0; border-left:3px solid var(--accent);
+  }
+  .highlight p { font-size:1.05rem; }
+  table { width:100%; border-collapse:collapse; margin:0.8rem 0; font-size:0.9rem; }
+  th { background:var(--accent-light); color:var(--accent); text-align:left; padding:0.6rem 0.8rem; font-weight:600; }
+  td { padding:0.5rem 0.8rem; border-bottom:1px solid var(--border); }
+  tr:hover td { background:#faf8f5; }
+  .phase-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:0.6rem; margin:1.5rem 0; }
+  .phase-card { border-radius:8px; padding:1rem; text-align:center; border:1px solid var(--border); background:var(--card); }
+  .phase-card .num { font-size:1.5rem; font-weight:700; color:var(--accent); }
+  .phase-card .name { font-weight:600; font-size:0.9rem; margin:0.3rem 0; }
+  .phase-card .desc { font-size:0.75rem; color:var(--muted); line-height:1.4; }
+  .phase-card.done { border-color:var(--ok); }
+  .phase-card.done .num { color:var(--ok); }
+  .file-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; margin:1rem 0; }
+  .file-item { border:1px solid var(--border); border-radius:6px; padding:0.8rem; background:var(--card); }
+  .file-item .fname { font-weight:600; font-family:monospace; font-size:0.85rem; color:var(--accent); }
+  .file-item .frole { font-size:0.8rem; color:var(--muted); margin-top:0.2rem; }
+  .stat-row { display:grid; grid-template-columns:repeat(4,1fr); gap:0.8rem; margin:1rem 0; }
+  .stat { background:var(--accent-light); border-radius:8px; padding:1rem; text-align:center; }
+  .stat .val { font-size:1.8rem; font-weight:700; color:var(--accent); }
+  .stat .lbl { font-size:0.75rem; color:var(--muted); margin-top:0.2rem; }
+  .flow { position:relative; padding:1rem 0; margin:1.5rem 0; display:flex; align-items:center; justify-content:center; gap:0.5rem; flex-wrap:wrap; }
+  .flow-step { background:var(--card); border:1px solid var(--accent); border-radius:20px; padding:0.4rem 1rem; font-size:0.85rem; font-weight:600; color:var(--accent); }
+  .flow-arrow { color:var(--muted); font-size:1.2rem; }
+  .big-quote {
+    font-size:1.2rem; font-style:italic; color:var(--accent); padding:1.5rem 2rem;
+    border-left:4px solid var(--accent); margin:2rem 0; background:var(--accent-light); border-radius:4px;
+  }
+  footer {
+    text-align:center; color:var(--muted); font-size:0.8rem;
+    padding:2rem 0; border-top:1px solid var(--border); margin-top:3rem;
+  }
+  @media (max-width:700px) {
+    .phase-grid { grid-template-columns:1fr; }
+    .file-grid { grid-template-columns:1fr; }
+    .stat-row { grid-template-columns:1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>女娲计划 2.0</h1>
+  <div class="sub">自运行的 NPC 生成与演化系统 · 完整技术手册</div>
+  <div class="tag">P1 → P5 全部完成 · 2026-07-17</div>
+  <p style="margin-top:0.8rem;font-size:0.85rem;color:var(--muted);">Casey & 虚拟or现实 · 如是项目</p>
+</header>
+
+<!-- 开篇引语 -->
+<div class="big-quote">"算法帮人们做了选择，而我们要帮人们找回为什么选择的理由。"</div>
+
+<!-- 第一阶段总揽 -->
+<section>
+  <div class="section-title">一、系统总览</div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="val">10</div><div class="lbl">核心模块</div></div>
+    <div class="stat"><div class="val">314</div><div class="lbl">口头禅</div></div>
+    <div class="stat"><div class="val">500+</div><div class="lbl">名字</div></div>
+    <div class="stat"><div class="val">30+</div><div class="lbl">职业模板</div></div>
+  </div>
+
+  <div class="phase-grid">
+    <div class="phase-card done"><div class="num">P1</div><div class="name">创生</div><div class="desc">NPC 工厂<br>五百罗汉镜像<br>连接记忆<br>输出过滤<br>内容池月更</div></div>
+    <div class="phase-card done"><div class="num">P2</div><div class="name">运转</div><div class="desc">日循环调度<br>事件碰撞<br>梅阿姨包子<br>5 个固定善意</div></div>
+    <div class="phase-card done"><div class="num">P3</div><div class="name">五行</div><div class="desc">生克矩阵<br>阴阳虚实寒热<br>8 维 NPC 影响<br>气球不破</div></div>
+    <div class="phase-card done"><div class="num">P4</div><div class="name">演化</div><div class="desc">赛季去留<br>变异新生<br>记忆衰减<br>关系演化</div></div>
+    <div class="phase-card done"><div class="num">P5</div><div class="name">护栏</div><div class="desc">风格审计<br>异常检测<br>健康报告<br>赛季总结</div></div>
+  </div>
+
+  <div class="card">
+    <div class="label">核心理念</div>
+    <p>女娲 2.0 不是造更多 NPC。是造一个<strong>造 NPC 的系统</strong>。</p>
+    <p style="margin-top:0.5rem;">NPC 不是功能角色，是人格面向的映射——像寺庙里五百罗汉一样，每个 NPC 代表人性的一种面向。玩家在如是世界里寻找"对应自己"的 NPC。</p>
+    <p style="margin-top:0.5rem;">NPC 世界靠五行引擎驱动——五行不是给 NPC 贴标签，是 NPC 世界的<strong>底层物理定律</strong>。生成器从五行中读取当前季的气候，然后问："在这个世界里，什么样的人会出现？"</p>
+  </div>
+
+  <div class="flow">
+    <div class="flow-step">五行引擎</div><div class="flow-arrow">→</div>
+    <div class="flow-step">NPC 工厂</div><div class="flow-arrow">→</div>
+    <div class="flow-step">输出过滤</div><div class="flow-arrow">→</div>
+    <div class="flow-step">调度器</div><div class="flow-arrow">→</div>
+    <div class="flow-step">事件生成</div><div class="flow-arrow">→</div>
+    <div class="flow-step">演化引擎</div><div class="flow-arrow">→</div>
+    <div class="flow-step">质量护栏</div>
+  </div>
+</section>
+
+<!-- 第二阶段：核心模块详解 -->
+<section>
+  <div class="section-title">二、核心模块</div>
+
+  <div class="file-grid">
+    <div class="file-item"><div class="fname">npc-gene-model.js</div><div class="frole">9 维 NPC 数据结构：身份、性格(大五人格)、说话风格、日程、空间、关系网、记忆、状态、外观</div></div>
+    <div class="file-item"><div class="fname">npc-factory.js</div><div class="frole">NPC 工厂：30+ 职业模板 × 314 口头禅 × 150姓+512名 × 格位气质偏置 × 正态分布抽样</div></div>
+    <div class="file-item"><div class="fname">humanity-spectrum.js</div><div class="frole">人性光谱：8 推崇 + 8 中性 + 5 剔除品质。五百罗汉镜像标签 32 个。标签-性格兼容规则。</div></div>
+    <div class="file-item"><div class="fname">npc-player-memory.js</div><div class="frole">NPC-玩家连接记忆：五级连接度(陌生人→面熟→熟人→信任→牵挂)。8 种事件自动生成记忆。</div></div>
+    <div class="file-item"><div class="fname">output-filter.js</div><div class="frole">输出后质量过滤：标签冗余检测 + 品质覆盖率 + OOC检测 + 职业去重 + 重做循环(最多5次)</div></div>
+    <div class="file-item"><div class="fname">content-pool-updater.js</div><div class="frole">内容池月度更新：名字/口头禅/标签/职业四池。双接口(system_update + admin_inject)。热度追踪。</div></div>
+    <div class="file-item"><div class="fname">npc-scheduler.js</div><div class="frole">调度器：GameClock + NPCScheduler + EventGenerator。日/周/赛季三层循环。5 个固定善意节奏点。</div></div>
+    <div class="file-item"><div class="fname">wuxing-engine.js</div><div class="frole">五行引擎：生克矩阵 × 阴阳虚实寒热六字一体。气球不破。燃料注入 + 赞踩投票。</div></div>
+    <div class="file-item"><div class="fname">wuxing-npc-bridge.js</div><div class="frole">五行→NPC 桥梁：一键获取气候上下文。8 维 NPC 影响(情绪/对话/活动/职业/留存/生成/关系/价值观)。</div></div>
+    <div class="file-item"><div class="fname">npc-evolution.js</div><div class="frole">演化+护栏：MemoryDecay + RelationshipEvolution + EvolutionEngine + QualityGuard。赛季报告自动生成。</div></div>
+  </div>
+</section>
+
+<!-- 第三阶段：P1 详解 -->
+<section>
+  <div class="section-title">三、P1 · 创生系统</div>
+
+  <div class="card">
+    <div class="label">NPC 基因模型 — 一个 NPC 的 9 个维度</div>
+    <table>
+      <tr><th>维度</th><th>内容</th><th>说明</th></tr>
+      <tr><td>身份</td><td>姓名、年龄、职业、社会角色</td><td>姓从 150 姓中随机 + 名从 250+250 名池中随机</td></tr>
+      <tr><td>性格</td><td>大五人格(O/C/E/A/N) 0-1</td><td>受格位气质偏置影响的正态分布抽样</td></tr>
+      <tr><td>说话风格</td><td>语气标签、语速、偏好主题、口头禅</td><td>从性格反向推断。314 条口头禅按角色分池</td></tr>
+      <tr><td>日程</td><td>日/周/赛季三层时间槽</td><td>按职业硬编码。23-06 强制睡眠</td></tr>
+      <tr><td>空间</td><td>格位、位置、是否流动</td><td>快递员/记者/环卫工人为流动者</td></tr>
+      <tr><td>关系网</td><td>熟人/朋友/对手/秘密/家人</td><td>初始随机建立 1-3 个 acquaintance</td></tr>
+      <tr><td>记忆</td><td>关键事件摘要，有衰减</td><td>短期(7天)→衰减(30天)→长期保留高重要性事件</td></tr>
+      <tr><td>状态</td><td>心情、健康、忙碌、位置</td><td>心情受五行气候影响</td></tr>
+      <tr><td>外观</td><td>皮影人变体、随身物品</td><td>动作提示用于动画</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="label">五百罗汉镜像标签 — 32 个标签三层分类</div>
+    <table>
+      <tr><th>层次</th><th>标签</th><th>数量</th></tr>
+      <tr><td>状态标签</td><td>"开始新的""在路上""扛着""放下了""在找""等着""刚醒""角落里的""燃烧着的""冷却中的""一个人的""抱着东西的"</td><td>12</td></tr>
+      <tr><td>底色标签</td><td>"可靠的""温暖的""有趣的""安静的""坚韧的""清醒的""温柔的""天真的""豁达的""沉默的"</td><td>10</td></tr>
+      <tr><td>切面标签</td><td>"太认真的""心软的""倔强的""话少的""多愁善感的""一根筋的""慢热的""爱操心的""爱发呆的""怕麻烦的"</td><td>10</td></tr>
+    </table>
+    <p style="margin-top:0.8rem;">标签分配经过性格加权抽取 → 兼容性硬约束过滤 → 不兼容自动替换补位。已验证 30 样本 0 不一致。</p>
+  </div>
+
+  <div class="card">
+    <div class="label">人性光谱 — 品质三层</div>
+    <table>
+      <tr><th>层级</th><th>内容</th></tr>
+      <tr><td>推崇(8)</td><td>善意、清醒、坚韧、幽默、沉默的力量、不评判、好奇、知足</td></tr>
+      <tr><td>中性(8)</td><td>困惑、疲惫、孤独、担忧、固执、念旧、偶尔的冷漠、自我怀疑</td></tr>
+      <tr><td>剔除(5)</td><td>恶意、攻击性、冷嘲热讽、虚伪、操控</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 第四阶段：P2 详解 -->
+<section>
+  <div class="section-title">四、P2 · 运转系统</div>
+
+  <div class="card">
+    <div class="label">日循环示例：面包店老板的一天</div>
+    <p>23-06 睡眠 → 06-07 揉面 → 07-08 烤面包 → 08-12 开门营业 → 12-13 午休 → 13-17 下午营业 → 17-18 打扫 → 18-20 广场散步 → 20-22 在家休息</p>
+  </div>
+
+  <div class="card">
+    <div class="label">5 个固定善意节奏点</div>
+    <table>
+      <tr><th>时间</th><th>事件</th><th>诱饵</th></tr>
+      <tr><td>05:00</td><td>清晨清扫（环卫工人）</td><td>扫帚划过地面的声音</td></tr>
+      <tr><td>08:30</td><td>阿琳的面包盲盒</td><td>纸袋 + 铅笔写的日期</td></tr>
+      <tr><td>15:00</td><td>茶馆蒸汽升起</td><td>水壶盖子碰撞声</td></tr>
+      <tr><td>17:00</td><td>梅阿姨的包子出锅</td><td>蒸汽从厨房涌出来</td></tr>
+      <tr><td>19:00</td><td>麻将馆亮灯</td><td>暖黄灯光 + 洗牌声</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 第五阶段：P3 详解 -->
+<section>
+  <div class="section-title">五、P3 · 五行引擎</div>
+
+  <div class="card">
+    <div class="label">五行映射</div>
+    <table>
+      <tr><th>元素</th><th>文明维度</th><th>相生</th><th>相克</th></tr>
+      <tr><td>💧 水</td><td>自然</td><td>水生木 +0.30</td><td>水克火 -0.25</td></tr>
+      <tr><td>🌿 木</td><td>科技</td><td>木生火 +0.30</td><td>木克土 -0.20</td></tr>
+      <tr><td>🔥 火</td><td>经济</td><td>火生土 +0.30</td><td>火克金 -0.20</td></tr>
+      <tr><td>🏔️ 土</td><td>人口</td><td>土生金 +0.30</td><td>土克水 -0.20</td></tr>
+      <tr><td>⚜️ 金</td><td>文化</td><td>金生水 +0.25</td><td>金克木 -0.20</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="label">五行 → NPC 影响表</div>
+    <table>
+      <tr><th>元素</th><th>影响的 NPC 维度</th></tr>
+      <tr><td>水(自然)</td><td>情绪基线、对话主题(干旱/洪水)、户外/户内活动频率</td></tr>
+      <tr><td>木(科技)</td><td>新职业解锁、对话主题(新技术/手工艺焦虑)</td></tr>
+      <tr><td>火(经济)</td><td>NPC 留存率、忙碌程度、经济话题(生意/涨价)</td></tr>
+      <tr><td>土(人口)</td><td>NPC 生成率、关系复杂度、空城/拥挤话题</td></tr>
+      <tr><td>金(文化)</td><td>性格开放度偏移、事件类型倾向、文化沉默/繁荣话题</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="label">三种燃料来源</div>
+    <table>
+      <tr><th>来源</th><th>运作方式</th></tr>
+      <tr><td>AI 抓每日热点</td><td>关键词库碰新闻→匹配→赋五行值</td></tr>
+      <tr><td>人工标注</td><td>设计者分离话题，手动注入</td></tr>
+      <tr><td>玩家小纸条</td><td>全息终端/公告板写一条，AI 读→抽象→成为新话题</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 第六阶段：P4 详解 -->
+<section>
+  <div class="section-title">六、P4 · 演化引擎</div>
+
+  <div class="card">
+    <div class="label">赛季演化 — S1→S2 做了什么</div>
+    <table>
+      <tr><th>操作</th><th>触发条件</th><th>15 人示例</th></tr>
+      <tr><td>离去</td><td>基础留存率 85%</td><td>3 人离开(管理员曹善行、小老板郑宏、环卫苗雯)</td></tr>
+      <tr><td>变异</td><td>15% 概率。年龄+1，性格微调 ±0.05</td><td>2 人变异(花贩符吟风、茶馆秦蕾)</td></tr>
+      <tr><td>新生</td><td>补充离去人数</td><td>3 人加入(匠人滕若薇、教练宋携月、理发师尹霞)</td></tr>
+      <tr><td>记忆衰减</td><td>7 天后模糊，30 天后低重要性丢弃</td><td>44→28 条(衰减 16 条)</td></tr>
+      <tr><td>关系淡化</td><td>30 天不互动→好感度逐渐衰减</td><td>自动执行</td></tr>
+    </table>
+  </div>
+
+  <div class="highlight">
+    <p>离去的 NPC 不说"删除了"。他们说：<br>"找到了新的方向。告别是安静的。" "跟着孩子去了别的城市。偶尔还会提起这条街。"</p>
+  </div>
+</section>
+
+<!-- 第七阶段：P5 详解 -->
+<section>
+  <div class="section-title">七、P5 · 质量护栏</div>
+
+  <div class="card">
+    <div class="label">审计规则</div>
+    <table>
+      <tr><th>检查项</th><th>严重程度</th></tr>
+      <tr><td>口头禅为空或过短</td><td>警告</td></tr>
+      <tr><td>性格过度极端(≥3个维度在边界)</td><td>错误</td></tr>
+      <tr><td>年龄异常(&lt;18或&gt;90)</td><td>错误</td></tr>
+      <tr><td>镜像标签不足 2 个</td><td>警告</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="label">全局健康检查</div>
+    <p>每赛季自动检查：格位分布(不应<2)、平均年龄、职业多样性(>5种)、单职业集中度(<30%)。生成完整的赛季总结报告。</p>
+  </div>
+</section>
+
+<!-- 第八阶段：内容池维护 -->
+<section>
+  <div class="section-title">八、内容池月度维护</div>
+
+  <div class="card">
+    <div class="label">双接口设计</div>
+    <table>
+      <tr><th>接口</th><th>触发</th><th>做什么</th></tr>
+      <tr><td>system_update</td><td>每月自动</td><td>替换低热度名字(15%)、追加口头禅、标记疲劳项</td></tr>
+      <tr><td>admin_inject</td><td>管理员手动</td><td>注入热点人物名、时事语录、新职业模板。已存在→提热度。</td></tr>
+    </table>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="val" style="color:var(--ok);">150/150</div><div class="lbl">姓 ✅</div></div>
+    <div class="stat"><div class="val" style="color:var(--ok);">262/250</div><div class="lbl">男名 ✅</div></div>
+    <div class="stat"><div class="val" style="color:var(--ok);">255/250</div><div class="lbl">女名 ✅</div></div>
+    <div class="stat"><div class="val" style="color:var(--ok);">314/300</div><div class="lbl">口头禅 ✅</div></div>
+  </div>
+</section>
+
+<!-- 第九阶段：架空部分 -->
+<section>
+  <div class="section-title">九、还留在纸上/脑中但已架构预留的部分</div>
+
+  <table>
+    <tr><th>事项</th><th>说明</th></tr>
+    <tr><td>AI 对话生成</td><td>NPC 上下文 + 当日五行气候 + 与玩家连接度 → 生成 2-3 句自然对话。P2 事件生成器已预留模板引擎。</td></tr>
+    <tr><td>赛季报告可视化</td><td>QualityGuard.seasonReport() 已输出文本，可视化层待做。</td></tr>
+    <tr><td>玩家感知的"气候"</td><td>WuxingContext.climateDescription() 已生成一句话描述。如何渲染给玩家待设计。</td></tr>
+    <tr><td>真·AI 叙事生成</td><td>因果链示例已写好。调用大模型 API 实时生成叙事文本的能力已预留接口。</td></tr>
+    <tr><td>五区星图 UI</td><td>五区扁平大地图的渲染 + 数据浮动 + 事件闪烁。P3 引擎数据接口就绪。</td></tr>
+    <tr><td>跨 NPC 长期叙事</td><td>事件队列 + 关系网络已就位。跨赛季的因果叙事链条，演化规则已定义。</td></tr>
+  </table>
+</section>
+
+<!-- 尾语 -->
+<div class="big-quote">"不是在门口拉客，是在路口等人。如是就是那个路口。"</div>
+
+<footer>
+  <p>女娲计划 2.0 · 完整技术手册 · 2026-07-17</p>
+  <p style="margin-top:0.3rem;">如是项目内部文档 · Casey & 虚拟or现实</p>
+</footer>
+</body>
+</html>

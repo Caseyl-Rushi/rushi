@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>如是 · 茉莉花街道总体规划总平图</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a1612;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:'Noto Serif SC','SimSun',serif}
+.wrap{background:#f4efe4;border:1px solid #c8b898;box-shadow:0 4px 48px rgba(0,0,0,0.4);position:relative}
+canvas{display:block}
+.legend{position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.9);padding:10px 14px;font-size:11px;line-height:1.6;border:1px solid #d4c0a0;border-radius:4px}
+.legend b{font-size:12px}
+.legend span{display:inline-block;width:10px;height:10px;margin-right:4px;border-radius:2px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+<canvas id="c" width="2000" height="1100"></canvas>
+</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const W=2000,H=1100;
+const M=40; // margin
+
+// ===== 音乐→城市映射 =====
+// 五条路 = 五线谱 (从下到上: E G B D F)
+// 3=E(bottom line/road0), 5=G(road1), 6=A(space between road1&2)
+// 茉莉花前四小节: E E G A | A — — — | E E G A | A — — —
+
+const STAFF_LINES=5;
+const ROAD_Y=[H*0.78, H*0.66, H*0.54, H*0.42, H*0.30]; // 5 roads bottom→top
+
+// 小节线位置 (4 bars → vertical dividers)
+const BAR_X=[M+100, M+280, M+480, M+660, M+880];
+const GRID_LABELS=['第一格 · 公共广场','第二格 · 生活街','第三格 · 边缘'];
+const GRID_X=[BAR_X[0], BAR_X[0]+(BAR_X[1]-BAR_X[0])*0.5, BAR_X[1], BAR_X[1]+(BAR_X[2]-BAR_X[1])*0.5, BAR_X[2], BAR_X[2]+(BAR_X[3]-BAR_X[2])*0.5, BAR_X[3]];
+// 实际上三格: 格0=BAR0→BAR1间, 格1=BAR1→BAR2间, 格2=BAR2→BAR3间
+
+// ===== 绘制基础 =====
+ctx.fillStyle='#f4efe4';
+ctx.fillRect(0,0,W,H);
+
+// ===== 绿地基底 =====
+function drawGreens(){
+  // 大面积绿地
+  const greens=[
+    // 中央公园区域 (格0)
+    [BAR_X[0]+20, ROAD_Y[4]-80, 160, ROAD_Y[0]-ROAD_Y[4]+100],
+    // 格1休闲绿地
+    [BAR_X[1]+200, ROAD_Y[4]+10, 80, ROAD_Y[2]-ROAD_Y[4]-10],
+    // 格2安静绿地
+    [BAR_X[2]+20, ROAD_Y[4]+10, 100, ROAD_Y[0]-ROAD_Y[4]],
+    [BAR_X[2]+180, ROAD_Y[3]-40, 60, ROAD_Y[0]-ROAD_Y[3]+20],
+    // 边缘水系
+    [BAR_X[0]-20, ROAD_Y[0]+20, BAR_X[3]-BAR_X[0]+40, 30],
+    // 格1-2间河岸带
+    [BAR_X[1]+50, ROAD_Y[4]-120, 130, 40],
+  ];
+  for(const [x,y,w,h] of greens){
+    ctx.fillStyle='#d5e4c8';
+    ctx.fillRect(x,y,w,h);
+    // 草坪纹理
+    ctx.fillStyle='rgba(180,200,160,0.5)';
+    for(let i=0;i<8;i++){
+      const gx=x+Math.random()*w, gy=y+Math.random()*h;
+      ctx.beginPath();
+      ctx.arc(gx,gy,8+Math.random()*12,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+// ===== 水系 =====
+function drawWater(){
+  // 南部小河
+  ctx.fillStyle='#c4d8e8';
+  ctx.beginPath();
+  ctx.moveTo(M,ROAD_Y[0]+35);
+  ctx.bezierCurveTo(BAR_X[0]+40,ROAD_Y[0]+25,BAR_X[1],ROAD_Y[0]+40,BAR_X[1]+100,ROAD_Y[0]+30);
+  ctx.bezierCurveTo(BAR_X[2],ROAD_Y[0]+25,BAR_X[2]+60,ROAD_Y[0]+40,W-M,ROAD_Y[0]+35);
+  ctx.lineTo(W-M,ROAD_Y[0]+55);
+  ctx.bezierCurveTo(BAR_X[2]+60,ROAD_Y[0]+60,BAR_X[2],ROAD_Y[0]+45,BAR_X[1]+100,ROAD_Y[0]+55);
+  ctx.bezierCurveTo(BAR_X[1],ROAD_Y[0]+65,BAR_X[0]+40,ROAD_Y[0]+50,M,ROAD_Y[0]+55);
+  ctx.closePath();
+  ctx.fill();
+  // 波纹
+  ctx.strokeStyle='rgba(255,255,255,0.4)';
+  ctx.lineWidth=1;
+  for(let i=M+30;i<W-M;i+=60){
+    ctx.beginPath();
+    ctx.moveTo(i,ROAD_Y[0]+38);
+    ctx.bezierCurveTo(i+10,ROAD_Y[0]+33,i+20,ROAD_Y[0]+48,i+30,ROAD_Y[0]+42);
+    ctx.stroke();
+  }
+  // 公园小湖
+  ctx.fillStyle='#b8d4e8';
+  ctx.beginPath();
+  ctx.arc(BAR_X[0]+100, ROAD_Y[2]+5, 35, 0, Math.PI*2);
+  ctx.arc(BAR_X[0]+120, ROAD_Y[2]+10, 20, 0, Math.PI*2);
+  ctx.fill();
+}
+
+// ===== 道路网 =====
+function drawRoads(){
+  // 小节线(纵向主干道)
+  for(let i=0;i<4;i++){
+    const x=BAR_X[i];
+    ctx.fillStyle='#e8e0d0';
+    ctx.fillRect(x-6, ROAD_Y[4]-60, 12, ROAD_Y[0]-ROAD_Y[4]+80);
+    if(i>0){
+      ctx.fillStyle='#f0e8dc';
+      ctx.fillRect(x-3, ROAD_Y[4]-40, 6, ROAD_Y[0]-ROAD_Y[4]+60);
+    }
+  }
+  // 五线主路
+  for(let i=0;i<STAFF_LINES;i++){
+    const y=ROAD_Y[i];
+    const w=(i===2||i===3)?4:3;
+    ctx.fillStyle='#e8e0d0';
+    ctx.fillRect(M, y-w, W-2*M, w*2);
+    ctx.fillStyle='#f3ece0';
+    ctx.fillRect(M, y-w/2, W-2*M, w);
+  }
+  // 支路(斜线/曲线——茉莉花音符引出的步道)
+  ctx.strokeStyle='#e4dac8';
+  ctx.lineWidth=2;
+  ctx.setLineDash([4,8]);
+  // 3 3 聚集点→支路
+  const notePaths=[
+    [BAR_X[0]+50,ROAD_Y[0], BAR_X[0]+70,ROAD_Y[2]],  // E-E 连接
+    [BAR_X[0]+50,ROAD_Y[0], BAR_X[0]+110,ROAD_Y[3]], // E→G 斜连
+    [BAR_X[0]+70,ROAD_Y[1], BAR_X[0]+130,ROAD_Y[2]], // G→A 连接
+    [BAR_X[1]+120,ROAD_Y[0], BAR_X[1]+160,ROAD_Y[2]],
+    [BAR_X[1]+160,ROAD_Y[1], BAR_X[1]+210,ROAD_Y[3]],
+    [BAR_X[2]+40,ROAD_Y[0], BAR_X[2]+60,ROAD_Y[2]],
+    [BAR_X[2]+80,ROAD_Y[1], BAR_X[2]+120,ROAD_Y[3]],
+  ];
+  for(const [x1,y1,x2,y2] of notePaths){
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.quadraticCurveTo((x1+x2)/2, (y1+y2)/2-20, x2,y2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // 小径
+  ctx.strokeStyle='rgba(200,180,150,0.4)';
+  ctx.lineWidth=1;
+  for(let i=0;i<5;i++){
+    const x=M+40+Math.random()*(W-2*M-80);
+    const y1=ROAD_Y[0]+10, y2=ROAD_Y[4]-10;
+    ctx.beginPath();
+    ctx.moveTo(x,y1);
+    ctx.quadraticCurveTo(x+20+Math.random()*30,(y1+y2)/2,x-10+Math.random()*20,y2);
+    ctx.stroke();
+  }
+}
+
+// ===== 树木 =====
+function drawTrees(cx,cy,count,size){
+  for(let i=0;i<count;i++){
+    const tx=cx+(Math.random()-0.5)*size*2, ty=cy+(Math.random()-0.5)*size*2;
+    const r=3+Math.random()*5;
+    ctx.fillStyle='#96b870';
+    ctx.beginPath();
+    ctx.arc(tx,ty,r,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle='#7a9e58';
+    ctx.beginPath();
+    ctx.arc(tx-1,ty-1,r*0.5,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawTreeCluster(x,y,w,h){
+  const count=Math.floor(w*h/180);
+  drawTrees(x+w/2,y+h/2,count,Math.min(w,h)/2);
+}
+
+// ===== 建筑体块 =====
+function building(px,py,w,h,color,label,num){
+  ctx.fillStyle=color||'#e8ddd0';
+  ctx.fillRect(px,py,w,h);
+  // 屋顶纹理
+  ctx.fillStyle='rgba(255,255,255,0.2)';
+  ctx.fillRect(px,py,w,h*0.3);
+  ctx.strokeStyle='rgba(140,120,100,0.3)';
+  ctx.lineWidth=0.8;
+  ctx.strokeRect(px,py,w,h);
+  // 编号标记
+  if(num){
+    ctx.fillStyle='#fff';
+    ctx.beginPath();
+    ctx.arc(px+w/2,py+h/2+2,7,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle='#c0a890';
+    ctx.lineWidth=1;
+    ctx.stroke();
+    ctx.fillStyle='#5e4030';
+    ctx.font='bold 8px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText(num,px+w/2,py+h/2+5);
+  }
+  // 标签
+  if(label){
+    ctx.fillStyle='#5e4030';
+    ctx.font='9px "Noto Serif SC","SimSun",serif';
+    ctx.textAlign='center';
+    ctx.fillText(label,px+w/2,py-4);
+  }
+}
+
+// ===== 主绘制 =====
+drawGreens();
+drawWater();
+drawRoads();
+
+// 中央公园树群
+drawTreeCluster(BAR_X[0]+40, ROAD_Y[2]-30, 100, ROAD_Y[2]-ROAD_Y[4]+40);
+drawTreeCluster(BAR_X[0]+60, ROAD_Y[3]-20, 70, 30);
+
+// 第一棵老树(广场地标)
+ctx.fillStyle='#6a8a4a';
+ctx.beginPath();
+ctx.arc(BAR_X[0]+90, ROAD_Y[1]-10, 16, 0, Math.PI*2);
+ctx.fill();
+ctx.fillStyle='#5a7840';
+ctx.beginPath();
+ctx.arc(BAR_X[0]+85, ROAD_Y[1]-15, 10, 0, Math.PI*2);
+ctx.fill();
+// 树干
+ctx.fillStyle='#7a6a50';
+ctx.fillRect(BAR_X[0]+87, ROAD_Y[1]-10, 6, 12);
+
+// 第二棵(第三棵树下,刘浪猫常驻地)
+ctx.fillStyle='#6a8a4a';
+ctx.beginPath();
+ctx.arc(BAR_X[0]+140, ROAD_Y[2]-15, 14, 0, Math.PI*2);
+ctx.fill();
+ctx.fillStyle='#5a7840';
+ctx.beginPath();
+ctx.arc(BAR_X[0]+135, ROAD_Y[2]-20, 8, 0,Math.PI*2);
+ctx.fill();
+ctx.fillStyle='#7a6a50';
+ctx.fillRect(BAR_X[0]+137,ROAD_Y[2]-14,5,10);
+// 长椅
+ctx.fillStyle='#c0a880';
+ctx.fillRect(BAR_X[0]+148,ROAD_Y[2]-6,14,3);
+
+// 第三棵
+ctx.fillStyle='#6a8a4a';
+ctx.beginPath();
+ctx.arc(BAR_X[0]+100, ROAD_Y[0]+30, 12, 0, Math.PI*2);
+ctx.fill();
+
+// ===== 建筑 =====
+// 格0·广场区域建筑
+building(BAR_X[0]+30,ROAD_Y[0]-10,22,14,'#dcd0c0','卫哥·麻将馆','1');
+building(BAR_X[0]+60,ROAD_Y[0]-10,18,12,'#ddd4c4','雪山快递','2');
+building(BAR_X[0]+85,ROAD_Y[4]-18,16,12,'#e0d8c8','公交站','3');
+building(BAR_X[0]+120,ROAD_Y[4]-18,20,10,'#d8d0c0','公告板','4');
+
+// 格1·生活街 (音符 E-E-G-A 位置 → 相应道路旁)
+// E(road0): 阿琳+老张
+building(BAR_X[1]-20,ROAD_Y[0]-12,18,12,'#f0d8b8','阿琳面包','5');
+building(BAR_X[1]+5,ROAD_Y[0]-12,18,12,'#e8d4c0','老张修理','6');
+// E(road0): 苏姐+利红 (bar中线附近)
+building(BAR_X[1]+50,ROAD_Y[0]-14,16,12,'#eedcc0','苏姐茶馆','7');
+building(BAR_X[1]+72,ROAD_Y[0]-14,16,12,'#e4d8c8','利红手机','8');
+// G(road1): 华伟+耀光
+building(BAR_X[1]+50,ROAD_Y[1]-14,18,12,'#e8d8c0','华伟裁缝','9');
+building(BAR_X[1]+74,ROAD_Y[1]-14,16,12,'#e4d4c0','耀光照相','10');
+// A(between road1&2): 梅阿姨+何美美
+building(BAR_X[1]+110,ROAD_Y[2]+16,18,12,'#f2dcc0','梅阿姨厨房','11');
+building(BAR_X[1]+135,ROAD_Y[2]+16,18,12,'#ead8c0','何美美鲜食','12');
+// 雅栋+燕萍
+building(BAR_X[1]+160,ROAD_Y[1]-14,18,12,'#e0d8c0','雅栋杂货','13');
+building(BAR_X[1]+184,ROAD_Y[1]-14,14,10,'#ddd4c0','燕萍','14');
+// 空地标记
+building(BAR_X[1]+210,ROAD_Y[2]+14,14,10,'#f5f0e8','预留A1',null);
+building(BAR_X[1]+110,ROAD_Y[0]-14,14,10,'#f5f0e8','预留A2',null);
+
+// 格2·边缘 (A — — — → 安静)
+building(BAR_X[2]-20,ROAD_Y[2]+12,22,14,'#d8dce4','医院','15');
+building(BAR_X[2]+10,ROAD_Y[3]+8,20,12,'#d0d8e0','丽媛牙医','16');
+building(BAR_X[2]+50,ROAD_Y[2]+12,22,16,'#dce0d8','学校','17');
+building(BAR_X[2]+80,ROAD_Y[3]+8,18,12,'#d8dcd8','文敏老师','18');
+building(BAR_X[2]+40,ROAD_Y[0]-12,18,12,'#e0d8cc','喜乐装修','19');
+building(BAR_X[2]+65,ROAD_Y[0]-12,16,12,'#dcd4c8','老庄电子','20');
+building(BAR_X[2]+90,ROAD_Y[0]-12,16,12,'#d8d4c8','小丁维修','21');
+building(BAR_X[2]+115,ROAD_Y[0]-12,18,12,'#dcd0c0','建伟修车','22');
+building(BAR_X[2]+30,ROAD_Y[1]-12,18,12,'#e0d4c8','祥文武馆','23');
+building(BAR_X[2]+100,ROAD_Y[3]+8,14,10,'#f5f0e8','预留B1',null);
+building(BAR_X[2]+65,ROAD_Y[4]-18,14,10,'#f5f0e8','预留B2',null);
+
+// 格1-2间的体育场
+ctx.fillStyle='#b8d890';
+ctx.fillRect(BAR_X[1]+240, ROAD_Y[2]+5, 40, 30);
+ctx.strokeStyle='#90a870';
+ctx.lineWidth=1;
+ctx.strokeRect(BAR_X[1]+240, ROAD_Y[2]+5, 40, 30);
+ctx.fillStyle='#5e4030';
+ctx.font='8px sans-serif';
+ctx.textAlign='center';
+ctx.fillText('告辰·足球场', BAR_X[1]+260, ROAD_Y[2]+22);
+
+// ===== 装饰:散布的树、灌木=====
+// 格间绿地树
+drawTreeCluster(BAR_X[0]+20,ROAD_Y[3],60,20);
+drawTreeCluster(BAR_X[1]+80,ROAD_Y[3]-10,100,30);
+drawTreeCluster(BAR_X[1]+30,ROAD_Y[4]-30,80,25);
+drawTreeCluster(BAR_X[2]+130,ROAD_Y[1]-10,60,20);
+
+// 南部河岸树
+for(let x=M+20;x<W-M;x+=40){
+  ctx.fillStyle='#96b870';
+  ctx.beginPath();
+  ctx.arc(x+(Math.random()-0.3)*15,ROAD_Y[0]+48+(Math.random()-0.3)*10,5+Math.random()*4,0,Math.PI*2);
+  ctx.fill();
+}
+
+// ===== 广场/空地铺装 =====
+// 中央广场铺地
+ctx.fillStyle='#ede4d4';
+ctx.fillRect(BAR_X[0]+105, ROAD_Y[2], 60, ROAD_Y[0]-ROAD_Y[2]);
+// 铺装纹理
+ctx.strokeStyle='rgba(180,160,130,0.15)';
+ctx.lineWidth=0.5;
+for(let i=0;i<6;i++){
+  ctx.beginPath();
+  ctx.moveTo(BAR_X[0]+105, ROAD_Y[2]+i*8);
+  ctx.lineTo(BAR_X[0]+165, ROAD_Y[2]+i*8);
+  ctx.stroke();
+}
+
+// ===== 标注 =====
+// 格标题
+ctx.fillStyle='#4a3020';
+ctx.font='bold 16px "Noto Serif SC","SimSun",serif';
+ctx.textAlign='center';
+ctx.fillText('第一格 · 公共广场', BAR_X[0]+90, ROAD_Y[4]+50);
+ctx.fillText('第二格 · 生活街', BAR_X[1]+100, ROAD_Y[4]+50);
+ctx.fillText('第三格 · 边缘', BAR_X[2]+70, ROAD_Y[4]+50);
+
+// 小节标记 (茉莉花Bar号——小字,懂音乐的人会注意到)
+ctx.fillStyle='#c8b898';
+ctx.font='italic 10px Georgia,serif';
+ctx.fillText('Bar 1 (3 3 5 6)', BAR_X[0]+90, ROAD_Y[4]+68);
+ctx.fillText('Bar 2 (5 — — —)', BAR_X[1]+100, ROAD_Y[4]+68);
+ctx.fillText('Bar 3 (3 3 5 6)', BAR_X[2]+70, ROAD_Y[4]+68);
+
+// 总标题
+ctx.fillStyle='#3a2818';
+ctx.font='bold 20px "Noto Serif SC","SimSun",serif';
+ctx.textAlign='center';
+ctx.fillText('如是 · 茉莉花街道总体规划总平图', W/2, 28);
+ctx.fillStyle='#8b7e6e';
+ctx.font='12px serif';
+ctx.fillText('俯视总平图 · 缩放至最小可辨识茉莉花乐谱结构 · 五线主路=五线谱 · 小节线=纵向主街 · 音符=建筑聚落 · 休止=公园/广场', W/2, 46);
+
+// 图例
+const lx=W-260,ly=60;
+ctx.fillStyle='rgba(255,255,255,0.92)';
+ctx.fillRect(lx,ly,240,240);
+ctx.strokeStyle='#c8b898';
+ctx.lineWidth=1;
+ctx.strokeRect(lx,ly,240,240);
+ctx.fillStyle='#3a2818';
+ctx.font='bold 14px "Noto Serif SC",serif';
+ctx.textAlign='left';
+ctx.fillText('图 例',lx+14,ly+22);
+
+const legend=[
+  ['#e8e0d0','五线主路 (五线谱)'],
+  ['#e0d8d0','小节线主路'],
+  ['#d5e4c8','公园/绿地'],
+  ['#c4d8e8','水系'],
+  ['#f0d8b8','商业/店铺'],
+  ['#d8dce4','公共设施'],
+  ['#dce0d8','教育/学校'],
+  ['#f5f0e8','预留用地'],
+  ['#6a8a4a','树木/地标树'],
+  ['#c0a880','公共设施 (长椅/站台)'],
+];
+for(let i=0;i<legend.length;i++){
+  const y=ly+40+i*18;
+  ctx.fillStyle=legend[i][0];
+  ctx.fillRect(lx+14,y-6,14,10);
+  ctx.fillStyle='#5e4030';
+  ctx.font='11px serif';
+  ctx.fillText(legend[i][1],lx+36,y+3);
+}
+
+// 缩放提示
+ctx.fillStyle='#b0a090';
+ctx.font='italic 11px serif';
+ctx.textAlign='right';
+ctx.fillText('缩放至最小 → 路网=乐谱结构浮现   缩放放大 → 回到街区', W-M, H-8);
+</script>
+</body>
+</html>

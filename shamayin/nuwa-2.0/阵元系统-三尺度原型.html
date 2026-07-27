@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阵元系统 · 三尺度原型</title>
+<style>
+:root{--bg:#100e0c;--cell:#141410;--cellHover:#1e1c16;--road:#1a1812;--gridLine:#1a1a16;--roadLine:#3a3020;--labelColor:#5a5a4a;--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+#toolbar{display:flex;gap:8px;padding:10px 14px;background:#141410;border-bottom:1px solid #1a1a18;align-items:center;flex-shrink:0}
+#toolbar button{padding:7px 16px;background:#1a1a18;color:#a0a090;border:1px solid #2a2a22;border-radius:4px;cursor:pointer;font:12px sans-serif;transition:all .15s}
+#toolbar button:hover{background:#2a2a1e;color:#d4a574}
+#toolbar button.active{background:#3a2a1a;color:#e0b080;border-color:#6a5040}
+#toolbar .sep{width:1px;height:24px;background:#2a2a22;margin:0 4px}
+#toolbar span{color:#8a8a6a;font-size:11px}
+#infoBar{padding:6px 14px;background:#141410;border-top:1px solid #1a1a18;color:#8a8a6a;font:11px monospace;flex-shrink:0;display:flex;gap:20px}
+#infoBar .highlight{color:var(--accent)}
+#infoBar .scale{color:var(--green)}
+canvas{flex:1;display:block;cursor:grab;touch-action:none;min-height:0}
+canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <span>阵元尺度 ▸</span>
+  <button id="btnBalcony">🏠 阳台 · 小卷</button>
+  <button id="btnStreet" class="active">🏘 街道 · 中卷</button>
+  <button id="btnPlanet">🌍 星球 · 大卷</button>
+  <span class="sep"></span>
+  <span id="gridSize">300×9 · 2700 阵元</span>
+</div>
+<canvas id="c"></canvas>
+<div id="infoBar">
+  <span>阵元: <span class="highlight" id="cellCoord">—</span></span>
+  <span>本尺度角色: <span class="scale" id="cellRole">—</span></span>
+  <span>相邻尺度: <span id="crossScale">—</span></span>
+</div>
+
+<script>
+/* ═══════════════════════════════════
+   阵元系统 · 三尺度原型
+   同一套 cells[col][row] 在不同尺度上的表现
+   ═══════════════════════════════════ */
+
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+
+// ── 尺度配置 ──
+const SCALES = {
+  balcony: { name:'阳台·小卷', cols:16, rows:16, cellPx:38, roadRow:null, grid:true,
+    desc:'一个格 = 一个物品 / 一段回忆',
+    roles:{ '空地':'可以放一盆植物','植物':'茉莉花盆栽','座位':'窗边的矮凳','契约':'契约壁上的一个条目' }
+  },
+  street:  { name:'街道·中卷', cols:300, rows:9, cellPx:22, roadRow:4, grid:true,
+    desc:'一个格 = 一个NPC / 一家店铺',
+    roles:{ '空地':'可建地块','道路':'主街道·茉莉花曲谱','建筑':'阿琳的面包店','公园':'中央公园·第三棵树','设施':'祥文·武术馆' }
+  },
+  planet:  { name:'星球·大卷', cols:120, rows:12, cellPx:16, roadRow:null, grid:false,
+    desc:'一个格 = 一个文明指标',
+    roles:{ '水':'自然·水资源','木':'科技·研发','火':'经济·贸易','土':'人口·劳动力','金':'文化·艺术' }
+  }
+};
+
+// ── 当前状态 ──
+let currentScale = 'street';
+let cells = [];             // 阵元数据
+let view = { x:0, y:0, zoom:1 };
+let scale = SCALES[currentScale];
+
+// ── 生成阵元 ──
+function buildCells(sKey) {
+  const s = SCALES[sKey];
+  const C = s.cols, R = s.rows;
+  cells = new Array(C);
+  for (let c = 0; c < C; c++) {
+    cells[c] = new Array(R);
+    for (let r = 0; r < R; r++) {
+      const type = s.roadRow !== null && r === s.roadRow ? '道路' : '空地';
+      cells[c][r] = {
+        type: type,
+        label: '',
+        // 交叉尺度引用（同坐标在不同尺度上意味着什么）
+        crossScale: {}
+      };
+    }
+  }
+  // 手工标记一些有意义的阵元（街道尺度）
+  if (sKey === 'street') {
+    // 中央公园
+    for (let c = 4; c <= 10; c++) { for (let r = 2; r <= 5; r++) { if (r !== 4) cells[c][r].type = '公园'; } }
+    cells[6][3].label = '中央公园';
+    cells[6][4].label = '第三棵树·刘浪猫';
+    // 几栋建筑
+    const blds = [
+      [12,2,'建筑','阿琳·面包店'],[14,1,'建筑','老张·修理铺'],[16,3,'建筑','苏姐·茶馆'],
+      [18,2,'建筑','梅阿姨·厨房'],[20,4,'建筑','利红·手机'],[22,2,'建筑','何美美·鲜食'],
+      [38,5,'设施','麻将馆·卫哥'],[42,2,'建筑','告辰·足球场'],[50,1,'建筑','亦晨·记者'],
+      [75,2,'设施','丽媛·牙医'],[80,3,'建筑','老庄·维修'],[90,2,'设施','祥文·武馆'],[93,3,'设施','诗娟·图书馆'],
+    ];
+    blds.forEach(([c,r,t,l]) => { cells[c][r].type=t; cells[c][r].label=l; });
+  }
+  if (sKey === 'balcony') {
+    // 阳台尺度：一个方盒子，四面墙
+    cells[0][0].type='墙'; cells[0][0].label='留白角落';
+    cells[15][0].type='墙'; cells[15][0].label='阳台面·瞭望';
+    cells[0][15].type='墙'; cells[0][15].label='工作面';
+    cells[15][15].type='墙'; cells[15][15].label='契约壁';
+    cells[4][4].type='植物'; cells[4][4].label='茉莉花盆';
+    cells[10][5].type='座位'; cells[10][5].label='矮凳';
+    cells[12][3].type='契约'; cells[12][3].label='第3条承诺';
+  }
+  if (sKey === 'planet') {
+    // 星球尺度：五行分区
+    const colors = ['水','木','火','土','金'];
+    for (let c = 0; c < C; c++) {
+      for (let r = 0; r < R; r++) {
+        const idx = Math.floor(c / 24);
+        cells[c][r].type = colors[idx % 5];
+        cells[c][r].label = `${colors[idx % 5]}区 · ${'水区/木区/火区/土区/金区'.split('/')[idx%5]}`;
+      }
+    }
+  }
+  view = { x:0, y:0, zoom:1 };
+  fitScale(sKey);
+}
+
+// ── 适应尺度 ──
+function fitScale(sKey) {
+  const s = SCALES[sKey];
+  const mapW = s.cols * s.cellPx, mapH = s.rows * s.cellPx;
+  const w = canvas.width, h = canvas.height;
+  const margin = 1.2;
+  view.zoom = Math.min((w / mapW) * 0.85, (h / mapH) * 0.85, 2.5);
+  view.x = Math.max(0, (mapW - w / view.zoom) / 2);
+  view.y = Math.max(0, (mapH - h / view.zoom) / 2);
+}
+
+// ── 切换到某个尺度 ──
+function switchScale(sKey) {
+  currentScale = sKey;
+  scale = SCALES[sKey];
+  buildCells(sKey);
+  document.querySelectorAll('#toolbar button').forEach(b => b.className = '');
+  document.getElementById('btn' + sKey[0].toUpperCase() + sKey.slice(1)).className = 'active';
+  document.getElementById('gridSize').textContent =
+    `${scale.cols}×${scale.rows} · ${scale.cols * scale.rows} 阵元 · ${scale.desc}`;
+  draw();
+}
+
+// ── 坐标 ──
+function colLabel(i) {
+  if (i < 26) return String.fromCharCode(65 + i);
+  return String.fromCharCode(64 + Math.floor(i/26)) + String.fromCharCode(65 + (i%26));
+}
+
+// ═══════════════════════════════════
+// 渲染
+// ═══════════════════════════════════
+function draw() {
+  const s = scale, VW = canvas.width, VH = canvas.height;
+  const P = s.cellPx * view.zoom;
+  const mapW = s.cols * P, mapH = s.rows * P;
+
+  ctx.fillStyle = '#100e0c';
+  ctx.fillRect(0, 0, VW, VH);
+  ctx.save();
+  ctx.translate(-view.x * view.zoom, -view.y * view.zoom);
+  ctx.scale(view.zoom, view.zoom);
+
+  // 可见范围
+  const L = Math.max(0, Math.floor(view.x / s.cellPx) - 1);
+  const R = Math.min(s.cols - 1, Math.ceil((view.x + VW / view.zoom) / s.cellPx) + 1);
+  const T = Math.max(0, Math.floor(view.y / s.cellPx) - 1);
+  const B = Math.min(s.rows - 1, Math.ceil((view.y + VH / view.zoom) / s.cellPx) + 1);
+
+  for (let c = L; c <= R; c++) {
+    for (let r = T; r <= B; r++) {
+      const cell = cells[c][r];
+      const x = c * s.cellPx, y = r * s.cellPx;
+      const cp = s.cellPx;
+
+      // 底色
+      if (cell.type === '道路') {
+        ctx.fillStyle = '#1a1812';
+      } else if (cell.type === '公园') {
+        ctx.fillStyle = '#1a2a15';
+      } else if (cell.type === '建筑' || cell.type === '设施') {
+        ctx.fillStyle = '#1e1a14';
+      } else if (cell.type === '植物' || cell.type === '座位') {
+        ctx.fillStyle = '#181a16';
+      } else if (cell.type === '墙') {
+        ctx.fillStyle = '#1c1a16';
+      } else if (cell.type === '水') {
+        ctx.fillStyle = '#0e1a2a';
+      } else if (cell.type === '木') {
+        ctx.fillStyle = '#0e1a18';
+      } else if (cell.type === '火') {
+        ctx.fillStyle = '#1e140e';
+      } else if (cell.type === '土') {
+        ctx.fillStyle = '#1a1a14';
+      } else if (cell.type === '金') {
+        ctx.fillStyle = '#181a1a';
+      } else {
+        ctx.fillStyle = '#141410';
+      }
+      ctx.fillRect(x, y, cp, cp);
+
+      // 格线
+      if (cell.type === '道路') {
+        ctx.strokeStyle = '#3a3020';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.moveTo(x, y + cp / 2);
+        ctx.lineTo(x + cp, y + cp / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = '#1a1a18';
+        ctx.lineWidth = 0.3;
+        ctx.strokeRect(x, y, cp, cp);
+      }
+
+      // 有标签的阵元：画小标记
+      if (cell.label && cp > 10) {
+        const icons = {
+          '植物':'🌱','座位':'💺','契约':'✍','墙':'⬜','水':'💧','木':'🌿','火':'🔥','土':'🏔️','金':'⚜️',
+          '公园':'♣','建筑':'▣','设施':'▦','空地':'·','道路':'≡'
+        };
+        const icon = icons[cell.type] || '·';
+        ctx.fillStyle = '#4a4a3a';
+        ctx.font = `${Math.max(7, cp * 0.25)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(icon, x + cp / 2, y + cp / 2 + 3);
+        if (cp > 20) {
+          ctx.fillStyle = '#6a6a5a';
+          ctx.font = `${Math.max(5, cp * 0.14)}px sans-serif`;
+          ctx.fillText(cell.label.slice(0, 6), x + cp / 2, y + cp - 3);
+        }
+      }
+    }
+  }
+
+  // 列号
+  if (view.zoom > 0.2) {
+    ctx.fillStyle = '#5a5a4a';
+    ctx.textAlign = 'center';
+    const step = s.cols <= 20 ? 1 : (s.cols <= 50 ? 2 : 5);
+    for (let c = Math.max(0, L - (L % step)); c <= R; c += step) {
+      const lb = colLabel(c);
+      const fs = lb.length > 1 ? Math.max(5, s.cellPx * 0.12) : Math.max(7, s.cellPx * 0.18);
+      ctx.font = `${fs}px monospace`;
+      ctx.fillText(lb, c * s.cellPx + s.cellPx / 2, -4);
+    }
+  }
+
+  // 行号
+  ctx.textAlign = 'right';
+  for (let r = 0; r < s.rows; r++) {
+    if (s.roadRow !== null && r === s.roadRow) continue;
+    ctx.fillStyle = '#5a5a4a';
+    ctx.font = `${Math.max(8, s.cellPx * 0.22)}px monospace`;
+    ctx.fillText(`${r + 1}`, -4, r * s.cellPx + s.cellPx / 2 + 4);
+  }
+
+  ctx.restore();
+
+  // 状态栏
+  const mxV = Math.max(0, mapW - VW);
+  ctx.fillStyle = 'rgba(0,0,0,0.1)';
+  ctx.fillRect(0, VH - 3, VW, 3);
+  if (mxV > 0) {
+    const px = Math.max(0, Math.min(1, view.x / mxV));
+    ctx.fillStyle = 'rgba(150,130,100,0.4)';
+    ctx.fillRect(px * (VW - 40), VH - 3, 40, 3);
+  }
+}
+
+// ═══════════════════════════════════
+// 交互（来自 v7 模型）
+// ═══════════════════════════════════
+let dragging = false, lastX = 0, lastY = 0;
+let inertia = { x: 0, y: 0 };
+let animId = null;
+
+function rs() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+rs(); window.addEventListener('resize', () => { rs(); draw(); });
+
+canvas.addEventListener('mousedown', e => {
+  dragging = true; inertia.x = 0; inertia.y = 0;
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
+  lastX = e.clientX; lastY = e.clientY;
+  canvas.style.cursor = 'grabbing';
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (dragging) {
+    view.x -= (e.clientX - lastX) / view.zoom;
+    view.y -= (e.clientY - lastY) / view.zoom;
+    lastX = e.clientX; lastY = e.clientY;
+    clampView(); draw();
+    return;
+  }
+  // 悬浮
+  const s = scale;
+  const wx = view.x + e.offsetX / view.zoom;
+  const wy = view.y + e.offsetY / view.zoom;
+  const c = Math.floor(wx / s.cellPx);
+  const r = Math.floor(wy / s.cellPx);
+  if (c >= 0 && c < s.cols && r >= 0 && r < s.rows) {
+    const cell = cells[c][r];
+    const coord = colLabel(c) + (r + 1);
+    document.getElementById('cellCoord').textContent = coord;
+    document.getElementById('cellRole').textContent =
+      cell.label || (scale.roles[cell.type] || cell.type);
+    document.getElementById('crossScale').textContent =
+      `阳台尺度 → ${getBalconyRole(c, r)} | 星球尺度 → ${getPlanetRole(c, r)}`;
+  }
+});
+
+function clampView() {
+  const s = scale;
+  const mapW = s.cols * s.cellPx;
+  const mapH = s.rows * s.cellPx;
+  const maxX = Math.max(0, mapW - canvas.width / view.zoom);
+  const maxY = Math.max(0, mapH - canvas.height / view.zoom);
+  view.x = Math.max(0, Math.min(view.x, maxX));
+  view.y = Math.max(0, Math.min(view.y, maxY));
+}
+
+function getBalconyRole(c, r) {
+  if (currentScale === 'balcony') return '← 当前';
+  return '物品存放位置';
+}
+function getPlanetRole(c, r) {
+  if (currentScale === 'planet') return '← 当前';
+  const colors = ['水(自然)','木(科技)','火(经济)','土(人口)','金(文化)'];
+  return colors[Math.floor(c / (scale.cols / 5)) % 5];
+}
+
+canvas.addEventListener('mouseup', () => { dragging = false; canvas.style.cursor = 'grab'; });
+canvas.addEventListener('mouseleave', () => { dragging = false; canvas.style.cursor = 'grab'; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const s = scale;
+  const mx = view.x + e.offsetX / view.zoom;
+  const my = view.y + e.offsetY / view.zoom;
+  view.zoom = Math.max(0.15, Math.min(6, view.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+  view.x = mx - e.offsetX / view.zoom;
+  view.y = my - e.offsetY / view.zoom;
+  clampView(); draw();
+}, { passive: false });
+
+// ── 尺度切换按钮 ──
+document.getElementById('btnBalcony').addEventListener('click', () => switchScale('balcony'));
+document.getElementById('btnStreet').addEventListener('click', () => switchScale('street'));
+document.getElementById('btnPlanet').addEventListener('click', () => switchScale('planet'));
+
+// ── 启动 ──
+switchScale('street');
+</script>
+</body>
+</html>

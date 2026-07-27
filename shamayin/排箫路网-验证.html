@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>排箫路网 · 理解验证</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#f0ebe0;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:sans-serif}
+canvas{background:#faf6ee;border:1px solid #d4c0a0;box-shadow:0 4px 24px rgba(0,0,0,0.06)}
+.notes{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,0.95);padding:8px 18px;border-radius:6px;font-size:14px;color:#5e4030;border:1px solid #d4c0a0}
+</style>
+</head>
+<body>
+<div class="notes">茉莉花 · 排箫路网 — 一条底线 + 竖管（音符段）</div>
+<canvas id="c" width="1400" height="600"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+
+// === 底线（基准主路） ===
+ctx.strokeStyle='#8b7e6e';
+ctx.lineWidth=6;
+ctx.setLineDash([]);
+ctx.beginPath();
+ctx.moveTo(60,480);
+ctx.lineTo(1340,480);
+ctx.stroke();
+ctx.fillStyle='#5e5040';
+ctx.font='12px sans-serif';
+ctx.textAlign='center';
+ctx.fillText('基准主路（底线）',700,500);
+
+// === 竖管 = 每个音符 ===
+// 茉莉花A段: 3 3 5 6 | 5 — | 3 3 5 6 | 5 —
+// 3=E(短管) 5=G(中管) 6=A(长管) 1=C(最长管) —=休止/空地
+
+const notes=[
+  {n:'3',len:80,label:'E'},
+  {n:'3',len:80,label:'E'},
+  {n:'5',len:130,label:'G'},
+  {n:'6',len:170,label:'A'},
+  // Bar 1 end
+  {n:'—',len:200,label:'休',rest:true}, // 5 — (rest space)
+  {n:'—',len:200,label:'止',rest:true},
+  // Bar 2
+  {n:'3',len:80,label:'E'},
+  {n:'3',len:80,label:'E'},
+  {n:'5',len:130,label:'G'},
+  {n:'6',len:170,label:'A'},
+  // Bar 3 end
+  {n:'—',len:200,label:'休',rest:true},
+  {n:'—',len:200,label:'止',rest:true},
+];
+
+// === 小节线（横向岔路） ===
+const barX=['','','','','','','']; // placeholder
+
+// Draw tubes
+const startX=100, gap=50, tubeW=14;
+let x=startX;
+let barCount=0;
+
+// First draw bar separators
+function drawBarLine(xpos,y){
+  ctx.strokeStyle='rgba(140,100,80,0.35)';
+  ctx.lineWidth=1.5;
+  ctx.setLineDash([6,6]);
+  ctx.beginPath();
+  ctx.moveTo(xpos,480);
+  ctx.lineTo(xpos,480-230);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#b0a090';
+  ctx.font='10px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('小节线',xpos,480-240);
+}
+
+const barXPositions=[];
+
+for(let i=0;i<notes.length;i++){
+  const note=notes[i];
+  
+  // Draw bar lines before notes 4 and 8 (after first 4 notes, and halfway)
+  if(i===4||i===8){
+    barXPositions.push(x-15);
+    drawBarLine(x-15,480);
+  }
+
+  if(note.rest){
+    // Open space - just draw a wider light area
+    ctx.fillStyle='rgba(200,210,180,0.3)';
+    const w=note.len;
+    ctx.fillRect(x-10,480-230,w,230);
+    ctx.fillStyle='#a0b890';
+    ctx.font='11px sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('空地·广场',x+w/2-10,480-120);
+    x+=note.len+15;
+    continue;
+  }
+
+  // Draw tube (vertical road)
+  const y2=480-note.len;
+  
+  // Road body
+  ctx.fillStyle='#e0d5c0';
+  ctx.fillRect(x,y2,tubeW,note.len);
+  
+  // Road edge
+  ctx.strokeStyle='#c8b898';
+  ctx.lineWidth=1.5;
+  ctx.strokeRect(x,y2,tubeW,note.len);
+  
+  // Center line (road marking)
+  ctx.strokeStyle='rgba(255,255,255,0.5)';
+  ctx.lineWidth=0.8;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.moveTo(x+tubeW/2,y2+6);
+  ctx.lineTo(x+tubeW/2,480-6);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Note label
+  ctx.fillStyle='#5e5040';
+  ctx.font='bold 11px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(note.label,x+tubeW/2,y2-8);
+  
+  // Note number at top
+  ctx.fillStyle='#8b7e6e';
+  ctx.font='9px sans-serif';
+  ctx.fillText(note.n,x+tubeW/2,y2-20);
+  
+  x+=gap;
+}
+
+// === Grid labels ===
+// After bar line 1 = 格0·广场
+// Between bar lines = 格1·生活街
+// After bar line 2 = 格2·边缘
+ctx.fillStyle='#4a3020';
+ctx.font='bold 13px sans-serif';
+ctx.textAlign='center';
+
+// Estimate bar line positions
+const bl1=startX+4*gap+60;  // after first 4 notes + rest space
+const bl2=bl1+4*gap+80;
+
+ctx.fillText('第一格·公共广场',200,550);
+ctx.fillText('第二格·生活街',600,550);
+ctx.fillText('第三格·边缘',1050,550);
+
+// Underline
+ctx.strokeStyle='rgba(180,150,120,0.2)';
+ctx.lineWidth=1;
+[200,600,1050].forEach(cx=>{
+  ctx.beginPath();
+  ctx.moveTo(cx-100,555);
+  ctx.lineTo(cx+100,555);
+  ctx.stroke();
+});
+
+// Title
+ctx.fillStyle='#3a2818';
+ctx.font='bold 16px sans-serif';
+ctx.textAlign='center';
+ctx.fillText('根据你的描述还原的排箫路网结构',700,40);
+ctx.fillStyle='#b0a090';
+ctx.font='11px sans-serif';
+ctx.fillText('这是根据"底线+竖管+空格"的排箫描述画出来的。你看像不像你画的东西？',700,56);
+
+</script>
+</body>
+</html>

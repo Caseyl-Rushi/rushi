@@ -1,0 +1,33 @@
+# OpenClaw 系统文件
+.openclaw/
+
+# 大附件和系统文件
+.autoclaw-attachments/
+.openclaw-attachments/
+
+# 自动生成的临时文件
+*.tmp
+*.log
+
+# Godot 运行时
+.godot/
+*.uid
+*.import
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# 操作系统
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# 敏感文件
+credentials/
+*.pem
+*.key

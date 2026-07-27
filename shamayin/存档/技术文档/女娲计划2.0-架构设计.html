@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>女娲计划 2.0 — 自运行的 NPC 生成与演化系统</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --card: #ffffff;
+    --text: #2c2c2c;
+    --muted: #8c8c8c;
+    --accent: #7b5ea7;
+    --accent-light: #f3eff8;
+    --border: #e8e4dd;
+    --warn: #c77d5a;
+    --info: #4a7a9b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    padding: 2rem 1rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  header h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: 0.02em; }
+  header .sub { color: var(--muted); margin-top: 0.3rem; font-size: 0.9rem; }
+  header .tag {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 0.15rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-top: 0.8rem;
+  }
+  section { margin-bottom: 2.5rem; }
+  .section-title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid var(--accent-light);
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.2rem;
+  }
+  .card .label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .highlight {
+    background: var(--accent-light);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    margin: 1.5rem 0;
+    border-left: 3px solid var(--accent);
+  }
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .compare-box {
+    border-radius: 8px;
+    padding: 1.2rem;
+  }
+  .compare-box.before { background: #fef3ee; border: 1px solid #f0d5c8; }
+  .compare-box.after { background: #edf4f8; border: 1px solid #d0e0ec; }
+  .compare-box .title { font-weight: 600; margin-bottom: 0.6rem; }
+  .compare-box.before .title { color: var(--warn); }
+  .compare-box.after .title { color: var(--info); }
+  .subsystem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .subsystem {
+    border-radius: 8px;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+  }
+  .subsystem .num {
+    display: inline-block;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    text-align: center;
+    line-height: 24px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .subsystem .name { font-weight: 600; font-size: 1rem; margin-bottom: 0.3rem; }
+  .subsystem .role { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+  .gene-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+  }
+  .gene-table th {
+    background: var(--accent-light);
+    color: var(--accent);
+    text-align: left;
+    padding: 0.6rem 0.8rem;
+    font-weight: 600;
+  }
+  .gene-table td {
+    padding: 0.5rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .gene-table tr:hover td { background: #faf8f5; }
+  .wuxing-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+    margin: 1rem 0;
+  }
+  .wuxing-item {
+    text-align: center;
+    padding: 0.8rem 0.4rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+  }
+  .wuxing-item .element { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.2rem; }
+  .wuxing-item .desc { font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+  .wuxing-item.shui { background: #edf4f8; } .wuxing-item.shui .element { color: #3a7a9b; }
+  .wuxing-item.mu { background: #eef5ed; } .wuxing-item.mu .element { color: #5a9b5a; }
+  .wuxing-item.huo { background: #fef3ee; } .wuxing-item.huo .element { color: #c77d5a; }
+  .wuxing-item.tu { background: #fdf8f3; } .wuxing-item.tu .element { color: #b8934a; }
+  .wuxing-item.jin { background: #f6f4f0; } .wuxing-item.jin .element { color: #8a7a5a; }
+  .roadmap {
+    position: relative;
+    padding-left: 2rem;
+    margin: 1.5rem 0;
+  }
+  .roadmap::before {
+    content: '';
+    position: absolute;
+    left: 0.55rem; top: 0; bottom: 0;
+    width: 2px; background: var(--accent-light);
+  }
+  .roadmap-item {
+    position: relative;
+    margin-bottom: 1.5rem;
+    padding-left: 1.5rem;
+  }
+  .roadmap-item::before {
+    content: '';
+    position: absolute;
+    left: -1.55rem; top: 0.35rem;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .roadmap-item .phase { font-weight: 600; color: var(--accent); }
+  .roadmap-item .content { font-size: 0.95rem; }
+  .roadmap-item .output { font-size: 0.8rem; color: var(--muted); }
+  footer {
+    text-align: center; color: var(--muted); font-size: 0.8rem;
+    padding: 2rem 0; border-top: 1px solid var(--border); margin-top: 3rem;
+  }
+  @media (max-width: 700px) {
+    .compare, .subsystem-grid, .wuxing-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>女娲计划 2.0</h1>
+  <div class="sub">自运行的 NPC 生成与演化系统</div>
+  <div class="tag">从"造人"到"造女娲"</div>
+  <p style="margin-top:0.8rem;font-size:0.85rem;color:var(--muted);">2026-07-16 · Casey & 虚拟or现实</p>
+</header>
+
+<section>
+  <div class="section-title">一、为什么需要 2.0</div>
+
+  <div class="compare">
+    <div class="compare-box before">
+      <div class="title">女娲 1.0 · 造人</div>
+      <ul>
+        <li>手工定义角色属性</li>
+        <li>批量产出静态 NPC</li>
+        <li>写好了就不变</li>
+        <li>依赖设计者持续投入</li>
+        <li>NPC 不生不死不变化</li>
+      </ul>
+    </div>
+    <div class="compare-box after">
+      <div class="title">女娲 2.0 · 造女娲</div>
+      <ul>
+        <li>定义生成规则与参数空间</li>
+        <li>系统自主产出、更新、淘汰 NPC</li>
+        <li>随时间演化</li>
+        <li>设计者只维护规则</li>
+        <li>NPC 世界在呼吸</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <p>三层空间需要远超 25 个 NPC——星球文明模拟器需要无数角色。赛季更替需要 NPC 自然变化。五行波动应该改变 NPC 世界。手工造人的天花板就是"写完了就没有了"。</p>
+    <p style="margin-top:0.5rem;"><strong>女娲 2.0 要的不是一批新 NPC，是一套自运行的 NPC 生成与演化系统。</strong></p>
+  </div>
+</section>
+
+<section>
+  <div class="section-title">二、六大子系统</div>
+
+  <div class="subsystem-grid">
+    <div class="subsystem">
+      <div class="num">1</div>
+      <div class="name">NPC 工厂 · 创生</div>
+      <div class="role">从基因模板池组合生成新 NPC。不是随机拼凑——出厂时拥有完整的社会身份+性格+日程。</div>
+    </div>
+    <div class="subsystem">
+      <div class="num">2</div>
+      <div class="name">行为调度器 · 运转</div>
+      <div class="role">统一推进所有 NPC 的时间线。日/周/赛季循环。到点了去做该做的事。</div>
+    </div>
+    <div class="subsystem">
+      <div class="num">3</div>
+      <div class="name">事件生成器 · 叙事</div>
+      <div class="role">"谁+谁+在哪+什么状态"碰撞出事件。偶发善意由此而来，不是写好 5 个投放。</div>
+    </div>
+    <div class="subsystem">
+      <div class="num">4</div>
+      <div class="name">记忆网络 · 积累</div>
+      <div class="role">NPC 记住发生过的事。有衰减。下次见你时态度由此决定。</div>
+    </div>
+    <div class="subsystem">
+      <div class="num">5</div>
+      <div class="name">演化引擎 · 生长</div>
+      <div class="role">赛季更替：新生、迁移、离开、消逝、变异。街道在呼吸。</div>
+    </div>
+    <div class="subsystem">
+      <div class="num">6</div>
+      <div class="name">质量护栏 · 审核</div>
+      <div class="role">风格校验+冲突检测+边界检测+OOC 检测。护栏不是审查，是保证世界不矛盾。</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title">三、NPC 基因模型</div>
+
+  <table class="gene-table">
+    <thead><tr><th>维度</th><th>内容</th><th>生成方式</th></tr></thead>
+    <tbody>
+      <tr><td><strong>身份</strong></td><td>名字、年龄、职业、社会角色</td><td>模板池抽取+街道格匹配</td></tr>
+      <tr><td><strong>性格</strong></td><td>大五人格（开放/尽责/外向/宜人/神经质）</td><td>参数分布抽样，可遗传/变异</td></tr>
+      <tr><td><strong>日程</strong></td><td>日/周/赛季循环</td><td>模板+职业约束+随机扰动</td></tr>
+      <tr><td><strong>关系网</strong></td><td>认识谁、好感度、是否有秘密</td><td>初始随机+事件驱动更新</td></tr>
+      <tr><td><strong>口头禅</strong></td><td>标志性的一句话、对话偏好主题</td><td>性格+职业+年龄决定</td></tr>
+      <tr><td><strong>记忆</strong></td><td>关键事件摘要，有衰减</td><td>事件生成时写入，演化时清理</td></tr>
+      <tr><td><strong>状态</strong></td><td>心情、健康、忙碌/空闲、位置</td><td>调度器实时更新</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="section-title">四、五行引擎 = NPC 世界的物理定律</div>
+
+  <div class="highlight" style="margin-bottom:1rem;">
+    <p>NPC 的生成不是凭空创造——生成器从五行中读取当前季的气候，然后问：<strong>"在这个世界里，什么样的人会出现？"</strong></p>
+  </div>
+
+  <div class="wuxing-grid">
+    <div class="wuxing-item shui">
+      <div class="element">水</div>
+      <div class="desc">自然<br>天气·灾荒·资源<br>→ 对话内容<br>→ 情绪基线<br>→ 特殊事件</div>
+    </div>
+    <div class="wuxing-item mu">
+      <div class="element">木</div>
+      <div class="desc">科技<br>新工具·新职业<br>→ 身份变更<br>→ 新 NPC 类型</div>
+    </div>
+    <div class="wuxing-item huo">
+      <div class="element">火</div>
+      <div class="desc">经济<br>繁荣·萧条<br>→ 营业状态<br>→ 忙碌程度<br>→ NPC 留存率</div>
+    </div>
+    <div class="wuxing-item tu">
+      <div class="element">土</div>
+      <div class="desc">人口<br>密度变化<br>→ NPC 生成率<br>→ 关系复杂度</div>
+    </div>
+    <div class="wuxing-item jin">
+      <div class="element">金</div>
+      <div class="desc">文化<br>风气·审美<br>→ 价值观偏移<br>→ 事件类型倾向</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title">五、实现路线</div>
+
+  <div class="roadmap">
+    <div class="roadmap-item">
+      <div class="phase">P1 · NPC 工厂原型</div>
+      <div class="content">定义数据结构 + 生成管道。用第一批 25 个手工 NPC 验证反向生成品质。</div>
+      <div class="output">产出：TypeScript 接口定义 + 10 个自动生成 NPC 样本</div>
+    </div>
+    <div class="roadmap-item">
+      <div class="phase">P2 · 调度器 + 基础事件</div>
+      <div class="content">日循环运转，基础事件（梅阿姨5点蒸包子）跑通。</div>
+      <div class="output">产出：调度器原型 + 第一版事件模板库</div>
+    </div>
+    <div class="roadmap-item">
+      <div class="phase">P3 · 五行接入</div>
+      <div class="content">NPC 状态开始读写五行。五行变化触发 NPC 世界连锁反应。</div>
+      <div class="output">产出：五行-NPC 数据桥</div>
+    </div>
+    <div class="roadmap-item">
+      <div class="phase">P4 · 记忆网络 + 演化</div>
+      <div class="content">赛季更替自动处理 NPC 去留和新生成。</div>
+      <div class="output">产出：记忆系统 + 演化规则集</div>
+    </div>
+    <div class="roadmap-item">
+      <div class="phase">P5 · 质量护栏</div>
+      <div class="content">风格校验 + 异常检测。无人值守运行一个赛季。</div>
+      <div class="output">产出：护栏系统 + 长期运行验证</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>如是项目 · 内部设计文档 · 不作为公开传播材料</p>
+</footer>
+</body>
+</html>

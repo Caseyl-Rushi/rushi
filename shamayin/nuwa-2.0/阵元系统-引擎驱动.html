@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阵元系统 · 引擎驱动 · 三尺度</title>
+<style>
+:root{--bg:#100e0c;--cell:#141410;--road:#1a1812;--gridLine:#1a1a16;--roadLine:#3a3020;--labelColor:#5a5a4a;--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+#toolbar{display:flex;gap:8px;padding:10px 14px;background:#141410;border-bottom:1px solid #1a1a18;align-items:center;flex-shrink:0;flex-wrap:wrap}
+#toolbar button{padding:7px 16px;background:#1a1a18;color:#a0a090;border:1px solid #2a2a22;border-radius:4px;cursor:pointer;font:12px sans-serif;transition:all .15s}
+#toolbar button:hover{background:#2a2a1e;color:#d4a574}
+#toolbar button.active{background:#3a2a1a;color:#e0b080;border-color:#6a5040}
+#toolbar .sep{width:1px;height:24px;background:#2a2a22;margin:0 4px}
+#toolbar span{color:#8a8a6a;font-size:11px}
+#toolbar .stats{color:#5a5a4a;font-size:10px;margin-left:auto}
+#infoBar{padding:6px 14px;background:#141410;border-top:1px solid #1a1a18;color:#8a8a6a;font:11px monospace;flex-shrink:0;display:flex;gap:20px;flex-wrap:wrap}
+#infoBar .highlight{color:var(--accent)}
+#infoBar .scale{color:var(--green)}
+canvas{flex:1;display:block;cursor:grab;touch-action:none;min-height:0}
+canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <span>阵元尺度 ▸</span>
+  <button id="btnBalcony">🏠 阳台 · 小卷</button>
+  <button id="btnStreet" class="active">🏘 街道 · 中卷</button>
+  <button id="btnPlanet">🌍 星球 · 大卷</button>
+  <span class="sep"></span>
+  <span id="gridSize">300×9 · 2700 阵元</span>
+  <span class="stats" id="statsLabel">引擎运行中...</span>
+</div>
+<canvas id="c"></canvas>
+<div id="infoBar">
+  <span>阵元: <span class="highlight" id="cellCoord">—</span></span>
+  <span>类型: <span class="scale" id="cellType">—</span></span>
+  <span>深度: <span id="cellDepth">—</span></span>
+  <span id="cellChildren">—</span>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   阵元系统 · 引擎驱动版
+   核心引擎在 array-engine.js 里。
+   这个文件只负责渲染和交互。
+   ═══════════════════════════════════════ */
+
+// ── 内联引擎（精简版，完整版在 array-engine.js） ──
+const ArrayWorld = (function() {
+  function $(path, opts) { return { path, depth:(path.match(/\//g)||[]).length, type:opts.type||'空地', label:opts.label||'', parent:opts.parent||null, children:null, childCount:0, npc:opts.npc||null, item:null, wuxing:null, active:false, awake:false, lastSeen:0, updatedAt:Date.now() }; }
+  
+  class W {
+    constructor(cfg) {
+      this.cols = cfg.cols||300; this.rows = cfg.rows||9; this.cellSize = cfg.cellSize||22;
+      this._top = new Array(this.cols); for(let c=0;c<this.cols;c++) this._top[c]=new Array(this.rows);
+      this._idx = new Map(); this._regions = {};
+      this._active = new Set();
+      this.sts = { created:0, active:0, expanded:0, maxDepth:0 };
+    }
+    _pt(c,r){return c+':'+r}
+    _prs(p){return p.split('/').map(s=>{const[c,r]=s.split(':').map(Number);return{col:c,row:r}})}
+    
+    el(p) {
+      let e = this._idx.get(p); if(e) return e;
+      e = this._mk(p); return e;
+    }
+    _mk(p) {
+      const segs = this._prs(p);
+      if(segs.length===1) {
+        const {col,row}=segs[0];
+        if(col<0||col>=this.cols||row<0||row>=this.rows) return null;
+        const ex = this._top[col][row]; if(ex) { this._idx.set(p,ex); return ex; }
+        const ne = $(p,{type:row===4?'道路':'空地'});
+        this._top[col][row]=ne; this._idx.set(p,ne); this.sts.created++; return ne;
+      } else {
+        const pp = segs.slice(0,-1).map(s=>s.col+':'+s.row).join('/');
+        let parent = this.el(pp); if(!parent) return null;
+        if(!parent.children) this._exp(parent,4);
+        const ls = segs[segs.length-1];
+        const ch = parent.children.find(c=>{const cs=this._prs(c.path);const l=cs[cs.length-1];return l.col===ls.col&&l.row===ls.row});
+        if(ch) { this._idx.set(p,ch); return ch; }
+        return null;
+      }
+    }
+    _exp(parent, n=4) {
+      if(parent.children) return;
+      const ch=[]; const pp=parent.path;
+      for(let c=0;c<n;c++) for(let r=0;r<n;r++) {
+        const cp=pp+'/'+c+':'+r;
+        const ne=$(cp,{parent:pp}); ne.type=this._ict(parent,c,r,n);
+        ch.push(ne); this._idx.set(cp,ne); this.sts.created++;
+      }
+      parent.children=ch; parent.childCount=n; this.sts.expanded++;
+      if(parent.depth+1>this.sts.maxDepth) this.sts.maxDepth=parent.depth+1;
+    }
+    _ict(p,c,r,n){if(p.type==='建筑'){if(c===0||c===n-1||r===0||r===n-1)return'墙';return'房间'}return'空地';}
+    
+    vis(vp) {
+      const rs=[], now=Date.now(), na=new Set();
+      const px=this.cellSize*(vp.zoom||1);
+      const sc=Math.max(0,Math.floor(vp.x/px)-1), ec=Math.min(this.cols-1,Math.ceil((vp.x+vp.width/(vp.zoom||1))/px)+1);
+      const sr=Math.max(0,Math.floor(vp.y/px)-1), er=Math.min(this.rows-1,Math.ceil((vp.y+vp.height/(vp.zoom||1))/px)+1);
+      for(let c=sc;c<=ec;c++) for(let r=sr;r<=er;r++) {
+        const e=this.el(this._pt(c,r)); if(!e) continue;
+        e.active=true; e.lastSeen=now; if(!e.awake) this._wk(e);
+        na.add(this._pt(c,r)); rs.push(e);
+        if(e.children&&(vp.zoom||1)>2.0) for(const ch of e.children) { ch.active=true; ch.lastSeen=now; rs.push(ch); }
+      }
+      for(const op of this._active) { if(!na.has(op)) this._sl(op); }
+      this._active=na; this.sts.active=this._active.size; return rs;
+    }
+    _wk(e) { e.awake=true; }
+    _sl(p) { const e=this._idx.get(p); if(e){e.active=false;e.awake=false;e.children=null;} }
+    reg(n,b){this._regions[n]=b;}
+    getR(n){return this._regions[n]||null;}
+    gs(){return{...this.sts,indexed:this._idx.size,regions:Object.keys(this._regions).length,grid:this.cols+'×'+this.rows};}
+  }
+  return W;
+})();
+
+// ── 阵元世界 ──
+const world = new ArrayWorld({ cols:300, rows:9, cellSize:22 });
+world.reg('street', {colStart:0,colEnd:299,rowStart:0,rowEnd:8});
+world.reg('balcony',{colStart:0,colEnd:15,rowStart:0,rowEnd:15});
+world.reg('planet', {colStart:0,colEnd:119,rowStart:0,rowEnd:11});
+
+// 手工标记一些街道内容
+const marks = [
+  [6,3,'公园','中央公园'],[6,4,'道路','第三棵树·刘浪猫'],[8,2,'建筑','麻迀馆·卫哥'],[8,6,'公园','足球场·告辰'],
+  [12,2,'建筑','阿琳·面包店'],[14,1,'建筑','老张·修理铺'],[16,3,'建筑','苏姐·茶馆'],
+  [18,2,'建筑','梅阿姨·厨房'],[20,4,'建筑','利红·手机'],[22,2,'建筑','何美美·鲜食'],
+  [38,5,'设施','麻迀馆'],[42,2,'建筑','告辰·球场'],[75,2,'设施','丽媛·牙医'],[80,3,'建筑','老庄·维修'],[90,2,'设施','祥文·武馆'],
+];
+marks.forEach(([c,r,t,l])=>{
+  const el = world.el(c+':'+r);
+  if(el) { el.type=t; el.label=l; }
+});
+
+// 展开一个建筑作为嵌套演示
+const alins = world.el('12:2');
+if(alins) world._exp(alins, 12);
+
+// ── 尺度配置 ──
+const SCALES = {
+  street:  { name:'街道·中卷', cols:300, rows:9,  cellPx:22, roadRow:4 },
+  balcony: { name:'阳台·小卷', cols:16,  rows:16, cellPx:38, roadRow:null },
+  planet:  { name:'星球·大卷', cols:120, rows:12, cellPx:16, roadRow:null },
+};
+
+let currentScale = 'street';
+let view = { x:0, y:0, zoom:1 };
+
+// ── 渲染 ──
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+
+function rs() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+rs(); window.addEventListener('resize', ()=>{ rs(); draw(); });
+
+function draw() {
+  const s = SCALES[currentScale];
+  const VW = canvas.width, VH = canvas.height;
+  const P = s.cellPx * view.zoom;
+
+  ctx.fillStyle = '#100e0c'; ctx.fillRect(0,0,VW,VH);
+  ctx.save();
+  ctx.translate(-view.x * view.zoom, -view.y * view.zoom);
+  ctx.scale(view.zoom, view.zoom);
+
+  const L = Math.max(0, Math.floor(view.x / s.cellPx) - 1);
+  const R = Math.min(s.cols - 1, Math.ceil((view.x + VW/view.zoom) / s.cellPx) + 1);
+  const T = Math.max(0, Math.floor(view.y / s.cellPx) - 1);
+  const B = Math.min(s.rows - 1, Math.ceil((view.y + VH/view.zoom) / s.cellPx) + 1);
+
+  // 如果当前是街道尺度，用阵元引擎查询
+  const elements = (currentScale === 'street')
+    ? world.vis({ x:view.x, y:view.y, width:VW, height:VH, zoom:view.zoom })
+    : [];
+
+  const elMap = new Map();
+  elements.forEach(e => elMap.set(e.path, e));
+
+  for (let c = L; c <= R; c++) {
+    for (let r = T; r <= B; r++) {
+      const path = c+':'+r;
+      const el = elMap.get(path);
+      const x = c * s.cellPx, y = r * s.cellPx, cp = s.cellPx;
+
+      let bg = '#141410', border = '#1a1a18';
+      if (currentScale === 'street' && el) {
+        if (el.type === '道路') { bg = '#1a1812';
+        } else if (el.type === '公园') { bg = '#1a2a15';
+        } else if (el.type === '建筑' || el.type === '设施') { bg = '#1e1a14';
+        } else { bg = '#141410'; }
+      } else if (currentScale === 'balcony') {
+        bg = '#161814';
+      } else if (currentScale === 'planet') {
+        bg = '#141418';
+      }
+
+      ctx.fillStyle = bg; ctx.fillRect(x, y, cp, cp);
+
+      if (currentScale === 'street' && s.roadRow !== null && r === s.roadRow) {
+        ctx.strokeStyle = '#3a3020'; ctx.lineWidth = 1.2; ctx.setLineDash([4,6]);
+        ctx.beginPath(); ctx.moveTo(x, y+cp/2); ctx.lineTo(x+cp, y+cp/2); ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        ctx.strokeStyle = '#1a1a18'; ctx.lineWidth = 0.3; ctx.strokeRect(x, y, cp, cp);
+      }
+
+      // 标签
+      if (el && el.label && cp > 10) {
+        ctx.fillStyle = '#5a5a4a'; ctx.font = `${Math.max(6, cp*0.16)}px sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText(el.label.slice(0,6), x+cp/2, y+cp-3);
+      }
+
+      // 嵌套指示
+      if (el && el.children && cp > 16) {
+        ctx.strokeStyle = '#4a6a3a'; ctx.lineWidth = 0.5; ctx.setLineDash([1,3]);
+        ctx.strokeRect(x+2, y+2, cp-4, cp-4); ctx.setLineDash([]);
+        ctx.fillStyle = '#4a6a3a'; ctx.font = `${Math.max(5, cp*0.12)}px monospace`; ctx.textAlign = 'right';
+        ctx.fillText(el.childCount+'×', x+cp-4, y+cp-4);
+      }
+    }
+  }
+
+  // 列号
+  if (view.zoom > 0.2) {
+    ctx.fillStyle = '#5a5a4a'; ctx.textAlign = 'center';
+    const step = s.cols <= 20 ? 1 : (s.cols <= 50 ? 2 : 5);
+    for (let c = Math.max(0, L - L%step); c <= R; c += step) {
+      const lb = c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floor(c/26))+String.fromCharCode(65+c%26);
+      ctx.font = `${Math.max(6, s.cellPx*0.14)}px monospace`;
+      ctx.fillText(lb, c*s.cellPx+s.cellPx/2, -4);
+    }
+  }
+  ctx.textAlign = 'right';
+  for (let r = 0; r < s.rows; r++) {
+    if (s.roadRow !== null && r === s.roadRow) continue;
+    ctx.fillStyle = '#5a5a4a'; ctx.font = `${Math.max(8, s.cellPx*0.22)}px monospace`;
+    ctx.fillText(`${r+1}`, -4, r*s.cellPx+s.cellPx/2+4);
+  }
+
+  ctx.restore();
+
+  // 统计
+  const st = world.gs();
+  document.getElementById('statsLabel').textContent = `引擎: ${st.created} 阵元 · ${st.active} 活跃 · ${st.expanded} 展开 · 深度${st.maxDepth}`;
+  document.getElementById('gridSize').textContent = `${s.cols}×${s.rows} · ${s.cols*s.rows} 阵元`;
+}
+
+// ── 尺度切换 ──
+function switchScale(key) {
+  currentScale = key;
+  const s = SCALES[key];
+  view = { x:0, y:0, zoom:1 };
+  // 自动适配窗口
+  const mapW = s.cols * s.cellPx, mapH = s.rows * s.cellPx;
+  view.zoom = Math.min(canvas.width/mapW * 0.85, canvas.height/mapH * 0.85, 2.5);
+  view.x = Math.max(0, (mapW - canvas.width/view.zoom)/2);
+  view.y = Math.max(0, (mapH - canvas.height/view.zoom)/2);
+  document.querySelectorAll('#toolbar button').forEach(b=>b.className='');
+  document.getElementById('btn'+key[0].toUpperCase()+key.slice(1)).className='active';
+  draw();
+}
+
+document.getElementById('btnBalcony').addEventListener('click',()=>switchScale('balcony'));
+document.getElementById('btnStreet').addEventListener('click',()=>switchScale('street'));
+document.getElementById('btnPlanet').addEventListener('click',()=>switchScale('planet'));
+
+// ── 交互 ──
+let dragging = false, lx = 0, ly = 0;
+canvas.addEventListener('mousedown', e=>{ dragging=true; lx=e.clientX; ly=e.clientY; canvas.style.cursor='grabbing'; });
+canvas.addEventListener('mousemove', e=>{
+  if(dragging) {
+    view.x -= (e.clientX - lx) / view.zoom;
+    view.y -= (e.clientY - ly) / view.zoom;
+    lx=e.clientX; ly=e.clientY;
+    const s=SCALES[currentScale];
+    const mw=Math.max(0,s.cols*s.cellPx-canvas.width/view.zoom);
+    const mh=Math.max(0,s.rows*s.cellPx-canvas.height/view.zoom);
+    view.x=Math.max(0,Math.min(view.x,mw)); view.y=Math.max(0,Math.min(view.y,mh));
+    draw(); return;
+  }
+  // 悬浮
+  const s=SCALES[currentScale];
+  const wx=view.x + e.offsetX/view.zoom, wy=view.y + e.offsetY/view.zoom;
+  const c=Math.floor(wx/s.cellPx), r=Math.floor(wy/s.cellPx);
+  if(c>=0&&c<s.cols&&r>=0&&r<s.rows) {
+    const el = (currentScale==='street') ? world.el(c+':'+r) : null;
+    document.getElementById('cellCoord').textContent = (c<26?String.fromCharCode(65+c):String.fromCharCode(64+Math.floor(c/26))+String.fromCharCode(65+c%26))+(r+1);
+    document.getElementById('cellType').textContent = el ? (el.label||el.type) : SCALES[currentScale].name;
+    document.getElementById('cellDepth').textContent = el ? '深度:'+el.depth : '顶层';
+    document.getElementById('cellChildren').textContent = (el && el.children) ? `含${el.children.length}子格` : '';
+  }
+});
+canvas.addEventListener('mouseup', ()=>{ dragging=false; canvas.style.cursor='grab'; });
+canvas.addEventListener('mouseleave', ()=>{ dragging=false; });
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const s=SCALES[currentScale];
+  const mx=view.x+e.offsetX/view.zoom, my=view.y+e.offsetY/view.zoom;
+  view.zoom=Math.max(0.15,Math.min(6,view.zoom*(e.deltaY>0?0.92:1.08)));
+  view.x=mx-e.offsetX/view.zoom; view.y=my-e.offsetY/view.zoom;
+  const mw=Math.max(0,s.cols*s.cellPx-canvas.width/view.zoom);
+  const mh=Math.max(0,s.rows*s.cellPx-canvas.height/view.zoom);
+  view.x=Math.max(0,Math.min(view.x,mw)); view.y=Math.max(0,Math.min(view.y,mh));
+  draw();
+},{passive:false});
+
+switchScale('street');
+</script>
+</body>
+</html>

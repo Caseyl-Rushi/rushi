@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 街道网格 + 女娲2.0 NPC</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;height:100%;background:#1a1a18;font-family:sans-serif}
+#map{display:block;cursor:grab;width:100%;height:100%}
+#map:active{cursor:grabbing}
+#overlay{position:fixed;top:10px;left:10px;color:#c8c0b0;font:12px/1.6 monospace;background:rgba(10,10,8,0.9);padding:12px 14px;border-radius:6px;pointer-events:none;min-width:260px;border:1px solid #3a3a28}
+#overlay .c{color:#d4a574}
+#overlay .npc-name{color:#f0c080;font-weight:700}
+#overlay .npc-tag{display:inline-block;background:#2a2a20;color:#8a8a6a;padding:0 4px;margin:1px;border-radius:3px;font-size:10px}
+#controls{position:fixed;bottom:16px;left:16px;display:flex;gap:8px;z-index:10}
+#controls button{background:#2a2a20;color:#c8c0b0;border:1px solid #3a3a28;padding:6px 12px;border-radius:4px;cursor:pointer;font:11px monospace}
+#controls button:hover{background:#3a3a28;color:#f0c080}
+#controls button.active{background:#4a3a2a;color:#d4a574}
+#clock{position:fixed;bottom:16px;right:16px;color:#8a8a6a;font:12px monospace;background:rgba(10,10,8,0.9);padding:8px 12px;border-radius:4px}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="overlay"><span class="c">—</span></div>
+<div id="controls">
+  <button onclick="genWorld()" title="生成 一批NPC并放置到网格上">🎲 生成居民</button>
+  <button onclick="nextHour()" title="推进1小时">⏩ +1h</button>
+  <button onclick="toggleShowAll()" id="btnAll" class="active">👁 全部NPC</button>
+  <button onclick="toggleNight()" id="btnNight">🌙 夜间模式</button>
+</div>
+<div id="clock">⏱ 06:00 · Day 1</div>
+
+<script>
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+
+// ========== 网格参数 ==========
+const COLS_PER_GRID = 10, ROWS = 8, TOTAL_GRIDS = 3, TOTAL_COLS = 30;
+const GRID_NAMES = ['广场', '生活街', '边缘'];
+const GRID_COLORS = ['#2a3a25','#2a2018','#18202a'];
+
+// 坐标系统
+function colLabel(i) {
+  if (i < 26) return String.fromCharCode(65 + i);
+  return String.fromCharCode(65 + Math.floor(i/26) - 1) + String.fromCharCode(65 + (i%26));
+}
+function coordToXY(coord) {
+  // "C4" → { col: 2, row: 3 }
+  const m = coord.match(/^([A-Z]+)(\d+)$/);
+  if (!m) return null;
+  let col = 0;
+  for (let i = 0; i < m[1].length; i++) {
+    col = col * 26 + (m[1].charCodeAt(i) - 64);
+  }
+  return { col: col - 1, row: parseInt(m[2]) - 1 };
+}
+
+// ========== 地块数据 ==========
+const CELL_TYPES = ['空地','建筑','公园','道路','水域','设施'];
+const CELL_COLORS = { '空地':'#2a2a20','建筑':'#3a3528','公园':'#2a3a25','道路':'#352822','水域':'#1a2a3a','设施':'#323028' };
+
+const cells = [];
+for (let col = 0; col < TOTAL_COLS; col++) {
+  cells[col] = [];
+  for (let row = 0; row < ROWS; row++) {
+    const gridIdx = Math.floor(col / COLS_PER_GRID);
+    let type;
+    if (gridIdx === 0) type = Math.random() < 0.3 ? '公园' : (Math.random() < 0.4 ? '建筑' : '空地');
+    else if (gridIdx === 1) type = Math.random() < 0.5 ? '建筑' : (Math.random() < 0.3 ? '道路' : '空地');
+    else type = Math.random() < 0.4 ? '设施' : (Math.random() < 0.4 ? '建筑' : '空地');
+    cells[col][row] = { type, coord: `${colLabel(col)}${row+1}`, grid: gridIdx, npcs: [], label: '' };
+  }
+}
+
+// ========== 手工标记关键位置 ==========
+const marks = [
+  // 广场
+  ['C3', '公园', '中央·石桌'], ['C4', '公园', '第三棵树·刘浪'], ['D2', '设施', '麻将馆·卫哥'],
+  ['D6', '公园', '足球场·告辰'], ['F3', '建筑', '公交站·鹏鹏'], ['H2', '建筑', '快递站·雪山'],
+  ['B5', '公园', '喷泉'], ['G7', '空地', '空地'], ['J5', '空地', '空地'],
+  // 生活街
+  ['K2', '建筑', '阿琳·面包'], ['L1', '建筑', '老张·修理'], ['M3', '建筑', '苏姐·茶馆'],
+  ['N2', '建筑', '梅阿姨·厨房'], ['P4', '建筑', '利红·手机'], ['Q2', '建筑', '何美美·鲜食'],
+  ['R3', '建筑', '华伟·裁缝'], ['S1', '建筑', '耀光·照相'], ['T2', '建筑', '雅栋·杂货'],
+  ['P5', '空地', '空地'], ['K6', '空地', '空地'],
+  // 边缘
+  ['U2', '设施', '丽媛·牙医'], ['V2', '设施', '文敏·学校'], ['W3', '建筑', '老庄·电子'],
+  ['X1', '建筑', '小丁·维修'], ['Y2', '建筑', '喜乐·装修'], ['Z4', '建筑', '建伟·汽修'],
+  ['AA2', '设施', '祥文·武馆'], ['AB3', '设施', '诗娟·图书馆'], ['AD3', '空地', '空地'],
+  ['AC6', '空地', '空地'],
+];
+for (const [coord, type, label] of marks) {
+  const xy = coordToXY(coord);
+  if (xy) { cells[xy.col][xy.row].type = type; cells[xy.col][xy.row].label = label; }
+}
+
+// ========== 微型 NPC 工厂（浏览器端精简版） ==========
+const SURNAMES = ['王','李','张','刘','陈','杨','赵','黄','周','吴','徐','孙','马','朱','胡','郭','林','何','高','梁','罗','宋','谢','唐','韩','曹','许','邓','冯','彭','曾','肖','田','董','潘','袁','蔡','蒋','余','于','杜','叶','程','苏','魏','吕','丁','任','沈','姚','卢','姜','崔','钟','谭','陆','汪','范','金','石','廖','贾','夏','韦','傅','方','白','邹','孟','熊','秦','邱','江','尹','薛','闫','段','雷','侯','龙','史','陶','贺','顾','万','戴','严','莫','孔','向','常','温','康','毛','樊','郝'];
+const MNAMES = ['建国','伟','志强','明','磊','刚','勇','强','军','杰','涛','彬','超','飞','阳','鹏','林','龙','亮','辉','文博','浩然','子轩','宇轩','俊杰','思远','逸飞','云飞','良','安','君','平','诚','信','健','恒','维','晨','书成','承志','思齐','行健','立德','修远','知非','抱朴','清风','明月','望舟','渡水','行一','守拙','知白','怀谷','长庚','致远','景行','秉文','钟书','望山','听泉'];
+const FNAMES = ['芳','秀英','丽','敏','静','娟','艳','玲','霞','丽华','萍','燕','红','雪','梅','琳','云','雯','慧','宁','晓婷','雨桐','诗涵','思琪','雅琴','婉清','若兰','梦洁','月','秀','兰','凤','珍','春','桂','英','菊','颖','知秋','望舒','怀瑾','如初','听雨','念安','携月','倚晴','守柔','处静','知白','涵真','见素','抱一','饮冰','归真','行歌','渡风','逢春','遇安','书白','映寒','照影','衔泥'];
+
+const OCCS = {
+  '第一格·广场': [{occ:'退休工人',role:'退休工人'},{occ:'足球教练',role:'教练'},{occ:'快递员',role:'快递员'},{occ:'环卫工人',role:'环卫'},{occ:'街头艺人',role:'艺人'},{occ:'卖花姑娘',role:'花贩'},{occ:'记者',role:'记者'},{occ:'麻将馆老板',role:'退休工人'},{occ:'退休老人',role:'退休'}],
+  '第二格·生活街': [{occ:'面包店老板',role:'店主'},{occ:'茶馆老板',role:'茶馆主人'},{occ:'杂货店老板',role:'小老板'},{occ:'裁缝',role:'裁缝'},{occ:'手机店老板',role:'店主'},{occ:'理发师',role:'理发师'},{occ:'书店老板',role:'店主'},{occ:'修鞋匠',role:'匠人'},{occ:'中医',role:'医生'},{occ:'鲜食店主',role:'店主'}],
+  '第三格·边缘': [{occ:'牙医',role:'医生'},{occ:'老师',role:'教师'},{occ:'程序员',role:'工程师'},{occ:'修理工',role:'维修师傅'},{occ:'装修工',role:'装修师傅'},{occ:'汽修工',role:'汽修师傅'},{occ:'图书管理员',role:'管理员'},{occ:'护士',role:'医护'},{occ:'会计',role:'会计'},{occ:'武术教练',role:'教练'}],
+};
+const PHRASES = {
+  '退休':['慢慢来来得及','想那么多干啥','吃饱就好','活着就好'],'店主':['来了啊','随便看看','过日子嘛就这样','东西不多但都是好的'],
+  '教师':['学问学不完','孩子们需要被看见','教书容易育人难','再想想'],'医生':['身体是自己的','好好吃饭睡觉','别太拼了'],
+  '工程师':['能跑就行','再试一次','代码是写给人看的'],'教练':['坚持一下','身体不会骗你','你可以的'],
+  '匠人':['坏了能修','急什么急不来','一针一线'],'快递员':['马上到','谁的东西到了','风雨无阻'],
+  '茶馆主人':['茶要慢慢喝','水开了','坐下喝一杯'],'艺人':['好听吗','没人听我也拉','每个路人都有故事'],
+  '花贩':['花不会说话但你知道','这朵比较配你'],'环卫':['这条街我最认识地上的裂缝','扫完特别亮'],
+  '小老板':['进货时候挑东西进货回来挑日子','杂货铺什么都有最缺安静'],'裁缝':['一针一线','坏了能补'],
+  '理发师':['剪短点多短算短','头发会讲故事'],'修鞋匠':['能修','一双鞋修三次算老朋友'],
+  '中医':['望闻问切先望再问','熬夜是最贵的习惯'],'书店老板':['这本能翻不用买','书放在这等人来找'],
+  '管理员':['东西放回去下次不会找不到','美的东西都该长远存在'],'会计':['有的人算钱有的人算日子'],
+  '维修师傅':['打开看看不开怎么知道','修不好不收钱'],'装修师傅':['装修装修装完再修','一把刷子粉刷美好'],
+  '汽修师傅':['车是咱们的腿得好好养','发动机一响就知道心情'],'医护':['病房里人笑一下比什么药管用'],
+  '记者':['为了心中的光也为了可爱的你','好的新闻不是告你怎么想是让你想'],
+};
+
+function rand(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+function clamp(v) { return Math.max(0.05, Math.min(0.95, v)); }
+
+function createBrowserNPC(grid, allNPCs) {
+  const gridNames = ['第一格·广场','第二格·生活街','第三格·边缘'];
+  const gridIdx = gridNames.indexOf(grid);
+  const occs = OCCS[grid];
+  const occ = rand(occs);
+  const gender = Math.random() < 0.5 ? 'male' : 'female';
+  const name = rand(SURNAMES) + rand(gender === 'male' ? MNAMES : FNAMES);
+  const age = occ.role.includes('退休') ? 55 + Math.floor(Math.random()*25) : 25 + Math.floor(Math.random()*35);
+  
+  // 格位气质偏置
+  let eMean = 0.5, eStd = 0.2;
+  if (gridIdx === 0) eMean = 0.65;
+  else if (gridIdx === 2) eMean = 0.35;
+  const personality = {
+    openness: clamp(0.5 + (Math.random()-0.5)*0.4),
+    conscientiousness: clamp(0.5 + (Math.random()-0.5)*0.4),
+    extraversion: clamp(eMean + (Math.random()-0.5)*eStd*2),
+    agreeableness: clamp(gridIdx===2 ? Math.random() : 0.55+(Math.random()-0.5)*0.3),
+    neuroticism: clamp(0.15 + Math.random()*0.7),
+  };
+  
+  // 镜像标签
+  const tags = [];
+  const statePool = ['开始新的','在路上','扛着','放下了','在找','等着','刚醒','角落里的','燃烧着的','冷却中的','一个人的','抱着东西的'];
+  tags.push(rand(statePool));
+  if (personality.agreeableness > 0.55) tags.push(rand(['温暖的','温柔的','可靠的']));
+  else if (personality.agreeableness < 0.4) tags.push(rand(['清醒的','沉默的','坚韧的']));
+  else tags.push(rand(['豁达的','有趣的','天真的']));
+  if (personality.extraversion < 0.4) tags.push(rand(['话少的','慢热的','怕麻烦的']));
+  else if (personality.neuroticism > 0.6) tags.push(rand(['心软的','多愁善感的','爱操心的']));
+  else tags.push(rand(['爱发呆的','一根筋的','太认真的','倔强的']));
+  
+  const phrasePool = PHRASES[occ.role] || ['还行吧','挺好的','习惯了'];
+  const catchphrase = rand(phrasePool);
+  
+  // 分配网格坐标
+  let cx, cy;
+  const emptyCells = [];
+  for (let col = gridIdx*10; col < (gridIdx+1)*10; col++) {
+    for (let row = 0; row < ROWS; row++) {
+      if (cells[col][row].label && !cells[col][row].label.includes('·')) continue; // 跳过已明确标签的
+      if (cells[col][row].npcs.length === 0) emptyCells.push({col, row});
+    }
+  }
+  if (emptyCells.length > 0) {
+    const picked = emptyCells[Math.floor(Math.random()*emptyCells.length)];
+    cx = picked.col; cy = picked.row;
+  } else {
+    cx = gridIdx*10 + Math.floor(Math.random()*10);
+    cy = Math.floor(Math.random()*8);
+  }
+  
+  const npc = {
+    id: 'npc_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+    name, age, occupation: occ.occ, socialRole: occ.role, personality, tags,
+    catchphrase, grid, coord: `${colLabel(cx)}${cy+1}`,
+    col: cx, row: cy,
+    mood: (Math.random()-0.5)*0.4,
+    state: 'idle',
+    memory: [],
+  };
+  
+  cells[cx][cy].npcs.push(npc);
+  return npc;
+}
+
+// ========== 全球 NPC 注册表 ==========
+const allNPCs = [];
+
+// 预生成 15 个 NPC（不同格位分布）
+function genWorld() {
+  // 清除旧 NPC
+  for (let col = 0; col < TOTAL_COLS; col++)
+    for (let row = 0; row < ROWS; row++)
+      cells[col][row].npcs = [];
+  allNPCs.length = 0;
+  
+  const dist = [6, 7, 5]; // 广场6 生活街7 边缘5 = 18
+  for (let g = 0; g < 3; g++) {
+    const gridName = ['第一格·广场','第二格·生活街','第三格·边缘'][g];
+    for (let i = 0; i < dist[g]; i++) {
+      allNPCs.push(createBrowserNPC(gridName, allNPCs));
+    }
+  }
+  draw();
+  document.getElementById('overlay').innerHTML = 
+    `<span class="npc-name">🏘 居民已生成</span><br>` +
+    `<span class="c">${allNPCs.length} 人</span> 分布在三个街道格<br>` +
+    `<span style="color:#8a8a6a;font-size:10px">移动鼠标到网格上查看NPC</span>`;
+}
+
+// ========== 时钟 ==========
+let gameHour = 6, gameDay = 1;
+function nextHour() {
+  gameHour = (gameHour + 1) % 24;
+  if (gameHour === 0) gameDay++;
+  updateClock();
+  draw();
+}
+function updateClock() {
+  const period = gameHour < 12 ? '上午' : (gameHour < 18 ? '下午' : '晚上');
+  document.getElementById('clock').textContent = 
+    `⏱ ${String(gameHour).padStart(2,'0')}:00 · Day ${gameDay}`;
+}
+
+// ========== 渲染 ==========
+let zoom = 1.0, panX = 0, panY = 0;
+let CELL_PX = 55;
+const MIN_ZOOM = 0.45, MAX_ZOOM = 3.0;
+let mouseCell = null, dragging = false, dsx = 0, dsy = 0, dpx = 0, dpy = 0;
+let showAllNPCs = true, nightMode = false;
+
+function toggleShowAll() {
+  showAllNPCs = !showAllNPCs;
+  document.getElementById('btnAll').className = showAllNPCs ? 'active' : '';
+  draw();
+}
+function toggleNight() {
+  nightMode = !nightMode;
+  document.getElementById('btnNight').className = nightMode ? 'active' : '';
+  draw();
+}
+
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; draw(); }
+window.addEventListener('resize', resize);
+
+function draw() {
+  const px = CELL_PX * zoom;
+  const mapW = TOTAL_COLS * px, mapH = ROWS * px;
+  const ox = canvas.width/2 - mapW/2 + panX, oy = 10 + panY;
+  
+  ctx.fillStyle = nightMode ? '#100e0c' : '#1a1a18';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  
+  ctx.save();
+  ctx.translate(ox, oy);
+  
+  // 网格底色
+  for (let col = 0; col < TOTAL_COLS; col++) {
+    for (let row = 0; row < ROWS; row++) {
+      const cell = cells[col][row];
+      const x = col * px, y = row * px;
+      const g = cell.grid;
+      
+      ctx.fillStyle = nightMode 
+        ? GRID_COLORS[g].replace('25','10').replace('20','0a').replace('18','08')
+        : CELL_COLORS[cell.type];
+      ctx.fillRect(x, y, px, px);
+      
+      // 格线
+      ctx.strokeStyle = nightMode ? '#1a1a18' : '#3a3a30';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, px, px);
+      
+      // 标签（缩小文字）
+      if (cell.label && zoom > 0.6 && !nightMode) {
+        ctx.fillStyle = '#5a5a4a';
+        ctx.font = `${Math.max(6, px*0.16)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(cell.label.slice(0, 7), x + px/2, y + px - 3);
+      }
+    }
+  }
+  
+  // 格位分界线
+  for (let g = 1; g < TOTAL_GRIDS; g++) {
+    const x = g * COLS_PER_GRID * px;
+    ctx.strokeStyle = '#6a5040';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ROWS * px); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  
+  // 列号 & 行号
+  if (zoom > 0.5) {
+    ctx.fillStyle = nightMode ? '#3a3a30' : '#5a5a4a';
+    ctx.font = `${Math.max(7, px*0.22)}px monospace`;
+    ctx.textAlign = 'center';
+    for (let col = 0; col < TOTAL_COLS; col++) {
+      ctx.fillText(colLabel(col), col * px + px/2, -4);
+    }
+    ctx.textAlign = 'right';
+    for (let row = 0; row < ROWS; row++) {
+      ctx.fillText(`${row+1}`, -3, row * px + px/2 + 3);
+    }
+  }
+  
+  // === NPC 渲染 ===
+  if (showAllNPCs) {
+    for (let col = 0; col < TOTAL_COLS; col++) {
+      for (let row = 0; row < ROWS; row++) {
+        const cell = cells[col][row];
+        const x = col * px, y = row * px;
+        
+        for (let i = 0; i < cell.npcs.length; i++) {
+          const npc = cell.npcs[i];
+          const cx = x + px/2 + (i % 2 === 0 ? -px*0.15 : px*0.15);
+          const cy = y + px/2;
+          
+          // NPC 圆点
+          ctx.fillStyle = npc.state === 'idle' ? '#d4a574' : (npc.state === 'busy' ? '#8a6a4a' : '#c04040');
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(3, px*0.12), 0, Math.PI*2);
+          ctx.fill();
+          
+          // 名字（放大到能读）
+          if (zoom > 0.75) {
+            ctx.fillStyle = nightMode ? '#8a7a6a' : '#f0d0a0';
+            ctx.font = `${Math.max(7, px*0.18)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(npc.name, cx, cy - px*0.18);
+          }
+          
+          // 情绪指示
+          if (npc.mood > 0.3) {
+            ctx.fillStyle = '#8ac040';
+            ctx.fillText('↑', cx + px*0.15, cy - px*0.25);
+          } else if (npc.mood < -0.3) {
+            ctx.fillStyle = '#c06040';
+            ctx.fillText('↓', cx + px*0.15, cy - px*0.25);
+          }
+        }
+      }
+    }
+  }
+  
+  // 鼠标悬浮高亮
+  if (mouseCell && !dragging) {
+    const { col, row } = mouseCell;
+    const x = col * px, y = row * px;
+    ctx.strokeStyle = '#d4a574';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, px, px);
+    ctx.fillStyle = 'rgba(212,165,116,0.15)';
+    ctx.fillRect(x, y, px, px);
+  }
+  
+  ctx.restore();
+}
+
+// ========== 交互 ==========
+canvas.addEventListener('mousemove', (e) => {
+  const px = CELL_PX * zoom;
+  const mapW = TOTAL_COLS * px;
+  const ox = canvas.width/2 - mapW/2 + panX, oy = 10 + panY;
+  const mx = e.clientX - ox, my = e.clientY - oy;
+  const col = Math.floor(mx / px), row = Math.floor(my / px);
+  
+  if (col >= 0 && col < TOTAL_COLS && row >= 0 && row < ROWS) {
+    mouseCell = { col, row };
+    const cell = cells[col][row];
+    let html = `<span class="c">📍 ${cell.coord}</span> [${GRID_NAMES[cell.grid]}]<br>`;
+    html += `${cell.type}${cell.label ? ' — ' + cell.label : ''}`;
+    if (cell.npcs.length > 0) {
+      for (const npc of cell.npcs) {
+        html += `<br><span class="npc-name">🧑 ${npc.name}</span> ${npc.socialRole}`;
+        html += `<br><span class="c">"${npc.catchphrase}"</span>`;
+        html += '<br>' + npc.tags.map(t => `<span class="npc-tag">${t}</span>`).join(' ');
+      }
+    }
+    document.getElementById('overlay').innerHTML = html;
+  } else {
+    mouseCell = null;
+    document.getElementById('overlay').innerHTML = '<span class="c">—</span>';
+  }
+  
+  if (dragging) { panX = dpx + (e.clientX - dsx); panY = dpy + (e.clientY - dsy); }
+  draw();
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  dragging = true; dsx = e.clientX; dsy = e.clientY; dpx = panX; dpy = panY;
+});
+canvas.addEventListener('mouseup', () => { dragging = false; draw(); });
+canvas.addEventListener('mouseleave', () => { dragging = false; mouseCell = null; draw(); });
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom + (e.deltaY > 0 ? -0.12 : 0.12)));
+  CELL_PX = Math.round(55 * zoom);
+  draw();
+});
+
+// 初始化
+resize();
+genWorld();
+</script>
+</body>
+</html>

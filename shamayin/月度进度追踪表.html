@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>如是 · 月度进度追踪表</title>
+<style>
+@page{size:A4;margin:12mm}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fff;color:#2a1a0a;font-family:'Noto Serif SC','SimSun',system-ui,serif;font-size:13px;line-height:1.6;max-width:210mm;margin:0 auto;padding:12mm}
+h1{font-size:20px;text-align:center;margin-bottom:4px}
+.sub{text-align:center;color:#8b7e6e;font-size:11px;margin-bottom:6px}
+
+.week{page-break-inside:avoid;margin-bottom:10px;border:1.5px solid #c8b898;border-radius:4px;overflow:hidden}
+.week-title{background:#f8f4ec;padding:8px 14px;font-weight:bold;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.week-date{font-weight:normal;font-size:11px;color:#8b7e6e}
+.week-body{padding:0}
+.day{display:flex;align-items:flex-start;border-bottom:1px solid #f0e8d8;padding:6px 14px;min-height:32px}
+.day:last-child{border-bottom:none}
+.day-label{flex-shrink:0;width:60px;font-weight:bold;color:#4a3020;font-size:12px}
+.day-tasks{flex:1;font-size:12px;color:#5e4030;line-height:1.6}
+.day-tasks div{margin-bottom:2px}
+.check{display:inline-block;width:18px;height:18px;border:1.5px solid #c8b898;border-radius:3px;text-align:center;line-height:15px;margin-right:6px;font-size:11px;color:#c8b898;vertical-align:middle}
+.check.done{border-color:#8ab070;color:#8ab070}
+.check.urgent{border-color:#d4a040;color:#d4a040}
+.you-tag{display:inline-block;background:#f0e0c8;color:#8a6030;font-size:9px;padding:0 5px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.me-tag{display:inline-block;background:#d0dce8;color:#4a6a80;font-size:9px;padding:0 5px;border-radius:2px;margin-right:4px;vertical-align:middle}
+
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.summary-card{border:1px solid #e0d4c0;border-radius:4px;padding:10px 14px}
+.summary-card.you{border-left:4px solid #c08040}
+.summary-card.me{border-left:4px solid #5080a0}
+.summary-card .title{font-weight:bold;font-size:12px;margin-bottom:4px}
+.summary-card ul{font-size:11px;padding-left:16px;color:#5e4030}
+
+.note{background:#fef8ee;border:1px solid #e8d8b0;border-radius:4px;padding:8px 14px;margin:10px 0;font-size:11px;color:#6a5a30}
+.note strong{color:#4a3020}
+.legend{font-size:10px;color:#b0a090;text-align:center;margin-top:8px}
+
+@media print{
+  body{padding:8mm}
+  .week{border-color:#999}
+}
+</style>
+</head>
+<body>
+
+<h1>如是 · Phase 1 进度追踪表</h1>
+<div class="sub">阳台 + 街道 &nbsp;|&nbsp; 4 周 &nbsp;|&nbsp; 2026年7月7日–8月3日 &nbsp;|&nbsp; 打印日期：2026-07-07</div>
+
+<div class="note">
+  <strong>使用方式：</strong>每天完成一项打 ✓。不管有没有打满——做完就关。⭐ 标记为今日优先。
+</div>
+
+<!-- ===== MASTER CHECKLIST ===== -->
+<div class="summary">
+<div class="summary-card you">
+<div class="title">🧑 Casey 负责</div>
+<ul>
+<li>天际线画出三格路网并导出</li>
+<li>25 个 NPC 每人 3 句台词</li>
+<li>偶发善意 ×3 设计</li>
+<li>契约壁 UI 草图（纸笔）</li>
+<li>审查路网标注</li>
+<li>发画师需求文档</li>
+<li>走通联调原型</li>
+</ul>
+</div>
+<div class="summary-card me">
+<div class="title">🤖 AutoClaw 负责</div>
+<ul>
+<li>Godot 街道画轴框架</li>
+<li>路网标注规划图</li>
+<li>契约壁留痕系统</li>
+<li>诱饵交互系统</li>
+<li>偶发善意事件系统</li>
+<li>全模块联调</li>
+<li>每周代码/文档交付</li>
+</ul>
+</div>
+</div>
+
+<!-- ===== WEEK 1 ===== -->
+<div class="week">
+<div class="week-title">Week 1 · 路网 + 台词 <span class="week-date">7/7（二）– 7/13（一）</span></div>
+<div class="week-body">
+
+<div class="day">
+<div class="day-label">周一<br>7/6</div>
+<div class="day-tasks">
+<div><span class="check done">✓</span> 全貌档案 + 哲学定调（7条决策+4条哲学+容器论）</div>
+<div><span class="check done">✓</span> Phase 1 执行计划制定</div>
+<div><span class="check done">✓</span> AGENTS.md 新增"启动时声明当前任务"规则</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周二<br>7/7</div>
+<div class="day-tasks">
+<div><span class="check done">✓</span> <span class="you-tag">你</span> 天际线路网修改完善</div>
+<div><span class="check done">✓</span> <span class="you-tag">你</span> 阿琳 3 句台词</div>
+<div><span class="check done">✓</span> <span class="you-tag">你</span> 偶发善意 ×2（亚芬·广场老奶奶）</div>
+<div><span class="check done">✓</span> <span class="me-tag">AI</span> 月度进度追踪表</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> Godot 街道画轴基础框架搭建</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周三<br>7/8</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 天际线：确认三格分区+小节线</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 老张台词（3句）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 苏姐台词（3句）</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周四<br>7/9</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 天际线：格1路密格2路稀密度调整</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 梅阿姨台词（3句）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 卫哥台词（3句）</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周五<br>7/10</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 天际线路网导出（截图或 CSL Map View）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 告辰台词（3句）+ 杨鹏鹏台词（3句）</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 根据路网截图翻成标注规划图</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周六<br>7/11</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 轻量日——写 2-3 个 NPC 台词即可</div>
+<div><span class="check">☐</span> 休息为主。本周已完成不少。</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周日<br>7/12</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> 休息。</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- ===== WEEK 2 ===== -->
+<div class="week">
+<div class="week-title">Week 2 · 标注 + 契约壁 <span class="week-date">7/13–7/19</span></div>
+<div class="week-body">
+
+<div class="day">
+<div class="day-label">周一<br>7/13</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 审查路网标注（看我翻的规划图对不对）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 粽子爷爷 + 亦晨 + 刘浪猫 台词</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周二<br>7/14</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 偶发善意 ×3 设计</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 利红 + 何美美 + 华伟 台词</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周三<br>7/15</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 契约壁 UI 草图（纸+笔：写什么/怎么展示/怎么回溯）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 耀光 + 雅栋 + 燕萍 台词</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周四<br>7/16</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 契约壁草图完善</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 丽媛 + 文敏 + 老庄 台词</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 实现契约壁留痕系统</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周五<br>7/17</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 小丁 + 喜乐 + 建伟 + 祥文 + 诗娟 台词（最后5人）</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> NPC 数据模型 + 对话系统框架</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周六<br>7/18</div>
+<div class="day-tasks"><div><span class="check">☐</span> 轻量日 / 补漏</div></div>
+</div>
+
+<div class="day">
+<div class="day-label">周日<br>7/19</div>
+<div class="day-tasks"><div><span class="check">☐</span> 休息</div></div>
+</div>
+
+</div>
+</div>
+
+<!-- ===== WEEK 3 ===== -->
+<div class="week">
+<div class="week-title">Week 3 · 诱饵 + 善意 + 画师 <span class="week-date">7/20–7/26</span></div>
+<div class="week-body">
+
+<div class="day">
+<div class="day-label">周一<br>7/20</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 发出画师需求文档（米画师/猪八戒/B站）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 雪山大哥 + 亚芬 台词（如果 Week 2 未完成）</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周二<br>7/21</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 公告板 UI 草图（小纸条怎么投/怎么显示）</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 诱饵系统实现（声音+视觉 cue）</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周三<br>7/22</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 审查诱饵效果（打开原型测试）</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 偶发善意事件系统实现</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周四<br>7/23</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 审查善意事件效果</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 街道 NPC 位置标注完成</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周五<br>7/24</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 整体体验测试——走一遍阳台→街道完整流程</div>
+<div><span class="check">☐</span> 标记所有不对的地方</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周六<br>7/25</div>
+<div class="day-tasks"><div><span class="check">☐</span> 补漏</div></div>
+</div>
+
+<div class="day">
+<div class="day-label">周日<br>7/26</div>
+<div class="day-tasks"><div><span class="check">☐</span> 休息</div></div>
+</div>
+
+</div>
+</div>
+
+<!-- ===== WEEK 4 ===== -->
+<div class="week">
+<div class="week-title">Week 4 · 联调 + 完整原型 <span class="week-date">7/27–8/3</span></div>
+<div class="week-body">
+
+<div class="day">
+<div class="day-label">周一<br>7/27</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 全部模块联调（阳台+契约壁+街道+对话+善意+公告板）</div>
+<div><span class="check">☐</span> <span class="you-tag">你</span> 走通完整流程</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周二<br>7/28</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> <span class="you-tag">你</span> 标记所有问题——哪怕最小的</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 逐个修复</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周三<br>7/29</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> 第二轮修复 + 打磨</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周四<br>7/30</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> 最终走查——完整原型确定</div>
+<div><span class="check">☐</span> <span class="me-tag">AI</span> 打包 + 部署文档</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周五<br>7/31</div>
+<div class="day-tasks">
+<div><span class="check">☐</span> Phase 1 原型交付</div>
+<div><span class="check">☐</span> 复盘 → 制定 Phase 2 计划</div>
+</div>
+</div>
+
+<div class="day">
+<div class="day-label">周末<br>8/1–3</div>
+<div class="day-tasks"><div><span class="check">☐</span> 休息。你完成了一个原型。</div></div>
+</div>
+
+</div>
+</div>
+
+<div style="display:flex;gap:8px;margin-top:10px">
+<div style="flex:1;background:#f8f4ec;padding:10px 14px;border-radius:4px;font-size:11px;color:#5e4030">
+  <strong>每天建议</strong><br>
+  上午 1–2 小时天际线 · 下午 1 小时 NPC 台词 · 晚上看一个点子<br>
+  每周六轻量日 · 周日休息日。身体优先。做完就关。
+</div>
+<div style="flex:1;background:#f8f4ec;padding:10px 14px;border-radius:4px;font-size:11px;color:#5e4030">
+  <strong>存档习惯</strong><br>
+  每天完成当天任务后把这张表拿过来打 ✓。<br>
+  当天没做完的不划掉——留给明天。这不是 KPI，是记录。
+</div>
+</div>
+
+<div class="legend">🖨️ 打印：Ctrl+P → 边距设为"最小"或"无" → 比例 100% → 打印</div>
+
+</body>
+</html>

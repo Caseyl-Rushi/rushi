@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>茉莉花 · 五线谱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#fdfbf7;display:flex;justify-content:center;padding:40px}
+canvas{background:#fff;box-shadow:0 2px 24px rgba(0,0,0,.06)}
+</style>
+</head>
+<body>
+<canvas id="c" width="1800" height="1000"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+
+// ===== STAFF CONSTANTS =====
+const STAFF_TOP=120, STAVE_GAP=140; // distance between staves
+const MARGIN=100;
+const STAFF_LINE_SPACING=8; // space between 5 staff lines
+const NOTE_X_SPACING=36;     // horizontal space between notes (2/4 time, quarter=36px)
+const TEMPO=72;
+
+// Key: C major (no sharps/flats)
+// 2/4 time signature
+
+function staffY(staffIndex){
+  return STAFF_TOP + staffIndex * STAVE_GAP;
+}
+
+function drawStaff(y, w){
+  // 5 lines
+  ctx.strokeStyle='#ccc';
+  ctx.lineWidth=0.7;
+  for(let i=0;i<5;i++){
+    const ly=y+i*STAFF_LINE_SPACING;
+    ctx.beginPath();
+    ctx.moveTo(MARGIN,ly);
+    ctx.lineTo(MARGIN+w,ly);
+    ctx.stroke();
+  }
+  // left bar
+  ctx.strokeStyle='#999';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(MARGIN,y);
+  ctx.lineTo(MARGIN,y+4*STAFF_LINE_SPACING);
+  ctx.stroke();
+  // right bar
+  ctx.strokeStyle='#999';
+  ctx.lineWidth=2;
+  const rx=MARGIN+w;
+  ctx.beginPath();
+  ctx.moveTo(rx,y);
+  ctx.lineTo(rx,y+4*STAFF_LINE_SPACING);
+  ctx.stroke();
+}
+
+// ===== CLEF =====
+function drawClef(y){
+  ctx.fillStyle='#333';
+  ctx.font='bold 56px serif';
+  ctx.fillText('𝄞', MARGIN-20, y+3*STAFF_LINE_SPACING-4);
+}
+
+// ===== TIME SIGNATURE =====
+function drawTimeSig(y){
+  ctx.fillStyle='#333';
+  ctx.font='bold 37px serif';
+  ctx.fillText('2', MARGIN+55, y+STAFF_LINE_SPACING-2);
+  ctx.fillText('4', MARGIN+55, y+3*STAFF_LINE_SPACING+2);
+}
+
+// ===== BAR LINE =====
+function barLine(y,x){
+  ctx.strokeStyle='#aaa';
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x,y+4*STAFF_LINE_SPACING);
+  ctx.stroke();
+}
+
+// ===== DOUBLE BAR =====
+function doubleBar(y,x){
+  ctx.strokeStyle='#aaa';
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x,y+4*STAFF_LINE_SPACING);
+  ctx.stroke();
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(x+6,y);
+  ctx.lineTo(x+6,y+4*STAFF_LINE_SPACING);
+  ctx.stroke();
+}
+
+// ===== NOTE =====
+// y0 = bottom staff line
+// Note position: 0=bottom line(E4), 1=D4(space below), 2=middle C4(ledger), 3=B3, 4=A3(G4 staff line 1), etc.
+// Actually let's use E4 as reference: bottom line = E4, so
+// bottom line = 0 (E4), space above = 1 (F4), 2nd line = 2 (G4), space = 3 (A4), 3rd line = 4 (B4), space = 5 (C5), 4th line = 6 (D5), space = 7 (E5), top line = 8 (F5)
+function noteY(staffTop,pos){
+  // pos 0 = bottom line (E4)
+  // pos 1 = space above
+  // pos 2 = 2nd line (G4)
+  // pos 3 = 2nd space (A4)
+  // pos 4 = 3rd line (B4)
+  // pos 5 = 3rd space (C5)
+  // pos 6 = 4th line (D5)
+  // pos 7 = 4th space (E5)
+  // pos 8 = 5th line (F5)
+  return staffTop + 4*STAFF_LINE_SPACING - pos*(STAFF_LINE_SPACING/2);
+}
+
+// Ledger line below staff
+function ledgerLine(staffTop,y,width){
+  ctx.strokeStyle='#999';
+  ctx.lineWidth=0.7;
+  ctx.beginPath();
+  ctx.moveTo(MARGIN+width,y);
+  ctx.lineTo(MARGIN+width+14,y);
+  ctx.stroke();
+}
+
+function drawQuarterNote(x,y,hasStem){
+  // note head
+  ctx.fillStyle='#333';
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-0.25);
+  ctx.beginPath();
+  ctx.ellipse(0,0,5,3.5,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+  // stem
+  if(hasStem!==false){
+    ctx.strokeStyle='#333';
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(x+5,y);
+    ctx.lineTo(x+5,y-28);
+    ctx.stroke();
+  }
+}
+
+function drawHalfNote(x,y){
+  ctx.fillStyle='#333';
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-0.25);
+  ctx.beginPath();
+  ctx.ellipse(0,0,5,3.5,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+  // stem
+  ctx.strokeStyle='#333';
+  ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(x+5,y);
+  ctx.lineTo(x+5,y-28);
+  ctx.stroke();
+  // hollow
+  ctx.fillStyle='#fff';
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-0.25);
+  ctx.beginPath();
+  ctx.ellipse(0,0,3,1.8,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawQuarterRest(x,staffTop){
+  ctx.fillStyle='#333';
+  const yy=staffTop+2*STAFF_LINE_SPACING;
+  ctx.font='bold 20px serif';
+  ctx.fillText('𝄽',x-6,yy+7);
+}
+
+function drawHalfRest(x,staffTop){
+  ctx.fillStyle='#333';
+  const yy = staffTop+2*STAFF_LINE_SPACING;
+  ctx.font='bold 16px serif';
+  ctx.fillText('—',x-4,yy+4);
+}
+
+function drawEighthBeam(x,y1,y2){
+  // beam connecting two eighth notes
+  drawQuarterNote(x,y1);
+  drawQuarterNote(x+NOTE_X_SPACING/2,y2);
+  // beam
+  ctx.strokeStyle='#333';
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(x+5,Math.min(y1,y2)-28);
+  ctx.lineTo(x+NOTE_X_SPACING/2+5,Math.min(y1,y2)-28);
+  ctx.stroke();
+}
+
+function drawDot(x,y){
+  ctx.fillStyle='#333';
+  ctx.beginPath();
+  ctx.arc(x+10,y,2.5,0,Math.PI*2);
+  ctx.fill();
+}
+
+// ===== DRAW MELODY =====
+// Melody: 3 3 5 6 1 6 | 5 5 6 5 — | 3 3 5 6 1 6 | 5 5 6 5 — |
+//         5 5 5 3 5 | 6 6 5 — | 3 2 3 5 3 2 | 1 1 2 1 — |
+// Note mapping (key of C): 3=E4, 5=G4, 6=A4, 1=C5, 2=D4, 3=E4
+// On staff (bottom line=E4): 3=pos0, 5=pos2, 6=pos3, 1=pos5, 2=pos-2(D4, below staff)
+
+const notes=[
+  // Bar 1-4: 好一朵美丽的茉莉花
+  {pos:0,q:'q'},  // E4 quarter
+  {pos:0,q:'q'},
+  {pos:2,q:'q'},
+  {pos:3,q:'q'},
+  {pos:5,q:'q'},
+  {pos:3,q:'q'},
+  null, // bar line
+  {pos:2,q:'q'},
+  {pos:2,q:'q'},
+  {pos:3,q:'q'},
+  {pos:2,q:'h'},  // G4 half note
+  null, // bar line
+  // Bar 5-8
+  {pos:0,q:'q'},
+  {pos:0,q:'q'},
+  {pos:2,q:'q'},
+  {pos:3,q:'q'},
+  {pos:5,q:'q'},
+  {pos:3,q:'q'},
+  null,
+  {pos:2,q:'q'},
+  {pos:2,q:'q'},
+  {pos:3,q:'q'},
+  {pos:2,q:'h'},
+  null,
+  // Bar 9-12: 芬芳美丽满枝桠 又香又白人人夸
+  {pos:2,q:'q'},
+  {pos:2,q:'q'},
+  {pos:2,q:'q'},
+  {pos:0,q:'q'},
+  {pos:2,q:'q'},
+  null,
+  {pos:3,q:'q'},
+  {pos:3,q:'q'},
+  {pos:2,q:'h'},
+  null,
+  {pos:0,q:'q'},
+  // 3 2 3 5 3 2 needs D4
+  {pos:-1,q:'q'}, // D4
+  {pos:0,q:'q'},
+  {pos:2,q:'q'},
+  {pos:0,q:'q'},
+  {pos:-1,q:'q'}, // D4
+  null,
+  {pos:-3,q:'q'}, // C4 (middle C, ledger line)
+  {pos:-3,q:'q'},
+  {pos:-1,q:'q'}, // D4
+  {pos:-3,q:'h'}, // C4 half
+  null,
+  // Bar 17-20: 让我来将你摘下
+  {pos:0,q:'q'},
+  {pos:-1,q:'q'},
+  {pos:-3,q:'q'},
+  {pos:0,q:'q'},
+  null,
+  {pos:-1,q:'q'},
+  {pos:-1,q:'h'},  // rest? No, let me use quarter rest
+  null,
+  {pos:2,q:'q'},
+  {pos:3,q:'q'},
+  {pos:5,q:'q'},
+  {pos:6,q:'q'}, // D5 (top line)
+  null,
+  {pos:6,q:'q'},
+  {pos:6,q:'h'},
+  null,
+  // Bar 25-28: 送给别人家
+  {pos:-1,q:'q'},
+  {pos:0,q:'q'},
+  {pos:2,q:'q'},
+  null,
+  {pos:3,q:'q'},
+  {pos:2,q:'q'},
+  {pos:0,q:'q'},
+  {pos:-1,q:'q'},
+  null,
+  {pos:-3,q:'q'},
+  {pos:-1,q:'q'},
+  {pos:0,q:'q'},
+  {pos:3,q:'q'}, // A4
+  null,
+  {pos:-3,q:'h'}, // C4 half (茉莉花呀茉莉花)
+  null,
+  // Bar 33-34: ending
+  {pos:3,q:'q'},
+  {pos:3,q:'q'},
+  {pos:5,q:'q'},
+  null,
+  {pos:6,q:'q'},
+  {pos:5,q:'q'},
+  null,
+  {pos:3,q:'q'},
+  {pos:3,q:'h'},
+  {pos:2,q:'q'},
+  {pos:2,q:'h'},
+  null,
+  // Extra bars for resolution
+  {pos:-3,q:'q'},
+  {pos:-3,q:'q'},
+  {pos:0,q:'q'},
+  {pos:-3,q:'h'},
+];
+
+// reorg: I'll split across staves
+const STAFF_NOTES=9; // bars per staff
+const staves=[];
+
+let currentBar=[];
+let barCount=0;
+for(let i=0;i<notes.length;i++){
+  const n=notes[i];
+  if(n===null){
+    currentBar.push({bar:true});
+    barCount++;
+    if(barCount%STAFF_NOTES===0&&currentBar.length>0){
+      staves.push([...currentBar]);
+      currentBar=[];
+    }
+  }else{
+    currentBar.push(n);
+  }
+}
+if(currentBar.length>0)staves.push(currentBar);
+
+// Actually let me simplify - draw bars 1-4, 5-8, 9-12 on staff 1, etc.
+// Let me just draw sequentially
+
+function drawMelodyOnStaff(y,notesArr){
+  let x=MARGIN+80; // after clef + time sig
+  let barCount=0;
+  
+  for(let i=0;i<notesArr.length;i++){
+    const n=notesArr[i];
+    if(n.bar){
+      barLine(y,x);
+      barCount++;
+      if(barCount%4===0) x+=20; // extra space every 4 bars
+      continue;
+    }
+    const ny=noteY(y,n.pos);
+    if(n.pos<0){
+      // ledger lines below
+      for(let l=-2;l>=n.pos;l-=2){
+        const ly=noteY(y,l);
+        ledgerLine(y,ly,x-MARGIN);
+      }
+    }
+    if(n.pos>8){
+      // ledger lines above
+      for(let l=10;l<=n.pos;l+=2){
+        const ly=noteY(y,l);
+        ledgerLine(y,ly,x-MARGIN);
+      }
+    }
+    if(n.q==='q'){
+      drawQuarterNote(x,ny);
+      x+=NOTE_X_SPACING;
+    }else if(n.q==='h'){
+      drawHalfNote(x,ny);
+      x+=NOTE_X_SPACING*2;
+    }else if(n.q==='qr'){
+      drawQuarterRest(x,y);
+      x+=NOTE_X_SPACING;
+    }else if(n.q==='hr'){
+      drawHalfRest(x,y);
+      x+=NOTE_X_SPACING*2;
+    }else if(n.q==='e'){
+      // eighth with next
+      if(i+1<notesArr.length&&notesArr[i+1].q==='e'){
+        drawEighthBeam(x,ny,noteY(y,notesArr[i+1].pos));
+        x+=NOTE_X_SPACING;
+        i++; // skip next since drawn as beam
+      }else{
+        drawQuarterNote(x,ny);
+        x+=NOTE_X_SPACING/2;
+      }
+    }else if(n.q==='qd'){
+      drawQuarterNote(x,ny);
+      drawDot(x,ny);
+      x+=NOTE_X_SPACING*1.5;
+    }
+  }
+  doubleBar(y,x);
+}
+
+// Draw staffs
+for(let s=0;s<3;s++){
+  const sy=staffY(s);
+  const sw=(8*NOTE_X_SPACING*4+100); // width for ~8 bars
+  drawStaff(sy,sw);
+  drawClef(sy);
+  drawTimeSig(sy);
+}
+
+// ===== Parse notes into bars =====
+const bars=[];
+let b=[];
+for(let i=0;i<notes.length;i++){
+  if(notes[i]===null){
+    bars.push(b); b=[];
+  }else{
+    b.push(notes[i]);
+  }
+}
+if(b.length)bars.push(b);
+
+// Assign bars to staves: 6 bars per staff
+const barsPerStaff=8;
+for(let s=0;s<3;s++){
+  const sy=staffY(s);
+  let barNotes=[];
+  for(let sb=s*barsPerStaff;sb<Math.min((s+1)*barsPerStaff,bars.length);sb++){
+    for(const n of bars[sb])barNotes.push(n);
+    barNotes.push({bar:true});
+  }
+  drawMelodyOnStaff(sy,barNotes);
+}
+
+// ===== LYRICS =====
+const lyrics=[
+  '好 一 朵 美 丽 的','茉  莉  花',
+  '好 一 朵 美 丽 的','茉  莉  花',
+  '芬 芳 美 丽 满 枝 桠','又 香 又 白 人 人 夸',
+  '让 我 来 将 你 摘 下','送  给  别  人  家',
+  '茉 莉 花 呀 茉 莉 花',
+  '让 我 来 将 你 摘 下','送 给 别 人 家','茉 莉  花',
+];
+
+// Simple lyric placement
+function addLyrics(staffIdx,text,barIdx){
+  const sy=staffY(staffIdx);
+  const y=sy+4*STAFF_LINE_SPACING+20;
+  const x0=MARGIN+80+barIdx*(NOTE_X_SPACING*4+20);
+  ctx.fillStyle='#5e4030';
+  ctx.font='12px "Noto Serif SC",serif';
+  ctx.textAlign='center';
+  // simplified
+}
+
+// ===== TITLE =====
+ctx.fillStyle='#3a2818';
+ctx.font='bold 22px "Noto Serif SC",serif';
+ctx.textAlign='center';
+ctx.fillText('茉 莉 花',900,40);
+ctx.fillStyle='#8b7e6e';
+ctx.font='13px serif';
+ctx.fillText('江苏民歌 · 1=C · 2/4 · 中速亲切地',900,62);
+
+// ===== NOTE LEGEND =====
+ctx.textAlign='left';
+ctx.font='11px serif';
+ctx.fillStyle='#8b7e6e';
+const ly=staffY(3)+10;
+ctx.fillText('下加一线=E(3)  |  一线=G(4的sol/5)  |  二线=G(sol/5)  |  三线=B(7,本曲不用)  |  二间=A(la/6)  |  三间=C(高音do/1̇)  |  四线=D(高音re/2̇)',MARGIN,ly);
+ctx.fillText('本曲为五声音阶(宫商角徵羽=1 2 3 5 6), 全曲不用Fa(4)和Ti(7)。二线=5=G=徵。',MARGIN,ly+18);
+
+// ===== SOURCE =====
+ctx.textAlign='right';
+ctx.fillText('来源: 中国曲谱网 · 王海天编曲版 · 主旋律提取  |  供"如是"项目街道乐谱基底', 1700, 990);
+</script>
+</body>
+</html>

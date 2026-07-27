@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 十二系统 · 完整档案</title>
+<style>
+:root{--bg:#faf8f5;--card:#ffffff;--text:#2c2c2c;--muted:#8c8c8c;--accent:#7b5ea7;--accent-light:#f3eff8;--border:#e8e4dd;--ok:#5a9b5a;--warn:#c77d5a;--info:#4a7a9b;--done:#3a8a3a;--wip:#b08040;--todo:#8a6a6a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem 1rem;max-width:1000px;margin:0 auto}
+header{text-align:center;padding:3rem 0 2rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+header h1{font-size:1.8rem;font-weight:600}
+header p{color:var(--muted);margin-top:.4rem;font-size:.9rem}
+.section{margin-bottom:2.5rem}
+h2{font-size:1.15rem;color:var(--accent);padding-bottom:.4rem;border-bottom:2px solid var(--accent-light);margin-bottom:1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin-bottom:1rem}
+.card .name{font-weight:700;font-size:1.1rem;color:var(--accent);margin-bottom:.3rem}
+.card .eng{font-size:.8rem;color:var(--muted);margin-bottom:.8rem}
+.card .desc{font-size:.95rem;margin-bottom:.8rem}
+.card .meta{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.card .meta span{padding:2px 8px;border-radius:4px}
+.card .meta .done{background:#e8f0e8;color:var(--done)}
+.card .meta .wip{background:#fef3ee;color:var(--warn)}
+.card .meta .todo{background:#f0f0f0;color:var(--todo)}
+.card .needs{border-top:1px solid var(--border);margin-top:.8rem;padding-top:.8rem;font-size:.85rem;color:var(--muted)}
+.card .needs strong{color:var(--text)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8rem}
+.summary{display:grid;grid-template-columns:repeat(6,1fr);gap:.5rem;margin:1rem 0}
+.summary-item{text-align:center;padding:.8rem .4rem;border-radius:8px;font-size:.8rem;border:1px solid var(--border);background:var(--card)}
+.summary-item .num{font-size:1.4rem;font-weight:700}
+.summary-item .lbl{color:var(--muted);margin-top:.2rem}
+table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.9rem}
+th{background:var(--accent-light);color:var(--accent);text-align:left;padding:.6rem .8rem;font-weight:600}
+td{padding:.5rem .8rem;border-bottom:1px solid var(--border)}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:2rem 0;border-top:1px solid var(--border);margin-top:3rem}
+@media(max-width:700px){.grid2,.grid3,.summary{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>如是 · 十二系统</h1>
+<p>器官级架构 · 每个系统独立开发/独立测试/独立修改</p>
+<p style="font-size:.8rem;margin-top:.3rem">Casey & 虚拟or现实 · 2026-07-23</p>
+</header>
+
+<div class="summary">
+<div class="summary-item" style="border-color:var(--done)"><div class="num" style="color:var(--done)">4</div><div class="lbl">已完成</div></div>
+<div class="summary-item" style="border-color:var(--warn)"><div class="num" style="color:var(--warn)">4</div><div class="lbl">进行中</div></div>
+<div class="summary-item" style="border-color:var(--todo)"><div class="num" style="color:var(--todo)">4</div><div class="lbl">未开始</div></div>
+<div class="summary-item" style="border-color:var(--info)"><div class="num" style="color:var(--info)">12</div><div class="lbl">总系统</div></div>
+<div class="summary-item" style="border-color:var(--info)"><div class="num" style="color:var(--info)">80%</div><div class="lbl">可独立开发</div></div>
+<div class="summary-item" style="border-color:var(--info)"><div class="num" style="color:var(--info)">2</div><div class="lbl">待Casey决策</div></div>
+</div>
+
+<!-- 系统1-4 -->
+<div class="grid2">
+<div class="card"><div class="name">① 阵元 · 骨架</div><div class="eng">Array · Skeleton</div><div class="desc">全局索引、定位、查询、读写。每个区位一个坐标，所有的系统都在阵元上工作。300×9 顶层网格 + 嵌套无限细分 + 惰性创建 + 视口裁剪 + 休眠唤醒。</div><div class="meta"><span class="done">代码 ✓</span><span class="wip">文件: array-engine.js</span></div><div class="needs"><strong>还需要:</strong> 区域间滑动过渡、嵌套格内 NPC 内容挂载</div></div>
+
+<div class="card"><div class="name">② 女娲 · 造血</div><div class="eng">Nüwa · Hematopoiesis</div><div class="desc">从基因模型中生成全新 NPC 并不断更新。314 口头禅 × 500+ 名字 × 30 职业 × 五级连接度 × 32 镜像标签。P1-P5 全部跑通。</div><div class="meta"><span class="done">代码 ✓</span><span class="done">P1-P5 验证 ✓</span></div><div class="needs"><strong>还需要:</strong> 引擎自动生成模式(非手动)、名人黑名单维护</div></div>
+
+<div class="card"><div class="name">③ 皮影 · 皮肤</div><div class="eng">ShadowPlay · Skin</div><div class="desc">配色方案、字体、UI 框架、所有视觉因素。代码层先做配色映射规则，画师来后往里面填素材。</div><div class="meta"><span class="todo">未开始</span></div><div class="needs"><strong>还需要:</strong> 画师介入。代码层可先建立配色/字体映射表</div></div>
+
+<div class="card"><div class="name">④ 钟鼓 · 心脏</div><div class="eng">Bells · Heart</div><div class="desc">协调全部场景同步运行——阳台的日夜交替、街道 NPC 调度推进、星球的五行周期。已有 GameClock 核心，梅阿姨 5 点包子等固定善意图钟鼓进入运行。</div><div class="meta"><span class="wip">核心已有</span><span class="wip">P2 已验证</span></div><div class="needs"><strong>还需要:</strong> 阳台和星球的时间同步、统一节拍接口</div></div>
+</div>
+
+<!-- 系统5-8 -->
+<div class="grid2">
+<div class="card"><div class="name">⑤ 免疫 · 免疫</div><div class="eng">Immunity</div><div class="desc">质量护栏和输出过滤。在多模块自动过滤中，保持如是世界的纯粹性。已有 P1 输出过滤器 + P5 质量护栏。</div><div class="meta"><span class="done">已有</span><span class="wip">需扩展</span></div><div class="needs"><strong>还需要:</strong> 需要添加对"事件内容"和"玩家内容"的过滤。每个新模块都得写一个新的检测规则</div></div>
+
+<div class="card"><div class="name">⑥ 刻痕 · 记忆</div><div class="eng">Scars · Memory</div><div class="desc">组织全局记忆系统。NPC 记忆(已有)和玩家记忆(缺)都在这里衰减、变化、影响关系。</div><div class="meta"><span class="wip">NPC 记忆已有</span><span class="todo">玩家记忆缺</span></div><div class="needs"><strong>还需要:</strong> 玩家记忆结构(去过的位置、见过的人、感受过的瞬间)，这是当前最大的缺口</div></div>
+
+<div class="card"><div class="name">⑦ 应潮 · 呼吸</div><div class="eng">Tides · Breath</div><div class="desc">新闻事件、玩家小纸条、管理员接口——推动这个世界运作的外部新鲜内容。已有 `injectFuel()` + 内容池双接口。</div><div class="meta"><span class="wip">燃料注入已有</span><span class="todo">纸条 UI 缺</span></div><div class="needs"><strong>还需要:</strong> 玩家小纸条 UI(传送门)、管理员界面。需等交互层(传言+浮光)就位</div></div>
+
+<div class="card"><div class="name">⑧ 浮光 · 感觉</div><div class="eng">Glimmer · Perception</div><div class="desc">在阵元数据的支撑下，玩家感知到系统渲染出的不同的视觉感受——世界不是一成不变的，是实实在在地活着。当前 Canvas 渲染散落在多个 HTML 里，缺统一感觉层接口。</div><div class="meta"><span class="warn">⚠️ 最薄弱</span><span class="todo">需重做架构</span></div><div class="needs"><strong>还需要:</strong> 抽出独立的感觉引擎——render-engine.js。P3 级任务</div></div>
+</div>
+
+<!-- 系统9-12 -->
+<div class="grid2">
+<div class="card"><div class="name">⑨ 丹元 · 神经中枢</div><div class="eng">Cinnabar · Core</div><div class="desc">整个系统运作的决策中心。五行推演从哪里开始、AI 何时介入、免疫拦截了异常内容怎么办——这些决策由丹元做。Casey 说"还没有完整构筑"。</div><div class="meta"><span class="todo">概念待定</span><span class="todo">待 Casey 决策</span></div><div class="needs"><strong>Casey 需要想清楚:</strong><br>丹元是"五行推演器"还是"全局事件调度器"还是"AI 叙事引擎"？五行引擎是丹元的子模块还是独立系统？AI 在丹元中扮演什么角色——主推演还是辅助加速？</div></div>
+
+<div class="card"><div class="name">⑩ 通衢 · 神经</div><div class="eng">Thoroughfare · Nerve</div><div class="desc">所有模块之间的通信总线。统一的消息格式，统一的路由规则。阵元发出查询 → 通衢转给丹元 → 丹元返回结果。女娲生成新 NPC → 通衢通知阵元挂载。</div><div class="meta"><span class="todo">设计完整</span><span class="todo">代码未写</span></div><div class="needs"><strong>还需要:</strong> 消息格式定义、路由规则、通衢引擎 module。这是下一个要开发的模块</div></div>
+
+<div class="card"><div class="name">⑪ 传言 · 口舌</div><div class="eng">Whispers · Speech</div><div class="desc">NPC 说话——对玩家说、其他 NPC 说。把 NPC 的内部状态(心情+连接度+五行气候)翻译成人类语言。已有事件模板 + 固定台词。</div><div class="meta"><span class="wip">模板已有</span><span class="todo">AI 对话缺</span></div><div class="needs"><strong>还需要:</strong> 分两层开发：离线模板(已有) + AI 对话生成(需外部模型)。气泡式展示(非面板)</div></div>
+
+<div class="card"><div class="name">⑫ 界碑 · 门禁</div><div class="eng">Boundary · Gate</div><div class="desc">登录、注册、权限、操行分。双向选择——你选择进来，世界也选择你。操行分过低限制功能，永久关闭需要真人审核。</div><div class="meta"><span class="todo">设计已有</span><span class="todo">代码未写</span></div><div class="needs"><strong>还需要:</strong> 登录/注册系统、操行分计算引擎、禁入/限流规则。独立于其他模块，可任意时间开发</div></div>
+</div>
+
+<!-- 开发优先级 -->
+<div class="section">
+<h2>开发优先级</h2>
+<table>
+<tr><th>P</th><th>系统</th><th>原因</th></tr>
+<tr><td><strong>P0</strong></td><td>⑩ 通衢 · 神经</td><td>没有它，所有模块各自为政。下一段代码必须写它</td></tr>
+<tr><td><strong>P1</strong></td><td>④ 钟鼓 · 心脏</td><td>没有心跳，世界不活。把调度器扩展到阳台和星球</td></tr>
+<tr><td><strong>P1</strong></td><td>⑨ 丹元 · 中枢</td><td>需要 Casey 把核心决策想清楚——在此之上才能接 AI</td></tr>
+<tr><td><strong>P2</strong></td><td>⑪ 传言 · 口舌</td><td>NPC 要会说话——先做气泡(离线模板)，后接 AI 生成</td></tr>
+<tr><td><strong>P2</strong></td><td>⑧ 浮光 · 感觉</td><td>统一渲染接口，抽出独立引擎；目前最薄弱的一环</td></tr>
+<tr><td><strong>P3</strong></td><td>⑤ 免疫 · 免疫</td><td>补玩家内容检测 + 事件内容检测</td></tr>
+<tr><td><strong>P3</strong></td><td>⑥ 刻痕 · 记忆</td><td>补玩家记忆结构</td></tr>
+<tr><td><strong>P3</strong></td><td>③ 皮影 · 皮肤</td><td>画师来之前，代码层先写配色/字体规则</td></tr>
+<tr><td><strong>P4</strong></td><td>⑦ 应潮 · 呼吸</td><td>待交互层就位后补纸条 UI + 管理员界面</td></tr>
+<tr><td><strong>P4</strong></td><td>⑫ 界碑 · 门禁</td><td>原型阶段不需要，Alpha 阶段才需要</td></tr>
+</table>
+</div>
+
+<footer>
+<p>如是 · 十二系统完整档案 · 2026-07-23</p>
+<p style="margin-top:.3rem">Casey & 虚拟or现实 · 内部设计文档</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 茉莉花 · 九线八间</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;height:100%;background:#100e0c;font-family:sans-serif;touch-action:none}
+#map{display:block;cursor:grab;width:100%;height:100%}
+#map:active{cursor:grabbing}
+#overlay{position:fixed;top:10px;left:10px;color:#c8c0b0;font:12px/1.5 monospace;background:rgba(10,10,8,0.92);padding:10px 12px;border-radius:6px;pointer-events:none;min-width:220px;border:1px solid #3a3a28;z-index:5}
+#overlay .c{color:#d4a574}
+#overlay .g{color:#6a9a4a}
+#overlay .r{color:#8a6a4a}
+#info{position:fixed;bottom:8px;right:8px;color:rgba(100,80,60,0.4);font:10px serif;z-index:10}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="overlay"><span class="c">—</span></div>
+<div id="info">—</div>
+
+<script>
+// ════════════════════════════════════
+// 参数
+// ════════════════════════════════════
+const COLS=300, ROWS=9, ROAD=4, CELL=22;
+const MAP_W=COLS*CELL, MAP_H=ROWS*CELL;
+function cl(i){if(i<26)return String.fromCharCode(65+i);const h=Math.floor(i/26),l=i%26;return String.fromCharCode(64+h)+String.fromCharCode(65+l);}
+
+// ════════════════════════════════════
+// 九线 (L9-L1, 从下到上) 八间 (S8-S1, 从下到上)
+//
+// 行8 → S8(最低间)
+// 行7-8间 → L1(最低线)
+// 行7 → S7
+// 行6-7间 → L2
+// 行6 → S6
+// 行5-6间 → L3
+// 行5 → S5
+// 行4-5间 → L4(中心线上方线)
+// 行4 → ROAD(L5=中心线)
+// 行3-4间 → L6(中心线下方线)
+// 行3 → S4
+// 行2-3间 → L7
+// 行2 → S3
+// 行1-2间 → L8
+// 行1 → S2
+// 行0-1间 → L9(最高线)
+// 行0 → S1(最高间)
+//
+// lo=行号大的(画面上方), hi=行号小的(画面下方)
+// 上格(r小)的下半部分 + 下格(r大)的上半部分 = 一个虚线格
+// ════════════════════════════════════
+
+const STAFF = {
+  // 间: space, 线: line between rows
+  S8:{r:8,line:false},
+  L1:{lo:7,hi:8,line:true}, // 行7(上)和行8(下)之间 → 上格(r=7)下半+下格(r=8)上半
+  S7:{r:7,line:false},
+  L2:{lo:6,hi:7,line:true},
+  S6:{r:6,line:false},
+  L3:{lo:5,hi:6,line:true},
+  S5:{r:5,line:false},
+  L4:{lo:4,hi:5,line:true},
+  L5:{lo:4,hi:4,road:true,line:true}, // 中心线(道路)
+  L6:{lo:3,hi:4,line:true},
+  S4:{r:3,line:false},
+  L7:{lo:2,hi:3,line:true},
+  S3:{r:2,line:false},
+  L8:{lo:1,hi:2,line:true},
+  S2:{r:1,line:false},
+  L9:{lo:0,hi:1,line:true},
+  S1:{r:0,line:false},
+};
+
+// ════════════════════════════════════
+// 茉莉花 F大调
+// ════════════════════════════════════
+const notes=[
+  {p:'S7',d:1},{p:'S7',d:1},{p:'S5',d:1},{p:'S4',d:1},
+  {p:'S3',d:2},{p:'S4',d:2},{p:'S5',d:4},
+  {p:'S7',d:1},{p:'S7',d:1},{p:'S5',d:1},{p:'S4',d:1},
+  {p:'S3',d:2},{p:'S4',d:2},{p:'S5',d:4},
+  {p:'S5',d:1},{p:'S5',d:1},{p:'S5',d:1},{p:'S7',d:1},
+  {p:'S5',d:1},{p:'S4',d:1},{p:'S4',d:1},{p:'S5',d:1},
+  {p:'S7',d:4},
+  {p:'S7',d:1},{p:'L8',d:1},{p:'S7',d:1},{p:'S5',d:1},
+  {p:'S7',d:1},{p:'L8',d:1},{p:'S8',d:2},{p:'S8',d:2},
+  {p:'L8',d:2},{p:'S8',d:2},
+  {p:'S8',d:1},{p:'L8',d:1},{p:'S7',d:1},{p:'S8',d:1},
+  {p:'L8',d:4},{p:'S8',d:4},
+];
+
+// 小节线位置 — 在每句结束的下一列，不与音符重合
+const barCols = [];
+let colPtr = 6;
+const phraseEnds = [6,13,22,31,notes.length-1]; // 每句最后一个音符的索引
+let prevEnd = -1;
+for(let i=0;i<notes.length;i++){
+  colPtr += notes[i].d;
+  if(phraseEnds.includes(i) && colPtr < COLS){
+    barCols.push(colPtr); // 音符之后一列 = 不重合
+  }
+}
+
+// ════════════════════════════════════
+// 地块数据
+// ════════════════════════════════════
+const cell=[];
+const notePositions=[];
+
+for(let c=0;c<COLS;c++){
+  cell[c]=[];
+  const isBarCol=barCols.includes(c);
+  for(let r=0;r<ROWS;r++){
+    const rn=r<ROAD?r+1:r;
+    cell[c][r]={
+      grid: cl(c)+(r===ROAD?'路':rn),
+      type: r===ROAD?'road' : (isBarCol?'lane':'land'),
+      note:null, bar:isBarCol,
+    };
+  }
+}
+
+// 铺音符 (跳过谱号0-5)
+let cIdx=6;
+for(const nt of notes){
+  const pos=STAFF[nt.p]; if(!pos){cIdx+=nt.d;continue;}
+  for(let d=0;d<nt.d;d++){ if(cIdx>=COLS)break;
+    if(pos.line && !pos.road){
+      // 在线: 上格(r=lo)的下半 + 下格(r=hi)的上半
+      const lo=pos.lo, hi=pos.hi;
+      for(let r=hi;r<=lo;r++){ if(r!==ROAD&&r>=0&&r<ROWS){
+        cell[cIdx][r].note={line:true,pos:nt.p,head:(d===0),lo,hi};
+      }}
+      notePositions.push({c:cIdx,r:lo,p:nt.p,line:true});
+    } else if(pos.line && pos.road){
+      // L5 中心线 = 只标记 road 行，上下各半格
+      if(cIdx<COLS){
+        cell[cIdx][4].note={line:true,pos:'L5',head:(d===0),lo:4,hi:4,road:true};
+        notePositions.push({c:cIdx,r:4,p:'L5',line:true,road:true});
+      }
+    } else if(!pos.line){
+      const r=pos.r; if(r!==ROAD&&r>=0&&r<ROWS){
+        cell[cIdx][r].note={line:false,pos:nt.p,head:(d===0)};
+        notePositions.push({c:cIdx,r,p:nt.p,line:false});
+      }
+    }
+    cIdx++;
+  }
+}
+
+// ════════════════════════════════════
+// 渲染 — 简单相机模型
+// viewX,viewY = 世界坐标中视口左上角的位置
+// screen(wx,wy) = ((wx-viewX)*ZOOM, (wy-viewY)*ZOOM)
+// visible: wx in [viewX, viewX+VW/ZOOM], wy in [viewY, viewY+VH/ZOOM]
+// ════════════════════════════════════
+
+let viewX=0,viewY=0,ZOOM=0.75,ZMIN=0.12,ZMAX=4;
+let vx=0,vy=0,animId=null;
+let dragging=false, lastMX=0,lastMY=0, track=[];
+let hover=null;
+
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d');
+function rs(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+window.addEventListener('resize',()=>{rs();clampView();draw();});
+
+function draw(){
+  const VW=canvas.width,VH=canvas.height,S=ZOOM,P=CELL*S;
+  const maxX=Math.max(0,MAP_W-VW/S),maxY=Math.max(0,MAP_H-VH/S);
+  // clamp
+  const cx=Math.max(0,Math.min(viewX,maxX));
+  const cy=Math.max(0,Math.min(viewY,maxY));
+
+  const left=Math.max(0,Math.floor(cx/CELL));
+  const right=Math.min(COLS-1,Math.ceil((cx+VW/S)/CELL));
+  const top=Math.max(0,Math.floor(cy/CELL));
+  const bottom=Math.min(ROWS-1,Math.ceil((cy+VH/S)/CELL));
+
+  ctx.fillStyle='#100e0c';ctx.fillRect(0,0,VW,VH);
+  ctx.save();
+  // screen = (world - view) * zoom
+  ctx.translate(-cx*S, -cy*S);
+  ctx.scale(S,S);
+
+  for(let c=left;c<=right;c++){for(let r=top;r<=bottom;r++){
+    const g=cell[c][r],x=c*CELL,y=r*CELL;
+
+    // 底色
+    if(g.type==='road'){ctx.fillStyle='#1a1812'}
+    else if(g.type==='lane'){ctx.fillStyle='#1a1814'}
+    else{ctx.fillStyle='#141410'}
+    ctx.fillRect(x,y,CELL,CELL);
+
+    // 格线
+    if(g.type==='road'){
+      // 中心线 — 道路横贯
+      ctx.strokeStyle='#3a3020';ctx.lineWidth=1;ctx.setLineDash([4,6]);
+      ctx.beginPath();ctx.moveTo(x,y+CELL/2);ctx.lineTo(x+CELL,y+CELL/2);ctx.stroke();ctx.setLineDash([]);
+      if(S>0.25){ctx.fillStyle='#3a3020';ctx.font=`${Math.max(6,CELL*.12)}px sans-serif`;ctx.textAlign='center';ctx.fillText('路',x+CELL/2,y+CELL/2+4);}
+    }else if(g.type==='lane'){
+      ctx.strokeStyle='#2a2820';ctx.lineWidth=0.3;ctx.strokeRect(x,y,CELL,CELL);
+      ctx.fillStyle='rgba(60,50,40,0.1)';ctx.fillRect(x+2,y+2,CELL-4,CELL-4);
+    }else{
+      ctx.strokeStyle='#1a1a16';ctx.lineWidth=0.2;ctx.strokeRect(x,y,CELL,CELL);
+    }
+
+    // ── 音符·间 (space) ──
+    if(g.note&&!g.note.line&&g.note.head){
+      ctx.strokeStyle='#6a9a3a';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,CELL-2,CELL-2);
+      ctx.fillStyle='#80c060';ctx.beginPath();ctx.arc(x+CELL/2,y+CELL/2,Math.max(3,CELL*.22),0,Math.PI*2);ctx.fill();
+      if(S>0.4){ctx.fillStyle='#3a5a2a';ctx.font=`${Math.max(7,CELL*.22)}px monospace`;ctx.textAlign='center';ctx.fillText(g.note.pos,x+CELL/2,y+CELL*.3);}
+    }
+
+    // ── 音符·线 (line) ──
+    // 线在 r=lo 和 r=hi 之间。
+    // lo=上格(行号大,画面下方), hi=下格(行号小,画面上方)
+    // 上格(r=hi): 取下半格 → y+CELL/2 to y+CELL-1 虚线, 音符在 y+CELL*0.75
+    // 下格(r=lo): 取上半格 → y+1 to y+CELL/2 虚线, 音符在 y+CELL*0.25
+    if(g.note&&g.note.line&&!g.note.road){
+      const isUpper=r===g.note.hi; // hi=画面上方(行号小)
+      ctx.strokeStyle='#9a7a4a';ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      if(isUpper){
+        // 上格 → 下半格
+        ctx.strokeRect(x+1,y+CELL/2,CELL-2,CELL/2-1);
+        ctx.fillStyle='rgba(180,140,80,0.08)';ctx.fillRect(x+1,y+CELL/2,CELL-2,CELL/2-1);
+        if(g.note.head){ctx.fillStyle='#d4a060';ctx.beginPath();ctx.arc(x+CELL/2,y+CELL*.75,Math.max(3,CELL*.2),0,Math.PI*2);ctx.fill();}
+      } else {
+        // 下格 → 上半格
+        ctx.strokeRect(x+1,y+1,CELL-2,CELL/2-1);
+        ctx.fillStyle='rgba(180,140,80,0.08)';ctx.fillRect(x+1,y+1,CELL-2,CELL/2-1);
+        if(g.note.head){ctx.fillStyle='#d4a060';ctx.beginPath();ctx.arc(x+CELL/2,y+CELL*.25,Math.max(3,CELL*.2),0,Math.PI*2);ctx.fill();}
+      }
+      ctx.setLineDash([]);
+      if(g.note.head&&S>0.4){ctx.fillStyle='#8a6a3a';ctx.font=`${Math.max(7,CELL*.2)}px monospace`;ctx.textAlign='center';ctx.fillText(g.note.pos,x+CELL/2,y+CELL*.55);}
+    }
+
+    // ── 中心线(L5)音符 ──
+    if(g.note&&g.note.road&&g.note.head){
+      // 道路两侧各半格 → road 行整行, 上下半格虚线
+      ctx.strokeStyle='#9a7a4a';ctx.lineWidth=1;ctx.setLineDash([2,3]);
+      ctx.strokeRect(x+1,y+1,CELL-2,CELL/2-1);
+      ctx.strokeRect(x+1,y+CELL/2,CELL-2,CELL/2-1);
+      ctx.setLineDash([]);
+      ctx.fillStyle='rgba(180,140,80,0.08)';ctx.fillRect(x+1,y+1,CELL-2,CELL/2-1);
+      ctx.fillRect(x+1,y+CELL/2,CELL-2,CELL/2-1);
+      ctx.fillStyle='#d4a060';ctx.beginPath();ctx.arc(x+CELL/2,y+CELL/2,Math.max(3,CELL*.2),0,Math.PI*2);ctx.fill();
+    }
+  }}
+
+  // 列号
+  if(S>0.25){ctx.fillStyle='#3a3a28';ctx.textAlign='center';
+    for(let c=Math.max(0,left-left%5);c<=right;c+=5){ctx.font=`${Math.max(6,CELL*.14)}px monospace`;ctx.fillText(cl(c),c*CELL+CELL/2,-10);}}
+  
+  // 行号
+  ctx.textAlign='right';
+  for(let r=0;r<ROWS;r++){if(r===ROAD)continue;ctx.fillStyle='#4a4a38';ctx.font=`${Math.max(8,CELL*.22)}px monospace`;ctx.fillText(`${r<ROAD?r+1:r}`, -4, r*CELL+CELL/2+4);}
+
+  // 悬浮
+  if(hover&&!dragging){
+    const g=cell[hover.c][hover.r];
+    ctx.strokeStyle='#d4a574';ctx.lineWidth=2;ctx.strokeRect(hover.c*CELL,hover.r*CELL,CELL,CELL);
+    ctx.fillStyle='rgba(212,165,116,0.1)';ctx.fillRect(hover.c*CELL,hover.r*CELL,CELL,CELL);
+  }
+
+  ctx.restore();
+  document.getElementById('info').textContent='九线八间 · 茉莉花 · '+Math.round(ZOOM*100)+'%';
+}
+
+// ════════════════════════════════════
+// 交互
+// ════════════════════════════════════
+
+function clampView(){
+  const VW=canvas.width,VH=canvas.height;
+  viewX=Math.max(-80,Math.min(viewX,Math.max(0,MAP_W-VW/ZOOM)+80));
+  viewY=Math.max(-40,Math.min(viewY,Math.max(0,MAP_H-VH/ZOOM)+40));
+}
+
+function applyInertia(){
+  if(dragging)return;
+  if(Math.abs(vx)<0.02&&Math.abs(vy)<0.02){vx=0;vy=0;animId=null;return;}
+  vx*=0.92;vy*=0.92;
+  viewX+=vx;viewY+=vy;
+  clampView();draw();
+  animId=requestAnimationFrame(applyInertia);
+}
+
+canvas.addEventListener('mousedown',e=>{e.preventDefault();
+  dragging=true;vx=0;vy=0;if(animId){cancelAnimationFrame(animId);animId=null;}
+  lastMX=e.clientX;lastMY=e.clientY;
+  track=[{x:e.clientX,y:e.clientY,t:performance.now()}];
+  canvas.style.cursor='grabbing';
+});
+
+canvas.addEventListener('mousemove',e=>{e.preventDefault();
+  if(dragging){
+    // 鼠标右移 → viewX减小(看到右边)
+    viewX-=(e.clientX-lastMX)/ZOOM;
+    viewY-=(e.clientY-lastMY)/ZOOM;
+    lastMX=e.clientX;lastMY=e.clientY;
+    track.push({x:e.clientX,y:e.clientY,t:performance.now()});if(track.length>12)track.shift();
+    clampView();draw();return;
+  }
+  // 悬浮
+  const wx=viewX+e.clientX/ZOOM;
+  const wy=viewY+e.clientY/ZOOM;
+  const c=Math.floor(wx/CELL),r=Math.floor(wy/CELL);
+  if(c>=0&&c<COLS&&r>=0&&r<ROWS){hover={c,r};const g=cell[c][r];
+    let h=`<span class="c">📍 ${g.grid}</span>`;
+    if(g.type==='road')h+=' <span class="r">中路</span>';else if(g.type==='lane')h+=' <span class="r">小路</span>';
+    if(g.note)h+=` <span class="g">♪${g.note.pos} ${g.note.line?'线':'间'}</span>`;
+    document.getElementById('overlay').innerHTML=h;
+  }else{hover=null;document.getElementById('overlay').innerHTML='<span class="c">—</span>';}
+  draw();
+});
+
+function releasePointer(){
+  if(!dragging)return;dragging=false;canvas.style.cursor='grab';
+  if(track.length>=2){const f=track[0],l=track[track.length-1];const dt=l.t-f.t;
+    if(dt>0&&dt<200){vx=-(l.x-f.x)/dt*8/ZOOM;vy=-(l.y-f.y)/dt*8/ZOOM;
+      const s=Math.sqrt(vx*vx+vy*vy);if(s>40){vx*=40/s;vy*=40/s;}}}
+  track=[];
+  if(Math.abs(vx)>0.02||Math.abs(vy)>0.02)animId=requestAnimationFrame(applyInertia);
+}
+canvas.addEventListener('mouseup',releasePointer);canvas.addEventListener('mouseleave',releasePointer);
+
+// 触摸
+canvas.addEventListener('touchstart',e=>{e.preventDefault();
+  if(e.touches.length===1){dragging=true;vx=0;vy=0;if(animId){cancelAnimationFrame(animId);animId=null;}
+    lastMX=e.touches[0].clientX;lastMY=e.touches[0].clientY;track=[{x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}];}
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();
+  if(e.touches.length===1&&dragging){viewX-=(e.touches[0].clientX-lastMX)/ZOOM;viewY-=(e.touches[0].clientY-lastMY)/ZOOM;
+    lastMX=e.touches[0].clientX;lastMY=e.touches[0].clientY;track.push({x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()});if(track.length>12)track.shift();
+    clampView();draw();}
+},{passive:false});
+canvas.addEventListener('touchend',releasePointer);canvas.addEventListener('touchcancel',releasePointer);
+
+// 滚轮缩放
+canvas.addEventListener('wheel',e=>{e.preventDefault();
+  const mx=viewX+e.clientX/ZOOM;
+  const my=viewY+e.clientY/ZOOM;
+  ZOOM=Math.max(ZMIN,Math.min(ZMAX,ZOOM*(e.deltaY>0?0.93:1.07)));vx=0;vy=0;
+  viewX=mx-e.clientX/ZOOM;
+  viewY=my-e.clientY/ZOOM;
+  clampView();draw();
+},{passive:false});
+
+rs();clampView();draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 街道画轴 v1</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow:hidden;height:100%;background:#f5efe0}
+canvas{display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// === 画布初始化 ===
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+
+// 屏幕尺寸
+function resize(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+}
+resize();
+window.addEventListener('resize',resize);
+
+// === 虚拟画布尺寸 ===
+const WORLD_W=24000;  // 20:1 长宽比下的总宽度
+const WORLD_H=1200;   // 虚拟高度
+
+// === 茉莉花旋律 → 轨道数据 ===
+// 每个"音符段"结构: {x(段中点), width(段宽), pitchY(该段音高对应的Y偏移), isRest}
+// pitch: 3=E(低)=+100, 5=G(中)=+40, 6=A(高)=-20, 休止=+150
+const melodyRaw=[
+  // Bar 1: 3 3 5 6
+  {p:3},{p:3},{p:5},{p:6},
+  // Bar 2: 5 — — | 5 — — (两小节连起来)
+  {p:5},{rest:true},{rest:true},{rest:true},
+  {p:3},{p:3},{p:5},{p:6},
+  {p:5},{rest:true},{rest:true},{rest:true},
+  // Repeat pattern (第二段茉莉花)
+  {p:3},{p:3},{p:5},{p:6},
+  {p:5},{rest:true},{rest:true},{rest:true},
+  {p:3},{p:3},{p:5},{p:6},
+  {p:5},{rest:true},{rest:true},{rest:true},
+  // Extra verse
+  {p:5},{p:5},{p:5},{p:3},
+  {p:5},{p:6},{p:6},{p:5},
+  {p:3},{p:2},{p:3},{p:5},
+  {p:3},{p:2},{p:1},{p:1},{p:2},{p:1},
+  {rest:true},{rest:true},
+  // 茉莉花呀茉莉花
+  {p:3},{p:2},{p:1},{p:3},{p:2},{rest:true},
+  {p:5},{p:6},{p:1},{p:3},{p:2},{rest:true},
+  {p:2},{p:3},{p:5},{p:6},{p:5},{p:3},
+  {p:2},{p:1},{p:2},{p:6},{p:1},{rest:true},
+  {p:6},{p:6},{p:1},{p:2},{p:1},{p:6},{rest:true},{rest:true},
+];
+
+// 生成虚拟画布上的音乐块
+const SEG_W=100, GAP=20, REST_W=SEG_W+GAP;
+const BLOCK_H=200; // 音符地块高度
+let melodyBlocks=[];
+let curX=200; // 起始位置
+
+for(let i=0;i<melodyRaw.length;i++){
+  const n=melodyRaw[i];
+  if(n.rest){
+    melodyBlocks.push({x:curX,w:REST_W,isRest:true,pitchOffset:120});
+    curX+=REST_W+GAP;
+  }else{
+    let pitchOffset;
+    if(n.p===3||n.p===1) pitchOffset=100;  // 低音
+    else if(n.p===5) pitchOffset=50;         // 中音
+    else if(n.p===6) pitchOffset=0;          // 高音
+    else if(n.p===2) pitchOffset=80;         // 较低
+    else pitchOffset=60;
+    melodyBlocks.push({x:curX,w:SEG_W,isRest:false,pitchOffset,n:n.p||0});
+    curX+=SEG_W+GAP;
+  }
+}
+
+// 小节线位置 (大约每4个块一条)
+const barLines=[];
+for(let i=0;i<melodyRaw.length;i++){
+  if(i>0 && i%8===0 && melodyBlocks[i]){
+    barLines.push(melodyBlocks[i].x-5);
+  }
+}
+
+// === 轨道——每个X位置的音高偏移（平滑插值） ===
+function getPitchOffset(worldX){
+  // 找到worldX所在段
+  for(let i=0;i<melodyBlocks.length;i++){
+    const b=melodyBlocks[i];
+    if(worldX>=b.x && worldX<b.x+b.w){
+      return b.pitchOffset;
+    }
+  }
+  // 段之间：线性插值
+  for(let i=0;i<melodyBlocks.length-1;i++){
+    const a=melodyBlocks[i], b=melodyBlocks[i+1];
+    if(worldX>=a.x+a.w && worldX<b.x){
+      const t=(worldX-(a.x+a.w))/(b.x-(a.x+a.w));
+      return a.pitchOffset+(b.pitchOffset-a.pitchOffset)*t;
+    }
+  }
+  return 80; // 默认
+}
+
+// === 视口状态 ===
+let viewX=0, viewY=0; // 视口左上角在世界坐标中的位置
+// 初始：居中显示
+viewX=0;
+viewY=200;
+
+// === 绘制 ===
+function draw(){
+  const vw=canvas.width, vh=canvas.height;
+  ctx.clearRect(0,0,vw,vh);
+
+  // 背景（纸色）
+  ctx.fillStyle='#faf6ee';
+  ctx.fillRect(0,0,vw,vh);
+
+  // 限制视口范围
+  const maxVX=WORLD_W-vw;
+  const maxVY=WORLD_H-vh;
+  viewX=Math.max(0,Math.min(viewX,maxVX));
+  viewY=Math.max(0,Math.min(viewY,maxVY));
+
+  // 变换：世界坐标→屏幕坐标
+  ctx.save();
+  ctx.translate(-viewX,-viewY);
+
+  // === 画布上的内容 ===
+
+  // 网格参考线（帮助感受触感）
+  ctx.strokeStyle='rgba(200,190,170,0.15)';
+  ctx.lineWidth=0.5;
+  for(let gx=0;gx<WORLD_W;gx+=200){
+    ctx.beginPath();
+    ctx.moveTo(gx,0);
+    ctx.lineTo(gx,WORLD_H);
+    ctx.stroke();
+  }
+  for(let gy=0;gy<WORLD_H;gy+=200){
+    ctx.beginPath();
+    ctx.moveTo(0,gy);
+    ctx.lineTo(WORLD_W,gy);
+    ctx.stroke();
+  }
+
+  // 小节线（虚线）
+  ctx.strokeStyle='rgba(150,130,110,0.3)';
+  ctx.lineWidth=1.5;
+  ctx.setLineDash([8,12]);
+  for(const bx of barLines){
+    ctx.beginPath();
+    ctx.moveTo(bx,0);
+    ctx.lineTo(bx,WORLD_H);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // 世界坐标中心线（轨道基准线）
+  const centerY=WORLD_H/2;
+
+  // 绘制轨道线（起伏的波浪）
+  ctx.strokeStyle='rgba(180,160,140,0.5)';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let wx=0;wx<WORLD_W;wx+=4){
+    const py=centerY+getPitchOffset(wx);
+    if(wx===0) ctx.moveTo(wx,py);
+    else ctx.lineTo(wx,py);
+  }
+  ctx.stroke();
+
+  // 绘制每个音符地块
+  for(const b of melodyBlocks){
+    const cy=centerY; // 音符地块从轨道线向上延伸
+    const po=b.pitchOffset;
+    if(b.isRest){
+      // 休止——一条虚线方框（空地标记）
+      ctx.strokeStyle='rgba(160,190,140,0.4)';
+      ctx.lineWidth=1;
+      ctx.setLineDash([4,6]);
+      ctx.strokeRect(b.x,cy-BLOCK_H,b.w,BLOCK_H);
+      ctx.setLineDash([]);
+    }else{
+      // 音符——两条竖线+顶线+填色地块
+      const left=b.x, right=b.x+b.w;
+      const topY=cy-BLOCK_H+po;
+      const botY=cy+po;
+
+      // 左竖线（路）
+      ctx.fillStyle='#e0d5c0';
+      ctx.fillRect(left,topY,6,botY-topY);
+      ctx.strokeStyle='#c8b898';
+      ctx.lineWidth=1;
+      ctx.strokeRect(left,topY,6,botY-topY);
+      // 右竖线（路）
+      ctx.fillStyle='#e0d5c0';
+      ctx.fillRect(right-6,topY,6,botY-topY);
+      ctx.strokeStyle='#c8b898';
+      ctx.strokeRect(right-6,topY,6,botY-topY);
+      // 顶线（封口横路）
+      ctx.fillStyle='#d4c8b0';
+      ctx.fillRect(left,topY,b.w,6);
+      ctx.strokeStyle='#c0b090';
+      ctx.strokeRect(left,topY,b.w,6);
+      // 地块填充（半透明）
+      ctx.fillStyle='rgba(240,232,215,0.4)';
+      ctx.fillRect(left+8,topY+7,b.w-16,botY-topY-8);
+      // 音符标签
+      ctx.fillStyle='#5e4030';
+      ctx.font='bold 12px serif';
+      ctx.textAlign='center';
+      ctx.fillText('E',left+b.w/2,topY-8);
+    }
+  }
+
+  // 格标签（三格+延伸标记）
+  const gridLabelX=[600,2200,3800,5400,7000,8600,10200,11800,13400,15000,16600,18200];
+  const gridNames=['广场','生活街','边缘','广场','生活街','边缘','广场','生活街','边缘','广场','生活街','边缘'];
+  ctx.fillStyle='rgba(100,80,60,0.2)';
+  ctx.font='bold 40px serif';
+  ctx.textAlign='center';
+  for(let i=0;i<gridLabelX.length;i++){
+    ctx.fillText(gridNames[i],gridLabelX[i],centerY-300);
+  }
+
+  ctx.restore();
+
+  // === 视口指示器 ===
+  // 底部小条——显示当前大致位置
+  const barH=4, barY=vh-barH-2;
+  ctx.fillStyle='rgba(0,0,0,0.08)';
+  ctx.fillRect(0,barY,vw,barH);
+  const pctX=viewX/maxVX;
+  ctx.fillStyle='rgba(150,130,100,0.5)';
+  ctx.fillRect(pctX*(vw-40),barY,40,barH);
+
+  // 当前位置文字提示
+  const gIdx=Math.floor(viewX/1600);
+  const gName=gridNames[Math.min(gIdx,gridNames.length-1)];
+  ctx.fillStyle='rgba(100,80,60,0.4)';
+  ctx.font='11px serif';
+  ctx.textAlign='right';
+  ctx.fillText('当前: '+gName+' | 拖拽滑动 | 触屏可用',vw-10,vh-10);
+}
+
+// === 滑动逻辑（粘手——1:1跟手，无惯性） ===
+let dragging=false, lastX=0, lastY=0;
+
+function onStart(ex,ey){
+  dragging=true;
+  lastX=ex; lastY=ey;
+  canvas.style.cursor='grabbing';
+}
+
+function onMove(ex,ey){
+  if(!dragging)return;
+  const dx=lastX-ex, dy=lastY-ey;
+  viewX+=dx;
+  viewY+=dy;
+  lastX=ex; lastY=ey;
+  draw();
+}
+
+function onEnd(){
+  dragging=false;
+  canvas.style.cursor='grab';
+}
+
+// 鼠标事件
+canvas.addEventListener('mousedown',e=>{e.preventDefault();onStart(e.clientX,e.clientY);});
+canvas.addEventListener('mousemove',e=>{e.preventDefault();onMove(e.clientX,e.clientY);});
+canvas.addEventListener('mouseup',onEnd);
+canvas.addEventListener('mouseleave',onEnd);
+
+// 触屏事件
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  const t=e.touches[0];
+  onStart(t.clientX,t.clientY);
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  const t=e.touches[0];
+  onMove(t.clientX,t.clientY);
+},{passive:false});
+canvas.addEventListener('touchend',onEnd);
+canvas.addEventListener('touchcancel',onEnd);
+
+// 滚轮（备选）
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  viewX+=e.deltaX||e.deltaY;
+  viewY+=e.deltaY*0.3;
+  draw();
+},{passive:false});
+
+// 初始绘制
+draw();
+</script>
+</body>
+</html>
