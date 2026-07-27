@@ -1,154 +1,26 @@
 [
   {
-    "id": "npc_1784194303373_1",
-    "name": "祁磊",
-    "age": 31,
-    "occupation": "快递员",
-    "socialRole": "快递员",
+    "id": "npc_1785166626013_1",
+    "name": "傅养正",
+    "age": 65,
+    "occupation": "退休老人",
+    "socialRole": "退休",
     "personality": {
-      "openness": 0.4857813482197272,
-      "conscientiousness": 0.0913079137954722,
-      "extraversion": 0.5137733737651904,
-      "agreeableness": 0.7808451801685223,
-      "neuroticism": 0.6973443114069292
+      "openness": 0.26590441114996555,
+      "conscientiousness": 0.887688032795491,
+      "extraversion": 0.44578851651550344,
+      "agreeableness": 0.8267192852585861,
+      "neuroticism": 0.20139011969464637
     },
     "speech": {
       "tone": [
         "温和",
-        "敏感"
+        "沉着"
       ],
       "pace": "中",
       "favoriteThemes": [
         "生活日常",
         "他人",
-        "担忧"
-      ],
-      "catchphrase": "最开心的是看到人收件时笑一下"
-    },
-    "schedule": {
-      "daily": [
-        {
-          "startHour": 23,
-          "endHour": 6,
-          "activity": "睡眠",
-          "location": "家"
-        },
-        {
-          "startHour": 7,
-          "endHour": 8,
-          "activity": "装货",
-          "location": "快递站"
-        },
-        {
-          "startHour": 8,
-          "endHour": 12,
-          "activity": "送快递",
-          "location": "各格流动"
-        },
-        {
-          "startHour": 12,
-          "endHour": 13,
-          "activity": "路边吃饭",
-          "location": "随便"
-        },
-        {
-          "startHour": 13,
-          "endHour": 18,
-          "activity": "送快递",
-          "location": "各格流动"
-        },
-        {
-          "startHour": 18,
-          "endHour": 19,
-          "activity": "回站卸货",
-          "location": "快递站"
-        },
-        {
-          "startHour": 19,
-          "endHour": 22,
-          "activity": "休息",
-          "location": "家"
-        }
-      ],
-      "weekly": [],
-      "seasonal": []
-    },
-    "spatial": {
-      "homeGrid": "第一格·广场",
-      "homeLocation": "广场第三棵树下",
-      "isRoamer": true
-    },
-    "relationships": [],
-    "memories": [],
-    "state": {
-      "mood": 0,
-      "health": 1,
-      "busy": false,
-      "currentLocation": "广场第三棵树下",
-      "currentActivity": "装货"
-    },
-    "appearance": {
-      "spriteType": "皮影人-标准",
-      "props": [],
-      "animationHints": [
-        "站立",
-        "偶尔张望"
-      ]
-    },
-    "createdAt": 1784194303374,
-    "generation": 1,
-    "tags": [
-      "冷却中的",
-      "温柔的",
-      "爱操心的",
-      "网格:第一格·广场",
-      "职业:快递员",
-      "性别:male",
-      "流动者"
-    ],
-    "_mirrorTags": [
-      {
-        "category": "state",
-        "tag": "冷却中的",
-        "desc": "火快灭了，但余温还在",
-        "weight": 1
-      },
-      {
-        "category": "essence",
-        "tag": "温柔的",
-        "desc": "不是软，是懂得照顾",
-        "weight": 3
-      },
-      {
-        "category": "facet",
-        "tag": "爱操心的",
-        "desc": "别人的事比自己还上心",
-        "weight": 2
-      }
-    ],
-    "_playerMemories": {}
-  },
-  {
-    "id": "npc_1784194303374_2",
-    "name": "冉待月",
-    "age": 78,
-    "occupation": "退休老人",
-    "socialRole": "退休",
-    "personality": {
-      "openness": 0.20885485930156678,
-      "conscientiousness": 0.7751987471171662,
-      "extraversion": 0.5166642439181119,
-      "agreeableness": 0.5331620654607747,
-      "neuroticism": 0.6144661540572749
-    },
-    "speech": {
-      "tone": [
-        "敏感"
-      ],
-      "pace": "中",
-      "favoriteThemes": [
-        "生活日常",
-        "担忧",
         "工作"
       ],
       "catchphrase": "人啊，活着就好"
@@ -215,7 +87,7 @@
     },
     "spatial": {
       "homeGrid": "第一格·广场",
-      "homeLocation": "喷泉旁",
+      "homeLocation": "广场第三棵树下",
       "isRoamer": false
     },
     "relationships": [],
@@ -224,7 +96,7 @@
       "mood": 0,
       "health": 1,
       "busy": false,
-      "currentLocation": "喷泉旁",
+      "currentLocation": "广场第三棵树下",
       "currentActivity": "晨练"
     },
     "appearance": {
@@ -235,51 +107,172 @@
         "偶尔张望"
       ]
     },
-    "createdAt": 1784194303374,
+    "createdAt": 1785166626013,
     "generation": 1,
     "tags": [
-      "角落里的",
-      "沉默的",
-      "爱操心的",
+      "在路上",
+      "清醒的",
+      "可靠的",
+      "爱发呆的",
       "网格:第一格·广场",
       "职业:退休老人",
-      "性别:female",
+      "性别:male",
       "长者"
     ],
     "_mirrorTags": [
       {
         "category": "state",
-        "tag": "角落里的",
-        "desc": "不在聚光灯下，在自己的一角",
-        "weight": 3
+        "tag": "在路上",
+        "desc": "还没到，但也不急着到"
       },
       {
         "category": "essence",
-        "tag": "沉默的",
-        "desc": "不说话但有分量",
-        "weight": 2
+        "tag": "清醒的",
+        "desc": "知道自己在干什么"
+      },
+      {
+        "category": "essence",
+        "tag": "可靠的",
+        "desc": "他说的话能信"
       },
       {
         "category": "facet",
-        "tag": "爱操心的",
-        "desc": "别人的事比自己还上心",
-        "weight": 2
+        "tag": "爱发呆的",
+        "desc": "常常不知道在想什么"
       }
     ],
     "_playerMemories": {}
   },
   {
-    "id": "npc_1784194303375_3",
-    "name": "陈辉",
-    "age": 55,
-    "occupation": "环卫工人",
-    "socialRole": "环卫",
+    "id": "npc_1785166626014_2",
+    "name": "符丽",
+    "age": 49,
+    "occupation": "卖花姑娘",
+    "socialRole": "花贩",
     "personality": {
-      "openness": 0.3895062517880458,
-      "conscientiousness": 0.3284964498184415,
-      "extraversion": 0.6188952542184832,
-      "agreeableness": 0.83764267205952,
-      "neuroticism": 0.38348060720383786
+      "openness": 0.6121678666598882,
+      "conscientiousness": 0.05,
+      "extraversion": 0.5827365005200668,
+      "agreeableness": 0.4618832893206527,
+      "neuroticism": 0.1884974026943391
+    },
+    "speech": {
+      "tone": [
+        "幽默",
+        "沉着"
+      ],
+      "pace": "中",
+      "favoriteThemes": [
+        "生活日常",
+        "人生感悟"
+      ],
+      "catchphrase": "今天的花，刚从城外运来"
+    },
+    "schedule": {
+      "daily": [
+        {
+          "startHour": 23,
+          "endHour": 6,
+          "activity": "睡眠",
+          "location": "家"
+        },
+        {
+          "startHour": 9,
+          "endHour": 10,
+          "activity": "准备",
+          "location": "广场"
+        },
+        {
+          "startHour": 10,
+          "endHour": 17,
+          "activity": "出摊",
+          "location": "广场"
+        },
+        {
+          "startHour": 17,
+          "endHour": 19,
+          "activity": "收摊",
+          "location": "广场"
+        },
+        {
+          "startHour": 19,
+          "endHour": 22,
+          "activity": "休息",
+          "location": "家"
+        }
+      ],
+      "weekly": [],
+      "seasonal": []
+    },
+    "spatial": {
+      "homeGrid": "第一格·广场",
+      "homeLocation": "喷泉旁",
+      "isRoamer": false
+    },
+    "relationships": [],
+    "memories": [],
+    "state": {
+      "mood": 0,
+      "health": 1,
+      "busy": false,
+      "currentLocation": "喷泉旁",
+      "currentActivity": "准备"
+    },
+    "appearance": {
+      "spriteType": "皮影人-标准",
+      "props": [],
+      "animationHints": [
+        "站立",
+        "偶尔张望"
+      ]
+    },
+    "createdAt": 1785166626014,
+    "generation": 1,
+    "tags": [
+      "开始新的",
+      "清醒的",
+      "豁达的",
+      "爱发呆的",
+      "网格:第一格·广场",
+      "职业:卖花姑娘",
+      "性别:female"
+    ],
+    "_mirrorTags": [
+      {
+        "category": "state",
+        "tag": "开始新的",
+        "desc": "人生刚翻了一页"
+      },
+      {
+        "category": "essence",
+        "tag": "清醒的",
+        "desc": "知道自己在干什么"
+      },
+      {
+        "category": "essence",
+        "tag": "豁达的",
+        "desc": "看得开"
+      },
+      {
+        "category": "facet",
+        "tag": "爱发呆的",
+        "desc": "常常不知道在想什么"
+      }
+    ],
+    "_playerMemories": {}
+  },
+  {
+    "id": "npc_1785166626014_3",
+    "name": "符学诗",
+    "age": 75,
+    "occupation": "麻将馆老板",
+    "socialRole": "退休工人",
+    "personality": {
+      "openness": 0.302234944003715,
+      "conscientiousness": 0.47131471659234303,
+      "extraversion": 0.7343039884737967,
+      "agreeableness": 0.6722836408163474,
+      "neuroticism": 0.15066485741464725
     },
     "speech": {
       "tone": [
@@ -292,7 +285,7 @@
         "生活日常",
         "他人"
       ],
-      "catchphrase": "夏天的马路是烫的，但扫完了特别亮"
+      "catchphrase": "厂子关了，人也散了，就剩这把老骨头"
     },
     "schedule": {
       "daily": [
@@ -303,22 +296,22 @@
           "location": "家"
         },
         {
-          "startHour": 5,
+          "startHour": 7,
           "endHour": 8,
-          "activity": "打扫街道",
-          "location": "各格"
-        },
-        {
-          "startHour": 8,
-          "endHour": 9,
-          "activity": "早饭",
-          "location": "路边"
+          "activity": "晨练",
+          "location": "公园"
         },
         {
           "startHour": 9,
+          "endHour": 11,
+          "activity": "买菜/遛弯",
+          "location": "生活街"
+        },
+        {
+          "startHour": 11,
           "endHour": 12,
-          "activity": "打扫",
-          "location": "各格"
+          "activity": "做午饭",
+          "location": "家"
         },
         {
           "startHour": 12,
@@ -328,14 +321,26 @@
         },
         {
           "startHour": 13,
-          "endHour": 16,
-          "activity": "打扫",
-          "location": "各格"
+          "endHour": 15,
+          "activity": "午睡",
+          "location": "家"
         },
         {
-          "startHour": 16,
-          "endHour": 20,
-          "activity": "休息",
+          "startHour": 15,
+          "endHour": 18,
+          "activity": "打麻将/喝茶",
+          "location": "麻将馆"
+        },
+        {
+          "startHour": 18,
+          "endHour": 19,
+          "activity": "晚饭",
+          "location": "家"
+        },
+        {
+          "startHour": 19,
+          "endHour": 21,
+          "activity": "看电视",
           "location": "家"
         }
       ],
@@ -344,8 +349,8 @@
     },
     "spatial": {
       "homeGrid": "第一格·广场",
-      "homeLocation": "喷泉旁",
-      "isRoamer": true
+      "homeLocation": "花坛边上",
+      "isRoamer": false
     },
     "relationships": [],
     "memories": [],
@@ -353,8 +358,8 @@
       "mood": 0,
       "health": 1,
       "busy": false,
-      "currentLocation": "喷泉旁",
-      "currentActivity": "打扫街道"
+      "currentLocation": "花坛边上",
+      "currentActivity": "晨练"
     },
     "appearance": {
       "spriteType": "皮影人-标准",
@@ -364,65 +369,67 @@
         "偶尔张望"
       ]
     },
-    "createdAt": 1784194303375,
+    "createdAt": 1785166626014,
     "generation": 1,
     "tags": [
-      "扛着",
-      "可靠的",
-      "多愁善感的",
+      "在路上",
+      "豁达的",
+      "温柔的",
+      "话少的",
       "网格:第一格·广场",
-      "职业:环卫工人",
+      "职业:麻将馆老板",
       "性别:male",
-      "流动者"
+      "长者"
     ],
     "_mirrorTags": [
       {
         "category": "state",
-        "tag": "扛着",
-        "desc": "身上有东西，但没放下",
-        "weight": 2
+        "tag": "在路上",
+        "desc": "还没到，但也不急着到"
       },
       {
         "category": "essence",
-        "tag": "可靠的",
-        "desc": "他说的话能信",
-        "weight": 3
+        "tag": "豁达的",
+        "desc": "看得开"
+      },
+      {
+        "category": "essence",
+        "tag": "温柔的",
+        "desc": "不是软，是懂得照顾"
       },
       {
         "category": "facet",
-        "tag": "多愁善感的",
-        "desc": "看个夕阳都会站好久",
-        "weight": 2
+        "tag": "话少的",
+        "desc": "能用一个字不用两个字"
       }
     ],
     "_playerMemories": {}
   },
   {
-    "id": "npc_1784194303375_4",
-    "name": "莫婉清",
-    "age": 32,
-    "occupation": "中医",
-    "socialRole": "医生",
+    "id": "npc_1785166626014_4",
+    "name": "魏灵秀",
+    "age": 38,
+    "occupation": "面包店老板",
+    "socialRole": "店主",
     "personality": {
-      "openness": 0.5734869425272551,
-      "conscientiousness": 0.8482051230596332,
-      "extraversion": 0.6207407416803337,
-      "agreeableness": 0.6817356690902785,
-      "neuroticism": 0.3816161576242699
+      "openness": 0.8911554192682243,
+      "conscientiousness": 0.42246595667049736,
+      "extraversion": 0.21434418977714942,
+      "agreeableness": 0.4433417493477082,
+      "neuroticism": 0.55280524573785
     },
     "speech": {
       "tone": [
-        "健谈",
-        "温和",
-        "沉着"
+        "寡言",
+        "幽默"
       ],
-      "pace": "快",
+      "pace": "慢",
       "favoriteThemes": [
         "生活日常",
-        "他人",
-        "工作"
+        "人生感悟",
+        "担忧"
       ],
-      "catchphrase": "好好吃饭，好好睡觉"
+      "catchphrase": "今天生意还行"
     },
     "schedule": {
       "daily": [
@@ -433,39 +440,51 @@
           "location": "家"
         },
         {
-          "startHour": 8,
-          "endHour": 9,
-          "activity": "煎药/准备",
-          "location": "诊所"
+          "startHour": 6,
+          "endHour": 7,
+          "activity": "揉面",
+          "location": "面包店"
         },
         {
-          "startHour": 9,
+          "startHour": 7,
+          "endHour": 8,
+          "activity": "烤面包",
+          "location": "面包店"
+        },
+        {
+          "startHour": 8,
           "endHour": 12,
-          "activity": "问诊",
-          "location": "诊所"
+          "activity": "开门营业",
+          "location": "面包店"
         },
         {
           "startHour": 12,
-          "endHour": 14,
+          "endHour": 13,
           "activity": "午休",
-          "location": "诊所"
+          "location": "面包店"
         },
         {
-          "startHour": 14,
+          "startHour": 13,
           "endHour": 17,
-          "activity": "问诊",
-          "location": "诊所"
+          "activity": "下午营业",
+          "location": "面包店"
         },
         {
           "startHour": 17,
-          "endHour": 19,
-          "activity": "散步/采药",
-          "location": "公园"
+          "endHour": 18,
+          "activity": "打扫卫生",
+          "location": "面包店"
         },
         {
-          "startHour": 19,
+          "startHour": 18,
+          "endHour": 20,
+          "activity": "闲暇",
+          "location": "广场"
+        },
+        {
+          "startHour": 20,
           "endHour": 22,
-          "activity": "看书/研究",
+          "activity": "看电视/休息",
           "location": "家"
         }
       ],
@@ -474,7 +493,7 @@
     },
     "spatial": {
       "homeGrid": "第二格·生活街",
-      "homeLocation": "街边",
+      "homeLocation": "路口拐角",
       "isRoamer": false
     },
     "relationships": [],
@@ -483,8 +502,8 @@
       "mood": 0,
       "health": 1,
       "busy": false,
-      "currentLocation": "街边",
-      "currentActivity": "煎药/准备"
+      "currentLocation": "路口拐角",
+      "currentActivity": "揉面"
     },
     "appearance": {
       "spriteType": "皮影人-标准",
@@ -494,206 +513,67 @@
         "偶尔张望"
       ]
     },
-    "createdAt": 1784194303375,
+    "createdAt": 1785166626014,
     "generation": 1,
     "tags": [
-      "冷却中的",
-      "温柔的",
-      "可靠的",
-      "多愁善感的",
+      "一个人的",
+      "坚韧的",
+      "清醒的",
+      "话少的",
       "网格:第二格·生活街",
-      "职业:中医",
+      "职业:面包店老板",
       "性别:female"
     ],
     "_mirrorTags": [
       {
         "category": "state",
-        "tag": "冷却中的",
-        "desc": "火快灭了，但余温还在",
-        "weight": 1
+        "tag": "一个人的",
+        "desc": "自己走。不是孤独，是自己选的"
       },
       {
         "category": "essence",
-        "tag": "温柔的",
-        "desc": "不是软，是懂得照顾",
-        "weight": 3
+        "tag": "坚韧的",
+        "desc": "摔倒了会爬起来"
       },
       {
         "category": "essence",
-        "tag": "可靠的",
-        "desc": "他说的话能信",
-        "weight": 3
-      },
-      {
-        "category": "facet",
-        "tag": "多愁善感的",
-        "desc": "看个夕阳都会站好久",
-        "weight": 2
-      }
-    ],
-    "_playerMemories": {}
-  },
-  {
-    "id": "npc_1784194303375_5",
-    "name": "高涛",
-    "age": 44,
-    "occupation": "手机店老板",
-    "socialRole": "店主",
-    "personality": {
-      "openness": 0.590216917773083,
-      "conscientiousness": 0.5431254571993878,
-      "extraversion": 0.6099972781870078,
-      "agreeableness": 0.6935984844150247,
-      "neuroticism": 0.5054584759460511
-    },
-    "speech": {
-      "tone": [
-        "健谈",
-        "温和"
-      ],
-      "pace": "快",
-      "favoriteThemes": [
-        "生活日常",
-        "他人",
-        "担忧"
-      ],
-      "catchphrase": "今天刚到的，还热着呢"
-    },
-    "schedule": {
-      "daily": [
-        {
-          "startHour": 23,
-          "endHour": 6,
-          "activity": "睡眠",
-          "location": "家"
-        },
-        {
-          "startHour": 8,
-          "endHour": 9,
-          "activity": "开店准备",
-          "location": "店铺"
-        },
-        {
-          "startHour": 9,
-          "endHour": 12,
-          "activity": "营业",
-          "location": "店铺"
-        },
-        {
-          "startHour": 12,
-          "endHour": 13,
-          "activity": "午饭",
-          "location": "店铺"
-        },
-        {
-          "startHour": 13,
-          "endHour": 19,
-          "activity": "营业",
-          "location": "店铺"
-        },
-        {
-          "startHour": 19,
-          "endHour": 20,
-          "activity": "打烊",
-          "location": "店铺"
-        },
-        {
-          "startHour": 20,
-          "endHour": 22,
-          "activity": "自由时间",
-          "location": "家"
-        }
-      ],
-      "weekly": [],
-      "seasonal": []
-    },
-    "spatial": {
-      "homeGrid": "第二格·生活街",
-      "homeLocation": "街边",
-      "isRoamer": false
-    },
-    "relationships": [],
-    "memories": [],
-    "state": {
-      "mood": 0,
-      "health": 1,
-      "busy": false,
-      "currentLocation": "街边",
-      "currentActivity": "开店准备"
-    },
-    "appearance": {
-      "spriteType": "皮影人-标准",
-      "props": [],
-      "animationHints": [
-        "站立",
-        "偶尔张望"
-      ]
-    },
-    "createdAt": 1784194303375,
-    "generation": 1,
-    "tags": [
-      "刚醒",
-      "温柔的",
-      "安静的",
-      "话少的",
-      "网格:第二格·生活街",
-      "职业:手机店老板",
-      "性别:male"
-    ],
-    "_mirrorTags": [
-      {
-        "category": "state",
-        "tag": "刚醒",
-        "desc": "之前昏昏沉沉的，现在醒了",
-        "weight": 1
-      },
-      {
-        "category": "essence",
-        "tag": "温柔的",
-        "desc": "不是软，是懂得照顾",
-        "weight": 3
-      },
-      {
-        "category": "essence",
-        "tag": "安静的",
-        "desc": "不说话也自在",
-        "weight": 3
+        "tag": "清醒的",
+        "desc": "知道自己在干什么"
       },
       {
         "category": "facet",
         "tag": "话少的",
-        "desc": "能用一个字不用两个字",
-        "weight": 3
+        "desc": "能用一个字不用两个字"
       }
     ],
     "_playerMemories": {}
   },
   {
-    "id": "npc_1784194303375_6",
-    "name": "朱衔泥",
+    "id": "npc_1785166626014_5",
+    "name": "曹学礼",
     "age": 56,
     "occupation": "茶馆老板",
     "socialRole": "茶馆主人",
     "personality": {
-      "openness": 0.34880015604645015,
-      "conscientiousness": 0.21505759627907173,
-      "extraversion": 0.13939438849217778,
-      "agreeableness": 0.693549270304196,
-      "neuroticism": 0.8213232786035531
+      "openness": 0.5873549105621032,
+      "conscientiousness": 0.7241493997007897,
+      "extraversion": 0.28295316531963777,
+      "agreeableness": 0.7830875790177007,
+      "neuroticism": 0.5634263597734446
     },
     "speech": {
       "tone": [
         "寡言",
-        "温和",
-        "敏感"
+        "温和"
       ],
       "pace": "慢",
       "favoriteThemes": [
         "生活日常",
         "他人",
-        "担忧"
+        "担忧",
+        "工作"
       ],
-      "catchphrase": "今天新到的茶叶，你闻闻"
+      "catchphrase": "好的茶叶会说话，泡进去你就知道了"
     },
     "schedule": {
       "daily": [
@@ -739,7 +619,7 @@
     },
     "spatial": {
       "homeGrid": "第二格·生活街",
-      "homeLocation": "街边",
+      "homeLocation": "自己店里",
       "isRoamer": false
     },
     "relationships": [],
@@ -748,7 +628,7 @@
       "mood": 0,
       "health": 1,
       "busy": false,
-      "currentLocation": "街边",
+      "currentLocation": "自己店里",
       "currentActivity": "准备茶叶/烧水"
     },
     "appearance": {
@@ -759,63 +639,61 @@
         "偶尔张望"
       ]
     },
-    "createdAt": 1784194303375,
+    "createdAt": 1785166626014,
     "generation": 1,
     "tags": [
-      "燃烧着的",
-      "温暖的",
-      "慢热的",
+      "一个人的",
+      "温柔的",
+      "话少的",
       "网格:第二格·生活街",
       "职业:茶馆老板",
-      "性别:female"
+      "性别:male"
     ],
     "_mirrorTags": [
       {
         "category": "state",
-        "tag": "燃烧着的",
-        "desc": "心里有团火，还没烧完",
-        "weight": 2
+        "tag": "一个人的",
+        "desc": "自己走。不是孤独，是自己选的"
       },
       {
         "category": "essence",
-        "tag": "温暖的",
-        "desc": "靠近就会觉得暖和",
-        "weight": 3
+        "tag": "温柔的",
+        "desc": "不是软，是懂得照顾"
       },
       {
         "category": "facet",
-        "tag": "慢热的",
-        "desc": "开始冷，热了就不冷",
-        "weight": 3
+        "tag": "话少的",
+        "desc": "能用一个字不用两个字"
       }
     ],
     "_playerMemories": {}
   },
   {
-    "id": "npc_1784194303375_7",
-    "name": "殷知远",
-    "age": 57,
-    "occupation": "中医",
-    "socialRole": "医生",
+    "id": "npc_1785166626014_6",
+    "name": "齐踏雪",
+    "age": 50,
+    "occupation": "茶馆老板",
+    "socialRole": "茶馆主人",
     "personality": {
-      "openness": 0.4973363946117022,
-      "conscientiousness": 0.37493882531899647,
-      "extraversion": 0.7613171727253814,
-      "agreeableness": 0.9136627555986632,
-      "neuroticism": 0.5472004652614226
+      "openness": 0.2980170399561014,
+      "conscientiousness": 0.6986285837966326,
+      "extraversion": 0.6997795890719971,
+      "agreeableness": 0.6030764123263321,
+      "neuroticism": 0.2713518688193854
     },
     "speech": {
       "tone": [
         "健谈",
-        "温和"
+        "温和",
+        "沉着"
       ],
       "pace": "快",
       "favoriteThemes": [
         "生活日常",
         "他人",
-        "担忧"
+        "工作"
       ],
-      "catchphrase": "有时候，能睡好觉就是幸福"
+      "catchphrase": "来喝茶的人，不是为了解渴——是为了坐一坐"
     },
     "schedule": {
       "daily": [
@@ -827,38 +705,32 @@
         },
         {
           "startHour": 8,
-          "endHour": 9,
-          "activity": "煎药/准备",
-          "location": "诊所"
+          "endHour": 10,
+          "activity": "准备茶叶/烧水",
+          "location": "茶馆"
         },
         {
-          "startHour": 9,
-          "endHour": 12,
-          "activity": "问诊",
-          "location": "诊所"
+          "startHour": 10,
+          "endHour": 16,
+          "activity": "开门待客",
+          "location": "茶馆"
         },
         {
-          "startHour": 12,
-          "endHour": 14,
-          "activity": "午休",
-          "location": "诊所"
-        },
-        {
-          "startHour": 14,
+          "startHour": 16,
           "endHour": 17,
-          "activity": "问诊",
-          "location": "诊所"
+          "activity": "打扫",
+          "location": "茶馆"
         },
         {
           "startHour": 17,
-          "endHour": 19,
-          "activity": "散步/采药",
-          "location": "公园"
+          "endHour": 20,
+          "activity": "散步",
+          "location": "广场"
         },
         {
-          "startHour": 19,
+          "startHour": 20,
           "endHour": 22,
-          "activity": "看书/研究",
+          "activity": "看书",
           "location": "家"
         }
       ],
@@ -867,7 +739,7 @@
     },
     "spatial": {
       "homeGrid": "第二格·生活街",
-      "homeLocation": "自己店里",
+      "homeLocation": "路口拐角",
       "isRoamer": false
     },
     "relationships": [],
@@ -876,8 +748,8 @@
       "mood": 0,
       "health": 1,
       "busy": false,
-      "currentLocation": "自己店里",
-      "currentActivity": "煎药/准备"
+      "currentLocation": "路口拐角",
+      "currentActivity": "准备茶叶/烧水"
     },
     "appearance": {
       "spriteType": "皮影人-标准",
@@ -887,57 +759,47 @@
         "偶尔张望"
       ]
     },
-    "createdAt": 1784194303375,
+    "createdAt": 1785166626014,
     "generation": 1,
     "tags": [
-      "扛着",
-      "可靠的",
-      "沉默的",
-      "怕麻烦的",
+      "在找",
+      "天真的",
+      "倔强的",
       "网格:第二格·生活街",
-      "职业:中医",
+      "职业:茶馆老板",
       "性别:male"
     ],
     "_mirrorTags": [
       {
         "category": "state",
-        "tag": "扛着",
-        "desc": "身上有东西，但没放下",
-        "weight": 2
+        "tag": "在找",
+        "desc": "不知道自己想找什么，但还在找"
       },
       {
         "category": "essence",
-        "tag": "可靠的",
-        "desc": "他说的话能信",
-        "weight": 3
-      },
-      {
-        "category": "essence",
-        "tag": "沉默的",
-        "desc": "不说话但有分量",
-        "weight": 2
+        "tag": "天真的",
+        "desc": "老了还是孩子气"
       },
       {
         "category": "facet",
-        "tag": "怕麻烦的",
-        "desc": "能简单绝不复杂",
-        "weight": 2
+        "tag": "倔强的",
+        "desc": "认准了就不转弯"
       }
     ],
     "_playerMemories": {}
   },
   {
-    "id": "npc_1784194303375_8",
-    "name": "雷守常",
-    "age": 26,
-    "occupation": "牙医",
-    "socialRole": "医生",
+    "id": "npc_1785166626014_7",
+    "name": "殷华",
+    "age": 53,
+    "occupation": "杂货店老板",
+    "socialRole": "小老板",
     "personality": {
-      "openness": 0.37810155699908293,
-      "conscientiousness": 0.8486098998369584,
-      "extraversion": 0.40648704067087443,
-      "agreeableness": 0.8903130112004831,
-      "neuroticism": 0.567860906976363
+      "openness": 0.5196131905610584,
+      "conscientiousness": 0.32459373927360535,
+      "extraversion": 0.5164071634645477,
+      "agreeableness": 0.8618676998067755,
+      "neuroticism": 0.5823570799738654
     },
     "speech": {
       "tone": [
@@ -947,10 +809,378 @@
       "favoriteThemes": [
         "生活日常",
         "他人",
-        "担忧",
-        "工作"
+        "担忧"
       ],
-      "catchphrase": "最好的医生是你自己的身体"
+      "catchphrase": "这条街上来来去去的人，有一半我不认识"
+    },
+    "schedule": {
+      "daily": [
+        {
+          "startHour": 23,
+          "endHour": 6,
+          "activity": "睡眠",
+          "location": "家"
+        },
+        {
+          "startHour": 7,
+          "endHour": 9,
+          "activity": "进货/整理货架",
+          "location": "杂货店"
+        },
+        {
+          "startHour": 9,
+          "endHour": 18,
+          "activity": "营业",
+          "location": "杂货店"
+        },
+        {
+          "startHour": 18,
+          "endHour": 20,
+          "activity": "理货/算账",
+          "location": "杂货店"
+        },
+        {
+          "startHour": 20,
+          "endHour": 22,
+          "activity": "陪家人",
+          "location": "家"
+        }
+      ],
+      "weekly": [],
+      "seasonal": []
+    },
+    "spatial": {
+      "homeGrid": "第二格·生活街",
+      "homeLocation": "路口拐角",
+      "isRoamer": false
+    },
+    "relationships": [],
+    "memories": [],
+    "state": {
+      "mood": 0,
+      "health": 1,
+      "busy": false,
+      "currentLocation": "路口拐角",
+      "currentActivity": "进货/整理货架"
+    },
+    "appearance": {
+      "spriteType": "皮影人-标准",
+      "props": [],
+      "animationHints": [
+        "站立",
+        "偶尔张望"
+      ]
+    },
+    "createdAt": 1785166626014,
+    "generation": 1,
+    "tags": [
+      "刚醒",
+      "有趣的",
+      "心软的",
+      "网格:第二格·生活街",
+      "职业:杂货店老板",
+      "性别:male"
+    ],
+    "_mirrorTags": [
+      {
+        "category": "state",
+        "tag": "刚醒",
+        "desc": "之前昏昏沉沉的，现在醒了"
+      },
+      {
+        "category": "essence",
+        "tag": "有趣的",
+        "desc": "和他说话不无聊"
+      },
+      {
+        "category": "facet",
+        "tag": "心软的",
+        "desc": "容易被人打动"
+      }
+    ],
+    "_playerMemories": {}
+  },
+  {
+    "id": "npc_1785166626014_8",
+    "name": "贾清风",
+    "age": 32,
+    "occupation": "图书管理员",
+    "socialRole": "管理员",
+    "personality": {
+      "openness": 0.4983854581184146,
+      "conscientiousness": 0.5839102806730446,
+      "extraversion": 0.2874486909143516,
+      "agreeableness": 0.2619714613133206,
+      "neuroticism": 0.5747461624299012
+    },
+    "speech": {
+      "tone": [
+        "寡言",
+        "直接"
+      ],
+      "pace": "慢",
+      "favoriteThemes": [
+        "生活日常",
+        "担忧"
+      ],
+      "catchphrase": "钥匙只有一把，丢了就麻烦了"
+    },
+    "schedule": {
+      "daily": [
+        {
+          "startHour": 23,
+          "endHour": 6,
+          "activity": "睡眠",
+          "location": "家"
+        },
+        {
+          "startHour": 9,
+          "endHour": 12,
+          "activity": "整理书架",
+          "location": "图书馆"
+        },
+        {
+          "startHour": 12,
+          "endHour": 13,
+          "activity": "午饭",
+          "location": "生活街"
+        },
+        {
+          "startHour": 13,
+          "endHour": 18,
+          "activity": "值班",
+          "location": "图书馆"
+        },
+        {
+          "startHour": 18,
+          "endHour": 19,
+          "activity": "关灯",
+          "location": "图书馆"
+        },
+        {
+          "startHour": 19,
+          "endHour": 20,
+          "activity": "遛狗",
+          "location": "公园"
+        },
+        {
+          "startHour": 20,
+          "endHour": 22,
+          "activity": "看书",
+          "location": "家"
+        }
+      ],
+      "weekly": [],
+      "seasonal": []
+    },
+    "spatial": {
+      "homeGrid": "第三格·边缘",
+      "homeLocation": "图书馆门口",
+      "isRoamer": false
+    },
+    "relationships": [],
+    "memories": [],
+    "state": {
+      "mood": 0,
+      "health": 1,
+      "busy": false,
+      "currentLocation": "图书馆门口",
+      "currentActivity": "整理书架"
+    },
+    "appearance": {
+      "spriteType": "皮影人-标准",
+      "props": [],
+      "animationHints": [
+        "站立",
+        "偶尔张望"
+      ]
+    },
+    "createdAt": 1785166626014,
+    "generation": 1,
+    "tags": [
+      "扛着",
+      "豁达的",
+      "慢热的",
+      "网格:第三格·边缘",
+      "职业:图书管理员",
+      "性别:male"
+    ],
+    "_mirrorTags": [
+      {
+        "category": "state",
+        "tag": "扛着",
+        "desc": "身上有东西，但没放下"
+      },
+      {
+        "category": "essence",
+        "tag": "豁达的",
+        "desc": "看得开"
+      },
+      {
+        "category": "facet",
+        "tag": "慢热的",
+        "desc": "开始冷，热了就不冷"
+      }
+    ],
+    "_playerMemories": {}
+  },
+  {
+    "id": "npc_1785166626014_9",
+    "name": "路安歌",
+    "age": 34,
+    "occupation": "修理工",
+    "socialRole": "维修师傅",
+    "personality": {
+      "openness": 0.2846217119255639,
+      "conscientiousness": 0.4352644769301749,
+      "extraversion": 0.20496880808642878,
+      "agreeableness": 0.9203223268905563,
+      "neuroticism": 0.7065692929494759
+    },
+    "speech": {
+      "tone": [
+        "寡言",
+        "温和",
+        "敏感"
+      ],
+      "pace": "慢",
+      "favoriteThemes": [
+        "生活日常",
+        "他人",
+        "担忧"
+      ],
+      "catchphrase": "修不好不收钱——但大部分能修好"
+    },
+    "schedule": {
+      "daily": [
+        {
+          "startHour": 23,
+          "endHour": 6,
+          "activity": "睡眠",
+          "location": "家"
+        },
+        {
+          "startHour": 7,
+          "endHour": 8,
+          "activity": "开门",
+          "location": "修理铺"
+        },
+        {
+          "startHour": 8,
+          "endHour": 12,
+          "activity": "修东西",
+          "location": "修理铺"
+        },
+        {
+          "startHour": 12,
+          "endHour": 13,
+          "activity": "午饭",
+          "location": "修理铺"
+        },
+        {
+          "startHour": 13,
+          "endHour": 18,
+          "activity": "修东西",
+          "location": "修理铺"
+        },
+        {
+          "startHour": 18,
+          "endHour": 19,
+          "activity": "打烊",
+          "location": "修理铺"
+        },
+        {
+          "startHour": 19,
+          "endHour": 22,
+          "activity": "休息/看电视",
+          "location": "家"
+        }
+      ],
+      "weekly": [],
+      "seasonal": []
+    },
+    "spatial": {
+      "homeGrid": "第三格·边缘",
+      "homeLocation": "学校门口",
+      "isRoamer": false
+    },
+    "relationships": [],
+    "memories": [],
+    "state": {
+      "mood": 0,
+      "health": 1,
+      "busy": false,
+      "currentLocation": "学校门口",
+      "currentActivity": "开门"
+    },
+    "appearance": {
+      "spriteType": "皮影人-标准",
+      "props": [],
+      "animationHints": [
+        "站立",
+        "偶尔张望"
+      ]
+    },
+    "createdAt": 1785166626015,
+    "generation": 1,
+    "tags": [
+      "在找",
+      "坚韧的",
+      "清醒的",
+      "太认真的",
+      "网格:第三格·边缘",
+      "职业:修理工",
+      "性别:female"
+    ],
+    "_mirrorTags": [
+      {
+        "category": "state",
+        "tag": "在找",
+        "desc": "不知道自己想找什么，但还在找"
+      },
+      {
+        "category": "essence",
+        "tag": "坚韧的",
+        "desc": "摔倒了会爬起来"
+      },
+      {
+        "category": "essence",
+        "tag": "清醒的",
+        "desc": "知道自己在干什么"
+      },
+      {
+        "category": "facet",
+        "tag": "太认真的",
+        "desc": "什么事都当真"
+      }
+    ],
+    "_playerMemories": {}
+  },
+  {
+    "id": "npc_1785166626015_10",
+    "name": "辛采采",
+    "age": 28,
+    "occupation": "护士",
+    "socialRole": "医护",
+    "personality": {
+      "openness": 0.2442113156671458,
+      "conscientiousness": 0.5173462562919474,
+      "extraversion": 0.05,
+      "agreeableness": 0.95,
+      "neuroticism": 0.5719328935085816
+    },
+    "speech": {
+      "tone": [
+        "寡言",
+        "温和"
+      ],
+      "pace": "慢",
+      "favoriteThemes": [
+        "生活日常",
+        "他人",
+        "担忧"
+      ],
+      "catchphrase": "病房里的人笑一下，比什么药都管用"
     },
     "schedule": {
       "daily": [
@@ -1002,138 +1232,6 @@
     },
     "spatial": {
       "homeGrid": "第三格·边缘",
-      "homeLocation": "修理铺前",
-      "isRoamer": false
-    },
-    "relationships": [],
-    "memories": [],
-    "state": {
-      "mood": 0,
-      "health": 1,
-      "busy": false,
-      "currentLocation": "修理铺前",
-      "currentActivity": "通勤"
-    },
-    "appearance": {
-      "spriteType": "皮影人-标准",
-      "props": [],
-      "animationHints": [
-        "站立",
-        "偶尔张望"
-      ]
-    },
-    "createdAt": 1784194303375,
-    "generation": 1,
-    "tags": [
-      "在路上",
-      "温暖的",
-      "一根筋的",
-      "网格:第三格·边缘",
-      "职业:牙医",
-      "性别:male"
-    ],
-    "_mirrorTags": [
-      {
-        "category": "state",
-        "tag": "在路上",
-        "desc": "还没到，但也不急着到",
-        "weight": 3
-      },
-      {
-        "category": "essence",
-        "tag": "温暖的",
-        "desc": "靠近就会觉得暖和",
-        "weight": 3
-      },
-      {
-        "category": "facet",
-        "tag": "一根筋的",
-        "desc": "脑子里只有一根线",
-        "weight": 2
-      }
-    ],
-    "_playerMemories": {}
-  },
-  {
-    "id": "npc_1784194303375_9",
-    "name": "沈处静",
-    "age": 36,
-    "occupation": "老师",
-    "socialRole": "教师",
-    "personality": {
-      "openness": 0.08358598497201941,
-      "conscientiousness": 0.513931401082534,
-      "extraversion": 0.4110862420744172,
-      "agreeableness": 0.2139640539355181,
-      "neuroticism": 0.17986279451060638
-    },
-    "speech": {
-      "tone": [
-        "直接",
-        "沉着"
-      ],
-      "pace": "中",
-      "favoriteThemes": [
-        "生活日常"
-      ],
-      "catchphrase": "学问是学不完的"
-    },
-    "schedule": {
-      "daily": [
-        {
-          "startHour": 23,
-          "endHour": 6,
-          "activity": "睡眠",
-          "location": "家"
-        },
-        {
-          "startHour": 7,
-          "endHour": 8,
-          "activity": "通勤",
-          "location": "街道"
-        },
-        {
-          "startHour": 8,
-          "endHour": 12,
-          "activity": "上课",
-          "location": "学校"
-        },
-        {
-          "startHour": 12,
-          "endHour": 13,
-          "activity": "午饭",
-          "location": "学校"
-        },
-        {
-          "startHour": 13,
-          "endHour": 17,
-          "activity": "备课/上课",
-          "location": "学校"
-        },
-        {
-          "startHour": 17,
-          "endHour": 18,
-          "activity": "通勤",
-          "location": "街道"
-        },
-        {
-          "startHour": 18,
-          "endHour": 20,
-          "activity": "批作业",
-          "location": "家"
-        },
-        {
-          "startHour": 20,
-          "endHour": 22,
-          "activity": "备课",
-          "location": "家"
-        }
-      ],
-      "weekly": [],
-      "seasonal": []
-    },
-    "spatial": {
-      "homeGrid": "第三格·边缘",
       "homeLocation": "学校门口",
       "isRoamer": false
     },
@@ -1154,169 +1252,37 @@
         "偶尔张望"
       ]
     },
-    "createdAt": 1784194303375,
+    "createdAt": 1785166626015,
     "generation": 1,
     "tags": [
-      "燃烧着的",
+      "等着",
+      "有趣的",
       "清醒的",
-      "爱发呆的",
+      "太认真的",
       "网格:第三格·边缘",
-      "职业:老师",
+      "职业:护士",
       "性别:female"
     ],
     "_mirrorTags": [
       {
         "category": "state",
-        "tag": "燃烧着的",
-        "desc": "心里有团火，还没烧完",
-        "weight": 2
+        "tag": "等着",
+        "desc": "等一个人，等一件事，等天亮"
+      },
+      {
+        "category": "essence",
+        "tag": "有趣的",
+        "desc": "和他说话不无聊"
       },
       {
         "category": "essence",
         "tag": "清醒的",
-        "desc": "知道自己在干什么",
-        "weight": 2
+        "desc": "知道自己在干什么"
       },
       {
         "category": "facet",
-        "tag": "爱发呆的",
-        "desc": "常常不知道在想什么",
-        "weight": 2
-      }
-    ],
-    "_playerMemories": {}
-  },
-  {
-    "id": "npc_1784194303375_10",
-    "name": "郭强",
-    "age": 46,
-    "occupation": "老师",
-    "socialRole": "教师",
-    "personality": {
-      "openness": 0.11389173884126086,
-      "conscientiousness": 0.95,
-      "extraversion": 0.19298605394200016,
-      "agreeableness": 0.8239400188872152,
-      "neuroticism": 0.5224777604998382
-    },
-    "speech": {
-      "tone": [
-        "寡言",
-        "温和"
-      ],
-      "pace": "慢",
-      "favoriteThemes": [
-        "生活日常",
-        "他人",
-        "担忧",
-        "工作"
-      ],
-      "catchphrase": "教书容易，育人难"
-    },
-    "schedule": {
-      "daily": [
-        {
-          "startHour": 23,
-          "endHour": 6,
-          "activity": "睡眠",
-          "location": "家"
-        },
-        {
-          "startHour": 7,
-          "endHour": 8,
-          "activity": "通勤",
-          "location": "街道"
-        },
-        {
-          "startHour": 8,
-          "endHour": 12,
-          "activity": "上课",
-          "location": "学校"
-        },
-        {
-          "startHour": 12,
-          "endHour": 13,
-          "activity": "午饭",
-          "location": "学校"
-        },
-        {
-          "startHour": 13,
-          "endHour": 17,
-          "activity": "备课/上课",
-          "location": "学校"
-        },
-        {
-          "startHour": 17,
-          "endHour": 18,
-          "activity": "通勤",
-          "location": "街道"
-        },
-        {
-          "startHour": 18,
-          "endHour": 20,
-          "activity": "批作业",
-          "location": "家"
-        },
-        {
-          "startHour": 20,
-          "endHour": 22,
-          "activity": "备课",
-          "location": "家"
-        }
-      ],
-      "weekly": [],
-      "seasonal": []
-    },
-    "spatial": {
-      "homeGrid": "第三格·边缘",
-      "homeLocation": "图书馆门口",
-      "isRoamer": false
-    },
-    "relationships": [],
-    "memories": [],
-    "state": {
-      "mood": 0,
-      "health": 1,
-      "busy": false,
-      "currentLocation": "图书馆门口",
-      "currentActivity": "通勤"
-    },
-    "appearance": {
-      "spriteType": "皮影人-标准",
-      "props": [],
-      "animationHints": [
-        "站立",
-        "偶尔张望"
-      ]
-    },
-    "createdAt": 1784194303375,
-    "generation": 1,
-    "tags": [
-      "扛着",
-      "温暖的",
-      "怕麻烦的",
-      "网格:第三格·边缘",
-      "职业:老师",
-      "性别:male"
-    ],
-    "_mirrorTags": [
-      {
-        "category": "state",
-        "tag": "扛着",
-        "desc": "身上有东西，但没放下",
-        "weight": 2
-      },
-      {
-        "category": "essence",
-        "tag": "温暖的",
-        "desc": "靠近就会觉得暖和",
-        "weight": 3
-      },
-      {
-        "category": "facet",
-        "tag": "怕麻烦的",
-        "desc": "能简单绝不复杂",
-        "weight": 2
+        "tag": "太认真的",
+        "desc": "什么事都当真"
       }
     ],
     "_playerMemories": {}
