@@ -3,370 +3,252 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>如是 · 十二系统拓扑图</title>
+<title>如是 · 十二系统 · 五层协议栈</title>
 <style>
 :root {
   --bg: #0d0d0c;
-  --card: #151412;
-  --border: #222018;
-  --text: #c4c0b2;
-  --accent: #d4a574;
-  --dim: #6a6a5a;
-  --green: #5a8a3a;
-  --blue: #4a7a9b;
-  --red: #8a4a3a;
-  --gold: #b09050;
-  --muted-bg: #1a1a16;
+  --layer1: #1a1a16; --layer1b: #2a2818; /* 数据层·大地色 */
+  --layer2: #151c12; --layer2b: #1e2818; /* 生命层·翠绿 */
+  --layer3: #12141c; --layer3b: #1a1c28; /* 通信层·靛蓝 */
+  --layer4: #1a121c; --layer4b: #281a28; /* 认知层·紫调 */
+  --layer5: #1c1412; --layer5b: #281a18; /* 表达层·暖褐 */
+  --text: #c4c0b2; --accent: #d4a574; --dim: #6a6a5a;
+  --green: #5a8a3a; --gold: #b09050; --red: #8a4a3a;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { height: 100%; background: var(--bg); color: var(--text); font-family: "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; overflow: hidden; }
 body { display: flex; flex-direction: column; }
 
-/* Toolbar */
 #toolbar {
-  display: flex; gap: 8px; padding: 10px 16px;
-  background: #111110; border-bottom: 1px solid var(--border);
-  align-items: center; flex-shrink: 0;
+  display: flex; gap: 10px; padding: 10px 16px;
+  background: #111110; border-bottom: 1px solid #222018;
+  align-items: center; flex-shrink: 0; flex-wrap: wrap;
 }
-#toolbar h1 { font-size: 16px; font-weight: 600; color: var(--accent); margin-right: auto; }
-#toolbar span { font-size: 11px; color: var(--dim); }
-#toolbar .legend { display: flex; gap: 12px; align-items: center; margin-left: 16px; }
-.leg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
-.leg-dot.ready { background: var(--green); }
-.leg-dot.wip { background: var(--gold); }
-.leg-dot.plan { background: var(--dim); }
+#toolbar h1 { font-size: 16px; font-weight: 700; color: var(--accent); margin-right: auto; }
+#toolbar .badge { font-size: 9px; padding: 3px 8px; border-radius: 3px; font-weight: 600; }
+#toolbar .badge.l5 { background: #2a1a14; color: #c09060; }
+#toolbar .badge.l4 { background: #201820; color: #a080c0; }
+#toolbar .badge.l3 { background: #141820; color: #6a8aba; }
+#toolbar .badge.l2 { background: #142014; color: #6a9a4a; }
+#toolbar .badge.l1 { background: #1a1a12; color: #9a9a6a; }
 
-/* Main canvas area */
-#main { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
-#canvas { position: absolute; top:0; left:0; }
-#main { cursor: move; }
-#main:active { cursor: grabbing; }
+#main { flex: 1; position: relative; overflow: hidden; }
+svg { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; }
 
-/* System Card (HTML overlays) */
-.sys-card {
-  position: absolute; width: 220px; background: var(--card);
-  border: 1px solid var(--border); border-radius: 6px;
-  padding: 14px 16px; cursor: pointer;
-  transition: border-color .15s, box-shadow .15s;
+.layer-band {
+  position: absolute; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: flex-start;
+  padding: 0 20px; font-size: 12px; font-weight: 700;
+  pointer-events: none; z-index: 1; opacity: 0.7;
 }
-.sys-card:hover { border-color: var(--accent); box-shadow: 0 0 12px rgba(212,165,116,0.15); }
-.sys-card.selected { border-color: var(--accent); box-shadow: 0 0 20px rgba(212,165,116,0.25); }
-.sys-card .name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
-.sys-card .en { font-size: 10px; color: var(--dim); margin-bottom: 8px; }
-.sys-card .status { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 9px; font-weight: 600; margin-bottom: 8px; }
-.sys-card .status.ready { background: #1a2a10; color: var(--green); }
-.sys-card .status.wip { background: #2a1e0a; color: var(--gold); }
-.sys-card .status.plan { background: #1a1a18; color: var(--dim); }
-.sys-card .desc { font-size: 11px; color: var(--text); line-height: 1.5; }
-.sys-card .channels { margin-top: 8px; font-size: 9px; color: var(--dim); }
-.sys-card .channels b { color: var(--accent); }
 
-/* Info panel */
+.node {
+  position: absolute; width: 200px; background: #151412;
+  border: 1px solid #222018; border-radius: 8px;
+  padding: 14px 16px; cursor: pointer; z-index: 2;
+  transition: all .15s;
+}
+.node:hover { border-color: var(--accent); box-shadow: 0 0 16px rgba(212,165,116,0.18); transform: translateY(-1px); }
+.node.selected { border-color: var(--accent); box-shadow: 0 0 20px rgba(212,165,116,0.3); }
+.node .sys-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+.node .sys-eng { font-size: 10px; color: var(--dim); margin-bottom: 6px; }
+.node .sys-status { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 9px; font-weight: 600; margin-bottom: 6px; }
+.node .sys-status.done { background: #1a2a10; color: var(--green); }
+.node .sys-status.wip { background: #2a1e0a; color: var(--gold); }
+.node .sys-status.todo { background: #1a1a18; color: var(--dim); }
+.node .sys-desc { font-size: 11px; line-height: 1.5; color: var(--text); }
+
 #info {
   position: absolute; bottom: 0; left: 0; right: 0;
-  padding: 12px 16px; background: #111110; border-top: 1px solid var(--border);
-  font-size: 11px; color: var(--dim); pointer-events: none;
+  padding: 14px 20px; background: #111110; border-top: 1px solid #222018;
+  font-size: 12px; color: var(--dim); pointer-events: none; line-height: 1.7;
 }
-
-/* SVG edges container */
-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-svg line { stroke-width: 1; stroke-opacity: 0.5; }
-svg line.event { stroke: #6a9a3a; stroke-dasharray: 6 3; }
-svg line.query { stroke: #4a7a9b; stroke-dasharray: 3 3; }
-svg line.command { stroke: #b09050; }
-svg text { font-size: 9px; fill: var(--dim); }
+#info b { color: var(--accent); }
+#legend { display: flex; gap: 14px; font-size: 10px; color: var(--dim); align-items: center; }
+.lg-dot { width: 7px; height: 7px; border-radius: 2px; display: inline-block; margin-right: 3px; }
 </style>
 </head>
 <body>
 <div id="toolbar">
-  <h1>如是 · 十二系统拓扑图</h1>
-  <div class="legend">
-    <span><span class="leg-dot ready"></span>已有代码</span>
-    <span><span class="leg-dot wip"></span>部分实现</span>
-    <span><span class="leg-dot plan"></span>设计阶段</span>
+  <h1>如是 · 五层协议栈</h1>
+  <div id="legend">
+    <span><span class="lg-dot" style="background:var(--green)"></span>已有代码</span>
+    <span><span class="lg-dot" style="background:var(--gold)"></span>部分实现</span>
+    <span><span class="lg-dot" style="background:var(--dim)"></span>设计阶段</span>
   </div>
-  <span style="margin-left:12px">—— 连线: <span style="color:#6a9a3a">事件</span> <span style="color:#4a7a9b">查询</span> <span style="color:#b09050">命令</span></span>
-  <span style="margin-left:12px;font-size:10px">拖拽移动 / 滚轮缩放 / 点击系统看详情</span>
+  <span class="badge l5">表达层</span>
+  <span class="badge l4">认知层</span>
+  <span class="badge l3">通信层</span>
+  <span class="badge l2">生命层</span>
+  <span class="badge l1">数据层</span>
 </div>
 <div id="main">
-  <svg id="edges"></svg>
-  <div id="cards"></div>
-  <div id="info">点击任意系统查看依赖与触发方式</div>
+  <svg id="svg"></svg>
 </div>
+<div id="info">点击系统卡片查看详情</div>
 
 <script>
-// ============ 数据定义 ============
-
-const SYSTEMS = [
-  {
-    id: 'zhy', name: '阵元', en: 'Zhenyuan · Skeleton',
-    status: 'ready', x: 250, y: 80,
-    desc: '空间骨架。城市网格、格位坐标、嵌套子格。玩家/NPC 的物理位置源。',
-    channels: ['grid.update', 'grid.query', 'grid.expand'],
-    dependsOn: [],
-    triggers: ['事件: NPC移动 → 位置更新', '事件: 女娲挂载NPC → 分配格位', '查询: 膜翻牌请求区域数据'],
-    note: '✅ array-engine.js 已有。需改为通衢注册模式。'
-  },
-  {
-    id: 'nw', name: '女娲', en: 'Nüwa · Hematopoiesis',
-    status: 'ready', x: 480, y: 80,
-    desc: 'NPC 生成与演化。从基因池生成NPC、赛季更替时变异/新生/离去。',
-    channels: ['npc.spawn', 'npc.evolve', 'npc.behavior', 'time.tick'],
-    dependsOn: ['阵元（分配到格位）', '钟鼓（季节推进信号）'],
-    triggers: ['命令: 阵元请求在格位上生成NPC', '事件: 钟鼓→赛季结束 → 执行演化', '查询: 返回NPC数据'],
-    note: '✅ P1工厂+P4+P5已验证。需挂载到通衢。'
-  },
-  {
-    id: 'mf', name: '膜翻牌', en: 'Membrane · Breathing',
-    status: 'ready', x: 420, y: 260,
-    desc: '两场景往复切换。玩家在阳台和街道之间翻牌，不是换屏——是翻转。',
-    channels: ['view.flip', 'grid.update', 'render.scene'],
-    dependsOn: ['阵元（读取场景数据）', '浮光（渲染输出）'],
-    triggers: ['事件: 玩家点击→触发翻牌动画', '查询: 向阵元请求当前场景格位数据', '事件: 翻牌完成→通知浮光切换渲染'],
-    note: '✅ 五种模式已验证。当前是纯色演示，需改为真实场景数据。'
-  },
-  {
-    id: 'tq', name: '通衢', en: 'Tongqu · Nerve',
-    status: 'ready', x: 550, y: 380,
-    desc: '消息总线。所有模块之间的唯一通信通道。不读内容，只路由。',
-    channels: ['system.default'],
-    dependsOn: [],
-    triggers: ['（它是被所有人调用的基础设施）'],
-    note: '✅ v1完成，28/28验证通过。异步投递，模块注册，消息日志。'
-  },
-  {
-    id: 'zg', name: '钟鼓', en: 'Zhonggu · Heart',
-    status: 'plan', x: 140, y: 260,
-    desc: '时间心跳。游戏日历推进、日夜循环、季节轮替、赛季更替。到点做该做的事。',
-    channels: ['time.tick', 'time.control', 'time.cycle'],
-    dependsOn: ['丹元（接收时间推进事件，触发NPC行为调整）'],
-    triggers: ['tick: 每15分钟一次(游戏) → broadcast time.tick', 'event: 日落/日出/除夕 → broadcast', 'command: 丹元可加速/暂停时间'],
-    note: '❌ 未实现。npc-scheduler 有部分时间逻辑，需要抽出为独立钟鼓模块。'
-  },
-  {
-    id: 'py', name: '皮影', en: 'Piying · Skin',
-    status: 'plan', x: 640, y: 180,
-    desc: '视觉风格系统。配色方案、材质参数（宣纸/淡墨/皮影关节）、漫画笔触。',
-    channels: ['render.palette', 'render.material', 'render.style'],
-    dependsOn: ['浮光（接收配色参数 → 应用到Canvas）'],
-    triggers: ['查询: 浮光请求当前场景配色', '事件: 场景切换→广播新配色方案'],
-    note: '❌ 未实现。概念图ref-01~05、视觉风格文档已在，需转为数据化配色方案。'
-  },
-  {
-    id: 'kh', name: '刻痕', en: 'Kehen · Memory',
-    status: 'wip', x: 740, y: 300,
-    desc: '玩家与NPC的记忆网络。你的足迹、对视、对话——都被记住。有自然衰减。',
-    channels: ['memory.write', 'memory.query', 'memory.evolve', 'time.tick'],
-    dependsOn: ['通衢（监听所有模块的交互事件）', '钟鼓（记忆衰减按时间推进）'],
-    triggers: ['事件: NPC对话→自动写入记忆', '事件: 玩家进入新格位→写入足迹', '查询: NPC响应请求→读取连接度历史', 'event: tick→7天后模糊，30天后残值'],
-    note: '⚠️ npc-player-memory.js 已有NPC侧。玩家记忆数据结构待补。'
-  },
-  {
-    id: 'fg', name: '浮光', en: 'Fuguang · Perception',
-    status: 'plan', x: 340, y: 450,
-    desc: '统一渲染引擎。从阵元读空间 + 从皮影取配色 → 输出Canvas帧。',
-    channels: ['render.frame', 'render.cull', 'view.flip'],
-    dependsOn: ['阵元（空间数据）', '皮影（配色/材质）', '膜翻牌（场景切换信号）'],
-    triggers: ['tick: 每帧→requestAnimationFrame', '事件: 膜翻牌切换→刷新渲染层', '内部: 视口裁剪脏矩形更新'],
-    note: '❌ 未实现。当前渲染散落在各HTML里。需抽取为独立glimmer-engine.js。'
-  },
-  {
-    id: 'dy', name: '丹元', en: 'Danyuan · Core',
-    status: 'plan', x: 560, y: 520,
-    desc: '全局思维中枢。五行推演器 + 事件调度器 + AI叙事引擎。问：在这个世界里，什么样的人会出现？',
-    channels: ['thinking.compute', 'thinking.decide', 'event.schedule'],
-    dependsOn: ['通衢（接收所有模块的查询请求）', '五行引擎（推演依据）', '钟鼓（事件按时间触发）'],
-    triggers: ['查询: 任何模块需要AI判断→发给丹元', '事件: 赛季更替→推演文明方向', 'command: 生成全局事件、NPC行为偏差'],
-    note: '❌ 未实现。五行引擎有wuxing-engine.js基础。这是Casey需要决策的核心——丹元是推演器/调度器/叙事引擎中的哪个？'
-  },
-  {
-    id: 'my', name: '免疫', en: 'Mianyi · Immunity',
-    status: 'wip', x: 40, y: 420,
-    desc: '系统健康守护。自动过滤不属如是的负面内容，赛季更替时审计人口分布。',
-    channels: ['audit.review', 'audit.filter', 'system.health'],
-    dependsOn: ['女娲（NPC生成时做质量审核）', '刻痕（检测异常记忆模式）'],
-    triggers: ['事件: NPC生成/变异→自动过质量护栏', 'command: 定期巡检通衢消息日志', 'alert: 系统健康异常→通知丹元'],
-    note: '⚠️ P4+P5验证中有免疫逻辑雏形。mirror-tag-audit.js 镜像标签审核已有。'
-  },
-  {
-    id: 'cy', name: '传言', en: 'Chuanyan · Voice',
-    status: 'plan', x: 680, y: 500,
-    desc: 'NPC对话系统。点击气泡说话，不是面板。NPC之间也有流言和闲聊。',
-    channels: ['dialogue.speak', 'dialogue.gossip', 'dialogue.write'],
-    dependsOn: ['通衢（收发对话事件）', '刻痕（记忆影响对话内容）', '丹元（AI生成对话）'],
-    triggers: ['事件: 玩家点击NPC→气泡弹出', 'event: NPC之间→后台生成闲聊流言', 'command: 刻痕触发回忆→NPC说出过去的事'],
-    note: '❌ 未实现。NPC口头禅池已在P1中生成。对话系统待两周计划P1。'
-  },
-  {
-    id: 'jb', name: '界碑', en: 'Jiebei · Boundary',
-    status: 'plan', x: 200, y: 510,
-    desc: '门禁与权限。操行分系统、登录认证、功能限制。你选择我，我也在选择你。',
-    channels: ['access.check', 'access.revoke', 'auth.login'],
-    dependsOn: ['通衢（拦截消息）', '刻痕（操行分变化写入记忆）'],
-    triggers: ['query: 丹元/女娲请求→检查操行分级', 'event: 操行分低于阈值→限制功能', 'alert: 永久关闭→真人审核流程'],
-    note: '❌ 未实现。操行分系统设计已在MEMORY.md和GDD中，无代码。'
-  }
+// ── 五层数据 ──
+const LAYERS = [
+  { name:'表达层', en:'Expression', y:30, h:170, color:'#2a1a14', nodes:[
+    { id:'fg', name:'浮光', eng:'Glimmer · 感觉', status:'todo', x:50, y:65, desc:'统一Canvas渲染引擎。从数据层读空间→从认知层取配色→输出画面帧。','channels':['render.frame','render.cull'], deps:'阵元(空间数据) / 皮影(配色) / 膜翻牌(场景切换信号)', trigger:'每帧→requestAnimationFrame / 膜翻牌切换→重绘' },
+    { id:'py', name:'皮影', eng:'Piying · 皮肤', status:'todo', x:270, y:65, desc:'视觉风格系统。配色映射、字体规则、漫画笔触参数。','channels':['render.palette','render.material'], deps:'浮光(输出配色方案)', trigger:'场景变化→广播新配色' },
+    { id:'cy', name:'传言', eng:'Chuanyan · 口舌', status:'todo', x:490, y:65, desc:'NPC对话气泡。点击→说话→不是面板。离线模板+AI生成两阶段。','channels':['dialogue.speak','dialogue.gossip'], deps:'刻痕(记忆影响对话) / 丹元(AI生成)', trigger:'玩家点击→气泡弹出 / NPC间→流言' },
+    { id:'mf', name:'膜翻牌', eng:'Membrane · 呼吸', status:'done', x:710, y:35, desc:'五场景切换交互。阳台↔街道↔星球翻转(非跳屏)。含内容燃料注入(原应潮)。','channels':['view.flip','content.inject'], deps:'阵元(场景数据) / 浮光(渲染输出)', trigger:'玩家点击→翻转动画 / 内容注入→世界接收' },
+    { id:'jb', name:'界碑', eng:'Jiebei · 门禁', status:'todo', x:710, y:110, desc:'登录/权限/操行分。双向选择——你选进来，世界选你。','channels':['access.check','auth.login'], deps:'刻痕(操行分变化记录)', trigger:'登录→权限检查 / 违规→操行分变化', note:'Alpha阶段不需要' },
+  ]},
+  { name:'认知层', en:'Cognition', y:210, h:140, color:'#201820', nodes:[
+    { id:'dy', name:'丹元', eng:'Danyuan · 中枢', status:'todo', x:50, y:50, desc:'全局思维中枢。五行推演器+事件调度器+AI叙事引擎。问：在这个世界里，什么样的人会出现？','channels':['thinking.compute','thinking.decide'], deps:'女娲(生成决策) / 五行引擎(推演依据) / 钟鼓(时序)', trigger:'赛季更替→推演 / 事件→AI决策', note:'先做空壳，等Casey决策' },
+    { id:'kh', name:'刻痕', eng:'Kehen · 记忆', status:'wip', x:270, y:50, desc:'记忆网络。NPC记忆+玩家记忆+连接度。自然衰减(7天模糊/30天残值)。','channels':['memory.write','memory.query'], deps:'女娲(记忆关联NPC) / 钟鼓(时间推进衰减)', trigger:'对话/相遇→写入 / tick→衰减' },
+    { id:'my', name:'免疫', eng:'Mianyi · 免疫', status:'wip', x:490, y:50, desc:'质量护栏。NPC生成审核+事件内容过滤+知识库自动审核。','channels':['audit.review','audit.filter'], deps:'女娲(生成时审核) / 刻痕(异常记忆检测)', trigger:'生成→过审 / 定期巡检→告警' },
+  ]},
+  { name:'通信层', en:'Communication', y:360, h:100, color:'#141820', nodes:[
+    { id:'tq', name:'通衢', eng:'Thoroughfare · 神经', status:'done', x:50, y:30, desc:'唯一协议栈。所有层之间的消息路由。异步非阻塞，超时静默丢弃。','channels':['system.default'], deps:'无(基础设施)', trigger:'发送→路由→投递', note:'✅ v1 完成，28/28 验证通过' },
+  ]},
+  { name:'生命层', en:'Life', y:470, h:140, color:'#142014', nodes:[
+    { id:'nw', name:'女娲', eng:'Nüwa · 造血', status:'done', x:50, y:50, desc:'NPC产生/变异/消亡。从人性光谱基因池组合生成，受五行气候影响。','channels':['npc.spawn','npc.evolve'], deps:'阵元(分配到格位) / 五行(推演NPC属性)', trigger:'赛季更替→演化 / 请求→生成' },
+    { id:'zg', name:'钟鼓', eng:'Zhonggu · 心脏', status:'wip', x:270, y:50, desc:'时间心跳。游戏日历、日夜循环、赛季轮替。到点做该做的事。','channels':['time.tick','time.cycle'], deps:'无(独立模块)', trigger:'tick→推进 / 赛季末→广播' },
+  ]},
+  { name:'数据层', en:'Data', y:620, h:130, color:'#1a1a12', nodes:[
+    { id:'zhy', name:'阵元', eng:'Zhenyuan · 骨骼', status:'done', x:50, y:40, desc:'空间坐标系统。格位索引、嵌套子格、视口数据输出。万物在此定位。','channels':['grid.query','grid.update'], deps:'无(地基)', trigger:'查询→返回数据 / 写入→更新' },
+  ]},
 ];
 
-// 连线定义: {from, to, type}  type: event(绿) / query(蓝) / command(金)
-const EDGES = [
-  { from: 'nw', to: 'zhy', type: 'command', label: 'NPC挂载到格位' },
-  { from: 'zhy', to: 'nw', type: 'query', label: '请求生成NPC' },
-  { from: 'mf', to: 'zhy', type: 'query', label: '请求场景格位数据' },
-  { from: 'zhy', to: 'mf', type: 'event', label: '格位更新→刷新显示' },
-  { from: 'mf', to: 'fg', type: 'command', label: '场景切换→重绘' },
-  { from: 'fg', to: 'zhy', type: 'query', label: '读取视口区域' },
-  { from: 'fg', to: 'py', type: 'query', label: '读取配色方案' },
-  { from: 'py', to: 'fg', type: 'event', label: '配色变更→刷新渲染' },
-  { from: 'zg', to: 'nw', type: 'event', label: 'tick→NPC调度' },
-  { from: 'zg', to: 'kh', type: 'event', label: 'tick→记忆衰减' },
-  { from: 'zg', to: 'mf', type: 'event', label: '日出日落→氛围切换' },
-  { from: 'zg', to: 'dy', type: 'event', label: '赛季更替→推演' },
-  { from: 'dy', to: 'zg', type: 'command', label: '加速/暂停时间' },
-  { from: 'dy', to: 'nw', type: 'command', label: '新赛季→演化NPC' },
-  { from: 'dy', to: 'cy', type: 'command', label: '生成全局叙事' },
-  { from: 'dy', to: 'zhy', type: 'command', label: '扩展/改造格位' },
-  { from: 'nw', to: 'my', type: 'event', label: 'NPC数据→过审' },
-  { from: 'my', to: 'nw', type: 'command', label: '审核结果→修正' },
-  { from: 'cy', to: 'kh', type: 'event', label: '对话→记录记忆' },
-  { from: 'kh', to: 'cy', type: 'query', label: '历史→影响对话' },
-  { from: 'jb', to: 'dy', type: 'query', label: '权限检查' },
-  { from: 'jb', to: 'zhy', type: 'command', label: '功能限制→格位锁定' },
-  { from: 'dy', to: 'jb', type: 'event', label: '操行分变化' },
-  { from: 'kh', to: 'my', type: 'event', label: '异常记忆→告警' },
-  { from: 'nw', to: 'cy', type: 'event', label: '新NPC发布→传言开启' },
-];
-
-// ============ 渲染逻辑 ============
-
+// ── 渲染 ──
 const main = document.getElementById('main');
-const edgesSvg = document.getElementById('edges');
-const cardsDiv = document.getElementById('cards');
+const svg = document.getElementById('svg');
 const info = document.getElementById('info');
+let scale = 1, ox = 0, oy = 0;
 
-let scale = 1;
-let offsetX = 0, offsetY = 0;
-let dragging = false, dragStartX, dragStartY, dragOffX, dragOffY;
-
-// 创建系统卡片
-SYSTEMS.forEach(sys => {
-  const el = document.createElement('div');
-  el.className = 'sys-card';
-  el.id = 'card-' + sys.id;
-  el.innerHTML = [
-    `<div class="name">${sys.name}</div>`,
-    `<div class="en">${sys.en}</div>`,
-    `<div class="status ${sys.status}">${sys.status === 'ready' ? '已有代码' : sys.status === 'wip' ? '部分实现' : '设计阶段'}</div>`,
-    `<div class="desc">${sys.desc}</div>`,
-    `<div class="channels"><b>监听:</b> ${sys.channels.join(', ')}</div>`,
-    sys.dependsOn.length ? `<div class="channels" style="margin-top:2px"><b>依赖:</b> ${sys.dependsOn.join('; ')}</div>` : '',
-  ].join('\n');
-  
-  el.addEventListener('click', (e) => {
-    e.stopPropagation();
-    // 选中效果
-    document.querySelectorAll('.sys-card.selected').forEach(c => c.classList.remove('selected'));
-    el.classList.add('selected');
-    // 更新底部
-    const triggers = sys.triggers.join('<br>    ');
-    info.innerHTML = `<b style="color:var(--accent);font-size:12px">${sys.name}</b> &nbsp; ${sys.note || ''}<br><br><b>触发方式:</b><br>    ${triggers}`;
-  });
-  
-  cardsDiv.appendChild(el);
-});
-
-// 位置应用
-function applyPositions() {
-  SYSTEMS.forEach(sys => {
-    const el = document.getElementById('card-' + sys.id);
-    if (!el) return;
-    el.style.left = (offsetX + sys.x * scale) + 'px';
-    el.style.top = (offsetY + sys.y * scale) + 'px';
-    el.style.width = (220 * scale) + 'px';
-    el.style.fontSize = (11 * scale) + 'px';
-  });
-}
-
-// SVG连线
-function drawEdges() {
-  let html = '';
-  EDGES.forEach(edge => {
-    const from = SYSTEMS.find(s => s.id === edge.from);
-    const to = SYSTEMS.find(s => s.id === edge.to);
-    if (!from || !to) return;
-    
-    const x1 = offsetX + (from.x + 110) * scale;
-    const y1 = offsetY + (from.y + 60) * scale;
-    const x2 = offsetX + (to.x + 110) * scale;
-    const y2 = offsetY + (to.y + 60) * scale;
-    
-    const mx = (x1 + x2) / 2;
-    const my = (y1 + y2) / 2;
-    
-    html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${edge.type}" />`;
-    html += `<text x="${mx}" y="${my - 4}" text-anchor="middle" fill="#6a6a5a" font-size="${9*scale}px">${edge.label}</text>`;
-  });
-  edgesSvg.innerHTML = html;
-}
-
-// 全部刷新
-function refresh() {
-  applyPositions();
-  drawEdges();
-}
-refresh();
-
-// ============ 交互相应 ============
-
-main.addEventListener('mousedown', (e) => {
-  if (e.target.closest('.sys-card')) return;
-  dragging = true;
-  dragStartX = e.clientX;
-  dragStartY = e.clientY;
-  dragOffX = offsetX;
-  dragOffY = offsetY;
-});
-
-window.addEventListener('mousemove', (e) => {
-  if (!dragging) return;
-  const dx = e.clientX - dragStartX;
-  const dy = e.clientY - dragStartY;
-  offsetX = dragOffX + dx;
-  offsetY = dragOffY + dy;
-  refresh();
-});
-
-window.addEventListener('mouseup', () => { dragging = false; });
-
-main.addEventListener('wheel', (e) => {
+main.addEventListener('wheel', e => {
   e.preventDefault();
-  const oldScale = scale;
   const rect = main.getBoundingClientRect();
-  const mx = e.clientX - rect.left;
-  const my = e.clientY - rect.top;
-  
-  if (e.deltaY < 0) scale = Math.min(2.0, scale * 1.1);
-  else scale = Math.max(0.4, scale / 1.1);
-  
-  // 以鼠标为中心缩放
-  offsetX = mx - (mx - offsetX) * (scale / oldScale);
-  offsetY = my - (my - offsetY) * (scale / oldScale);
-  
-  refresh();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const oldS = scale;
+  scale = e.deltaY < 0 ? Math.min(2, scale*1.1) : Math.max(0.5, scale/1.1);
+  ox = mx - (mx-ox)*(scale/oldS); oy = my - (my-oy)*(scale/oldS);
+  render();
 });
 
-// 初始: 适应窗口
+let dragging=false, sx,sy, sox,soy;
+main.addEventListener('mousedown', e => { if(e.target.closest('.node'))return; dragging=true; sx=e.clientX; sy=e.clientY; sox=ox; soy=oy; });
+window.addEventListener('mousemove', e => { if(!dragging)return; ox=sox+(e.clientX-sx); oy=soy+(e.clientY-sy); render(); });
+window.addEventListener('mouseup', () => dragging=false);
+
+function render() {
+  const W = main.clientWidth, H = main.clientHeight - 60;
+  
+  // Layer bands + zones
+  let ly = 60;
+  const zoneH = 180, gap = 20;
+  
+  let svgInner = '';
+  let html = '';
+  
+  for (let li = 0; li < LAYERS.length; li++) {
+    const layer = LAYERS[li];
+    const y = ox + ly * scale;
+    const h = zoneH * scale;
+    
+    // Layer background
+    html += `<div class="layer-band" style="top:${oy+ly*scale}px; left:0; right:0; height:${zoneH*scale}px; color:${layer.color}; text-align:left; padding-left:20px; justify-content:flex-start; border-top:1px solid ${layer.color}; opacity:0.5; gap:12px"><span>${layer.name}</span><span style="font-size:9px;opacity:0.6">${layer.en}</span></div>`;
+    
+    // Nodes
+    for (const node of layer.nodes) {
+      const nx = ox + node.x * scale;
+      const ny = oy + (ly + node.y) * scale;
+      const w = 200 * scale;
+      
+      const stLabel = node.status === 'done' ? '已有代码' : node.status === 'wip' ? '部分实现' : '设计阶段';
+      const stClass = node.status === 'done' ? 'done' : node.status === 'wip' ? 'wip' : 'todo';
+      
+      html += `<div class="node" id="node-${node.id}" style="left:${nx}px;top:${ny}px;width:${w}px;font-size:${11*scale}px" onclick="selectNode('${node.id}')">
+        <div class="sys-name" style="font-size:${14*scale}px">${node.name}</div>
+        <div class="sys-eng" style="font-size:${9*scale}px">${node.eng}</div>
+        <div class="sys-status ${stClass}">${stLabel}</div>
+        <div class="sys-desc" style="font-size:${10*scale}px">${node.desc}</div>
+        <div style="font-size:${8*scale}px;color:var(--dim);margin-top:4px"><b>监听:</b> ${node.channels.join(', ')}</div>
+      </div>`;
+    }
+    
+    ly += zoneH + gap;
+  }
+  
+  // Arrows for key connections
+  const edges = [
+    // 数据层 → 生命层
+    {f:'zhy',t:'nw',c:'#5a8a3a',l:'格位查询'},
+    // 生命层 → 认知层
+    {f:'nw',t:'dy',c:'#5a8a3a',l:'NPC状态'},
+    {f:'zg',t:'dy',c:'#5a8a3a',l:'赛季信号'},
+    {f:'zg',t:'kh',c:'#5a8a3a',l:'时间推进'},
+    // 认知层 → 表达层
+    {f:'dy',t:'cy',c:'#5a8a3a',l:'对话生成'},
+    {f:'kh',t:'cy',c:'#b09050',l:'记忆影响对话'},
+    {f:'kh',t:'mf',c:'#b09050',l:'建立连接'},
+    {f:'my',t:'nw',c:'#6a5a6a',l:'审核结果'},
+    // 数据层 → 表达层(通过通衢)
+    {f:'zhy',t:'mf',c:'#4a7a9b',l:'场景数据'},
+    {f:'zhy',t:'fg',c:'#4a7a9b',l:'视口坐标'},
+    // 表达层内部
+    {f:'py',t:'fg',c:'#b09050',l:'配色方案'},
+    {f:'mf',t:'fg',c:'#5a8a3a',l:'场景切换'},
+    {f:'kh',t:'jb',c:'#b09050',l:'操行分'},
+  ];
+  
+  // Find node positions for edges
+  for (const e of edges) {
+    let fx=0,fy=0, tx=0,ty=0;
+    for (const layer of LAYERS) {
+      const li = LAYERS.indexOf(layer);
+      for (const node of layer.nodes) {
+        if (node.id === e.f) { fx = ox + (node.x + 100) * scale; fy = oy + (li * (zoneH + gap) + node.y + 30) * scale; }
+        if (node.id === e.t) { tx = ox + (node.x + 100) * scale; ty = oy + (LAYERS.indexOf(layer) * (zoneH + gap) + node.y + 30) * scale; }
+      }
+    }
+    if (fx && fy && tx && ty) {
+      svgInner += `<line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" stroke="${e.c}" stroke-width="1" stroke-opacity="0.4" />`;
+      const mx = (fx+tx)/2, my = (fy+ty)/2;
+      svgInner += `<text x="${mx}" y="${my-3}" fill="${e.c}" font-size="${9*scale}px" text-anchor="middle" opacity="0.6">${e.l}</text>`;
+    }
+  }
+  
+  svg.innerHTML = svgInner;
+  
+  // Update existing or create
+  const existingNodeIds = document.querySelectorAll('.node').forEach(n => n.remove());
+  document.querySelectorAll('.layer-band').forEach(n => n.remove());
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  main.appendChild(container);
+}
+
+function selectNode(id) {
+  let found = null;
+  for (const layer of LAYERS) {
+    for (const node of layer.nodes) {
+      if (node.id === id) found = node;
+    }
+  }
+  if (!found) return;
+  
+  document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+  document.getElementById('node-' + id)?.classList.add('selected');
+  
+  const layer = LAYERS.find(l => l.nodes.includes(found));
+  info.innerHTML = `<b style="font-size:13px">${found.name}</b> · ${found.eng} &nbsp; <span style="color:var(--accent)">第${LAYERS.indexOf(layer)+1}层 · ${layer.name}</span>` +
+    (found.note ? `<br><br>${found.note}` : '') +
+    `<br><br><b>依赖:</b> ${found.deps}<br><b>触发:</b> ${found.trigger}`;
+}
+
+// Fit to window
 function fitView() {
-  const w = window.innerWidth, h = window.innerHeight - 80;
-  const contentW = 960, contentH = 650;
-  const s = Math.min(w / contentW, h / contentH);
-  scale = Math.max(0.5, Math.min(1.2, s));
-  offsetX = (w - contentW * scale) / 2;
-  offsetY = (h - contentH * scale) / 2;
-  refresh();
+  scale = 0.5; ox = 10; oy = 10;
+  render();
 }
 window.addEventListener('resize', fitView);
 fitView();
+selectNode('zhy'); // Start with 阵元 selected
 </script>
 </body>
 </html>
