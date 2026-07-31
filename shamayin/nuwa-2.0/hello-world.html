@@ -529,7 +529,13 @@ const fuguang = (() => {
     return null;
   }
 
-  function goInnerBack(){viewLevel=0;hideInnerUI();render()}; return { init, render, getCellFromClick, viewLevel, hideInnerUI, goInnerBack };
+    const api = {
+    init, render, getCellFromClick,
+    get viewLevel() { return viewLevel; },
+    set viewLevel(v) { viewLevel = v; if(v === 0) { hideInnerUI(); render(); } },
+    hideInnerUI
+  };
+  return api;
 })();
 
 // ═══════════════════════════════════════════
