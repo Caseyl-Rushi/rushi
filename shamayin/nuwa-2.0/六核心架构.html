@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 六核心架构</title>
+<style>
+:root {
+  --bg: #0d0d0c; --text: #c4c0b2; --accent: #d4a574; --dim: #6a6a5a;
+  --tq: #4a8aba; --dy: #b070b0; --nw: #5a9a5a; --hx: #c08050;
+  --zhy: #9a9a6a; --fg: #5a8a9a;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; background:var(--bg); color:var(--text);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  overflow:hidden; }
+body { display:flex; flex-direction:column; }
+
+#bar { display:flex; gap:10px; padding:10px 16px; background:#111110;
+  border-bottom:1px solid #222018; align-items:center; flex-shrink:0; flex-wrap:wrap; }
+#bar h1 { font-size:16px; font-weight:700; color:var(--accent); margin-right:auto; }
+#bar .legend { display:flex; gap:14px; font-size:10px; color:var(--dim); align-items:center; }
+.lg-dot { width:7px; height:7px; border-radius:2px; display:inline-block; margin-right:3px; }
+
+#main { flex:1; position:relative; overflow:hidden; }
+svg { position:absolute; top:0; left:0; width:100%; height:100%; }
+
+.node { position:absolute; background:#151412; border:1px solid #222018;
+  border-radius:10px; padding:16px 20px; cursor:pointer; z-index:2;
+  transition:all .15s; }
+.node:hover { border-color:var(--accent); box-shadow:0 0 20px rgba(212,165,116,0.2);
+  transform:translateY(-2px); }
+.node.selected { border-color:var(--accent); box-shadow:0 0 24px rgba(212,165,116,0.3); }
+.node .n { font-size:18px; font-weight:700; }
+.node .e { font-size:10px; color:var(--dim); margin:4px 0 8px; }
+.node .d { font-size:11px; line-height:1.5; color:var(--text); }
+.node .ch { font-size:9px; color:var(--dim); margin-top:8px; }
+
+#info { position:absolute; bottom:0; left:0; right:0; padding:14px 20px;
+  background:#111110; border-top:1px solid #222018; font-size:12px;
+  color:var(--dim); pointer-events:none; line-height:1.8; }
+
+.tooltip { position:absolute; background:#1a1a16; border:1px solid var(--accent);
+  border-radius:6px; padding:10px 14px; font-size:11px; color:var(--accent);
+  pointer-events:none; z-index:3; white-space:nowrap; opacity:0; transition:opacity .15s; }
+.tooltip.show { opacity:1; }
+</style>
+</head>
+<body>
+<div id="bar"><h1>如是 · 六核心架构</h1>
+  <div class="legend">
+    <span><span class="lg-dot" style="background:var(--dy)"></span>丹元·大脑</span>
+    <span><span class="lg-dot" style="background:var(--tq)"></span>通衢·循环</span>
+    <span><span class="lg-dot" style="background:var(--nw)"></span>女娲·造血</span>
+    <span><span class="lg-dot" style="background:var(--zhy)"></span>阵元·骨架</span>
+    <span><span class="lg-dot" style="background:var(--fg)"></span>浮光·视觉</span>
+    <span><span class="lg-dot" style="background:var(--hx)"></span>呼吸·玩家</span>
+  </div>
+</div>
+<div id="main"><svg id="svg"></svg></div>
+<div id="info">点击节点查看详情</div>
+<div class="tooltip" id="tip"></div>
+
+<script>
+const nodes = [
+  { id:'dy', name:'丹元', eng:'Danyuan · 大脑', x:520, y:80, color:'var(--dy)',
+    desc:'决策与推演中心。五行推演 + AI叙事。只与通衢通讯。',
+    chs:'thinking.compute, thinking.decide, event.schedule',
+    sub:'问：在这个世界里，什么样的人会出现？' },
+  { id:'tq', name:'通衢', eng:'Thoroughfare · 循环', x:520, y:260, color:'var(--tq)',
+    desc:'唯一通讯总线 + 时间心跳。所有模块之间的消息必须经过通衢。15分钟一个tick。',
+    chs:'time.tick, system.default',
+    sub:'✅ v1 完成。心跳: 我为整个世界打节拍。' },
+  { id:'nw', name:'女娲', eng:'Nüwa · 造血', x:120, y:420, color:'var(--nw)',
+    desc:'NPC 生成与演化。从人性光谱生成NPC + NPC侧记忆（连接度/关系网络）。只与通衢通讯。',
+    chs:'npc.spawn, npc.evolve, npc.memory',
+    sub:'✅ P1-P5 验证通过。不关心NPC生成后怎么活。' },
+  { id:'zhy', name:'阵元', eng:'Zhenyuan · 骨架', x:520, y:420, color:'var(--zhy)',
+    desc:'空间坐标系统。数据容器。格位索引+嵌套子格+视口输出。无向上依赖。',
+    chs:'grid.query, grid.update, grid.expand',
+    sub:'⚠️ 基础可用。需补子格嵌套+视口数据接口。' },
+  { id:'fg', name:'浮光', eng:'Glimmer · 视觉输出', x:920, y:420, color:'var(--fg)',
+    desc:'唯一能被玩家看到的层。Canvas分层渲染+配色+翻转动画+对话气泡。决定了如是的视觉质量。',
+    chs:'render.frame, render.scene, view.flip',
+    sub:'❌ 需抽取独立 glimmer-engine.js。内置：皮影配色/膜翻牌/传言气泡。' },
+  { id:'hx', name:'呼吸', eng:'Breath · 玩家接口', x:160, y:260, color:'var(--hx)',
+    desc:'玩家系统独立接口。登录/移动/记忆/操行分。直接与通衢相连。',
+    chs:'player.login, player.move, memory.query, content.inject',
+    sub:'❌ 需新建。玩家记忆归此处。' },
+];
+
+const edges = [
+  {f:'dy',t:'tq'},{f:'nw',t:'tq'},{f:'zhy',t:'tq'},{f:'fg',t:'tq'},{f:'hx',t:'tq'},
+];
+
+// 在通衢节点周围画一个同心圆，表示所有模块只连它
+function drawCoreRing(cx,cy,r) {
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--tq)" stroke-width="1.5" stroke-opacity="0.3" stroke-dasharray="8 6" />`;
+}
+
+const svg=document.getElementById('svg'), main=document.getElementById('main'),
+  info=document.getElementById('info'), tip=document.getElementById('tip');
+let scale=1,ox=0,oy=0;
+
+main.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const rect=main.getBoundingClientRect(), mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  const old=scale;
+  scale=e.deltaY<0?Math.min(1.8,scale*1.1):Math.max(0.4,scale/1.1);
+  ox=mx-(mx-ox)*(scale/old); oy=my-(my-oy)*(scale/old);
+  render();
+});
+
+let dragging=false, sx,sy, sox,soy;
+main.addEventListener('mousedown',e=>{ if(e.target.closest('.node'))return;
+  dragging=true; sx=e.clientX; sy=e.clientY; sox=ox; soy=oy; });
+window.addEventListener('mousemove',e=>{ if(!dragging)return;
+  ox=sox+(e.clientX-sx); oy=soy+(e.clientY-sy); render(); });
+window.addEventListener('mouseup',()=>dragging=false);
+
+function render() {
+  // SVG
+  let si='';
+  // Core ring around 通衢
+  const tqx=ox+nodes[1].x*scale+90*scale, tqy=oy+nodes[1].y*scale+45*scale;
+  si+=drawCoreRing(tqx,tqy,180*scale);
+  
+  // Edges
+  for(const e of edges) {
+    const f=nodes.find(n=>n.id===e.f), t=nodes.find(n=>n.id===e.t);
+    if(!f||!t)continue;
+    const x1=ox+f.x*scale+90*scale, y1=oy+f.y*scale+45*scale;
+    const x2=ox+t.x*scale+90*scale, y2=oy+t.y*scale+45*scale;
+    si+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${f.color}" stroke-width="1.5" stroke-opacity="0.5" />`;
+  }
+  svg.innerHTML=si;
+  
+  // HTML nodes
+  document.querySelectorAll('.node').forEach(n=>n.remove());
+  for(const node of nodes) {
+    const el=document.createElement('div');
+    el.className='node'; el.id='n-'+node.id;
+    el.style=`left:${ox+node.x*scale}px;top:${oy+node.y*scale}px;width:${w(node)*scale}px;border-top:3px solid ${node.color}`;
+    el.innerHTML=`<div class="n" style="color:${node.color};font-size:${16*scale}px">${node.name}</div>
+      <div class="e" style="font-size:${9*scale}px">${node.eng}</div>
+      <div class="d" style="font-size:${10*scale}px">${node.desc}</div>`;
+    el.addEventListener('click',()=>selectNode(node));
+    el.addEventListener('mouseenter',e=>{
+      tip.textContent=node.chs; tip.classList.add('show');
+    });
+    el.addEventListener('mousemove',e=>{
+      tip.style.left=e.clientX+14+'px'; tip.style.top=e.clientY-30+'px';
+    });
+    el.addEventListener('mouseleave',()=>tip.classList.remove('show'));
+    main.appendChild(el);
+  }
+}
+
+function w(node) { return node.id==='tq'?220:180; }
+
+function selectNode(node) {
+  document.querySelectorAll('.node.selected').forEach(n=>n.classList.remove('selected'));
+  document.getElementById('n-'+node.id)?.classList.add('selected');
+  info.innerHTML=`<b style="color:${node.color};font-size:13px">${node.name}</b> · ${node.eng}<br><br>${node.sub}`;
+}
+
+function fit() {
+  const W=main.clientWidth, H=main.clientHeight-60;
+  scale=0.65; ox=(W-1300*scale)/2; oy=(H-700*scale)/2;
+  render();
+}
+window.addEventListener('resize',fit);
+fit();
+selectNode(nodes[0]);
+</script>
+</body>
+</html>
