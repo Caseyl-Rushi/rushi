@@ -529,7 +529,7 @@ const fuguang = (() => {
     return null;
   }
 
-  return { init, render, getCellFromClick, viewLevel, hideInnerUI };
+  function goInnerBack(){viewLevel=0;hideInnerUI();render()}; return { init, render, getCellFromClick, viewLevel, hideInnerUI, goInnerBack };
 })();
 
 // ═══════════════════════════════════════════
