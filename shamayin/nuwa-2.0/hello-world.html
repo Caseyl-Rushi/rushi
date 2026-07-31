@@ -262,12 +262,12 @@ const danyuan = (()=>{
           thoroughfare.send({ type:'query',from:'丹元',to:'女娲',channel:'npc.dialogue', payload:{npc:g[col][row].npc} });
         } else {
           thoroughfare.send({ type:'event',from:'丹元',to:'浮光',channel:'render.dialogue',
-            payload:{text:'这里很安静，没有人。',x:col,y:row,npc:null} });
+            payload:{text:'这里很安静，没有人。',quote:null,npc:null} });
         }
       }
       if(pkt.channel==='npc.dialogue'&&pkt.type==='response'){
         thoroughfare.send({ type:'event',from:'丹元',to:'浮光',channel:'render.dialogue',
-          payload:{quote:pkt.payload.quote,npc:pkt.payload.npc} });
+          payload:{quote:pkt.payload.quote,text:null,npc:pkt.payload.npc} });
       }
     });
   }
@@ -309,11 +309,22 @@ const fuguang = (()=>{
 
   function showDialog(d){
     const popup=document.getElementById('dialog-popup');
-    const viewEl=document.getElementById('view');
+    if(!d) return;
+    // 空内容不显示 — 点击空格位走这里
+    if(!d.npc && !d.quote && d.text){
+      popup.innerHTML=`<div class="npc-quote">${d.text}</div>`;
+      popup.style.left='50%'; popup.style.top='80%'; popup.style.transform='translate(-50%, -50%)';
+      popup.classList.add('show');
+      setTimeout(()=>popup.classList.remove('show'),3000);
+      return;
+    }
+    if(!d.npc && !d.text) return; // 无效数据，静默
     if(d.npc){
-      popup.innerHTML=`<div class="npc-name">${d.npc.icon} ${d.npc.name}</div><div class="npc-role">${d.npc.role}</div><div class="npc-quote">「${d.quote}」</div><div class="npc-tag">${d.npc.tag}</div>`;
+      popup.innerHTML=`<div class="npc-name">${d.npc.icon||''} ${d.npc.name||'?'}</div><div class="npc-role">${d.npc.role||''}</div><div class="npc-quote">「${d.quote||'……'}」</div><div class="npc-tag">${d.npc.tag||''}</div>`;
+    } else if(d.text){
+      popup.innerHTML=`<div class="npc-quote">${d.text}</div>`;
     } else {
-      popup.innerHTML=`<div class="npc-quote">${d.quote}</div>`;
+      return; // 完全无内容
     }
     // Position near center
     const vw=cv.width/(window.devicePixelRatio||1);
