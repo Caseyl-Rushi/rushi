@@ -195,7 +195,7 @@ const zhenyuan = (()=>{
     thoroughfare.register('阵元',['grid.query','grid.update'],(pkt)=>{
       if(pkt.channel==='grid.query'){
         thoroughfare.send({ type:'response', from:'阵元', to:pkt.from,
-          channel:'grid.query', payload:{ cols:COLS,rows:ROWS, grid:grid, roads:roads },
+          channel:'grid.query', payload:{ cols:COLS,rows:ROWS, grid:grid, roads:roads, col:pkt.payload.col, row:pkt.payload.row },
           replyTo:pkt.id });
       }
       if(pkt.channel==='grid.update'&&pkt.payload.col!==undefined){
