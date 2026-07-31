@@ -5,50 +5,115 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>如是 · Hello World 闭环</title>
 <style>
-:root { --bg: #1a1814; --grid: #2a2820; --cell: #252218; --accent: #d4a574; --npc: #6a9a3a; --bubble: #2a2418; --text: #c4c0b2; --dim: #6a6a5a; }
+:root {
+  --bg: #161410; --panel: #0c0c08; --border: #1a1a14;
+  --accent: #d4a574; --green: #6a9a3a; --blue: #4a7a9b;
+  --purple: #8a5aaa; --orange: #b08050; --text: #c4c0b2;
+  --dim: #5a5a4a; --red: #8a3a3a;
+  --cell-bg: #1e1c14; --cell-hover: #282416;
+  --npc-glow: rgba(106,154,58,0.3); --npc-ring: #6a9a3a;
+  --road: #1a1810; --building: #222016;
+}
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { height: 100%; background: var(--bg); color: var(--text); font-family: "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; overflow: hidden; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif; overflow: hidden; user-select: none; }
+
 body { display: flex; flex-direction: column; }
 
-#bar { display: flex; gap: 12px; padding: 10px 16px; background: #111110; border-bottom: 1px solid #222018; align-items: center; flex-shrink: 0; flex-wrap: wrap; }
-#bar h2 { font-size: 14px; color: var(--accent); margin-right: auto; }
-#bar .mod-status { font-size: 9px; padding: 2px 8px; border-radius: 3px; }
-#bar .mod-status.on { background: #1a2a10; color: #5a8a3a; }
-
-#log-panel { width: 240px; background: #0e0e0c; border-left: 1px solid #222018; overflow-y: auto; padding: 12px; flex-shrink: 0; }
-#log-panel h3 { font-size: 11px; color: var(--dim); margin-bottom: 8px; }
-#log-panel .log { font-size: 9px; padding: 3px 0; border-bottom: 1px solid #1a1a12; color: var(--dim); }
-#log-panel .log .ts { color: #4a4a3a; }
-#log-panel .log .from { color: #6a9a3a; }
-#log-panel .log .to { color: #4a7a9b; }
+#topbar { display: flex; gap: 10px; padding: 8px 16px; background: #0e0e0a; border-bottom: 1px solid var(--border); align-items: center; flex-shrink: 0; flex-wrap: wrap; }
+#topbar h2 { font-size: 14px; color: var(--accent); margin-right: auto; }
+#topbar .m { display: flex; align-items: center; gap: 4px; font-size: 9px; padding: 4px 10px; border-radius: 4px; border: 1px solid #222; }
+#topbar .m .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+#topbar .m.on { background: #121a0a; border-color: #2a3a1a; color: var(--green); }
+#topbar .m.on .dot { background: var(--green); box-shadow: 0 0 6px rgba(106,154,58,0.5); }
+#topbar .m.off { background: #1a1a14; border-color: #2a2a1a; color: var(--dim); }
+#topbar .m.off .dot { background: #3a3a2a; }
+#topbar .sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+#topbar .tick { font-size: 9px; color: var(--dim); padding: 4px 8px; background: #1a1a12; border-radius: 3px; border: 1px solid #2a2a18; }
 
 #center { display: flex; flex: 1; overflow: hidden; }
-#view { flex: 1; position: relative; }
+#view { flex: 1; position: relative; background: var(--bg); }
 canvas { display: block; }
 
-#info { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: var(--bubble); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 18px; font-size: 12px; color: var(--accent); pointer-events: none; opacity: 0; transition: opacity .3s; }
-#info.show { opacity: 1; }
+/* 右侧面板 */
+#sidebar { width: 280px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; }
+
+#status-panel { padding: 12px; border-bottom: 1px solid var(--border); }
+#status-panel h3 { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.status-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 10px; }
+.status-row .label { color: var(--dim); }
+.status-row .value { font-weight: 600; }
+.status-row .value.green { color: var(--green); }
+.status-row .value.purple { color: var(--purple); }
+.status-row .value.blue { color: var(--blue); }
+.status-row .value.orange { color: var(--orange); }
+
+#log-panel { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; }
+#log-panel h3 { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 1px; padding: 4px 4px 8px; }
+.log-entry { display: flex; align-items: flex-start; gap: 6px; padding: 4px 6px; font-size: 9px; border-bottom: 1px solid #14120c; min-height: 24px; }
+.log-entry .arrow { flex-shrink: 0; width: 12px; text-align: center; }
+.log-entry .content { flex: 1; line-height: 1.4; }
+.log-entry .ts { color: #3a3828; flex-shrink: 0; font-size: 8px; }
+
+#legend { padding: 8px 12px; border-top: 1px solid var(--border); font-size: 8px; color: var(--dim); display: flex; gap: 12px; flex-wrap: wrap; }
+#legend span { display: inline-flex; align-items: center; gap: 3px; }
+
+/* 浮动弹窗 */
+#dialog-popup {
+  position: absolute; background: #1a1a10; border: 1px solid var(--accent);
+  border-radius: 10px; padding: 12px 18px; pointer-events: none;
+  opacity: 0; transition: opacity .25s, transform .25s;
+  transform: translateY(8px); z-index: 10; max-width: 300px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+#dialog-popup.show { opacity: 1; transform: translateY(0); }
+#dialog-popup .npc-name { font-size: 14px; font-weight: 700; color: var(--accent); }
+#dialog-popup .npc-role { font-size: 10px; color: var(--dim); margin-bottom: 6px; }
+#dialog-popup .npc-quote { font-size: 13px; color: var(--text); font-style: italic; line-height: 1.5; }
+#dialog-popup .npc-tag { margin-top: 6px; font-size: 9px; color: var(--green); display: inline-block; padding: 2px 6px; background: #1a2a10; border-radius: 3px; }
 </style>
 </head>
 <body>
-<div id="bar">
-  <h2>如是 · Hello World 闭环</h2>
-  <span id="bar-tq" class="mod-status on">通衢</span>
-  <span id="bar-zh" class="mod-status on">阵元</span>
-  <span id="bar-nw" class="mod-status on">女娲</span>
-  <span id="bar-dy" class="mod-status on">丹元</span>
-  <span id="bar-fg" class="mod-status on">浮光</span>
-  <span id="bar-hx" class="mod-status on">呼吸</span>
-  <span id="bar-my" class="mod-status on">免疫</span>
+<div id="topbar">
+  <h2>如是 · Hello World</h2>
+  <div class="m on" id="m-tq"><span class="dot"></span>通衢</div>
+  <div class="sep"></div>
+  <div class="m on" id="m-zhy"><span class="dot"></span>阵元</div>
+  <div class="m on" id="m-nw"><span class="dot"></span>女娲</div>
+  <div class="m on" id="m-dy"><span class="dot"></span>丹元</div>
+  <div class="m on" id="m-fg"><span class="dot"></span>浮光</div>
+  <div class="m on" id="m-hx"><span class="dot"></span>呼吸</div>
+  <div class="sep"></div>
+  <div class="m on" id="m-my"><span class="dot"></span>免疫</div>
+  <div class="sep"></div>
+  <span class="tick" id="tick-display">⏱ 就绪</span>
 </div>
+
 <div id="center">
   <div id="view">
     <canvas id="c"></canvas>
-    <div id="info"></div>
+    <div id="dialog-popup"></div>
   </div>
-  <div id="log-panel">
-    <h3>通衢 · 消息日志</h3>
-    <div id="log-list"></div>
+
+  <div id="sidebar">
+    <div id="status-panel">
+      <h3>▸ 世界状态</h3>
+      <div class="status-row"><span class="label">NPC 总数</span><span class="value green" id="st-npc">-</span></div>
+      <div class="status-row"><span class="label">已占用格位</span><span class="value blue" id="st-cells">-</span></div>
+      <div class="status-row"><span class="label">通衢心跳</span><span class="value orange" id="st-tick">-</span></div>
+      <div class="status-row"><span class="label">消息总量</span><span class="value purple" id="st-msgs">-</span></div>
+      <div class="status-row"><span class="label">免疫拦截</span><span class="value" id="st-blocked" style="color:#c04040">0</span></div>
+    </div>
+    <div id="log-panel">
+      <h3>▸ 通衢 · 消息日志</h3>
+      <div id="log-list"></div>
+    </div>
+    <div id="legend">
+      <span>▶ 命令<span style="color:#b08050">──</span></span>
+      <span>? 查询<span style="color:#4a7a9b">--</span></span>
+      <span>← 响应<span style="color:#4a9a4a">--</span></span>
+      <span>~ 事件<span style="color:#6a6a5a">--</span></span>
+      <span>✕ 拦截<span style="color:#8a3a3a">──</span></span>
+    </div>
   </div>
 </div>
 
@@ -57,386 +122,437 @@ canvas { display: block; }
 // 通衢 · 循环 — 消息总线 + 时间心跳
 // ═══════════════════════════════════════════
 const thoroughfare = (() => {
-  const registry = new Map();
+  const reg = new Map();
   const log = [];
   let seq = 0;
-  const filters = new Map(); // { sourceModule: [fn1, fn2] }
+  const filters = new Map();
+  let heartbeatCount = 0;
 
   function register(name, channels, handler) {
-    registry.set(name, { channels: new Set(channels), handler });
-    addLog({ type: 'register', from: name, to: '通衢', channel: 'system.register' });
+    reg.set(name, { channels: new Set(channels), handler });
+    addLog({ type:'register', from:name, to:'通衢', channel:'system.register' });
   }
-
-  function addFilter(sourceModule, fn) {
-    if (!filters.has(sourceModule)) filters.set(sourceModule, []);
-    filters.get(sourceModule).push(fn);
+  function addFilter(src, fn) {
+    if(!filters.has(src)) filters.set(src,[]);
+    filters.get(src).push(fn);
   }
-
   function send(raw) {
-    // 出站免疫过滤
-    const sourceFilters = filters.get(raw.from);
-    if (sourceFilters) {
-      for (const fn of sourceFilters) {
-        const result = fn(raw);
-        if (!result.pass) {
-          addLog({ type: 'blocked', from: raw.from, to: raw.to, channel: raw.channel, reason: result.reason });
-          return null;
-        }
-      }
-    }
-
+    const sfs = filters.get(raw.from);
+    if(sfs){ for(const fn of sfs){ const r=fn(raw); if(!r.pass){ addLog({ type:'blocked', from:raw.from, to:raw.to, channel:raw.channel, reason:r.reason }); return null; } } }
     seq++;
-    const pkt = {
-      id: `msg_${Date.now()}_${seq.toString(36)}`,
-      type: raw.type || 'event',
-      from: raw.from, to: raw.to,
-      channel: raw.channel || 'system.default',
-      payload: raw.payload,
-      ts: Date.now(),
-      replyTo: raw.replyTo || null
-    };
-
-    addLog(pkt);
-
-    if (pkt.to === 'broadcast') {
-      for (const [name, info] of registry) {
-        if (name !== pkt.from) setTimeout(() => { try { info.handler(pkt); } catch(e) {} }, 0);
-      }
-    } else {
-      const target = registry.get(pkt.to);
-      if (target) setTimeout(() => { try { target.handler(pkt); } catch(e) {} }, 0);
-    }
-
-    return pkt.id;
+    const p={ id:`msg_${Date.now()}_${seq.toString(36)}`, type:raw.type||'event', from:raw.from, to:raw.to, channel:raw.channel||'sys', payload:raw.payload, ts:Date.now(), replyTo:raw.replyTo||null };
+    addLog(p);
+    const deliver=(h)=>{setTimeout(()=>{ try{h(p);}catch(e){} },0);};
+    if(p.to==='broadcast'){ for(const[n,i]of reg){ if(n!==p.from) deliver(i.handler); } }
+    else{ const t=reg.get(p.to); if(t) deliver(t.handler); }
+    return p.id;
   }
-
-  function addLog(pkt) { log.push(pkt); if (log.length > 200) log.shift(); renderLogPanel(); }
-  function getLog() { return log; }
-
-  // 心跳：每 2 秒一次（Hello World 加速版）
-  let tickInterval;
-  function startHeartbeat(ms = 2000) {
-    tickInterval = setInterval(() => {
-      send({ type: 'event', from: '通衢', to: 'broadcast', channel: 'time.tick', payload: { tick: Date.now() } });
-    }, ms);
+  function addLog(p){ log.push(p); if(log.length>300)log.shift(); updateStatus(); renderLogPanel(); }
+  function getLog(){return log;}
+  let ti;
+  function startHeartbeat(ms=3000){
+    ti=setInterval(()=>{
+      heartbeatCount++;
+      const hb={ type:'event', from:'通衢', to:'broadcast', channel:'time.tick', payload:{ tick:Date.now(), count:heartbeatCount, hour:6+heartbeatCount%18 } };
+      send(hb);
+      document.getElementById('tick-display').textContent=`⏱ Tick #${heartbeatCount}`;
+    },ms);
   }
-
-  return { register, send, getLog, addFilter, startHeartbeat };
+  function getHeartbeatCount(){return heartbeatCount;}
+  return{register,send,getLog,addFilter,startHeartbeat,getHeartbeatCount};
 })();
 
 // ═══════════════════════════════════════════
-// 免疫 · 防火墙 — 两道出站过滤
+// 免疫 · 防火墙
 // ═══════════════════════════════════════════
-const mianyi = (() => {
-  // 女娲防火墙：镜像标签审核
-  thoroughfare.addFilter('女娲', (pkt) => {
-    const banned = ['恶意', '攻击性', '冷嘲热讽', '虚伪', '操控'];
-    const text = JSON.stringify(pkt.payload);
-    for (const word of banned) {
-      if (text.includes(word)) return { pass: false, reason: `免疫拒绝: 含被禁品质 "${word}"` };
-    }
-    return { pass: true };
+(()=>{
+  thoroughfare.addFilter('女娲',(pkt)=>{
+    const banned=['恶意','攻击性','冷嘲热讽','虚伪','操控'];
+    for(const w of banned){ if(JSON.stringify(pkt.payload).includes(w)) return{pass:false,reason:`含被禁品质"${w}"`}; }
+    return{pass:true};
   });
-
-  // 呼吸防火墙：玩家内容过滤
-  thoroughfare.addFilter('呼吸', (pkt) => {
-    if (pkt.type === 'command' && pkt.channel === 'grid.click') {
-      // 合法点击，放行
-      return { pass: true };
-    }
-    return { pass: true };
-  });
-
-  return { name: '免疫' };
+  thoroughfare.addFilter('呼吸',(pkt)=>{ return{pass:true}; });
 })();
 
 // ═══════════════════════════════════════════
-// 阵元 · 骨架 — 空间数据容器
+// 阵元 · 骨架 — 3×3 格位 + 连接路网
 // ═══════════════════════════════════════════
-const zhenyuan = (() => {
-  const COLS = 3, ROWS = 3;
-  const grid = [];
+const zhenyuan = (()=>{
+  const COLS=3,ROWS=3;
+  const grid=[];
+  const roadColors = ['#1e1c12','#211e14','#1c1a10','#221e16','#1f1c12','#201c14','#1d1a12','#221f14','#1e1c10'];
+  
+  for(let c=0;c<COLS;c++){ grid[c]=[]; for(let r=0;r<ROWS;r++){ grid[c][r]={ col:c, row:r, name:`格位(${c},${r})`, npc:null, roadStyle:roadColors[c*3+r] }; } }
 
-  // 初始化 3×3 格位
-  for (let c = 0; c < COLS; c++) {
-    grid[c] = [];
-    for (let r = 0; r < ROWS; r++) {
-      grid[c][r] = { col: c, row: r, name: `格位 (${c},${r})`, npc: null };
-    }
-  }
-
-  function init() {
-    thoroughfare.register('阵元', ['grid.query', 'grid.update'], (pkt) => {
-      if (pkt.channel === 'grid.query') {
-        thoroughfare.send({
-          type: 'response', from: '阵元', to: pkt.from,
-          channel: 'grid.query', payload: { cols: COLS, rows: ROWS, grid: grid },
-          replyTo: pkt.id
-        });
-      }
-      if (pkt.channel === 'grid.update' && pkt.payload.col !== undefined) {
-        const { col, row, npc } = pkt.payload;
-        if (grid[col] && grid[col][row]) grid[col][row].npc = npc;
-      }
-    });
-  }
-
-  return { init, grid, COLS, ROWS };
-})();
-
-// ═══════════════════════════════════════════
-// 女娲 · 造血 — NPC 生成
-// ═══════════════════════════════════════════
-const nuwa = (() => {
-  const npcPool = [
-    { name: '傅养正', role: '退休老人', quote: '人啊，活着就好。', tag: '清醒的' },
-    { name: '符丽', role: '卖花姑娘', quote: '今天的花，刚从城外运来。', tag: '豁达的' },
-    { name: '符学诗', role: '麻将馆老板', quote: '厂子关了，人就散了。', tag: '在路上' },
-    { name: '魏灵秀', role: '面包店老板', quote: '今天生意还行。', tag: '清醒的' },
-    { name: '曹学礼', role: '茶馆老板', quote: '好的茶叶会说话。', tag: '温柔的' },
-    { name: '齐踏雪', role: '茶馆主人', quote: '来喝茶的人，不是为了解渴。', tag: '话少的' },
+  // 路网数据（哪个格位有路通向邻格）
+  const roads = [
+    [{right:true,bottom:true},{right:true,bottom:true,left:true},{bottom:true,left:true}],
+    [{right:true,bottom:true,top:true},{right:true,bottom:true,left:true,top:true},{bottom:true,left:true,top:true}],
+    [{right:true,top:true},{right:true,left:true,top:true},{left:true,top:true}]
   ];
 
-  function init() {
-    thoroughfare.register('女娲', ['npc.spawn', 'npc.query', 'npc.dialogue'], (pkt) => {
-      if (pkt.channel === 'npc.spawn') {
-        // 生成 NPC 并挂载到阵元
-        const count = pkt.payload?.count || 1;
-        for (let i = 0; i < count; i++) {
-          const template = npcPool[Math.floor(Math.random() * npcPool.length)];
-          const npc = {
-            id: `npc_${Date.now()}_${i}`,
-            name: template.name,
-            role: template.role,
-            quote: template.quote,
-            tag: template.tag,
-            x: 0.5, y: 0.5  // 格内相对位置
-          };
-          // 通知阵元挂载
-          thoroughfare.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.update',
-            payload: { col: i % 3, row: Math.floor(i / 3), npc: npc } });
-          thoroughfare.send({ type: 'event', from: '女娲', to: 'broadcast', channel: 'npc.spawned',
-            payload: npc });
-        }
+  function init(){
+    thoroughfare.register('阵元',['grid.query','grid.update'],(pkt)=>{
+      if(pkt.channel==='grid.query'){
+        thoroughfare.send({ type:'response', from:'阵元', to:pkt.from,
+          channel:'grid.query', payload:{ cols:COLS,rows:ROWS, grid:grid, roads:roads },
+          replyTo:pkt.id });
       }
-      if (pkt.channel === 'npc.dialogue') {
-        // 丹元查询 NPC 对话
-        const npc = pkt.payload?.npc;
-        thoroughfare.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue',
-          payload: { npc: npc, quote: npc?.quote || '……' }, replyTo: pkt.id });
+      if(pkt.channel==='grid.update'&&pkt.payload.col!==undefined){
+        const{col,row,npc}=pkt.payload;
+        if(grid[col]&&grid[col][row]) grid[col][row].npc=npc;
+        updateStatus();
       }
     });
   }
-
-  return { init, npcPool };
+  function cellCount(){ let n=0; for(let c=0;c<COLS;c++) for(let r=0;r<ROWS;r++) if(grid[c][r].npc)n++; return n; }
+  return{init,grid,roads,COLS,ROWS,cellCount};
 })();
 
 // ═══════════════════════════════════════════
-// 丹元 · 大脑 — 决策中枢（Hello World 空壳）
+// 女娲 · 造血
 // ═══════════════════════════════════════════
-const danyuan = (() => {
-  function init() {
-    thoroughfare.register('丹元', ['player.interact', 'npc.dialogue', 'thinking.compute'], (pkt) => {
-      if (pkt.channel === 'player.interact') {
-        // 玩家点击了某个格位 → 问女娲要 NPC 对话
-        const { col, row } = pkt.payload;
-        thoroughfare.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.query',
-          payload: { col, row } });
+const nuwa = (()=>{
+  const pool=[
+    { name:'傅养正', role:'退休老人', quote:'人啊，活着就好。', tag:'清醒的', icon:'🧓' },
+    { name:'符丽', role:'卖花姑娘', quote:'今天的花，刚从城外运来。', tag:'豁达的', icon:'💐' },
+    { name:'符学诗', role:'麻将馆老板', quote:'厂子关了，人就散了。', tag:'在路上', icon:'🀄' },
+    { name:'魏灵秀', role:'面包店老板', quote:'今天生意还行。', tag:'清醒的', icon:'🍞' },
+    { name:'曹学礼', role:'茶馆老板', quote:'好的茶叶会说话。', tag:'温柔的', icon:'🍵' },
+    { name:'齐踏雪', role:'茶馆主人', quote:'来喝茶的人，不是为了解渴。', tag:'话少的', icon:'🏠' },
+    { name:'贾清风', role:'图书管理员', quote:'钥匙只有一把，丢了就麻烦了。', tag:'慢热的', icon:'📚' },
+    { name:'路安歌', role:'修理工', quote:'修不好不收钱——但大部分能修好。', tag:'太认真的', icon:'🔧' },
+    { name:'辛采采', role:'护士', quote:'病房里的人笑一下，比什么药都管用。', tag:'清醒的', icon:'💊' },
+  ];
+  let npcCount=0;
+  function init(){
+    thoroughfare.register('女娲',['npc.spawn','npc.query','npc.dialogue'],(pkt)=>{
+      if(pkt.channel==='npc.spawn'){
+        const count=pkt.payload?.count||1;
+        for(let i=0;i<count;i++){
+          const t=pool[Math.floor(Math.random()*pool.length)];
+          const npcData={ id:`npc_${++npcCount}`, name:t.name, role:t.role, quote:t.quote, tag:t.tag, icon:t.icon, energy:70+Math.floor(Math.random()*30) };
+          const col=i%zhenyuan.COLS, row=Math.floor(i/zhenyuan.COLS);
+          thoroughfare.send({ type:'command',from:'女娲',to:'阵元',channel:'grid.update', payload:{col,row,npc:npcData} });
+          thoroughfare.send({ type:'event',from:'女娲',to:'broadcast',channel:'npc.spawned', payload:npcData });
+        }
       }
-      if (pkt.channel === 'grid.query' && pkt.type === 'response') {
-        // 收到阵元返回的格位数据，找该格的 NPC
-        const grid = pkt.payload?.grid;
-        const col = pkt.payload?.col, row = pkt.payload?.row;
-        if (grid && col !== undefined && grid[col] && grid[col][row] && grid[col][row].npc) {
-          // 有 NPC → 问女娲要对话
-          thoroughfare.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue',
-            payload: { npc: grid[col][row].npc } });
+      if(pkt.channel==='npc.dialogue'){
+        const npc=pkt.payload?.npc;
+        thoroughfare.send({ type:'response',from:'女娲',to:'丹元',channel:'npc.dialogue',
+          payload:{npc:npc||{},quote:npc?.quote||'……'}, replyTo:pkt.id });
+      }
+    });
+  }
+  return{init,pool};
+})();
+
+// ═══════════════════════════════════════════
+// 丹元 · 大脑
+// ═══════════════════════════════════════════
+const danyuan = (()=>{
+  function init(){
+    thoroughfare.register('丹元',['player.interact','npc.dialogue','grid.query'],(pkt)=>{
+      if(pkt.channel==='player.interact'){
+        thoroughfare.send({ type:'query',from:'丹元',to:'阵元',channel:'grid.query', payload:{col:pkt.payload.col,row:pkt.payload.row} });
+      }
+      if(pkt.channel==='grid.query'&&pkt.type==='response'){
+        const g=pkt.payload?.grid; const col=pkt.payload?.col; const row=pkt.payload?.row;
+        if(g&&col!==undefined&&g[col]&&g[col][row]&&g[col][row].npc){
+          thoroughfare.send({ type:'query',from:'丹元',to:'女娲',channel:'npc.dialogue', payload:{npc:g[col][row].npc} });
         } else {
-          thoroughfare.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue',
-            payload: { text: '这里没有人。', x: col, y: row } });
+          thoroughfare.send({ type:'event',from:'丹元',to:'浮光',channel:'render.dialogue',
+            payload:{text:'这里很安静，没有人。',x:col,y:row,npc:null} });
         }
       }
-      if (pkt.channel === 'npc.dialogue' && pkt.type === 'response') {
-        // 女娲返回了对话 → 发给浮光渲染
-        thoroughfare.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue',
-          payload: { text: `「${pkt.payload.quote}」`, npc: pkt.payload.npc } });
+      if(pkt.channel==='npc.dialogue'&&pkt.type==='response'){
+        thoroughfare.send({ type:'event',from:'丹元',to:'浮光',channel:'render.dialogue',
+          payload:{quote:pkt.payload.quote,npc:pkt.payload.npc} });
       }
     });
   }
-  return { init };
+  return{init};
 })();
 
 // ═══════════════════════════════════════════
-// 浮光 · 视觉输出 — Canvas 渲染引擎
+// 浮光 · 视觉输出 — 丰富画面
 // ═══════════════════════════════════════════
-const fuguang = (() => {
-  let canvas, ctx, gridData = null, dialogue = null;
+const fuguang = (()=>{
+  let cv,ctx, dialogue=null;
+  const P=170, G=16, PAD=80;
 
-  const PADDING = 60, CELL = 160, GAP = 12;
-
-  function init() {
-    canvas = document.getElementById('c');
-    ctx = canvas.getContext('2d');
-    resize();
-    window.addEventListener('resize', resize);
+  function init(){
+    cv=document.getElementById('c'); ctx=cv.getContext('2d');
+    resize(); window.addEventListener('resize',resize);
     render();
 
-    thoroughfare.register('浮光', ['render.dialogue', 'grid.query'], (pkt) => {
-      if (pkt.channel === 'render.dialogue') {
-        dialogue = { text: pkt.payload.text, npc: pkt.payload.npc, time: Date.now() };
-        const info = document.getElementById('info');
-        info.textContent = dialogue.text;
-        info.classList.add('show');
-        setTimeout(() => { info.classList.remove('show'); }, 3000);
+    thoroughfare.register('浮光',['render.dialogue','time.tick'],(pkt)=>{
+      if(pkt.channel==='render.dialogue'){
+        dialogue={ quote:pkt.payload.quote, npc:pkt.payload.npc, time:Date.now() };
+        showDialog(dialogue);
         render();
       }
+      // 心跳到了就重绘（更新NPC状态）
+      if(pkt.channel==='time.tick') render();
     });
   }
 
-  function resize() {
-    const dpr = window.devicePixelRatio || 1;
-    const vw = document.getElementById('view').clientWidth;
-    const vh = document.getElementById('view').clientHeight;
-    canvas.width = vw * dpr; canvas.height = vh * dpr;
-    canvas.style.width = vw + 'px'; canvas.style.height = vh + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  function resize(){
+    const dpr=window.devicePixelRatio||1;
+    const vw=document.getElementById('view').clientWidth;
+    const vh=document.getElementById('view').clientHeight;
+    cv.width=vw*dpr; cv.height=vh*dpr;
+    cv.style.width=vw+'px'; cv.style.height=vh+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
     render();
   }
 
-  function render() {
-    const vw = canvas.width / (window.devicePixelRatio || 1);
-    const vh = canvas.height / (window.devicePixelRatio || 1);
-    ctx.clearRect(0, 0, vw, vh);
+  function showDialog(d){
+    const popup=document.getElementById('dialog-popup');
+    const viewEl=document.getElementById('view');
+    if(d.npc){
+      popup.innerHTML=`<div class="npc-name">${d.npc.icon} ${d.npc.name}</div><div class="npc-role">${d.npc.role}</div><div class="npc-quote">「${d.quote}」</div><div class="npc-tag">${d.npc.tag}</div>`;
+    } else {
+      popup.innerHTML=`<div class="npc-quote">${d.quote}</div>`;
+    }
+    // Position near center
+    const vw=cv.width/(window.devicePixelRatio||1);
+    const vh=cv.height/(window.devicePixelRatio||1);
+    popup.style.left=(vw/2-150)+'px';
+    popup.style.top=(vh-180)+'px';
+    popup.classList.add('show');
+    setTimeout(()=>popup.classList.remove('show'),4000);
+  }
 
-    const ox = (vw - (CELL * 3 + GAP * 2)) / 2;
-    const oy = (vh - (CELL * 3 + GAP * 2)) / 2;
+  function render(){
+    const dpr=window.devicePixelRatio||1;
+    const vw=cv.width/dpr, vh=cv.height/dpr;
+    ctx.clearRect(0,0,vw,vh);
 
-    // 用阵元数据渲染
-    const grid = zhenyuan.grid;
-    for (let c = 0; c < 3; c++) {
-      for (let r = 0; r < 3; r++) {
-        const x = ox + c * (CELL + GAP);
-        const y = oy + r * (CELL + GAP);
+    // 背景：深色地面纹理
+    ctx.fillStyle='#161410'; ctx.fillRect(0,0,vw,vh);
+    // 细微地面纹理
+    for(let i=0;i<80;i++){
+      ctx.fillStyle=`rgba(42,38,28,${0.08+Math.random()*0.04})`;
+      ctx.fillRect(Math.random()*vw,Math.random()*vh,Math.random()*60+10,1);
+    }
 
-        // 格位底盘
-        ctx.fillStyle = '#252218';
-        ctx.strokeStyle = '#3a3830';
-        ctx.lineWidth = 1;
-        roundRect(x, y, CELL, CELL, 8);
+    const ox=(vw-(P*3+G*2))/2, oy=(vh-(P*3+G*2))/2;
+
+    // 绘制格位间道路
+    const roads = zhenyuan.roads;
+    const RW = 4; // 路宽
+    for(let c=0;c<3;c++) for(let r=0;r<3;r++){
+      const x=ox+c*(P+G), y=oy+r*(P+G);
+      const road = roads[c]?.[r];
+      if(!road) continue;
+      ctx.save();
+      if(road.right){ ctx.fillStyle='#2a2818'; ctx.fillRect(x+P-2,y+P/2-RW/2,G+4,RW); }
+      if(road.bottom){ ctx.fillStyle='#2a2818'; ctx.fillRect(x+P/2-RW/2,y+P-2,RW,G+4); }
+      ctx.restore();
+    }
+
+    // 绘制交叉路口
+    for(let c=0;c<3;c++) for(let r=0;r<3;r++){
+      const x=ox+c*(P+G), y=oy+r*(P+G);
+      const roadsHere=roads[c]?.[r];
+      if(!roadsHere) continue;
+      const connCount=[roadsHere.right,roadsHere.bottom,roadsHere.left,roadsHere.top].filter(Boolean).length;
+      if(connCount>=2){
+        ctx.beginPath();
+        ctx.arc(x+P/2,y+P/2,8,0,Math.PI*2);
+        ctx.fillStyle='#3a3828';
         ctx.fill();
+      }
+    }
+
+    // 绘制格位
+    const grid=zhenyuan.grid;
+    const tickCount=thoroughfare.getHeartbeatCount();
+
+    for(let c=0;c<3;c++) for(let r=0;r<3;r++){
+      const x=ox+c*(P+G), y=oy+r*(P+G);
+      const cell=grid[c]&&grid[c][r];
+
+      // 格位地盘：微凸起的卡片
+      ctx.save();
+      // 阴影
+      ctx.shadowColor='rgba(0,0,0,0.4)'; ctx.shadowBlur=8; ctx.shadowOffsetY=2;
+      ctx.fillStyle='#1e1c14'; ctx.strokeStyle='#2e2c22'; ctx.lineWidth=1;
+      roundRect(ctx,x+4,y+4,P-8,P-8,12);
+      ctx.fill(); ctx.stroke();
+      ctx.shadowColor='transparent';
+
+      // 格位内部填充
+      const grad=ctx.createLinearGradient(x,y,x,y+P);
+      grad.addColorStop(0,'#201e16'); grad.addColorStop(1,'#181610');
+      ctx.fillStyle=grad;
+      roundRect(ctx,x+6,y+6,P-12,P-12,10);
+      ctx.fill();
+
+      // 格位名（左上角小字）
+      ctx.fillStyle='#363420';
+      ctx.font='9px sans-serif';
+      ctx.textAlign='left';
+      ctx.fillText(`[${c},${r}]`,x+14,y+22);
+
+      if(cell&&cell.npc){
+        // NPC 光环
+        const cx=x+P/2, cy=y+P/2-8;
+        const glowAlpha=0.2+Math.sin(Date.now()/2000+tickCount)*0.08;
+        
+        ctx.beginPath();
+        ctx.arc(cx,cy,32,0,Math.PI*2);
+        ctx.fillStyle=`rgba(106,154,58,${glowAlpha})`;
+        ctx.fill();
+
+        // NPC 圆形底色
+        ctx.beginPath();
+        ctx.arc(cx,cy,24,0,Math.PI*2);
+        ctx.fillStyle='#1e2414';
+        ctx.fill();
+        ctx.strokeStyle='#6a9a3a';
+        ctx.lineWidth=2.5;
         ctx.stroke();
 
-        // 格位名
-        ctx.fillStyle = '#4a4a3a';
-        ctx.font = '10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`(${c},${r})`, x + CELL / 2, y + CELL - 10);
+        // NPC 图标
+        ctx.fillStyle='#d4d4c0';
+        ctx.font='18px sans-serif';
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        // 用角色首字代替图标
+        const iconText=cell.npc.name[0];
+        ctx.fillText(iconText,cx,cy-1);
 
-        // NPC
-        const cell = grid[c] && grid[c][r];
-        if (cell && cell.npc) {
-          // NPC 圆形
-          const cx = x + CELL / 2, cy = y + CELL / 2 - 10;
+        // 名字
+        ctx.fillStyle='#e0dcc0';
+        ctx.font='bold 11px sans-serif';
+        ctx.textBaseline='top';
+        ctx.fillText(cell.npc.name,cx,cy+28);
 
-          ctx.beginPath();
-          ctx.arc(cx, cy, 28, 0, Math.PI * 2);
-          ctx.fillStyle = '#1a2a12';
-          ctx.fill();
-          ctx.strokeStyle = '#6a9a3a';
-          ctx.lineWidth = 2;
-          ctx.stroke();
+        // 角色
+        ctx.fillStyle='#8a8a6a';
+        ctx.font='9px sans-serif';
+        ctx.fillText(cell.npc.role,cx,cy+43);
 
-          // NPC 名字
-          ctx.fillStyle = '#d4d4c0';
-          ctx.font = 'bold 13px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(cell.npc.name, cx, cy + 4);
-
-          // NPC 角色
-          ctx.fillStyle = '#8a8a7a';
-          ctx.font = '9px sans-serif';
-          ctx.fillText(cell.npc.role, cx, cy + 55);
-
-          // 标签
-          ctx.fillStyle = '#6a9a3a';
-          ctx.font = '8px sans-serif';
-          ctx.fillText(cell.npc.tag, cx, cy + 68);
-        }
+        // 标签
+        const tagW=ctx.measureText(cell.npc.tag).width+8;
+        ctx.fillStyle='rgba(106,154,58,0.15)';
+        roundRect(ctx,cx-tagW/2,cy+55,tagW,16,4);
+        ctx.fill();
+        ctx.fillStyle='#6a9a3a';
+        ctx.font='8px sans-serif';
+        ctx.fillText(cell.npc.tag,cx,cy+57);
+      } else {
+        // 空格位：微光提示"这里没有人"
+        const cx=x+P/2, cy=y+P/2;
+        ctx.fillStyle='#2a2818';
+        ctx.font='10px sans-serif';
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.fillText('·',cx,cy-12);
+        ctx.fillStyle='#363420';
+        ctx.font='9px sans-serif';
+        ctx.fillText('空格位',cx,cy+4);
       }
+      ctx.restore();
+    }
+
+    // 世界标题
+    ctx.fillStyle='rgba(0,0,0,0.3)';
+    ctx.font='11px sans-serif';
+    ctx.textAlign='right';
+    ctx.fillText('如是 · Hello World',vw-20,vh-12);
+
+    // 点击提示（如果没有任何对话）
+    if(!document.getElementById('dialog-popup').classList.contains('show')){
+      ctx.fillStyle='#4a4830';
+      ctx.font='11px sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText('点击任意格位与 NPC 对话',vw/2,vh-16);
     }
   }
 
-  function roundRect(x, y, w, h, r) {
+  function roundRect(ctx,x,y,w,h,r){
     ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.moveTo(x+r,y);
+    ctx.lineTo(x+w-r,y);
+    ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);
+    ctx.quadraticCurveTo(x,y,x+r,y);
     ctx.closePath();
   }
 
-  function getCellFromClick(ex, ey) {
-    const vw = canvas.width / (window.devicePixelRatio || 1);
-    const vh = canvas.height / (window.devicePixelRatio || 1);
-    const ox = (vw - (CELL * 3 + GAP * 2)) / 2;
-    const oy = (vh - (CELL * 3 + GAP * 2)) / 2;
-    const col = Math.floor((ex - ox) / (CELL + GAP));
-    const row = Math.floor((ey - oy) / (CELL + GAP));
-    if (col >= 0 && col < 3 && row >= 0 && row < 3) return { col, row };
+  function getCellFromClick(ex,ey){
+    const dpr=window.devicePixelRatio||1;
+    const vw=cv.width/dpr, vh=cv.height/dpr;
+    const ox=(vw-(P*3+G*2))/2, oy=(vh-(P*3+G*2))/2;
+    const col=Math.floor((ex-ox)/(P+G));
+    const row=Math.floor((ey-oy)/(P+G));
+    if(col>=0&&col<3&&row>=0&&row<3)return{col,row};
     return null;
   }
 
-  return { init, render, getCellFromClick };
+  return{init,render,getCellFromClick};
 })();
 
 // ═══════════════════════════════════════════
-// 呼吸 · 玩家接口 — 捕获点击 → 免疫 → 通衢
+// 呼吸 · 玩家接口
 // ═══════════════════════════════════════════
-const breath = (() => {
-  function init() {
-    thoroughfare.register('呼吸', ['player.interact', 'player.move'], (pkt) => {});
-
-    // 监听 Canvas 点击
-    document.getElementById('c').addEventListener('click', (e) => {
-      const rect = e.target.getBoundingClientRect();
-      const ex = e.clientX - rect.left;
-      const ey = e.clientY - rect.top;
-      const cell = fuguang.getCellFromClick(ex, ey);
-      if (cell) {
-        // 通过呼吸 → 免疫过滤 → 通衢
-        thoroughfare.send({
-          type: 'command', from: '呼吸', to: '丹元',
-          channel: 'player.interact',
-          payload: { col: cell.col, row: cell.row }
-        });
+const breath = (()=>{
+  function init(){
+    thoroughfare.register('呼吸',['player.interact','player.move'],()=>{});
+    document.getElementById('c').addEventListener('click',(e)=>{
+      const rect=e.target.getBoundingClientRect();
+      const ex=e.clientX-rect.left, ey=e.clientY-rect.top;
+      const cell=fuguang.getCellFromClick(ex,ey);
+      if(cell){
+        thoroughfare.send({ type:'command',from:'呼吸',to:'丹元',channel:'player.interact',
+          payload:{col:cell.col,row:cell.row} });
       }
     });
   }
-  return { init };
+  return{init};
 })();
 
 // ═══════════════════════════════════════════
-// 日志面板渲染
+// 状态更新
 // ═══════════════════════════════════════════
-function renderLogPanel() {
-  const logs = thoroughfare.getLog();
-  const el = document.getElementById('log-list');
-  const items = logs.slice(-20);
-  el.innerHTML = items.map(l => {
-    const time = new Date(l.ts).toLocaleTimeString('zh-CN', { hour12: false });
-    const fromColor = { '呼吸': '#c08050', '女娲': '#5a9a5a', '丹元': '#b070b0', '阵元': '#9a9a6a', '通衢': '#4a8aba', '浮光': '#5a8a9a' }[l.from] || '#6a6a5a';
-    const typeChar = l.type === 'blocked' ? '✕' : l.type === 'command' ? '▶' : l.type === 'query' ? '?' : l.type === 'response' ? '←' : '•';
-    if (l.type === 'blocked') {
-      return `<div class="log"><span class="ts">${time}</span> <b style="color:#c04040">免疫</b>: ${l.reason || '拦截'}</div>`;
+let blockedCount=0;
+function updateStatus(){
+  document.getElementById('st-npc').textContent=zhenyuan.cellCount();
+  document.getElementById('st-cells').textContent=`${zhenyuan.cellCount()}/${zhenyuan.COLS*zhenyuan.ROWS}`;
+  document.getElementById('st-tick').textContent=`#${thoroughfare.getHeartbeatCount()}`;
+  document.getElementById('st-msgs').textContent=thoroughfare.getLog().length;
+  document.getElementById('st-blocked').textContent=blockedCount;
+}
+
+// ═══════════════════════════════════════════
+// 日志面板
+// ═══════════════════════════════════════════
+const colors={ '呼吸':'#c08050','女娲':'#5a9a5a','丹元':'#8a5aaa','阵元':'#9a9a6a','通衢':'#4a8aba','浮光':'#5a8a9a' };
+const typeIcons={ command:'▶', query:'?', response:'←', event:'~', blocked:'✕' };
+
+function renderLogPanel(){
+  const logs=thoroughfare.getLog().slice(-30);
+  const el=document.getElementById('log-list');
+  el.innerHTML=logs.map(l=>{
+    const time=new Date(l.ts).toLocaleTimeString('zh-CN',{hour12:false});
+    const fc=colors[l.from]||'#6a6a5a';
+    const icon=typeIcons[l.type]||'·';
+    if(l.type==='blocked'){
+      blockedCount++;
+      return`<div class="log-entry"><span class="ts">${time}</span><span class="arrow" style="color:#c04040">${icon}</span><span class="content"><b style="color:#c04040">免疫</b>: ${l.reason||'拦截'}</span></div>`;
     }
-    return `<div class="log"><span class="ts">${time}</span> <span style="color:${fromColor}">${l.from}</span> ${typeChar} ${l.to} <span style="color:#4a4a3a">${l.channel}</span></div>`;
+    if(l.type==='register') return`<div class="log-entry"><span class="ts">${time}</span><span class="arrow" style="color:#4a4a3a">+</span><span class="content"><span style="color:${fc}">${l.from}</span> 已注册</span></div>`;
+    return`<div class="log-entry"><span class="ts">${time}</span><span class="arrow" style="color:${fc}">${icon}</span><span class="content"><span style="color:${fc}">${l.from}</span> → <span style="color:${colors[l.to]||'#6a6a5a'}">${l.to}</span> <span style="color:#4a4a3a">${l.channel}</span></span></div>`;
   }).join('');
-  el.scrollTop = el.scrollHeight;
+  const panel=document.getElementById('log-panel');
+  panel.scrollTop=panel.scrollHeight;
 }
 
 // ═══════════════════════════════════════════
@@ -449,27 +565,18 @@ fuguang.init();
 breath.init();
 thoroughfare.startHeartbeat(3000);
 
-// 生成 3 个 NPC（放前三个格位）
-setTimeout(() => {
-  thoroughfare.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { count: 3 } });
-  setTimeout(() => fuguang.render(), 100);
-}, 200);
+// 生成 5 个 NPC
+setTimeout(()=>{
+  thoroughfare.send({ type:'command',from:'丹元',to:'女娲',channel:'npc.spawn',payload:{count:5} });
+  setTimeout(()=>fuguang.render(),150);
+},300);
 
-// 启动提示
-setTimeout(() => {
-  document.getElementById('info').textContent = '点击任意格位与 NPC 对话';
-  document.getElementById('info').classList.add('show');
-  setTimeout(() => document.getElementById('info').classList.remove('show'), 3000);
-}, 500);
-
-console.log('╔══════════════════════════════════╗');
-console.log('║  如是 · Hello World 闭环        ║');
-console.log('║  六核心全在跑                   ║');
-console.log('║  阵元(3×3) + 女娲(3 NPC)      ║');
-console.log('║  通衢(总线+心跳) + 免疫(双防火墙) ║');
-console.log('║  丹元(中枢) + 浮光(Canvas)      ║');
-console.log('║  呼吸(玩家点击)                 ║');
-console.log('╚══════════════════════════════════╝');
+console.log('╔══════════════════════════════╗');
+console.log('║ 如是 · Hello World 闭环     ║');
+console.log('║ 3×3格位 | 5 NPC | 路网    ║');
+console.log('║ 通衢心跳 | 免疫防火墙      ║');
+console.log('║ 点击格位 → NPC 对话气泡   ║');
+console.log('╚══════════════════════════════╝');
 </script>
 </body>
 </html>
