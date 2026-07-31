@@ -102,6 +102,7 @@ canvas { display: block; }
       <div class="status-row"><span class="label">通衢心跳</span><span class="value orange" id="st-tick">-</span></div>
       <div class="status-row"><span class="label">消息总量</span><span class="value purple" id="st-msgs">-</span></div>
       <div class="status-row"><span class="label">免疫拦截</span><span class="value" id="st-blocked" style="color:#c04040">0</span></div>
+      <div class="status-row"><span class="label">自检错误</span><span class="value" id="st-selferrors" style="color:#ff6040">0</span></div>
     </div>
     <div id="log-panel">
       <h3>▸ 通衢 · 消息日志</h3>
@@ -113,6 +114,7 @@ canvas { display: block; }
       <span>← 响应<span style="color:#4a9a4a">--</span></span>
       <span>~ 事件<span style="color:#6a6a5a">--</span></span>
       <span>✕ 拦截<span style="color:#8a3a3a">──</span></span>
+      <span>⚠ 自检<span style="color:#ff6040">──</span></span>
     </div>
   </div>
 </div>
@@ -142,10 +144,50 @@ const thoroughfare = (() => {
     seq++;
     const p={ id:`msg_${Date.now()}_${seq.toString(36)}`, type:raw.type||'event', from:raw.from, to:raw.to, channel:raw.channel||'sys', payload:raw.payload, ts:Date.now(), replyTo:raw.replyTo||null };
     addLog(p);
+    // 自检：验证 payload 完整性
+    const failures = selfCheck(p);
+    if(failures.length > 0) {
+      for(const f of failures) {
+        addLog({ type:'error', from:'自检', to:p.to, channel:p.channel, reason:f });
+      }
+    }
+
     const deliver=(h)=>{setTimeout(()=>{ try{h(p);}catch(e){} },0);};
     if(p.to==='broadcast'){ for(const[n,i]of reg){ if(n!==p.from) deliver(i.handler); } }
     else{ const t=reg.get(p.to); if(t) deliver(t.handler); }
     return p.id;
+  }
+  
+  // 自检规则：每条消息经过通衢时验证
+  function selfCheck(pkt) {
+    const errors = [];
+    
+    // 规则1: 任何 render.dialogue 必须有 text 或 quote
+    if(pkt.channel === 'render.dialogue' && !pkt.payload.text && !pkt.payload.quote) {
+      errors.push('render.dialogue 缺少 text 或 quote');
+    }
+    
+    // 规则2: npc.spawn 必须有 count 字段
+    if(pkt.channel === 'npc.spawn' && pkt.payload.count === undefined) {
+      errors.push('npc.spawn 缺少 count');
+    }
+    
+    // 规则3: grid.update 必须包含 col 和 row
+    if(pkt.channel === 'grid.update' && (pkt.payload.col === undefined || pkt.payload.row === undefined)) {
+      errors.push('grid.update 缺少 col/row');
+    }
+    
+    // 规则4: 任何 payload.npc 如果存在，必须有 name 字段
+    if(pkt.payload && pkt.payload.npc && !pkt.payload.npc.name) {
+      errors.push('payload.npc 缺少 name');
+    }
+    
+    // 规则5: type 必须是四种之一
+    if(!['query','event','command','response'].includes(pkt.type)) {
+      errors.push(`未知消息类型: ${pkt.type}`);
+    }
+    
+    return errors;
   }
   function addLog(p){ log.push(p); if(log.length>300)log.shift(); updateStatus(); renderLogPanel(); }
   function getLog(){return log;}
@@ -533,24 +575,26 @@ const breath = (()=>{
 // ═══════════════════════════════════════════
 // 状态更新
 // ═══════════════════════════════════════════
-let blockedCount=0;
+let blockedCount=0, selfErrorCount=0;
 function updateStatus(){
   document.getElementById('st-npc').textContent=zhenyuan.cellCount();
   document.getElementById('st-cells').textContent=`${zhenyuan.cellCount()}/${zhenyuan.COLS*zhenyuan.ROWS}`;
   document.getElementById('st-tick').textContent=`#${thoroughfare.getHeartbeatCount()}`;
   document.getElementById('st-msgs').textContent=thoroughfare.getLog().length;
   document.getElementById('st-blocked').textContent=blockedCount;
+  document.getElementById('st-selferrors').textContent=selfErrorCount;
 }
 
 // ═══════════════════════════════════════════
 // 日志面板
 // ═══════════════════════════════════════════
 const colors={ '呼吸':'#c08050','女娲':'#5a9a5a','丹元':'#8a5aaa','阵元':'#9a9a6a','通衢':'#4a8aba','浮光':'#5a8a9a' };
-const typeIcons={ command:'▶', query:'?', response:'←', event:'~', blocked:'✕' };
+const typeIcons={ command:'▶', query:'?', response:'←', event:'~', blocked:'✕', error:'⚠' };
 
 function renderLogPanel(){
   const logs=thoroughfare.getLog().slice(-30);
   const el=document.getElementById('log-list');
+  blockedCount=0; selfErrorCount=0;
   el.innerHTML=logs.map(l=>{
     const time=new Date(l.ts).toLocaleTimeString('zh-CN',{hour12:false});
     const fc=colors[l.from]||'#6a6a5a';
@@ -558,6 +602,10 @@ function renderLogPanel(){
     if(l.type==='blocked'){
       blockedCount++;
       return`<div class="log-entry"><span class="ts">${time}</span><span class="arrow" style="color:#c04040">${icon}</span><span class="content"><b style="color:#c04040">免疫</b>: ${l.reason||'拦截'}</span></div>`;
+    }
+    if(l.type==='error'){
+      selfErrorCount++;
+      return`<div class="log-entry" style="background:rgba(255,80,40,0.08)"><span class="ts">${time}</span><span class="arrow" style="color:#ff6040">${icon}</span><span class="content"><b style="color:#ff6040">自检失败</b>: ${l.reason||'未知'}</span></div>`;
     }
     if(l.type==='register') return`<div class="log-entry"><span class="ts">${time}</span><span class="arrow" style="color:#4a4a3a">+</span><span class="content"><span style="color:${fc}">${l.from}</span> 已注册</span></div>`;
     return`<div class="log-entry"><span class="ts">${time}</span><span class="arrow" style="color:${fc}">${icon}</span><span class="content"><span style="color:${fc}">${l.from}</span> → <span style="color:${colors[l.to]||'#6a6a5a'}">${l.to}</span> <span style="color:#4a4a3a">${l.channel}</span></span></div>`;
