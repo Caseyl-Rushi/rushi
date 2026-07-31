@@ -393,10 +393,15 @@ const fuguang = (() => {
   function showDialog(d) {
     const popup = document.getElementById('dialog-popup');
     if (!d) return;
-    if (!d.npc && !d.quote && d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show'); setTimeout(() => popup.classList.remove('show'), 3500); return; }
+    // 定位弹窗
+    const vsW = cv.width/(window.devicePixelRatio||1);
+    const vsH = cv.height/(window.devicePixelRatio||1);
+    popup.style.left = Math.max(20, vsW/2-150)+'px';
+    popup.style.top = Math.min(vsH-140, Math.max(60, vsH-160))+'px';
+    if (!d.npc && !d.quote && d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show'); popup.style.transform='translateY(0)'; setTimeout(() => {popup.classList.remove('show');popup.style.transform='translateY(8px)';}, 3500); return; }
     if (!d.npc && !d.text) return;
-    if (d.npc) { popup.innerHTML = `<div class="npc-name">${d.npc.name}</div><div class="npc-role">${d.npc.role}</div><div class="npc-quote">「${d.quote || '……'}」</div><div class="npc-tag">${d.npc.tag}</div>`; popup.classList.add('show'); setTimeout(() => popup.classList.remove('show'), 4000); }
-    else if (d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show'); setTimeout(() => popup.classList.remove('show'), 3000); }
+    if (d.npc) { popup.innerHTML = `<div class="npc-name">${d.npc.name}</div><div class="npc-role">${d.npc.role}</div><div class="npc-quote">「${d.quote || '……'}」</div><div class="npc-tag">${d.npc.tag}</div>`; popup.classList.add('show'); popup.style.transform='translateY(0)'; setTimeout(() => {popup.classList.remove('show');popup.style.transform='translateY(8px)';}, 4000); }
+    else if (d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show'); popup.style.transform='translateY(0)'; setTimeout(() => {popup.classList.remove('show');popup.style.transform='translateY(8px)';}, 3000); }
   }
 
   function showInnerUI() {
