@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>濡傛槸 路 Hello World v2 路 宓屽闃靛厓</title>
+<title>如是 · Hello World v2 · 嵌套阵元</title>
 <style>
 :root{--bg:#161410;--panel:#0c0c08;--border:#1a1a14;--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b;--purple:#8a5aaa;--orange:#b08050;--text:#c4c0b2;--dim:#5a5a4a;--red:#8a3a3a;}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -48,14 +48,14 @@ canvas{display:block}
 #legend{padding:8px 12px;border-top:1px solid var(--border);font-size:8px;color:var(--dim);display:flex;gap:12px;flex-wrap:wrap}
 #legend span{display:inline-flex;align-items:center;gap:3px}
 
-#dialog-popup{position:absolute;left:50%;bottom:30px;transform:translateX(-50%) translateY(8px);background:#1a1a10;border:1px solid var(--accent);border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;z-index:10;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,0.5)}
+#dialog-popup{position:absolute;left:50%;bottom:40px;transform:translateX(-50%) translateY(8px);background:#1a1a10;border:1px solid var(--accent);border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;z-index:10;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,0.5)}
 #dialog-popup.show{opacity:1;transform:translateX(-50%) translateY(0)}
 #dialog-popup .npc-name{font-size:14px;font-weight:700;color:var(--accent)}
 #dialog-popup .npc-role{font-size:10px;color:var(--dim);margin-bottom:6px}
 #dialog-popup .npc-quote{font-size:13px;color:var(--text);font-style:italic;line-height:1.5}
 #dialog-popup .npc-tag{margin-top:6px;font-size:9px;color:var(--green);display:inline-block;padding:2px 6px;background:#1a2a10;border-radius:3px}
 
-/* 鎸夐挳鏉?*/
+/* 按钮板 */
 .btn-board{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:10}
 .btn-board button{padding:6px 14px;background:#1a1a12;border:1px solid var(--accent);color:var(--accent);border-radius:6px;cursor:pointer;font-size:11px;font-family:inherit;transition:background .15s}
 .btn-board button:hover{background:#2a2418}
@@ -63,54 +63,56 @@ canvas{display:block}
 </head>
 <body>
 <div id="topbar">
-  <h2>濡傛槸 路 宓屽闃靛厓</h2>
-  <div class="m on"><span class="dot"></span>閫氳、</div><div class="sep"></div>
-  <div class="m on"><span class="dot"></span>闃靛厓</div><div class="m on"><span class="dot"></span>濂冲ú</div><div class="m on"><span class="dot"></span>涓瑰厓</div><div class="m on"><span class="dot"></span>娴厜</div><div class="m on"><span class="dot"></span>鍛煎惛</div><div class="sep"></div>
-  <div class="m on"><span class="dot"></span>鍏嶇柅</div><div class="sep"></div>
-  <span class="tick" id="t-disp">鈴?灏辩华</span>
+  <h2>如是 · 嵌套阵元</h2>
+  <div class="m on"><span class="dot"></span>通衢</div><div class="sep"></div>
+  <div class="m on"><span class="dot"></span>阵元</div><div class="m on"><span class="dot"></span>女娲</div><div class="m on"><span class="dot"></span>丹元</div><div class="m on"><span class="dot"></span>浮光</div><div class="m on"><span class="dot"></span>呼吸</div><div class="sep"></div>
+  <div class="m on"><span class="dot"></span>免疫</div><div class="sep"></div>
+  <span class="tick" id="t-disp">⏱ 就绪</span>
   <div class="sep"></div>
-  <span class="level-info" id="lv-info">琛楅亾</span>
-  <button class="back-btn" id="back-btn" onclick="goBack()">鈫?杩斿洖琛楅亾</button>
+  <span class="level-info" id="lv-info">街道</span>
+  <button class="back-btn" id="back-btn" onclick="goBack()">↩ 返回街道</button>
 </div>
 
 <div id="center">
   <div id="view"><canvas id="c"></canvas><div id="dialog-popup"></div></div>
   <div id="sidebar">
     <div id="status-panel">
-      <h3>鈻?涓栫晫鐘舵€?/h3>
-      <div class="sr"><span class="label">NPC 鎬绘暟</span><span class="value green" id="st-npc">-</span></div>
-      <div class="sr"><span class="label">褰撳墠灞傜骇</span><span class="value blue" id="st-level">琛楅亾</span></div>
-      <div class="sr"><span class="label">閫氳、蹇冭烦</span><span class="value orange" id="st-tick">-</span></div>
-      <div class="sr"><span class="label">娑堟伅鎬婚噺</span><span class="value purple" id="st-msgs">-</span></div>
-      <div class="sr"><span class="label">鍏嶇柅鎷︽埅</span><span class="value" id="st-blocked" style="color:#c04040">0</span></div>
-      <div class="sr"><span class="label">鑷閿欒</span><span class="value" id="st-selferrors" style="color:#ff6040">0</span></div>
+      <h3>▸ 世界状态</h3>
+      <div class="sr"><span class="label">NPC 总数</span><span class="value green" id="st-npc">-</span></div>
+      <div class="sr"><span class="label">当前层级</span><span class="value blue" id="st-level">街道</span></div>
+      <div class="sr"><span class="label">通衢心跳</span><span class="value orange" id="st-tick">-</span></div>
+      <div class="sr"><span class="label">消息总量</span><span class="value purple" id="st-msgs">-</span></div>
+      <div class="sr"><span class="label">免疫拦截</span><span class="value" id="st-blocked" style="color:#c04040">0</span></div>
+      <div class="sr"><span class="label">自检错误</span><span class="value" id="st-selferrors" style="color:#ff6040">0</span></div>
     </div>
     <div id="log-panel">
-      <h3>鈻?閫氳、 路 娑堟伅鏃ュ織</h3>
+      <h3>▸ 通衢 · 消息日志</h3>
       <div id="log-list"></div>
     </div>
     <div id="legend">
-      <span>鈻?鍛戒护<span style="color:#b08050">鈹€鈹€</span></span>
-      <span>? 鏌ヨ<span style="color:#4a7a9b">--</span></span>
-      <span>鈫?鍝嶅簲<span style="color:#4a9a4a">--</span></span>
-      <span>~ 浜嬩欢<span style="color:#6a6a5a">--</span></span>
-      <span>鉁?鎷︽埅<span style="color:#8a3a3a">鈹€鈹€</span></span>
-      <span>鈿?鑷<span style="color:#ff6040">鈹€鈹€</span></span>
+      <span>▶ 命令<span style="color:#b08050">──</span></span>
+      <span>? 查询<span style="color:#4a7a9b">--</span></span>
+      <span>← 响应<span style="color:#4a9a4a">--</span></span>
+      <span>~ 事件<span style="color:#6a6a5a">--</span></span>
+      <span>✕ 拦截<span style="color:#8a3a3a">──</span></span>
+      <span>⚠ 自检<span style="color:#ff6040">──</span></span>
     </div>
   </div>
 </div>
 
 <script>
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 閫氳、 路 寰幆 鈥?(涓嶅彉)
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const thoroughfare = (() => {
+// ═══════════════════════════════════════════
+// 通衢 · 循环 — (不变)
+// ═══════════════════════════════════════════
+const thoroughfare = (() => {
   const reg = new Map(); const log = []; let seq = 0; const filters = new Map(); let hb = 0;
-  function register(n, c, h) { reg.set(n, { channels: new Set(c), handler: h }); addLog({ type: 'register', from: n, to: '閫氳、', channel: 'sys' }); }
+  function register(n, c, h) { reg.set(n, { channels: new Set(c), handler: h }); addLog({ type: 'register', from: n, to: '通衢', channel: 'sys' }); }
   function addFilter(src, fn) { if (!filters.has(src)) filters.set(src, []); filters.get(src).push(fn); }
   function send(raw) {
     const sfs = filters.get(raw.from); if (sfs) { for (const fn of sfs) { const r = fn(raw); if (!r.pass) { addLog({ type: 'blocked', from: raw.from, channel: raw.channel, reason: r.reason }); return null; } } }
     seq++;
     const p = { id: `m_${Date.now()}_${seq.toString(36)}`, type: raw.type || 'event', from: raw.from, to: raw.to, channel: raw.channel || 'sys', payload: raw.payload, ts: Date.now(), replyTo: raw.replyTo || null };
-    const errors = selfCheck(p); for (const e of errors) addLog({ type: 'error', from: '鑷', to: p.to, channel: p.channel, reason: e });
+    const errors = selfCheck(p); for (const e of errors) addLog({ type: 'error', from: '自检', to: p.to, channel: p.channel, reason: e });
     addLog(p);
     const d = (h) => { setTimeout(() => { try { h(p); } catch (e) {} }, 0); };
     if (p.to === 'broadcast') { for (const [n, i] of reg) { if (n !== p.from) d(i.handler); } } else { const t = reg.get(p.to); if (t) d(t.handler); }
@@ -118,33 +120,38 @@ canvas{display:block}
   }
   function selfCheck(p) {
     const e = [];
-    if (p.channel === 'render.dialogue' && !p.payload.text && !p.payload.quote) e.push('render.dialogue 缂哄皯 text 鎴?quote');
-    if (p.channel === 'npc.spawn' && p.payload.count === undefined) e.push('npc.spawn 缂哄皯 count');
-    if (p.channel === 'grid.update' && (p.payload.col === undefined || p.payload.row === undefined)) e.push('grid.update 缂哄皯 col/row');
-    if (p.payload && p.payload.npc && !p.payload.npc.name) e.push('payload.npc 缂哄皯 name');
-    if (!['query', 'event', 'command', 'response'].includes(p.type)) e.push(`鏈煡绫诲瀷: ${p.type}`);
+    if (p.channel === 'render.dialogue' && !p.payload.text && !p.payload.quote) e.push('render.dialogue 缺少 text 或 quote');
+    if (p.channel === 'npc.spawn' && p.payload.count === undefined) e.push('npc.spawn 缺少 count');
+    if (p.channel === 'grid.update' && (p.payload.col === undefined || p.payload.row === undefined)) e.push('grid.update 缺少 col/row');
+    if (p.payload && p.payload.npc && !p.payload.npc.name) e.push('payload.npc 缺少 name');
+    if (!['query', 'event', 'command', 'response'].includes(p.type)) e.push(`未知类型: ${p.type}`);
     return e;
   }
   function addLog(p) { log.push(p); if (log.length > 300) log.shift(); updateStatus(); renderLogPanel(); }
   function getLog() { return log; }
   let ti;
   function startHeartbeat(ms = 3000) {
-    ti = setInterval(() => { hb++; send({ type: 'event', from: '閫氳、', to: 'broadcast', channel: 'time.tick', payload: { tick: Date.now(), count: hb, hour: 6 + hb % 18 } }); document.getElementById('t-disp').textContent = `鈴?Tick #${hb}`; }, ms);
+    ti = setInterval(() => { hb++; send({ type: 'event', from: '通衢', to: 'broadcast', channel: 'time.tick', payload: { tick: Date.now(), count: hb, hour: 6 + hb % 18 } }); document.getElementById('t-disp').textContent = `⏱ Tick #${hb}`; }, ms);
   }
   function getHb() { return hb; }
   return { register, send, getLog, addFilter, startHeartbeat, getHb };
 })();
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 鍏嶇柅 路 闃茬伀澧?鈥?(涓嶅彉)
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?(() => {
-  thoroughfare.addFilter('濂冲ú', (p) => { const b = ['鎭舵剰', '鏀诲嚮鎬?, '鍐峰槻鐑', '铏氫吉', '鎿嶆帶']; for (const w of b) { if (JSON.stringify(p.payload).includes(w)) return { pass: false, reason: `鍚绂佸搧璐?${w}"` }; } return { pass: true }; });
-  thoroughfare.addFilter('鍛煎惛', () => ({ pass: true }));
+// ═══════════════════════════════════════════
+// 免疫 · 防火墙 — (不变)
+// ═══════════════════════════════════════════
+(() => {
+  thoroughfare.addFilter('女娲', (p) => { const b = ['恶意', '攻击性', '冷嘲热讽', '虚伪', '操控']; for (const w of b) { if (JSON.stringify(p.payload).includes(w)) return { pass: false, reason: `含被禁品质"${w}"` }; } return { pass: true }; });
+  thoroughfare.addFilter('呼吸', () => ({ pass: true }));
 })();
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 闃靛厓 路 楠ㄦ灦 v2 鈥?宓屽瀛愰樀鍏?+ NPC寰潗鏍?// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const zhenyuan = (() => {
-  const COLS = 3, ROWS = 3, SUB = 8; // 椤跺眰3脳3, 瀛愬眰8脳8
+// ═══════════════════════════════════════════
+// 阵元 · 骨架 v2 — 嵌套子阵元 + NPC微坐标
+// ═══════════════════════════════════════════
+const zhenyuan = (() => {
+  const COLS = 3, ROWS = 3, SUB = 8; // 顶层3×3, 子层8×8
 
-  // 瀛愰樀鍏冩ā鏉匡細鎸夊簵閾虹被鍨嬭繑鍥為璁鹃檲璁惧竷灞€
+  // 子阵元模板：按店铺类型返回预设陈设布局
   const FURNISH_TEMPLATES = {
     'bakery': [
       'counter','counter','counter','counter','counter','empty','empty','empty',
@@ -198,16 +205,17 @@ canvas{display:block}
     ],
   };
 
-  // 搴楅摵绫诲瀷鈫掕鑹叉槧灏?  const ROLE_TO_SHOP = { '闈㈠寘搴楄€佹澘': 'bakery', '鑼堕鑰佹澘': 'teahouse', '鑼堕涓讳汉': 'teahouse', '鍥句功绠＄悊鍛?: 'library', '淇悊宸?: 'repair', '鏉傝揣搴楄€佹澘': 'general', '楹诲皢棣嗚€佹澘': 'general', '鎶ゅ＋': 'general', '閫€浼戣€佷汉': 'general', '鍗栬姳濮戝': 'general' };
+  // 店铺类型→角色映射
+  const ROLE_TO_SHOP = { '面包店老板': 'bakery', '茶馆老板': 'teahouse', '茶馆主人': 'teahouse', '图书管理员': 'library', '修理工': 'repair', '杂货店老板': 'general', '麻将馆老板': 'general', '护士': 'general', '退休老人': 'general', '卖花姑娘': 'general' };
 
-  /** 鍒涘缓瀛愰樀鍏?鍏ㄧ┖) */
+  /** 创建子阵元(全空) */
   function createSubgrid() {
     const cells = new Array(SUB);
     for (let sc = 0; sc < SUB; sc++) { cells[sc] = new Array(SUB); for (let sr = 0; sr < SUB; sr++) cells[sc][sr] = { type: 'empty' }; }
     return { cols: SUB, rows: SUB, cells, shopType: 'general' };
   }
 
-  /** 濉厖瀛愰樀鍏冮檲璁?*/
+  /** 填充子阵元陈设 */
   function furnishSubgrid(subgrid, shopType) {
     subgrid.shopType = shopType || 'general';
     const layout = FURNISH_TEMPLATES[shopType] || FURNISH_TEMPLATES['general'];
@@ -220,11 +228,11 @@ canvas{display:block}
     return subgrid;
   }
 
-  // 椤跺眰 3脳3 鏍间綅
+  // 顶层 3×3 格位
   const grid = [];
-  for (let c = 0; c < COLS; c++) { grid[c] = []; for (let r = 0; r < ROWS; r++) { grid[c][r] = { col: c, row: r, name: `鏍间綅(${c},${r})`, npc: null, subgrid: createSubgrid() }; } }
+  for (let c = 0; c < COLS; c++) { grid[c] = []; for (let r = 0; r < ROWS; r++) { grid[c][r] = { col: c, row: r, name: `格位(${c},${r})`, npc: null, subgrid: createSubgrid() }; } }
 
-  // 閬撹矾鏁版嵁
+  // 道路数据
   const roads = [
     [{ right: true, bottom: true }, { right: true, bottom: true, left: true }, { bottom: true, left: true }],
     [{ right: true, bottom: true, top: true }, { right: true, bottom: true, left: true, top: true }, { bottom: true, left: true, top: true }],
@@ -232,16 +240,17 @@ canvas{display:block}
   ];
 
   function init() {
-    thoroughfare.register('闃靛厓', ['grid.query', 'grid.update', 'npc.disinfect'], (pkt) => {
+    thoroughfare.register('阵元', ['grid.query', 'grid.update', 'npc.disinfect'], (pkt) => {
       if (pkt.channel === 'grid.query') {
-        thoroughfare.send({ type: 'response', from: '闃靛厓', to: pkt.from, channel: 'grid.query', payload: { cols: COLS, rows: ROWS, grid, roads, col: pkt.payload.col, row: pkt.payload.row }, replyTo: pkt.id });
+        thoroughfare.send({ type: 'response', from: '阵元', to: pkt.from, channel: 'grid.query', payload: { cols: COLS, rows: ROWS, grid, roads, col: pkt.payload.col, row: pkt.payload.row }, replyTo: pkt.id });
       }
       if (pkt.channel === 'grid.update' && pkt.payload.col !== undefined) {
         const { col, row, npc, shopType, dx, dy } = pkt.payload;
         if (grid[col] && grid[col][row]) {
           if (npc !== undefined) {
             grid[col][row].npc = npc;
-            // 鏍规嵁瑙掕壊绫诲瀷鑷姩濉厖瀛愰樀鍏冮檲璁?            const st = ROLE_TO_SHOP[npc.role] || 'general';
+            // 根据角色类型自动填充子阵元陈设
+            const st = ROLE_TO_SHOP[npc.role] || 'general';
             furnishSubgrid(grid[col][row].subgrid, st);
           }
           if (shopType) furnishSubgrid(grid[col][row].subgrid, shopType);
@@ -249,7 +258,8 @@ canvas{display:block}
         }
         updateStatus();
       }
-      // 瀵筃PC杩涜"娑堟瘨"鈥斺€旀妸NPC浠庢棫鐨勬牸浣嶇Щ闄わ紙濂冲ú鍏堟竻绌烘棫浣嶅啀鎸傝浇鏂颁綅锛?      if (pkt.channel === 'npc.disinfect') {
+      // 对NPC进行"消毒"——把NPC从旧的格位移除（女娲先清空旧位再挂载新位）
+      if (pkt.channel === 'npc.disinfect') {
         const npcId = pkt.payload?.npcId;
         for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
           if (grid[c][r].npc && grid[c][r].npc.id === npcId) grid[c][r].npc = null;
@@ -263,104 +273,112 @@ canvas{display:block}
   return { init, grid, roads, COLS, ROWS, SUB, cellCount };
 })();
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 濂冲ú 路 閫犺 鈥?(NPC閰峝x/dy寰潗鏍?
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const nuwa = (() => {
+// ═══════════════════════════════════════════
+// 女娲 · 造血 — (NPC配dx/dy微坐标)
+// ═══════════════════════════════════════════
+const nuwa = (() => {
   const pool = [
-    { name: '鍌呭吇姝?, role: '閫€浼戣€佷汉', quote: '浜哄晩锛屾椿鐫€灏卞ソ銆?, tag: '娓呴啋鐨? },
-    { name: '绗︿附', role: '鍗栬姳濮戝', quote: '浠婂ぉ鐨勮姳锛屽垰浠庡煄澶栬繍鏉ャ€?, tag: '璞佽揪鐨? },
-    { name: '绗﹀璇?, role: '楹诲皢棣嗚€佹澘', quote: '鍘傚瓙鍏充簡锛屼汉灏辨暎浜嗐€?, tag: '鍦ㄨ矾涓? },
-    { name: '榄忕伒绉€', role: '闈㈠寘搴楄€佹澘', quote: '浠婂ぉ鐢熸剰杩樿銆?, tag: '娓呴啋鐨? },
-    { name: '鏇瑰绀?, role: '鑼堕鑰佹澘', quote: '濂界殑鑼跺彾浼氳璇濄€?, tag: '娓╂煍鐨? },
-    { name: '榻愯笍闆?, role: '鑼堕涓讳汉', quote: '鏉ュ枬鑼剁殑浜猴紝涓嶆槸涓轰簡瑙ｆ复銆?, tag: '璇濆皯鐨? },
-    { name: '璐炬竻椋?, role: '鍥句功绠＄悊鍛?, quote: '閽ュ寵鍙湁涓€鎶婏紝涓簡灏遍夯鐑︿簡銆?, tag: '鎱㈢儹鐨? },
-    { name: '璺畨姝?, role: '淇悊宸?, quote: '淇笉濂戒笉鏀堕挶鈥斺€斾絾澶ч儴鍒嗚兘淇ソ銆?, tag: '澶鐪熺殑' },
-    { name: '杈涢噰閲?, role: '鎶ゅ＋', quote: '鐥呮埧閲岀殑浜虹瑧涓€涓嬶紝姣斾粈涔堣嵂閮界鐢ㄣ€?, tag: '娓呴啋鐨? },
+    { name: '傅养正', role: '退休老人', quote: '人啊，活着就好。', tag: '清醒的' },
+    { name: '符丽', role: '卖花姑娘', quote: '今天的花，刚从城外运来。', tag: '豁达的' },
+    { name: '符学诗', role: '麻将馆老板', quote: '厂子关了，人就散了。', tag: '在路上' },
+    { name: '魏灵秀', role: '面包店老板', quote: '今天生意还行。', tag: '清醒的' },
+    { name: '曹学礼', role: '茶馆老板', quote: '好的茶叶会说话。', tag: '温柔的' },
+    { name: '齐踏雪', role: '茶馆主人', quote: '来喝茶的人，不是为了解渴。', tag: '话少的' },
+    { name: '贾清风', role: '图书管理员', quote: '钥匙只有一把，丢了就麻烦了。', tag: '慢热的' },
+    { name: '路安歌', role: '修理工', quote: '修不好不收钱——但大部分能修好。', tag: '太认真的' },
+    { name: '辛采采', role: '护士', quote: '病房里的人笑一下，比什么药都管用。', tag: '清醒的' },
   ];
   let npcCount = 0;
 
   function init() {
-    thoroughfare.register('濂冲ú', ['npc.spawn', 'npc.query', 'npc.dialogue'], (pkt) => {
+    thoroughfare.register('女娲', ['npc.spawn', 'npc.query', 'npc.dialogue'], (pkt) => {
       if (pkt.channel === 'npc.spawn') {
         const count = pkt.payload?.count || 1;
         for (let i = 0; i < count; i++) {
           const t = pool[Math.floor(Math.random() * pool.length)];
           const npcData = { id: `npc_${++npcCount}`, name: t.name, role: t.role, quote: t.quote, tag: t.tag, dx: 0.3 + Math.random() * 0.4, dy: 0.3 + Math.random() * 0.4, energy: 70 + Math.floor(Math.random() * 30) };
           const col = i % zhenyuan.COLS, row = Math.floor(i / zhenyuan.COLS);
-          thoroughfare.send({ type: 'command', from: '濂冲ú', to: '闃靛厓', channel: 'grid.update', payload: { col, row, npc: npcData } });
-          thoroughfare.send({ type: 'event', from: '濂冲ú', to: 'broadcast', channel: 'npc.spawned', payload: npcData });
+          thoroughfare.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.update', payload: { col, row, npc: npcData } });
+          thoroughfare.send({ type: 'event', from: '女娲', to: 'broadcast', channel: 'npc.spawned', payload: npcData });
         }
       }
       if (pkt.channel === 'npc.dialogue') {
         const npc = pkt.payload?.npc;
-        thoroughfare.send({ type: 'response', from: '濂冲ú', to: '涓瑰厓', channel: 'npc.dialogue', payload: { npc: npc || {}, quote: npc?.quote || '鈥︹€? }, replyTo: pkt.id });
+        thoroughfare.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc: npc || {}, quote: npc?.quote || '……' }, replyTo: pkt.id });
       }
     });
   }
   return { init, pool };
 })();
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 涓瑰厓 路 澶ц剳 鈥?(NPC寰Щ鍔?+ 鍐呭眰浜や簰)
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const danyuan = (() => {
+// ═══════════════════════════════════════════
+// 丹元 · 大脑 — (NPC微移动 + 内层交互)
+// ═══════════════════════════════════════════
+const danyuan = (() => {
   function init() {
-    thoroughfare.register('涓瑰厓', ['player.interact', 'npc.dialogue', 'grid.query', 'time.tick'], (pkt) => {
+    thoroughfare.register('丹元', ['player.interact', 'npc.dialogue', 'grid.query', 'time.tick'], (pkt) => {
       if (pkt.channel === 'player.interact') {
-        thoroughfare.send({ type: 'query', from: '涓瑰厓', to: '闃靛厓', channel: 'grid.query', payload: { col: pkt.payload.col, row: pkt.payload.row } });
+        thoroughfare.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.query', payload: { col: pkt.payload.col, row: pkt.payload.row } });
       }
       if (pkt.channel === 'grid.query' && pkt.type === 'response') {
         const g = pkt.payload?.grid; const col = pkt.payload?.col; const row = pkt.payload?.row;
-        // 鍐呭眰瀛愭牸鐐瑰嚮
+        // 内层子格点击
         if (pkt.payload.subCol !== undefined) {
           const sub = g[col]?.[row]?.subgrid; const sc = pkt.payload.subCol, sr = pkt.payload.subRow;
           if (sub && sub.cells[sc]?.[sr]) {
             const furnType = sub.cells[sc][sr].type;
             if (furnType !== 'empty') {
-              thoroughfare.send({ type: 'event', from: '涓瑰厓', to: '娴厜', channel: 'render.dialogue', payload: { text: describeFurniture(furnType), npc: null } });
+              thoroughfare.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { text: describeFurniture(furnType), npc: null } });
             }
           }
           return;
         }
-        // 椤跺眰鏍间綅锛氭湁NPC灏卞璇?        if (g && col !== undefined && g[col] && g[col][row] && g[col][row].npc) {
-          thoroughfare.send({ type: 'query', from: '涓瑰厓', to: '濂冲ú', channel: 'npc.dialogue', payload: { npc: g[col][row].npc } });
+        // 顶层格位：有NPC就对话
+        if (g && col !== undefined && g[col] && g[col][row] && g[col][row].npc) {
+          thoroughfare.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc: g[col][row].npc } });
         } else {
-          thoroughfare.send({ type: 'event', from: '涓瑰厓', to: '娴厜', channel: 'render.dialogue', payload: { text: '杩欓噷寰堝畨闈欙紝娌℃湁浜恒€?, npc: null } });
+          thoroughfare.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { text: '这里很安静，没有人。', npc: null } });
         }
       }
       if (pkt.channel === 'npc.dialogue' && pkt.type === 'response') {
-        thoroughfare.send({ type: 'event', from: '涓瑰厓', to: '娴厜', channel: 'render.dialogue', payload: { quote: pkt.payload.quote, npc: pkt.payload.npc } });
+        thoroughfare.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: pkt.payload.quote, npc: pkt.payload.npc } });
       }
-      // 蹇冭烦锛氶殢鏈哄井璋僋PC浣嶇疆
+      // 心跳：随机微调NPC位置
       if (pkt.channel === 'time.tick') {
         const grid = zhenyuan.grid;
         for (let c = 0; c < zhenyuan.COLS; c++) for (let r = 0; r < zhenyuan.ROWS; r++) {
           if (grid[c][r].npc) {
             const dx = Math.max(0.05, Math.min(0.95, grid[c][r].npc.dx + (Math.random() - 0.5) * 0.06));
             const dy = Math.max(0.1, Math.min(0.9, grid[c][r].npc.dy + (Math.random() - 0.5) * 0.06));
-            thoroughfare.send({ type: 'command', from: '涓瑰厓', to: '闃靛厓', channel: 'grid.update', payload: { col: c, row: r, dx, dy } });
+            thoroughfare.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.update', payload: { col: c, row: r, dx, dy } });
           }
         }
       }
     });
   }
   function describeFurniture(type) {
-    const m = { 'counter': '鏁撮綈鐨勬煖鍙帮紝涓婇潰鎽嗙潃鏃ュ父鐢ㄧ墿銆?, 'oven': '鐑ょ倝杩樻暎鍙戠潃寰井鐨勭儹姘斻€?, 'shelf': '鏋跺瓙涓婃憜婊′簡涓滆タ锛屾瘡浠堕兘鏈夊畠鐨勪綅缃€?, 'cupboard': '姗辨煖闈欓潤鍦扮珛鍦ㄥ瑙掋€?, 'desk': '涓€寮犺€佷功妗岋紝妗岄潰琚（寰楀彂浜€?, 'table': '涓€寮犳瀛愶紝涓嶇煡鍧愯繃澶氬皯浜恒€?, 'chair': '涓€鎶婃瀛愶紝濂藉儚涓€鐩村湪绛変汉銆?, 'workbench': '宸ヤ綔鍙颁笂鏁ｈ惤鐫€鍚勭宸ュ叿銆?, 'toolbox': '宸ュ叿绠遍噷涓滆タ寰堝锛屼絾閮芥斁寰椾簳浜曟湁鏉°€?, 'parts': '澧欒鍫嗙潃涓€浜涘鐢ㄩ浂浠躲€?, 'door': '涓€鎵囬棬锛岄€氬悜澶栭潰銆?, 'wall': '涓€闈㈠銆? };
-    return m[type] || '杩欓噷鏈変簺涓滆タ銆?;
+    const m = { 'counter': '整齐的柜台，上面摆着日常用物。', 'oven': '烤炉还散发着微微的热气。', 'shelf': '架子上摆满了东西，每件都有它的位置。', 'cupboard': '橱柜静静地立在墙角。', 'desk': '一张老书桌，桌面被磨得发亮。', 'table': '一张桌子，不知坐过多少人。', 'chair': '一把椅子，好像一直在等人。', 'workbench': '工作台上散落着各种工具。', 'toolbox': '工具箱里东西很多，但都放得井井有条。', 'parts': '墙角堆着一些备用零件。', 'door': '一扇门，通向外面。', 'wall': '一面墙。' };
+    return m[type] || '这里有些东西。';
   }
   return { init };
 })();
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 娴厜 路 瑙嗚杈撳嚭 v2 鈥?鍙岃瑙?琛楅亾 + 鍐呭眰)
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const fuguang = (() => {
+// ═══════════════════════════════════════════
+// 浮光 · 视觉输出 v2 — 双视角(街道 + 内层)
+// ═══════════════════════════════════════════
+const fuguang = (() => {
   let cv, ctx, dialogue = null;
-  let viewLevel = 0;          // 0=琛楅亾, 1=鍐呭眰
-  let viewCol = 0, viewRow = 0; // 褰撳墠鏌ョ湅鐨勫唴灞傛牸浣?  const P = 170, G = 16, PAD = 80;
+  let viewLevel = 0;          // 0=街道, 1=内层
+  let viewCol = 0, viewRow = 0; // 当前查看的内层格位
+  const P = 170, G = 16, PAD = 80;
 
-  // 闄堣棰滆壊
+  // 陈设颜色
   const furnColors = { 'counter': '#6a5a3a', 'oven': '#6a3a2a', 'shelf': '#8a7a5a', 'cupboard': '#5a4a3a', 'desk': '#5a4a2a', 'table': '#5a4a2a', 'chair': '#4a4a2a', 'workbench': '#4a3a2a', 'toolbox': '#5a3a2a', 'parts': '#4a3a3a', 'door': '#3a6a3a', 'wall': '#3a3a3a', 'empty': '' };
 
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize); render();
-    thoroughfare.register('娴厜', ['render.dialogue', 'time.tick', 'view.enter'], (pkt) => {
+    thoroughfare.register('浮光', ['render.dialogue', 'time.tick', 'view.enter'], (pkt) => {
       if (pkt.channel === 'render.dialogue') { dialogue = { quote: pkt.payload.quote, text: pkt.payload.text, npc: pkt.payload.npc, time: Date.now() }; showDialog(dialogue); render(); }
       if (pkt.channel === 'time.tick') render();
       if (pkt.channel === 'view.enter') { viewLevel = 1; viewCol = pkt.payload.col; viewRow = pkt.payload.row; showInnerUI(); render(); }
@@ -375,27 +393,22 @@ canvas{display:block}
   function showDialog(d) {
     const popup = document.getElementById('dialog-popup');
     if (!d) return;
-    // 瀹氫綅寮圭獥
-    const vsW = cv.width/(window.devicePixelRatio||1);
-    const vsH = cv.height/(window.devicePixelRatio||1);
-    popup.style.left = Math.max(20, vsW/2-150)+'px';
-    popup.style.top = Math.min(vsH-140, Math.max(60, vsH-160))+'px';
-    if (!d.npc && !d.quote && d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show');  setTimeout(() => {popup.classList.remove('show');}, 3500); return; }
+    if (!d.npc && !d.quote && d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show'); setTimeout(() => popup.classList.remove('show'), 3500); return; }
     if (!d.npc && !d.text) return;
-    if (d.npc) { popup.innerHTML = `<div class="npc-name">${d.npc.name}</div><div class="npc-role">${d.npc.role}</div><div class="npc-quote">銆?{d.quote || '鈥︹€?}銆?/div><div class="npc-tag">${d.npc.tag}</div>`; popup.classList.add('show');  setTimeout(() => {popup.classList.remove('show');}, 4000); }
-    else if (d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show');  setTimeout(() => {popup.classList.remove('show');}, 3000); }
+    if (d.npc) { popup.innerHTML = `<div class="npc-name">${d.npc.name}</div><div class="npc-role">${d.npc.role}</div><div class="npc-quote">「${d.quote || '……'}」</div><div class="npc-tag">${d.npc.tag}</div>`; popup.classList.add('show'); setTimeout(() => popup.classList.remove('show'), 4000); }
+    else if (d.text) { popup.innerHTML = `<div class="npc-quote">${d.text}</div>`; popup.classList.add('show'); setTimeout(() => popup.classList.remove('show'), 3000); }
   }
 
   function showInnerUI() {
     document.getElementById('back-btn').classList.add('show');
     document.getElementById('lv-info').classList.add('show');
-    document.getElementById('st-level').textContent = `鍐呭眰: (${viewCol},${viewRow})`;
+    document.getElementById('st-level').textContent = `内层: (${viewCol},${viewRow})`;
   }
 
   function hideInnerUI() {
     document.getElementById('back-btn').classList.remove('show');
     document.getElementById('lv-info').classList.remove('show');
-    document.getElementById('st-level').textContent = '琛楅亾';
+    document.getElementById('st-level').textContent = '街道';
   }
 
   function render() {
@@ -411,21 +424,21 @@ canvas{display:block}
     const COLS = zhenyuan.COLS, ROWS = zhenyuan.ROWS, grid = zhenyuan.grid, roads = zhenyuan.roads;
     const ox = (vw - (P * COLS + G * (COLS - 1))) / 2, oy = (vh - (P * ROWS + G * (ROWS - 1))) / 2;
 
-    // 璺綉
+    // 路网
     const RW = 4;
     for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
       const x = ox + c * (P + G), y = oy + r * (P + G), road = roads[c]?.[r]; if (!road) continue;
       ctx.save(); if (road.right) { ctx.fillStyle = '#2a2818'; ctx.fillRect(x + P - 2, y + P / 2 - RW / 2, G + 4, RW); }
       if (road.bottom) { ctx.fillStyle = '#2a2818'; ctx.fillRect(x + P / 2 - RW / 2, y + P - 2, RW, G + 4); } ctx.restore();
     }
-    // 浜ゅ弶璺彛
+    // 交叉路口
     for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
       const x = ox + c * (P + G), y = oy + r * (P + G), road = roads[c]?.[r]; if (!road) continue;
       const conn = [road.right, road.bottom, road.left, road.top].filter(Boolean).length;
       if (conn >= 2) { ctx.beginPath(); ctx.arc(x + P / 2, y + P / 2, 8, 0, Math.PI * 2); ctx.fillStyle = '#3a3828'; ctx.fill(); }
     }
 
-    // 鏍间綅
+    // 格位
     for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
       const x = ox + c * (P + G), y = oy + r * (P + G), cell = grid[c]?.[r]; if (!cell) continue;
       ctx.save();
@@ -438,17 +451,18 @@ canvas{display:block}
       ctx.fillStyle = '#363420'; ctx.font = '9px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`[${c},${r}]`, x + 14, y + 22);
 
       if (cell.npc) {
-        const px = x + cell.npc.dx * P, py = y + cell.npc.dy * P; // NPC寰綅缃?        ctx.beginPath(); ctx.arc(px, py, 22, 0, Math.PI * 2); ctx.fillStyle = 'rgba(106,154,58,0.15)'; ctx.fill();
+        const px = x + cell.npc.dx * P, py = y + cell.npc.dy * P; // NPC微位置
+        ctx.beginPath(); ctx.arc(px, py, 22, 0, Math.PI * 2); ctx.fillStyle = 'rgba(106,154,58,0.15)'; ctx.fill();
         ctx.beginPath(); ctx.arc(px, py, 18, 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill();
         ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(cell.npc.name[0], px, py - 1);
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 10px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(cell.npc.name, px, py + 22);
       } else {
-        ctx.fillStyle = '#363420'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('绌烘牸浣?, x + P / 2, y + P / 2);
+        ctx.fillStyle = '#363420'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('空格位', x + P / 2, y + P / 2);
       }
       ctx.restore();
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('濡傛槸 路 琛楅亾', vw - 20, vh - 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('如是 · 街道', vw - 20, vh - 12);
   }
 
   function renderInterior(vw, vh) {
@@ -458,7 +472,7 @@ canvas{display:block}
     const cellSize = Math.min((vw - 80) / SC, (vh - 80) / SR);
     const ox = (vw - cellSize * SC) / 2, oy = (vh - cellSize * SR) / 2;
 
-    // 瀛愭牸鑳屾櫙
+    // 子格背景
     for (let sc = 0; sc < SC; sc++) for (let sr = 0; sr < SR; sr++) {
       const sx = ox + sc * cellSize, sy = oy + sr * cellSize;
       ctx.fillStyle = '#1a1810'; ctx.strokeStyle = '#252318'; ctx.lineWidth = 0.5;
@@ -470,14 +484,15 @@ canvas{display:block}
         const fc = furnColors[subCell.type] || '#5a4a3a';
         ctx.fillStyle = fc; ctx.fillRect(sx + 3, sy + 3, cellSize - 6, cellSize - 6);
         ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 0.5; ctx.strokeRect(sx + 3, sy + 3, cellSize - 6, cellSize - 6);
-        // 灏忔爣绛?        if (cellSize > 30) {
+        // 小标签
+        if (cellSize > 30) {
           ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.font = `${Math.max(7, cellSize * 0.25)}px sans-serif`; ctx.textAlign = 'center';
           ctx.fillText(subCell.type, sx + cellSize / 2, sy + cellSize / 2 + 3);
         }
       }
     }
 
-    // NPC 鍦ㄥ唴灞傜殑浣嶇疆锛堟寜dx/dy鏄犲皠鍒板瓙鏍煎潗鏍囷級
+    // NPC 在内层的位置（按dx/dy映射到子格坐标）
     if (cell.npc) {
       const npx = ox + cell.npc.dx * SC * cellSize;
       const npy = oy + cell.npc.dy * SR * cellSize;
@@ -489,9 +504,9 @@ canvas{display:block}
     }
 
     ctx.fillStyle = '#4a4830'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(`鍐呭眰: ${cell.name} 路 ${cell.npc ? cell.npc.role : '绌?}`, ox + 4, oy - 10);
+    ctx.fillText(`内层: ${cell.name} · ${cell.npc ? cell.npc.role : '空'}`, ox + 4, oy - 10);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText('鐐瑰嚮瀛愭牸闄堣鏌ョ湅鎻忚堪 路 鐐硅繑鍥炴寜閽洖鍒拌閬?, vw - 16, vh - 12);
+    ctx.fillText('点击子格陈设查看描述 · 点返回按钮回到街道', vw - 16, vh - 12);
   }
 
   function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
@@ -517,10 +532,12 @@ canvas{display:block}
   return { init, render, getCellFromClick, viewLevel, hideInnerUI };
 })();
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 鍛煎惛 路 鐜╁鎺ュ彛 鈥?(鍐呭眰鐐瑰嚮 + 杩斿洖鎸夐挳)
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const breath = (() => {
+// ═══════════════════════════════════════════
+// 呼吸 · 玩家接口 — (内层点击 + 返回按钮)
+// ═══════════════════════════════════════════
+const breath = (() => {
   function init() {
-    thoroughfare.register('鍛煎惛', ['player.interact', 'player.move', 'view.enter', 'view.exit'], () => { });
+    thoroughfare.register('呼吸', ['player.interact', 'player.move', 'view.enter', 'view.exit'], () => { });
 
     document.getElementById('c').addEventListener('click', (e) => {
       const rect = e.target.getBoundingClientRect();
@@ -529,15 +546,17 @@ canvas{display:block}
       if (!cell) return;
 
       if (fuguang.viewLevel === 0) {
-        // 琛楅亾灞傦細鍙屽嚮杩涘叆鍐呭眰锛屽崟鍑诲璇?        // 绠€鍖栵細鐩存帴瀵硅瘽NPC锛孲hift+鐐瑰嚮杩涘叆鍐呭眰
+        // 街道层：双击进入内层，单击对话
+        // 简化：直接对话NPC，Shift+点击进入内层
         if (e.shiftKey) {
-          thoroughfare.send({ type: 'command', from: '鍛煎惛', to: '娴厜', channel: 'view.enter', payload: { col: cell.col, row: cell.row } });
+          thoroughfare.send({ type: 'command', from: '呼吸', to: '浮光', channel: 'view.enter', payload: { col: cell.col, row: cell.row } });
         } else {
-          thoroughfare.send({ type: 'command', from: '鍛煎惛', to: '涓瑰厓', channel: 'player.interact', payload: { col: cell.col, row: cell.row } });
+          thoroughfare.send({ type: 'command', from: '呼吸', to: '丹元', channel: 'player.interact', payload: { col: cell.col, row: cell.row } });
         }
       } else {
-        // 鍐呭眰锛氱偣鍑诲瓙鏍奸檲璁?        if (cell.subCol !== undefined) {
-          thoroughfare.send({ type: 'query', from: '鍛煎惛', to: '涓瑰厓', channel: 'player.interact', payload: { col: cell.col, row: cell.row, subCol: cell.subCol, subRow: cell.subRow } });
+        // 内层：点击子格陈设
+        if (cell.subCol !== undefined) {
+          thoroughfare.send({ type: 'query', from: '呼吸', to: '丹元', channel: 'player.interact', payload: { col: cell.col, row: cell.row, subCol: cell.subCol, subRow: cell.subRow } });
         }
       }
     });
@@ -545,16 +564,19 @@ canvas{display:block}
   return { init };
 })();
 
-// 杩斿洖琛楅亾
+// 返回街道
 function goBack() {
   fuguang.viewLevel = 0;
   fuguang.hideInnerUI();
-  // 閫氱煡娴厜閲嶇粯 + 鍛煎惛妯″紡鍒囨崲
-  thoroughfare.send({ type: 'command', from: '鍛煎惛', to: '娴厜', channel: 'view.exit', payload: {} });
+  // 通知浮光重绘 + 呼吸模式切换
+  thoroughfare.send({ type: 'command', from: '呼吸', to: '浮光', channel: 'view.exit', payload: {} });
   fuguang.render();
 }
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 鐘舵€佹洿鏂?// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?let blockedCount = 0, selfErrorCount = 0;
+// ═══════════════════════════════════════════
+// 状态更新
+// ═══════════════════════════════════════════
+let blockedCount = 0, selfErrorCount = 0;
 function updateStatus() {
   document.getElementById('st-npc').textContent = zhenyuan.cellCount();
   document.getElementById('st-tick').textContent = '#' + thoroughfare.getHb();
@@ -563,9 +585,11 @@ function updateStatus() {
   document.getElementById('st-selferrors').textContent = selfErrorCount;
 }
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 鏃ュ織闈㈡澘
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?const colors = { '鍛煎惛': '#c08050', '濂冲ú': '#5a9a5a', '涓瑰厓': '#8a5aaa', '闃靛厓': '#9a9a6a', '閫氳、': '#4a8aba', '娴厜': '#5a8a9a' };
-const typeIcons = { command: '鈻?, query: '?', response: '鈫?, event: '~', blocked: '鉁?, error: '鈿? };
+// ═══════════════════════════════════════════
+// 日志面板
+// ═══════════════════════════════════════════
+const colors = { '呼吸': '#c08050', '女娲': '#5a9a5a', '丹元': '#8a5aaa', '阵元': '#9a9a6a', '通衢': '#4a8aba', '浮光': '#5a8a9a' };
+const typeIcons = { command: '▶', query: '?', response: '←', event: '~', blocked: '✕', error: '⚠' };
 
 function renderLogPanel() {
   const logs = thoroughfare.getLog().slice(-30);
@@ -573,17 +597,19 @@ function renderLogPanel() {
   blockedCount = 0; selfErrorCount = 0;
   el.innerHTML = logs.map(l => {
     const time = new Date(l.ts).toLocaleTimeString('zh-CN', { hour12: false });
-    const fc = colors[l.from] || '#6a6a5a'; const icon = typeIcons[l.type] || '路';
-    if (l.type === 'blocked') { blockedCount++; return `<div class="le"><span class="ts">${time}</span><span class="arrow" style="color:#c04040">${icon}</span><span class="content"><b style="color:#c04040">鍏嶇柅</b>: ${l.reason || '鎷︽埅'}</span></div>`; }
-    if (l.type === 'error') { selfErrorCount++; return `<div class="le" style="background:rgba(255,80,40,0.08)"><span class="ts">${time}</span><span class="arrow" style="color:#ff6040">${icon}</span><span class="content"><b style="color:#ff6040">鑷澶辫触</b>: ${l.reason}</span></div>`; }
-    if (l.type === 'register') return `<div class="le"><span class="ts">${time}</span><span class="arrow" style="color:#4a4a3a">+</span><span class="content"><span style="color:${fc}">${l.from}</span> 宸叉敞鍐?/span></div>`;
-    return `<div class="le"><span class="ts">${time}</span><span class="arrow" style="color:${fc}">${icon}</span><span class="content"><span style="color:${fc}">${l.from}</span> 鈫?<span style="color:${colors[l.to] || '#6a6a5a'}">${l.to}</span> <span style="color:#4a4a3a">${l.channel}</span></span></div>`;
+    const fc = colors[l.from] || '#6a6a5a'; const icon = typeIcons[l.type] || '·';
+    if (l.type === 'blocked') { blockedCount++; return `<div class="le"><span class="ts">${time}</span><span class="arrow" style="color:#c04040">${icon}</span><span class="content"><b style="color:#c04040">免疫</b>: ${l.reason || '拦截'}</span></div>`; }
+    if (l.type === 'error') { selfErrorCount++; return `<div class="le" style="background:rgba(255,80,40,0.08)"><span class="ts">${time}</span><span class="arrow" style="color:#ff6040">${icon}</span><span class="content"><b style="color:#ff6040">自检失败</b>: ${l.reason}</span></div>`; }
+    if (l.type === 'register') return `<div class="le"><span class="ts">${time}</span><span class="arrow" style="color:#4a4a3a">+</span><span class="content"><span style="color:${fc}">${l.from}</span> 已注册</span></div>`;
+    return `<div class="le"><span class="ts">${time}</span><span class="arrow" style="color:${fc}">${icon}</span><span class="content"><span style="color:${fc}">${l.from}</span> → <span style="color:${colors[l.to] || '#6a6a5a'}">${l.to}</span> <span style="color:#4a4a3a">${l.channel}</span></span></div>`;
   }).join('');
   document.getElementById('log-panel').scrollTop = document.getElementById('log-panel').scrollHeight;
 }
 
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?// 鍚姩
-// 鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺?zhenyuan.init();
+// ═══════════════════════════════════════════
+// 启动
+// ═══════════════════════════════════════════
+zhenyuan.init();
 nuwa.init();
 danyuan.init();
 fuguang.init();
@@ -591,21 +617,21 @@ breath.init();
 thoroughfare.startHeartbeat(3000);
 
 setTimeout(() => {
-  thoroughfare.send({ type: 'command', from: '涓瑰厓', to: '濂冲ú', channel: 'npc.spawn', payload: { count: 6 } });
+  thoroughfare.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { count: 6 } });
   setTimeout(() => fuguang.render(), 150);
 }, 300);
 
-// 蹇€熻繘鍏ュ唴灞傜殑鎻愮ず
+// 快速进入内层的提示
 setTimeout(() => {
   document.getElementById('info')?.remove();
 }, 700);
 
-console.log('鈺斺晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晽');
-console.log('鈺?濡傛槸 路 宓屽闃靛厓 v2         鈺?);
-console.log('鈺?3脳3 琛楅亾 + 8脳8 瀛愰樀鍏?  鈺?);
-console.log('鈺?NPC 寰Щ鍔?+ 闄堣鐭╁舰    鈺?);
-console.log('鈺?鐐瑰嚮瀵硅瘽 / Shift+鐐瑰嚮杩涘唴灞?鈺?);
-console.log('鈺氣晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨晲鈺愨暆');
+console.log('╔══════════════════════════════╗');
+console.log('║ 如是 · 嵌套阵元 v2         ║');
+console.log('║ 3×3 街道 + 8×8 子阵元   ║');
+console.log('║ NPC 微移动 + 陈设矩形    ║');
+console.log('║ 点击对话 / Shift+点击进内层 ║');
+console.log('╚══════════════════════════════╝');
 </script>
 </body>
 </html>
