@@ -299,3 +299,10 @@ When you apply knowledge from a previously evolved rule (AGENTS.md, MEMORY.md, T
 briefly mention it in your response: "（基于之前的经验：<one-line rule summary>）".
 Keep it to one short line at most. Do not echo on every turn — only when an evolved rule directly influenced your approach.
 <!-- /autoclaw:hermes-evolution-guidance -->
+## 小白开发规则（2026-07-31 明确）
+
+- **冗余优先于精简**：原型阶段不吝啬多写文件、多设备份点、多记日志。出问题时有各种冗余可以回溯。
+- **记录优先于记忆**：关键设计决策、临时妥协、技术债——全部写入文件。盘上的东西不丢。
+- **备份优先于后悔**：不确定的改动前，先 git commit 或拷贝一份。删文件前先确认有没有副本。
+- **稳定后再精简**：功能跑通了、结构完整了，再回头删除冗余代码和文件。不要提前优化。
+
