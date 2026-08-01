@@ -259,7 +259,7 @@ const sophon = (() => {
 // ═══════════════════════════════════════════
 const danyuan = (() => {
   // 地形生成：确定性算法——同一个空间坐标永远生成同样的地形类型
-  const TERRAIN_TYPES = ['road', 'road', 'road', 'building', 'building', 'empty', 'empty', 'crossroad'];
+  const TERRAIN_TYPES = ['road', 'road', 'road', 'building', 'building', 'shop', 'empty', 'crossroad', 'park', 'teahouse', 'library'];
 
   function terrainFor(col, row, layerType = 'street') {
     // layerType 决定不同的生成规则
@@ -389,8 +389,9 @@ const fuguang = (() => {
 
   // 地形颜色
   const terrainColors = {
-    'road': '#2a2818', 'building': '#1e2414', 'empty': '#181610',
-    'crossroad': '#3a3828', 'holo': '#1a2a3a'
+    'road': '#3a3220', 'building': '#222018', 'empty': '#1a1812',
+    'crossroad': '#443a28', 'holo': '#1a2838', 'park': '#1e2a16',
+    'shop': '#2a2218', 'teahouse': '#281e16', 'library': '#1e1a2a'
   };
 
   function init() {
@@ -419,8 +420,14 @@ const fuguang = (() => {
       if (pkt.channel === 'time.tick') render();
     });
 
-    // 初始请求：展开视口
+    // 初始请求 + 轮询：等丹元注入地形后再获取完整数据
     requestViewport();
+    let pollCount = 0;
+    const pollId = setInterval(() => {
+      pollCount++;
+      requestViewport();
+      if (cells.length > 0 && pollCount > 5) clearInterval(pollId);
+    }, 500);
   }
 
   function requestViewport() {
