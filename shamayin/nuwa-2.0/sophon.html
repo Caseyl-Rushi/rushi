@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 智子展开</title>
+<style>
+:root{--bg:#161410;--panel:#0c0c08;--border:#1a1a14;--accent:#d4a574;--green:#6a9a3a;--blue:#4a7a9b;--purple:#8a5aaa;--orange:#b08050;--text:#c4c0b2;--dim:#5a5a4a;--red:#8a3a3a}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}
+body{display:flex;flex-direction:column}
+#topbar{display:flex;gap:8px;padding:6px 14px;background:#0e0e0a;border-bottom:1px solid var(--border);align-items:center;flex-shrink:0;flex-wrap:wrap}
+#topbar h2{font-size:13px;color:var(--accent);margin-right:auto}
+.top-m{font-size:8px;padding:3px 8px;border-radius:3px;display:flex;align-items:center;gap:4px;border:1px solid #222}
+.top-m .dot{width:5px;height:5px;border-radius:50%}
+.top-m.on{background:#121a0a;border-color:#2a3a1a;color:var(--green)}
+.top-m.on .dot{background:var(--green);box-shadow:0 0 4px rgba(106,154,58,0.4)}
+.top-sep{width:1px;height:14px;background:var(--border)}
+.top-info{font-size:8px;color:var(--dim);padding:3px 8px;background:#1a1a12;border-radius:3px;border:1px solid #2a2a18}
+#center{display:flex;flex:1;overflow:hidden}
+#view{flex:1;position:relative;background:var(--bg)}
+canvas{display:block}
+#sidebar{width:260px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#sp{padding:10px;border-bottom:1px solid var(--border)}
+#sp h3{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.sr{display:flex;justify-content:space-between;padding:3px 0;font-size:9px}
+.sr .l{color:var(--dim)} .sr .v{font-weight:600}
+.sr .v.g{color:var(--green)} .sr .v.p{color:var(--purple)} .sr .v.b{color:var(--blue)} .sr .v.o{color:var(--orange)}
+#lp{flex:1;overflow-y:auto;padding:6px}
+#lp h3{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;padding:4px}
+.le{display:flex;align-items:flex-start;gap:5px;padding:3px 5px;font-size:8px;border-bottom:1px solid #14120c}
+.le .arrow{flex-shrink:0;width:10px;text-align:center}
+.le .content{flex:1;line-height:1.4} .le .ts{color:#3a3828;flex-shrink:0;font-size:7px}
+#lg{padding:6px 10px;border-top:1px solid var(--border);font-size:7px;color:var(--dim);display:flex;gap:10px;flex-wrap:wrap}
+#lg span{display:inline-flex;align-items:center;gap:2px}
+
+#popup{position:absolute;left:50%;bottom:36px;transform:translateX(-50%) translateY(8px);background:#1a1a10;border:1px solid var(--accent);border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;z-index:10;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,0.5)}
+#popup.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#popup .n{font-size:14px;font-weight:700;color:var(--accent)} #popup .r{font-size:10px;color:var(--dim);margin-bottom:6px}
+#popup .q{font-size:13px;color:var(--text);font-style:italic;line-height:1.5}
+#popup .t{margin-top:6px;font-size:9px;color:var(--green);display:inline-block;padding:2px 6px;background:#1a2a10;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h2>如是 · 智子展开</h2>
+  <div class="top-m on"><span class="dot"></span>通衢</div><div class="top-sep"></div>
+  <div class="top-m on"><span class="dot"></span>阵元</div><div class="top-m on"><span class="dot"></span>女娲</div><div class="top-m on"><span class="dot"></span>丹元</div><div class="top-m on"><span class="dot"></span>浮光</div><div class="top-m on"><span class="dot"></span>呼吸</div><div class="top-sep"></div>
+  <div class="top-m on"><span class="dot"></span>免疫</div><div class="top-sep"></div>
+  <span class="top-info" id="t-tick">⏱ 就绪</span>
+  <span class="top-info" id="t-space">街道</span>
+  <button class="top-info" id="t-zoom-in" onclick="zoomIn()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">+ 放大</button>
+  <button class="top-info" id="t-zoom-out" onclick="zoomOut()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">- 缩小</button>
+  <button class="top-info" id="t-holo" onclick="toggleLayer()" style="cursor:pointer;color:var(--blue);border-color:var(--blue)">切换层</button>
+</div>
+<div id="center">
+  <div id="view"><canvas id="c"></canvas><div id="popup"></div></div>
+  <div id="sidebar">
+    <div id="sp">
+      <h3>▸ 世界状态</h3>
+      <div class="sr"><span class="l">展开格位</span><span class="v g" id="s-cells">-</span></div>
+      <div class="sr"><span class="l">NPC 在场</span><span class="v b" id="s-npc">-</span></div>
+      <div class="sr"><span class="l">当前层</span><span class="v b" id="s-layer">street</span></div>
+      <div class="sr"><span class="l">缩放</span><span class="v o" id="s-scale">1.0x</span></div>
+      <div class="sr"><span class="l">心跳</span><span class="v o" id="s-tick">-</span></div>
+      <div class="sr"><span class="l">消息</span><span class="v p" id="s-msgs">-</span></div>
+      <div class="sr"><span class="l">免疫拦截</span><span class="v" id="s-blk" style="color:#c04040">0</span></div>
+      <div class="sr"><span class="l">自检</span><span class="v" id="s-err" style="color:#ff6040">0</span></div>
+    </div>
+    <div id="lp"><h3>▸ 消息日志</h3><div id="log-list"></div></div>
+    <div id="lg">
+      <span>▶ 命令<span style="color:#b08050">──</span></span><span>? 查询<span style="color:#4a7a9b">--</span></span><span>← 响应<span style="color:#4a9a4a">--</span></span><span>~ 事件<span style="color:#6a6a5a">--</span></span>
+      <span>✕ 拦截<span style="color:#8a3a3a">──</span></span><span>⚠ 自检<span style="color:#ff6040">──</span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   如是 · 智子展开 v3
+   
+   核心原则：
+   1. 阵元 = 纯空间织物。不内置任何「这是什么」的判断。
+   2. 领土/地形 = 丹元注入。NPC/家具 = 女娲注入。玩家内容 = 呼吸注入。
+   3. 所有模块只与通衢通讯。不存在模块间直连。
+   4. 同一个 expand() 做街道/房间/全息——区别只在 space 参数。
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// ═══ 通衢 · 循环 — 消息总线 + 时间心跳 + 自检 ═══
+const thoroughfare = (() => {
+  const reg = new Map(); const log = []; let seq = 0; const filters = new Map(); let hb = 0;
+  function register(n,c,h){reg.set(n,{channels:new Set(c),handler:h});addLog({type:'reg',from:n,to:'通衢',channel:'sys'})}
+  function addFilter(src,fn){if(!filters.has(src))filters.set(src,[]);filters.get(src).push(fn)}
+  function send(raw){
+    const sfs=filters.get(raw.from);if(sfs){for(const fn of sfs){const r=fn(raw);if(!r.pass){addLog({type:'blocked',from:raw.from,channel:raw.channel,reason:r.reason});return null}}}
+    seq++;
+    const p={id:`m_${Date.now()}_${seq.toString(36)}`,type:raw.type||'event',from:raw.from,to:raw.to,channel:raw.channel||'sys',payload:raw.payload,ts:Date.now(),replyTo:raw.replyTo||null};
+    const er=selfCheck(p);for(const e of er)addLog({type:'error',from:'自检',to:p.to,channel:p.channel,reason:e});
+    addLog(p);
+    const d=h=>{setTimeout(()=>{try{h(p)}catch(e){}},0)};
+    if(p.to==='broadcast'){for(const[n,i]of reg){if(n!==p.from)d(i.handler)}}else{const t=reg.get(p.to);if(t)d(t.handler)}
+    return p.id;
+  }
+  function selfCheck(p){
+    const e=[];
+    if(p.channel==='render.dialogue'&&!p.payload.text&&!p.payload.quote)e.push('render.dialogue 缺 text/quote');
+    if(p.channel==='npc.spawn'&&p.payload.count===undefined)e.push('npc.spawn 缺 count');
+    if(p.channel==='grid.attach'&&(p.payload.space===undefined))e.push('grid.attach 缺 space');
+    if(p.payload&&p.payload.npc&&!p.payload.npc.name)e.push('payload.npc 缺 name');
+    if(!['query','event','command','response'].includes(p.type))e.push('未知类型: '+p.type);
+    return e;
+  }
+  function addLog(p){log.push(p);if(log.length>300)log.shift();updateStatus();renderLog()}
+  function getLog(){return log}
+  let ti;
+  function startHeartbeat(ms=3000){ti=setInterval(()=>{hb++;send({type:'event',from:'通衢',to:'broadcast',channel:'time.tick',payload:{tick:Date.now(),count:hb}});document.getElementById('t-tick').textContent='⏱ #'+hb},ms)}
+  function getHb(){return hb}
+  return{register,send,getLog,addFilter,startHeartbeat,getHb};
+})();
+
+// ═══ 免疫 · 防火墙 ═══
+(()=>{
+  thoroughfare.addFilter('女娲',p=>{const b=['恶意','攻击性','冷嘲热讽','虚伪','操控'];for(const w of b)if(JSON.stringify(p.payload).includes(w))return{pass:false,reason:'含被禁品质"'+w+'"'};return{pass:true}});
+  thoroughfare.addFilter('呼吸',()=>({pass:true}));
+})();
+
+// ═══════════════════════════════════════════
+// 阵元 · 智子 — 纯空间织物
+// 只负责：expand(空间坐标,视口) → 格位阵列
+//         attach(格位ID, 数据层) → 挂载内容
+//         query(视口) → 格位+附着数据
+// 不内置任何"这是什么"的判断
+// ═══════════════════════════════════════════
+const sophon = (() => {
+  // 格位注册表：Map<cellId, {id, space:{x,y,scale}, attached:{}}>
+  const registry = new Map();
+  const WORLD_SEED = 0xRU5HI;
+
+  // 将一个空间坐标映射为确定性的网格(c,r)
+  function spaceToGrid(spaceX, spaceY, scale) {
+    // 在不同 scale 下，同一个空间点映射到不同的格子坐标
+    const gs = Math.max(1, Math.floor(scale));
+    const col = Math.floor(spaceX / gs);
+    const row = Math.floor(spaceY / gs);
+    return { col, row, grain: gs };
+  }
+
+  // 生成格位的确定性 ID
+  function cellId(col, row, scale) {
+    return `s${scale}_${col}_${row}`;
+  }
+
+  /**
+   * 展开：在给定空间视口内，按当前缩放展开格位织物。
+   * 这是阵元唯一的核心能力。
+   * @param {Object} space - { x, y, scale, layerType }
+   * @param {Object} vp - { width, height } 视口范围（格位数）
+   * @returns {Array} 格位列表
+   */
+  function expand(space, vp) {
+    const { scale = 1, x = 0, y = 0 } = space;
+    const { width = 6, height = 4 } = vp;
+    const grain = Math.max(1, Math.floor(scale));
+
+    const startCol = Math.floor(x / grain) - Math.floor(width / 2);
+    const startRow = Math.floor(y / grain) - Math.floor(height / 2);
+    const cells = [];
+
+    for (let dc = 0; dc < width; dc++) {
+      for (let dr = 0; dr < height; dr++) {
+        const col = startCol + dc;
+        const row = startRow + dr;
+        const id = cellId(col, row, grain);
+
+        if (!registry.has(id)) {
+          registry.set(id, {
+            id, space: { x: col * grain, y: row * grain, scale, grain, spaceX: col, spaceY: row },
+            attached: { terrain: null, npc: null, furniture: [], holo: null, content: null }
+          });
+        }
+        cells.push(registry.get(id));
+      }
+    }
+    return cells;
+  }
+
+  /**
+   * 挂载：将上层数据注入到指定格位。
+   * 阵元不验证内容——只是存。
+   */
+  function attach(id, layerData) {
+    const cell = registry.get(id);
+    if (!cell) return false;
+    // 合并数据层（不覆盖已有字段，除非显式 null）
+    const ad = cell.attached;
+    if (layerData.terrain !== undefined) ad.terrain = layerData.terrain;
+    if (layerData.npc !== undefined) ad.npc = layerData.npc;
+    if (layerData.furniture !== undefined) ad.furniture = layerData.furniture;
+    if (layerData.holo !== undefined) ad.holo = layerData.holo;
+    if (layerData.content !== undefined) ad.content = layerData.content;
+    return true;
+  }
+
+  /**
+   * 批量挂载（用于丹元/女娲一次性注入整片区域的数据）
+   */
+  function batchAttach(entries) {
+    for (const e of entries) attach(e.id, e.layerData);
+  }
+
+  /**
+   * 查询视口内的所有格位（含附着数据）
+   * 这是浮光调用的唯一入口。
+   */
+  function query(space, vp) {
+    const cells = expand(space, vp);
+    // 收集空格位，准备向丹元请求地形
+    const vacant = cells.filter(c => c.attached.terrain === null && c.attached.holo === null);
+    if (vacant.length > 0) {
+      // 批处理：告诉丹元"这里有一批空格位"
+      thoroughfare.send({
+        type: 'query', from: '阵元', to: '丹元', channel: 'grid.vacant',
+        payload: { space, vp, vacantSpaces: vacant.map(c => ({ id: c.id, col: c.space.spaceX, row: c.space.spaceY, grain: c.space.grain })) }
+      });
+    }
+    return cells;
+  }
+
+  function cellCount() { return registry.size; }
+  function npcCount() { let n = 0; for (const [, c] of registry) if (c.attached.npc) n++; return n; }
+
+  function init() {
+    thoroughfare.register('阵元', ['grid.query', 'grid.expand', 'grid.attach', 'grid.vacant'], pkt => {
+      if (pkt.channel === 'grid.query' || pkt.channel === 'grid.expand') {
+        const space = pkt.payload.space || { x: 0, y: 0, scale: 1 };
+        const vp = pkt.payload.viewport || { width: 6, height: 4 };
+        const cells = query(space, vp);
+        thoroughfare.send({
+          type: 'response', from: '阵元', to: pkt.from, channel: 'grid.query',
+          payload: { cells, space, viewport: vp }, replyTo: pkt.id
+        });
+      }
+      if (pkt.channel === 'grid.attach') {
+        const ok = attach(pkt.payload.id, pkt.payload.layerData);
+        // 通知浮光刷新
+        thoroughfare.send({ type: 'event', from: '阵元', to: '浮光', channel: 'render.refresh', payload: {} });
+        updateStatus();
+      }
+      updateStatus();
+    });
+  }
+
+  return { init, expand, attach, batchAttach, query, cellCount, npcCount, cellId };
+})();
+
+// ═══════════════════════════════════════════
+// 丹元 · 大脑 — 世界地形生成 + NPC 微移
+// 丹元决定"这片空间是什么"——路、建筑、空地、全息屏
+// ═══════════════════════════════════════════
+const danyuan = (() => {
+  // 地形生成：确定性算法——同一个空间坐标永远生成同样的地形类型
+  const TERRAIN_TYPES = ['road', 'road', 'road', 'building', 'building', 'empty', 'empty', 'crossroad'];
+
+  function terrainFor(col, row, layerType = 'street') {
+    // layerType 决定不同的生成规则
+    if (layerType === 'holo') return 'holo';
+    // 用坐标+世界种子生成确定性的伪随机值
+    const hash = ((col * 0x45d9f3b + row * 0x9e3779b9 + 0xRU5HI) >>> 0) % TERRAIN_TYPES.length;
+    return TERRAIN_TYPES[Math.abs(hash)];
+  }
+
+  // 家具生成（陈设数据现在归丹元决定，直到陈设归属定案）
+  const FURNITURE_FOR_TERRAIN = {
+    'building': [['counter', 'counter', 'shelf'], ['table', 'chair', 'empty']],
+    'road': [],
+    'empty': [],
+    'crossroad': []
+  };
+
+  function init() {
+    thoroughfare.register('丹元', ['grid.vacant', 'npc.dialogue', 'time.tick', 'player.interact'], pkt => {
+      // 阵元报告了空格位 → 注入地形
+      if (pkt.channel === 'grid.vacant') {
+        const vac = pkt.payload.vacantSpaces || [];
+        const layerType = pkt.payload.space?.layerType || 'street';
+        for (const v of vac) {
+          const t = terrainFor(v.col, v.row, layerType);
+          thoroughfare.send({
+            type: 'command', from: '丹元', to: '阵元', channel: 'grid.attach',
+            payload: { id: v.id, layerData: { terrain: t } }
+          });
+        }
+      }
+
+      // 心跳 → 微调 NPC 位置
+      if (pkt.channel === 'time.tick') {
+        thoroughfare.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.query',
+          payload: { space: currentSpace(), viewport: { width: 8, height: 6 } } });
+      }
+
+      // 收到阵元返回 → 微移 NPC
+      if (pkt.channel === 'grid.query' && pkt.type === 'response' && pkt.payload?.cells) {
+        const cells = pkt.payload.cells;
+        for (const c of cells) {
+          if (c.attached?.npc) {
+            const dx = Math.max(0.05, Math.min(0.95, (c.attached.npc.dx || 0.5) + (Math.random() - 0.5) * 0.06));
+            const dy = Math.max(0.1, Math.min(0.9, (c.attached.npc.dy || 0.5) + (Math.random() - 0.5) * 0.06));
+            thoroughfare.send({
+              type: 'command', from: '丹元', to: '阵元', channel: 'grid.attach',
+              payload: { id: c.id, layerData: { npc: { ...c.attached.npc, dx, dy } } }
+            });
+          }
+        }
+      }
+
+      // 玩家点击格位 → 如果有NPC就对话
+      if (pkt.channel === 'player.interact') {
+        const { space, col, row } = pkt.payload;
+        thoroughfare.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.expand',
+          payload: { space, viewport: { width: 8, height: 6 } } });
+      }
+    });
+  }
+
+  function currentSpace() {
+    return { x: fuguang?.scrollX || 0, y: 0, scale: fuguang?.currentScale || 1, layerType: fuguang?.layerType || 'street' };
+  }
+
+  return { init, currentSpace };
+})();
+
+// ═══════════════════════════════════════════
+// 女娲 · 造血 — NPC 生成
+// ═══════════════════════════════════════════
+const nuwa = (() => {
+  const pool = [
+    { name: '傅养正', role: '退休老人', quote: '人啊，活着就好。', tag: '清醒的' },
+    { name: '符丽', role: '卖花姑娘', quote: '今天的花，刚从城外运来。', tag: '豁达的' },
+    { name: '符学诗', role: '麻将馆老板', quote: '厂子关了，人就散了。', tag: '在路上' },
+    { name: '魏灵秀', role: '面包店老板', quote: '今天生意还行。', tag: '清醒的' },
+    { name: '曹学礼', role: '茶馆老板', quote: '好的茶叶会说话。', tag: '温柔的' },
+    { name: '齐踏雪', role: '茶馆主人', quote: '来喝茶的人，不是为了解渴。', tag: '话少的' },
+    { name: '贾清风', role: '图书管理员', quote: '钥匙只有一把，丢了就麻烦了。', tag: '慢热的' },
+    { name: '路安歌', role: '修理工', quote: '修不好不收钱——但大部分能修好。', tag: '太认真的' },
+    { name: '辛采采', role: '护士', quote: '病房里的人笑一下，比什么药都管用。', tag: '清醒的' },
+  ];
+  let npcSeq = 0;
+
+  function init() {
+    thoroughfare.register('女娲', ['npc.spawn', 'npc.query', 'npc.dialogue', 'grid.query'], pkt => {
+      if (pkt.channel === 'npc.spawn') {
+        const count = pkt.payload?.count || 1;
+        const cells = pkt.payload?.cells || [];
+        for (let i = 0; i < Math.min(count, cells.length); i++) {
+          const t = pool[Math.floor(Math.random() * pool.length)];
+          const npc = { id: `npc_${++npcSeq}`, name: t.name, role: t.role, quote: t.quote, tag: t.tag, dx: 0.3 + Math.random() * 0.4, dy: 0.3 + Math.random() * 0.4, energy: 70 + Math.floor(Math.random() * 30) };
+          thoroughfare.send({
+            type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach',
+            payload: { id: cells[i].id, layerData: { npc } }
+          });
+          thoroughfare.send({ type: 'event', from: '女娲', to: 'broadcast', channel: 'npc.spawned', payload: npc });
+        }
+      }
+      if (pkt.channel === 'npc.dialogue') {
+        const npc = pkt.payload?.npc;
+        thoroughfare.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue',
+          payload: { npc: npc || {}, quote: npc?.quote || '……' }, replyTo: pkt.id });
+      }
+    });
+  }
+  return { init, pool };
+})();
+
+// ═══════════════════════════════════════════
+// 浮光 · 视觉输出 — Canvas 渲染引擎
+// 只通过通衢向阵元要数据，不直读阵元内部
+// ═══════════════════════════════════════════
+const fuguang = (() => {
+  let cv, ctx;
+  let cells = [];               // 当前视口格位
+  let dialogue = null;
+  let scrollX = 0, scrollY = 0; // 视口偏移（格坐标）
+  let currentScale = 1;
+  let layerType = 'street';     // street | holo | contract
+  const CELL = 140, GAP = 10;
+
+  // 地形颜色
+  const terrainColors = {
+    'road': '#2a2818', 'building': '#1e2414', 'empty': '#181610',
+    'crossroad': '#3a3828', 'holo': '#1a2a3a'
+  };
+
+  function init() {
+    cv = document.getElementById('c'); ctx = cv.getContext('2d');
+    resize(); window.addEventListener('resize', resize);
+    render();
+
+    thoroughfare.register('浮光', ['render.refresh', 'render.dialogue', 'time.tick'], pkt => {
+      if (pkt.channel === 'render.refresh') render();
+      if (pkt.channel === 'render.dialogue') {
+        dialogue = { quote: pkt.payload.quote, text: pkt.payload.text, npc: pkt.payload.npc, time: Date.now() };
+        showDialog(dialogue); render();
+      }
+      if (pkt.channel === 'time.tick') render();
+    });
+
+    // 初始请求：展开视口
+    requestViewport();
+  }
+
+  function requestViewport() {
+    thoroughfare.send({
+      type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand',
+      payload: { space: { x: scrollX, y: scrollY, scale: currentScale, layerType },
+        viewport: { width: 6, height: 4 } }
+    });
+  }
+
+  // 接收阵元响应
+  function onCellsReceived(receivedCells) {
+    cells = receivedCells;
+    render();
+    // NPC 生成检查
+    if (layerType === 'street') {
+      const nonTerrain = cells.filter(c => c.attached?.terrain === 'building');
+      const noNpc = nonTerrain.filter(c => !c.attached?.npc);
+      if (noNpc.length >= 2) {
+        thoroughfare.send({ type: 'command', from: '浮光', to: '丹元', channel: 'npc.spawn',
+          payload: { count: Math.min(3, noNpc.length), cells: noNpc } });
+      }
+    }
+  }
+
+  // 在通衢注册后，需要拦截阵元的 grid.query response
+  // 通过一个额外的 handler 完成
+  setTimeout(() => {
+    thoroughfare.register('浮光·内', ['grid.query', 'grid.expand'], pkt => {
+      if ((pkt.channel === 'grid.query' || pkt.channel === 'grid.expand') && pkt.type === 'response') {
+        onCellsReceived(pkt.payload.cells || []);
+      }
+    });
+  }, 100);
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = document.getElementById('view').clientWidth, vh = document.getElementById('view').clientHeight;
+    cv.width = vw * dpr; cv.height = vh * dpr;
+    cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    render();
+  }
+
+  function showDialog(d) {
+    const p = document.getElementById('popup'); if (!d) return;
+    if (!d.npc && !d.quote && d.text) { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); return; }
+    if (!d.npc && !d.text) return;
+    if (d.npc) {
+      p.innerHTML = '<div class="n">' + d.npc.name + '</div><div class="r">' + d.npc.role + '</div><div class="q">「' + (d.quote || '……') + '」</div><div class="t">' + d.npc.tag + '</div>';
+      p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 4000);
+    } else if (d.text) { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); }
+  }
+
+  function render() {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr, vh = cv.height / dpr;
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
+
+    if (cells.length === 0) {
+      ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('阵元展开中...', vw / 2, vh / 2);
+      return;
+    }
+
+    const cols = Math.max(...cells.map(c => c.space.col || c.space.spaceX)) - Math.min(...cells.map(c => c.space.col || c.space.spaceX)) + 1;
+    const rows = Math.max(...cells.map(c => c.space.row || c.space.spaceY)) - Math.min(...cells.map(c => c.space.row || c.space.spaceY)) + 1;
+    const ox = (vw - cols * (CELL + GAP)) / 2, oy = (vh - rows * (CELL + GAP)) / 2;
+
+    const minCol = Math.min(...cells.map(c => c.space.col || c.space.spaceX));
+    const minRow = Math.min(...cells.map(c => c.space.row || c.space.spaceY));
+
+    for (const cell of cells) {
+      const col = (cell.space.col !== undefined ? cell.space.col : cell.space.spaceX) - minCol;
+      const row = (cell.space.row !== undefined ? cell.space.row : cell.space.spaceY) - minRow;
+      const x = ox + col * (CELL + GAP), y = oy + row * (CELL + GAP);
+
+      // 地形底盘
+      const terrain = cell.attached?.terrain || 'empty';
+      ctx.fillStyle = terrainColors[terrain] || '#1a1810';
+      ctx.strokeStyle = '#252318';
+      ctx.lineWidth = 1;
+      roundRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4, 8);
+      ctx.fill(); ctx.stroke();
+
+      // 地形标签
+      if (terrain !== 'empty' && terrain !== 'road') {
+        ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(terrain, x + CELL / 2, y + CELL - 8);
+      }
+
+      // NPC
+      if (cell.attached?.npc) {
+        const npc = cell.attached.npc;
+        const px = x + npc.dx * CELL, py = y + npc.dy * CELL;
+
+        if (layerType === 'street' || layerType === null) {
+          ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.fillStyle = 'rgba(106,154,58,0.15)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill();
+          ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#d4d4c0'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(npc.name[0], px, py - 1);
+          ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top';
+          ctx.fillText(npc.name, px, py + 18);
+        } else {
+          // holo / contract 层：显示为数据块
+          ctx.fillStyle = '#4a7a9b'; ctx.fillRect(px - 12, py - 12, 24, 24);
+          ctx.fillStyle = '#aaccdd'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(npc.name[0], px, py);
+        }
+      }
+    }
+
+    // 层标识
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('如是 · ' + layerType + ' · 缩放' + currentScale + 'x', vw - 16, vh - 10);
+
+    updateStatus();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
+
+  function getCellFromClick(ex, ey) {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr, vh = cv.height / dpr;
+    if (cells.length === 0) return null;
+    const cols = Math.max(...cells.map(c => c.space.col !== undefined ? c.space.col : c.space.spaceX)) - Math.min(...cells.map(c => c.space.col !== undefined ? c.space.col : c.space.spaceX)) + 1;
+    const rows = Math.max(...cells.map(c => c.space.row !== undefined ? c.space.row : c.space.spaceY)) - Math.min(...cells.map(c => c.space.row !== undefined ? c.space.row : c.space.spaceY)) + 1;
+    const ox = (vw - cols * (CELL + GAP)) / 2, oy = (vh - rows * (CELL + GAP)) / 2;
+    const minCol = Math.min(...cells.map(c => c.space.col !== undefined ? c.space.col : c.space.spaceX));
+    const minRow = Math.min(...cells.map(c => c.space.row !== undefined ? c.space.row : c.space.spaceY));
+    const col = Math.floor((ex - ox) / (CELL + GAP));
+    const row = Math.floor((ey - oy) / (CELL + GAP));
+    const cell = cells.find(c => ((c.space.col !== undefined ? c.space.col : c.space.spaceX) - minCol) === col && ((c.space.row !== undefined ? c.space.row : c.space.spaceY) - minRow) === row);
+    return cell || null;
+  }
+
+  return { init, render, requestViewport, getCellFromClick, get cells() { return cells; },
+    get scrollX() { return scrollX; }, set scrollX(v) { scrollX = v; requestViewport(); },
+    get currentScale() { return currentScale; }, set currentScale(v) { currentScale = v; requestViewport(); },
+    get layerType() { return layerType; }, set layerType(v) { layerType = v; requestViewport(); } };
+})();
+
+// ═══ 呼吸 · 玩家接口 ═══
+const breath = (() => {
+  function init() {
+    thoroughfare.register('呼吸', ['player.interact', 'player.move'], () => {});
+    document.getElementById('c').addEventListener('click', e => {
+      const rect = e.target.getBoundingClientRect();
+      const cell = fuguang.getCellFromClick(e.clientX - rect.left, e.clientY - rect.top);
+      if (!cell) return;
+      if (cell.attached?.npc) {
+        thoroughfare.send({ type: 'query', from: '呼吸', to: '丹元', channel: 'player.interact',
+          payload: { npc: cell.attached.npc, space: { x: fuguang.scrollX, y: 0, scale: fuguang.currentScale, layerType: fuguang.layerType } } });
+        // 触发对话
+        thoroughfare.send({ type: 'query', from: '呼吸', to: '女娲', channel: 'npc.dialogue',
+          payload: { npc: cell.attached.npc } });
+      } else {
+        const t = cell.attached?.terrain || 'empty';
+        thoroughfare.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.dialogue',
+          payload: { text: terrainDescriptions[t] || '一片空白的空间。', npc: null } });
+      }
+    });
+  }
+  const terrainDescriptions = {
+    'building': '一座建筑矗立在这里。', 'road': '一条路通向远方。', 'crossroad': '几条路在这里交汇。',
+    'empty': '一片空白的空间。', 'holo': '全息数据在此闪烁。'
+  };
+  return { init };
+})();
+
+// ═══ UI 操作 ═══
+function zoomIn() { const s = Math.min(fuguang.currentScale * 2, 8); fuguang.currentScale = s; document.getElementById('s-scale').textContent = s + 'x'; document.getElementById('t-space').textContent = s >= 4 ? '房间' : '街道'; }
+function zoomOut() { const s = Math.max(fuguang.currentScale / 2, 1); fuguang.currentScale = s; document.getElementById('s-scale').textContent = s + 'x'; document.getElementById('t-space').textContent = s >= 4 ? '房间' : '街道'; }
+function toggleLayer() {
+  const layers = ['street', 'holo', 'contract'];
+  const idx = layers.indexOf(fuguang.layerType);
+  fuguang.layerType = layers[(idx + 1) % layers.length];
+  document.getElementById('s-layer').textContent = fuguang.layerType;
+  document.getElementById('t-space').textContent = fuguang.layerType;
+}
+
+// ═══ 状态面板 ═══
+let blk = 0, serr = 0;
+function updateStatus() {
+  document.getElementById('s-cells').textContent = sophon.cellCount();
+  document.getElementById('s-npc').textContent = sophon.npcCount();
+  document.getElementById('s-scale').textContent = fuguang.currentScale + 'x';
+  document.getElementById('s-tick').textContent = '#' + thoroughfare.getHb();
+  document.getElementById('s-msgs').textContent = thoroughfare.getLog().length;
+  document.getElementById('s-blk').textContent = blk;
+  document.getElementById('s-err').textContent = serr;
+}
+
+// ═══ 日志面板 ═══
+const clrs = { '呼吸': '#c08050', '女娲': '#5a9a5a', '丹元': '#8a5aaa', '阵元': '#9a9a6a', '通衢': '#4a8aba', '浮光': '#5a8a9a', '浮光·内': '#5a8a9a' };
+const icons = { command: '▶', query: '?', response: '←', event: '~', blocked: '✕', error: '⚠', reg: '+' };
+
+function renderLog() {
+  const logs = thoroughfare.getLog().slice(-25);
+  const el = document.getElementById('log-list');
+  blk = 0; serr = 0;
+  el.innerHTML = logs.map(l => {
+    const t = new Date(l.ts).toLocaleTimeString('zh-CN', { hour12: false });
+    const fc = clrs[l.from] || '#6a6a5a', ic = icons[l.type] || '·';
+    if (l.type === 'blocked') { blk++; return '<div class="le"><span class="ts">' + t + '</span><span class="arrow" style="color:#c04040">' + ic + '</span><span class="content"><b style="color:#c04040">免疫</b>: ' + (l.reason || '拦截') + '</span></div>'; }
+    if (l.type === 'error') { serr++; return '<div class="le" style="background:rgba(255,80,40,0.08)"><span class="ts">' + t + '</span><span class="arrow" style="color:#ff6040">' + ic + '</span><span class="content"><b style="color:#ff6040">自检</b>: ' + l.reason + '</span></div>'; }
+    if (l.type === 'reg') return '<div class="le"><span class="ts">' + t + '</span><span class="arrow" style="color:#4a4a3a">+</span><span class="content"><span style="color:' + fc + '">' + l.from + '</span> 已注册</span></div>';
+    return '<div class="le"><span class="ts">' + t + '</span><span class="arrow" style="color:' + fc + '">' + ic + '</span><span class="content"><span style="color:' + fc + '">' + l.from + '</span> → <span style="color:' + (clrs[l.to] || '#6a6a5a') + '">' + l.to + '</span> <span style="color:#4a4a3a">' + l.channel + '</span></span></div>';
+  }).join('');
+  document.getElementById('lp').scrollTop = document.getElementById('lp').scrollHeight;
+}
+
+// ═══ 启动 ═══
+sophon.init();
+nuwa.init();
+danyuan.init();
+fuguang.init();
+breath.init();
+thoroughfare.startHeartbeat(3000);
+</script>
+</body>
+</html>
