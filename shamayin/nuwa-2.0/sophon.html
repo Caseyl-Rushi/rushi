@@ -235,6 +235,7 @@ const sophon = (() => {
         const space = pkt.payload.space || { x: 0, y: 0, scale: 1 };
         const vp = pkt.payload.viewport || { width: 6, height: 4 };
         const cells = query(space, vp);
+        console.log('[阵元] query返回格位数:', cells.length, '空格位数:', cells.filter(c=>c.attached?.terrain==null).length);
         thoroughfare.send({
           type: 'response', from: '阵元', to: pkt.from, channel: 'grid.query',
           payload: { cells, space, viewport: vp }, replyTo: pkt.id
@@ -402,7 +403,9 @@ const fuguang = (() => {
     thoroughfare.register('浮光', ['render.refresh', 'render.dialogue', 'time.tick', 'grid.query', 'grid.expand', 'grid.attach', 'npc.dialogue'], pkt => {
       // 接收阵元的 grid.query/expand 响应
       if ((pkt.channel === 'grid.query' || pkt.channel === 'grid.expand') && pkt.type === 'response') {
-        onCellsReceived(pkt.payload.cells || []);
+        console.log('[浮光] 收到阵元响应, cells:', (pkt.payload?.cells||[]).length, 'sample:', JSON.stringify(pkt.payload?.cells?.[0]));
+        const receivedCells = pkt.payload?.cells || [];
+        onCellsReceived(receivedCells);
         return;
       }
       // 接收女娲的 npc.dialogue 响应
@@ -412,7 +415,7 @@ const fuguang = (() => {
         showDialog(dialogue); render();
         return;
       }
-      if (pkt.channel === 'render.refresh') render();
+      if (pkt.channel === 'render.refresh') { requestViewport(); return; }
       if (pkt.channel === 'render.dialogue') {
         dialogue = { quote: pkt.payload.quote, text: pkt.payload.text, npc: pkt.payload.npc, time: Date.now() };
         showDialog(dialogue); render();
@@ -420,14 +423,8 @@ const fuguang = (() => {
       if (pkt.channel === 'time.tick') render();
     });
 
-    // 初始请求 + 轮询：等丹元注入地形后再获取完整数据
+    // 初始请求视口
     requestViewport();
-    let pollCount = 0;
-    const pollId = setInterval(() => {
-      pollCount++;
-      requestViewport();
-      if (cells.length > 0 && pollCount > 5) clearInterval(pollId);
-    }, 500);
   }
 
   function requestViewport() {
@@ -440,6 +437,7 @@ const fuguang = (() => {
 
   // 接收阵元响应
   function onCellsReceived(receivedCells) {
+    console.log('[浮光] onCellsReceived, 格位数:', receivedCells.length, '第一个:', JSON.stringify(receivedCells[0]?.attached));
     cells = receivedCells;
     render();
     // NPC 生成检查
