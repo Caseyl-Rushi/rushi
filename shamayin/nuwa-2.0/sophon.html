@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
@@ -315,9 +315,12 @@ const danyuan = (() => {
 
       // 玩家点击格位 → 如果有NPC就对话
       if (pkt.channel === 'player.interact') {
-        const { space, col, row } = pkt.payload;
-        thoroughfare.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.expand',
-          payload: { space, viewport: { width: 8, height: 6 } } });
+        const npc = pkt.payload?.npc;
+        if (npc) {
+          // 有NPC → 向女娲请求对话
+          thoroughfare.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue',
+            payload: { npc } });
+        }
       }
     });
   }
@@ -395,7 +398,19 @@ const fuguang = (() => {
     resize(); window.addEventListener('resize', resize);
     render();
 
-    thoroughfare.register('浮光', ['render.refresh', 'render.dialogue', 'time.tick'], pkt => {
+    thoroughfare.register('浮光', ['render.refresh', 'render.dialogue', 'time.tick', 'grid.query', 'grid.expand', 'grid.attach', 'npc.dialogue'], pkt => {
+      // 接收阵元的 grid.query/expand 响应
+      if ((pkt.channel === 'grid.query' || pkt.channel === 'grid.expand') && pkt.type === 'response') {
+        onCellsReceived(pkt.payload.cells || []);
+        return;
+      }
+      // 接收女娲的 npc.dialogue 响应
+      if (pkt.channel === 'npc.dialogue' && pkt.type === 'response') {
+        const npc = pkt.payload?.npc;
+        dialogue = { quote: pkt.payload?.quote || '……', npc, time: Date.now() };
+        showDialog(dialogue); render();
+        return;
+      }
       if (pkt.channel === 'render.refresh') render();
       if (pkt.channel === 'render.dialogue') {
         dialogue = { quote: pkt.payload.quote, text: pkt.payload.text, npc: pkt.payload.npc, time: Date.now() };
@@ -433,13 +448,7 @@ const fuguang = (() => {
 
   // 在通衢注册后，需要拦截阵元的 grid.query response
   // 通过一个额外的 handler 完成
-  setTimeout(() => {
-    thoroughfare.register('浮光·内', ['grid.query', 'grid.expand'], pkt => {
-      if ((pkt.channel === 'grid.query' || pkt.channel === 'grid.expand') && pkt.type === 'response') {
-        onCellsReceived(pkt.payload.cells || []);
-      }
-    });
-  }, 100);
+
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -561,9 +570,6 @@ const breath = (() => {
       if (cell.attached?.npc) {
         thoroughfare.send({ type: 'query', from: '呼吸', to: '丹元', channel: 'player.interact',
           payload: { npc: cell.attached.npc, space: { x: fuguang.scrollX, y: 0, scale: fuguang.currentScale, layerType: fuguang.layerType } } });
-        // 触发对话
-        thoroughfare.send({ type: 'query', from: '呼吸', to: '女娲', channel: 'npc.dialogue',
-          payload: { npc: cell.attached.npc } });
       } else {
         const t = cell.attached?.terrain || 'empty';
         thoroughfare.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.dialogue',
