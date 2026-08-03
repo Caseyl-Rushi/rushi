@@ -154,7 +154,8 @@ const S = (() => {
           let content = contentRegistry.get(cell.id);
           if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(cell.id, content); }
           if (p.payload.terrain !== undefined) content.terrain = p.payload.terrain;
-          if (p.payload.npc !== undefined) content.npc = p.payload.npc;
+          // 防重复：NPC 只在格位还没有 NPC 时挂载
+          if (p.payload.npc !== undefined && !content.npc) content.npc = p.payload.npc;
           // 同步到引用对象上（保持向后兼容）
           cell.attached = content;
         }
@@ -171,11 +172,27 @@ const D = (() => {
   const TERRAINS = ['road', 'road', 'road', 'building', 'building', 'shop', 'empty', 'crossroad', 'park', 'teahouse', 'library'];
   const WS = 0x72757368;
   function terrainFor(col, row) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + WS) >>> 0); return TERRAINS[Math.abs(h) % TERRAINS.length]; }
+  let pendingConnection = null;  // 模块级：等待连接度响应
+
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query'], p => {
       if (p.channel === 'npc.dialogue' && p.type === 'response') {
-        // 女娲返回对话 → 转发给浮光渲染
-        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, connection: p.payload.connection } });
+        // 女娲返回对话 → 合并连接度信息 → 转发给浮光渲染
+        const npc = p.payload.npc || {};
+        let quote = p.payload.quote || '……';
+        // 连接度影响对话：熟人说不同的话
+        if (pendingConnection && pendingConnection.level >= 2) {
+          quote = npc.name + '看到你，眼里亮了一下："' + (npc.quote || '……') + '——你来了。"';
+        }
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote, npc, connection: pendingConnection } });
+        pendingConnection = null;
+        return;
+      }
+      if (p.channel === 'memory.query' && p.type === 'response') {
+        // 连接度响应到了 → 缓存 → 发对话查询（串行）
+        pendingConnection = p.payload?.connection || null;
+        const npc = p.payload?.npc;
+        if (npc) T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc } });
         return;
       }
       if (p.channel === 'grid.inject') {
@@ -196,21 +213,16 @@ const D = (() => {
         }
       }
       if (p.channel === 'memory.query' && p.type === 'response') {
-        // 连接度查询结果 → 附加到对话
-        const conn = p.payload?.connection;
-        if (conn) {
-          // 把连接度信息缓存在丹元，等对话响应回来时一起发出
-          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.connection', payload: { connection: conn } });
-        }
+        // 缓存连接度，等对话响应回来时合并
+        pendingConnection = p.payload?.connection || null;
+        return;
       }
       if (p.channel === 'player.interact') {
         const cell = p.payload?.cell;
         const npc = cell?.attached?.npc;
         if (npc) {
-          // 先查连接度
-          T.send({ type: 'query', from: '丹元', to: '呼吸', channel: 'memory.query', payload: { npcId: npc.id } });
-          // 同时请求对话
-          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc, connection: null } });
+          // 串行：先查连接度 → 响应后再发对话查询
+          T.send({ type: 'query', from: '丹元', to: '呼吸', channel: 'memory.query', payload: { npcId: npc.id, npc } });
         } else {
           const t = cell?.attached?.terrain || 'empty';
           const descs = { 'building': '一座建筑矗立在这里。', 'road': '一条路通向远方。', 'crossroad': '几条路在这里交汇。', 'empty': '一片空白的空间。', 'shop': '一家小店，门半开着。', 'teahouse': '茶馆里飘出淡淡的茶香。', 'library': '书架从地面延伸到天花板。', 'park': '几棵树静静地站在那里。' };
@@ -417,6 +429,11 @@ const BR = (() => {
         const mem = memories.find(m => m.id === p.payload?.memoryId);
         if (mem) { mem.keep = !mem.keep; saveToDisk(); }
       }
+      // 获取所有记忆（供记忆日志界面使用）— 必须在 npcId 查询之前判断
+      if (p.channel === 'memory.query' && p.payload?.all === true) {
+        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { memories }, replyTo: p.id });
+        return;
+      }
       // 查询与某个 NPC 的连接度
       if (p.channel === 'memory.query') {
         const npcId = p.payload?.npcId;
@@ -425,11 +442,7 @@ const BR = (() => {
         const LEVELS = [{ level: 0, name: '陌生人', min: 0 }, { level: 1, name: '面熟', min: 1 }, { level: 2, name: '熟人', min: 3 }, { level: 3, name: '信任', min: 6 }, { level: 4, name: '牵挂', min: 10 }];
         let conn = LEVELS[0];
         for (let i = LEVELS.length - 1; i >= 0; i--) { if (totalDelta >= LEVELS[i].min) { conn = LEVELS[i]; break; } }
-        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { connection: conn, total: relevant.length }, replyTo: p.id });
-      }
-      // 获取所有记忆（供记忆日志界面使用）
-      if (p.channel === 'memory.query' && p.payload?.all === true) {
-        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { memories }, replyTo: p.id });
+        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { connection: conn, total: relevant.length, npc: p.payload?.npc }, replyTo: p.id });
       }
     });
   }
