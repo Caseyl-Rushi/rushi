@@ -234,7 +234,7 @@ const FG = (() => {
       }
       if (p.channel === 'render.refresh' && !renderRefreshing) {
         renderRefreshing = true;
-        requestViewport();
+        render();
         setTimeout(() => { renderRefreshing = false; }, 500);
       }
       if (p.channel === 'render.dialogue') { show(p.payload); render(); }
