@@ -212,11 +212,7 @@ const D = (() => {
           T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: buildings.slice(0, 3) } });
         }
       }
-      if (p.channel === 'memory.query' && p.type === 'response') {
-        // 缓存连接度，等对话响应回来时合并
-        pendingConnection = p.payload?.connection || null;
-        return;
-      }
+      
       if (p.channel === 'player.interact') {
         const cell = p.payload?.cell;
         const npc = cell?.attached?.npc;
@@ -250,7 +246,7 @@ const N = (() => {
   function spawnNPC(col, row, seq) {
     const qi = Math.floor(dr(col, row, WS + 3) * quotes.length);
     return {
-      id: 'npc_' + seq, name: names[Math.floor(dr(col, row, WS + 1) * names.length)],
+      id: 'npc_' + seq, name: names[Math.floor(dr(col, row + seq * 7, WS + 1) * names.length)],
       role: roles[Math.floor(dr(col, row, WS + 2) * roles.length)], quote: quotes[qi].q, tag: quotes[qi].t,
       dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7
     };
