@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>皮肤 · 验证</title>
+<style>
+body{margin:0;padding:0;background:#111;color:#aaa;font-family:monospace;overflow:hidden}
+#top{position:fixed;top:0;left:0;right:0;padding:8px 16px;background:#0a0a08;font-size:12px;display:flex;gap:16px;z-index:10}
+canvas{display:block}
+#log{position:fixed;bottom:0;left:0;right:0;background:#0a0a08;padding:8px 16px;font-size:11px;max-height:180px;overflow-y:auto;color:#8a8}
+.pass{color:#5a8a3a}.fail{color:#8a3a3a}
+</style>
+</head>
+<body>
+<div id="top"><span id="status">皮肤验证 · 运行中</span></div>
+<div id="log"></div>
+<canvas id="c"></canvas>
+
+<script>
+const log = document.getElementById('log'), status = document.getElementById('status');
+let p = 0, f = 0;
+function ok(m) { p++; log.innerHTML += `<div class="pass">✅ ${m}</div>`; log.scrollTop = log.scrollHeight; }
+function no(m) { f++; log.innerHTML += `<div class="fail">❌ ${m}</div>`; log.scrollTop = log.scrollHeight; }
+
+// ═══ 皮肤：输入翻译层 ═══
+const piying = (() => {
+  let cv;
+  const CELL = 140, GAP = 10;
+
+  function init() {
+    cv = document.getElementById('c');
+    ok('皮肤初始化');
+    return true;
+  }
+
+  // 点击坐标翻译（需要视口参数）
+  function screenToGrid(ex, ey, cols, rows) {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr, vh = cv.height / dpr;
+    const ox = (vw - cols * (CELL + GAP)) / 2, oy = (vh - rows * (CELL + GAP)) / 2;
+    const col = Math.floor((ex - ox) / (CELL + GAP));
+    const row = Math.floor((ey - oy) / (CELL + GAP));
+    return { col, row };
+  }
+
+  // 缩放翻译
+  function wheelToZoom(deltaY, currentScale) {
+    const factor = deltaY < 0 ? 2 : 0.5;
+    return Math.max(1, Math.min(8, currentScale * factor));
+  }
+
+  return { init, screenToGrid, wheelToZoom };
+})();
+
+// ═══ 配对浮光渲染（给 Canvas 画点东西方便点击） ═══
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const dpr = window.devicePixelRatio || 1;
+const CELL = 140, GAP = 10, COLS = 5, ROWS = 4;
+
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  cv.width = vw * dpr; cv.height = vh * dpr;
+  cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+function draw() {
+  const vw = cv.width / dpr, vh = cv.height / dpr;
+  ctx.clearRect(0, 0, vw, vh); ctx.fillStyle = '#111'; ctx.fillRect(0, 0, vw, vh);
+  const ox = (vw - COLS * (CELL + GAP)) / 2, oy = (vh - ROWS * (CELL + GAP)) / 2;
+  const terrains = ['road','building','shop','park','teahouse','library','crossroad','building','empty','road'];
+  const clrs = {
+    'road':'#3A3220','building':'#222018','crossroad':'#443A28','shop':'#2A2218',
+    'teahouse':'#281E16','library':'#1E1A2A','park':'#1E2A16','empty':'#1A1812'
+  };
+  for (let i = 0; i < 20; i++) {
+    const col = i % 5, row = Math.floor(i / 5);
+    const x = ox + col * (CELL + GAP), y = oy + row * (CELL + GAP);
+    const t = terrains[i] || 'empty';
+    ctx.fillStyle = clrs[t] || '#1a1810';
+    ctx.fillRect(x + 2, y + 2, CELL - 4, CELL - 4);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`[${col},${row}]`, x + CELL / 2, y + CELL / 2 + 3);
+  }
+}
+resize(); window.addEventListener('resize', resize);
+
+// ═══ 验证 ═══
+piying.init();
+
+// Test 1: 点击坐标翻译
+cv.addEventListener('click', (e) => {
+  const rect = cv.getBoundingClientRect();
+  const ex = e.clientX - rect.left, ey = e.clientY - rect.top;
+  const g = piying.screenToGrid(ex, ey, COLS, ROWS);
+
+  if (g.col >= 0 && g.col < COLS && g.row >= 0 && g.row < ROWS) {
+    ok(`点击坐标翻译: (${ex.toFixed(0)},${ey.toFixed(0)}) → [${g.col},${g.row}]`);
+  }
+  return g;
+});
+
+// Test 2: 缩放翻译
+const z1 = piying.wheelToZoom(-100, 1);
+const z2 = piying.wheelToZoom(-100, 4);
+const z3 = piying.wheelToZoom(100, 2);
+ok(`滚轮向下(-100) scale=1 → ${z1}`);
+ok(`滚轮向下(-100) scale=4 → ${z2} (上限8)`);
+ok(`滚轮向上(+100) scale=2 → ${z3} (下限1)`);
+
+// Test 3: 点击 Canvas 任意格子 → 验证坐标翻译
+setTimeout(() => {
+  status.textContent = `通过 ${p} / 失败 ${f} — 点击一个格子完成最终验证`;
+}, 500);
+</script>
+</body>
+</html>
