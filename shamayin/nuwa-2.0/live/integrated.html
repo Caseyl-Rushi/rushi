@@ -183,12 +183,17 @@ const D = (() => {
   function terrainFor(col, row) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + WS) >>> 0); return TERRAINS[Math.abs(h) % TERRAINS.length]; }
   let pendingConnection = null;  // 模块级：等待连接度响应
   let pendingBuildings = [];  // 待生成NPC的建筑格位
+  let currentScrollCol = 0;   // 当前视口中心（浮光通知）
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed'], p => {
+      if (p.channel === 'viewport.changed') {
+        currentScrollCol = p.payload?.scrollCol || 0;
+        return;
+      }
       if (p.channel === 'time.tick') {
         // 世界在呼吸：微调 NPC 位置（通过阵元更新，不直连）
-        T.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.expand', payload: { space: { x: 0, y: 0, scale: 1 }, viewport: { width: 5, height: 4 } } });
+        T.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.expand', payload: { space: { x: currentScrollCol, y: 0, scale: 1 }, viewport: { width: 5, height: 4 } } });
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
@@ -344,6 +349,7 @@ const N = (() => {
 // ═══════════════════════════════════════════
 const FG = (() => {
   let cv, ctx, cells = [], dialogue = null, renderRefreshing = false;
+  let scrollCol = 0;  // 视口中心的列偏移（街道画卷横向滚动）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   const CELL = 110, GAP = 10, COLS = 5, ROWS = 4;
 
@@ -361,6 +367,8 @@ const FG = (() => {
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
         cells = p.payload.cells || [];
+        // 通知丹元当前视口中心（供 NPC 微调使用）
+        T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { scrollCol } });
         // 只有 terrain 没注入时才请求丹元注入
         const needTerrain = cells.some(c => !c.attached.terrain);
         if (needTerrain) {
@@ -379,7 +387,7 @@ const FG = (() => {
     requestViewport();
   }
 
-  function requestViewport() { T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: 0, y: 0, scale: 1 }, viewport: { width: COLS, height: ROWS } } }); }
+  function requestViewport() { T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: scrollCol, y: 0, scale: 1 }, viewport: { width: COLS, height: ROWS } } }); }
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -402,8 +410,9 @@ const FG = (() => {
     ctx.clearRect(0, 0, vw, vh); ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
     const ox = (vw - COLS * (CELL + GAP)) / 2, oy = Math.max(40, (vh - ROWS * (CELL + GAP)) / 2);
-    for (const cell of cells) {
-      const x = ox + cell.space.col * (CELL + GAP), y = oy + cell.space.row * (CELL + GAP);
+    cells.forEach((cell, i) => {
+      const col = i % COLS, row = Math.floor(i / COLS);
+      const x = ox + col * (CELL + GAP), y = oy + row * (CELL + GAP);
       const t = cell.attached.terrain || 'empty';
       ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x + 2, y + 2, CELL - 4, CELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
       if (cell.attached.npc) {
@@ -412,7 +421,7 @@ const FG = (() => {
         ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
-    }
+    });
     updateSidebar();
   }
 
@@ -422,23 +431,53 @@ const FG = (() => {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     const ox = (vw - COLS * (CELL + GAP)) / 2, oy = Math.max(40, (vh - ROWS * (CELL + GAP)) / 2);
     const col = Math.floor((ex - ox) / (CELL + GAP)), row = Math.floor((ey - oy) / (CELL + GAP));
-    return cells.find(c => c.space.col === col && c.space.row === row) || null;
+    const idx = row * COLS + col;
+    return (idx >= 0 && idx < cells.length) ? cells[idx] : null;
   }
 
-  return { init, render, getCell, requestViewport };
+  return { init, render, getCell, requestViewport, getScrollCol: () => scrollCol, setScrollCol: (v) => { scrollCol = v; }, CELL: () => CELL, GAP: () => GAP };
 })();
 
 // ═══════════════════════════════════════════
 // 皮肤 · 输入接口
 // ═══════════════════════════════════════════
 const P = (() => {
+  let dragStartX = 0, dragStartCol = 0, isDragging = false;
+
   function init() {
     T.register('皮肤', ['player.interact'], () => {});
-    document.getElementById('c').addEventListener('click', e => {
-      const rect = e.target.getBoundingClientRect();
+    const cv = document.getElementById('c');
+
+    // 单击：与 NPC/格位交互
+    cv.addEventListener('click', e => {
+      if (isDragging) return;  // 拖拽后不触发点击
+      const rect = cv.getBoundingClientRect();
       const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
       if (cell) T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } });
     });
+
+    // 横向拖拽：街道画卷滚动
+    cv.addEventListener('mousedown', e => {
+      dragStartX = e.clientX;
+      dragStartCol = FG.getScrollCol();
+      isDragging = false;
+    });
+    cv.addEventListener('mousemove', e => {
+      if (e.buttons !== 1) return;
+      const dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 8) isDragging = true;  // 超过阈值才算拖拽
+      if (isDragging) {
+        // 像素位移 → 列偏移（每格 CELL+GAP 像素）
+        const colDelta = Math.round(-dx / (FG.CELL() + FG.GAP()));
+        const newCol = dragStartCol + colDelta;
+        if (newCol !== FG.getScrollCol()) {
+          FG.setScrollCol(newCol);
+          FG.requestViewport();
+        }
+      }
+    });
+    cv.addEventListener('mouseup', () => { isDragging = false; });
+    cv.addEventListener('mouseleave', () => { isDragging = false; });
   }
   return { init };
 })();
