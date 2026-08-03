@@ -172,7 +172,12 @@ const D = (() => {
   const WS = 0x72757368;
   function terrainFor(col, row) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + WS) >>> 0); return TERRAINS[Math.abs(h) % TERRAINS.length]; }
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue'], p => {
+      if (p.channel === 'npc.dialogue' && p.type === 'response') {
+        // 女娲返回对话 → 转发给浮光渲染
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, connection: p.payload.connection } });
+        return;
+      }
       if (p.channel === 'grid.inject') {
         const cells = p.payload.cells || [];
         const buildings = [];
