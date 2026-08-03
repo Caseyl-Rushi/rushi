@@ -219,7 +219,7 @@ const D = (() => {
           if (!cell.attached.terrain) {
             const t = terrainFor(cell.space.col, cell.space.row);
             terrains.push({ cellId: cell.id, terrain: t });
-            if (t === 'building') buildings.push({ cellId: cell.id, space: cell.space });
+            if (t === 'building') buildings.push(cell);  // 直接存整个 cell，不重新构造
           }
         }
         if (terrains.length > 0) {
@@ -277,7 +277,8 @@ const N = (() => {
         const cells = p.payload.cells || [];
         for (const cell of cells) {
           const npc = spawnNPC(cell.space.col, cell.space.row, ++ns);
-          T.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach', payload: { cellId: cell.cellId || cell.id, npc } });
+          // cell 是完整的格位对象（丹元直接存的），直接用 cell.id
+          T.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach', payload: { cellId: cell.id, npc } });
         }
       }
       if (p.channel === 'npc.dialogue') {
