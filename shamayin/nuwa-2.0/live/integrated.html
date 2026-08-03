@@ -358,6 +358,8 @@ function renderLogPanel() {
 // ═══════════════════════════════════════════
 // 启动
 // ═══════════════════════════════════════════
+// 启动前：通衢自己也需要在注册表中（心跳信号需要）
+T.register('通衢', ['system.default'], () => {});
 S.init(); D.init(); N.init(); FG.init(); P.init(); BR.init();
 T.startHb(3000);
 
