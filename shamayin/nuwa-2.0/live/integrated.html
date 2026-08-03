@@ -217,7 +217,9 @@ const D = (() => {
         const cell = p.payload?.cell;
         const npc = cell?.attached?.npc;
         if (npc) {
-          // 串行：先查连接度 → 响应后再发对话查询
+          // 1. 先通知呼吸写记忆（记录这次互动）
+          T.send({ type: 'command', from: '丹元', to: '呼吸', channel: 'memory.write', payload: { npcId: npc.id, npcName: npc.name, npc } });
+          // 2. 再查连接度 → 响应后发对话查询
           T.send({ type: 'query', from: '丹元', to: '呼吸', channel: 'memory.query', payload: { npcId: npc.id, npc } });
         } else {
           const t = cell?.attached?.terrain || 'empty';
@@ -400,7 +402,28 @@ const BR = (() => {
     try { localStorage.setItem(SK, JSON.stringify({ playerId: pid, version: VERSION })); } catch(e) {}
 
     T.register('呼吸', ['memory.write', 'memory.query', 'player.interact', 'memory.toggleKeep'], p => {
-      // 每次点击 NPC 后自动写记忆
+      // 丹元通知写记忆（每次点击 NPC 后）
+      if (p.channel === 'memory.write') {
+        const npc = p.payload?.npc || p.payload?.cell?.attached?.npc;
+        if (npc) {
+          const now = Date.now();
+          memories.push({
+            id: 'm_' + now.toString(36),
+            type: 'dialogue',
+            npcId: npc.id, npcName: npc.name,
+            summary: npc.quote || '',
+            connectionDelta: 1,
+            keep: false,
+            createdAt: now,
+            fadeAt: now + 7 * 86400000,
+            residueAt: now + 30 * 86400000,
+            state: 'fresh'
+          });
+          saveToDisk();
+        }
+        return;
+      }
+      // 兼容旧路径：直接收到 player.interact 时写记忆
       if (p.channel === 'player.interact') {
         const npc = p.payload?.cell?.attached?.npc;
         if (npc) {
