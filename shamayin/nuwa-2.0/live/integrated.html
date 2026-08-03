@@ -47,6 +47,18 @@ canvas{display:block}
   <div class="top-m on"><span class="dot"></span>阵元</div><div class="top-m on"><span class="dot"></span>女娲</div><div class="top-m on"><span class="dot"></span>丹元</div><div class="top-m on"><span class="dot"></span>浮光</div><div class="top-m on"><span class="dot"></span>呼吸</div><div class="top-m on"><span class="dot"></span>皮肤</div><div class="top-sep"></div>
   <span class="top-info" id="t-tick">⏱ 就绪</span>
   <span class="top-info" id="t-layer">街道</span>
+  <button class="top-info" id="t-memory-btn" onclick="openMemoryPanel()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">📖 记忆</button>
+</div>
+
+<!-- 记忆日志面板 -->
+<div id="memory-panel" style="display:none;position:fixed;inset:0;background:rgba(10,10,8,0.95);z-index:200;padding:2rem;overflow-y:auto">
+  <div style="max-width:700px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+      <h2 style="color:var(--accent);font-size:1.2rem">📖 记忆日志</h2>
+      <button onclick="closeMemoryPanel()" style="background:#1a1a12;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:6px 16px;cursor:pointer;font-family:inherit">✕ 关闭</button>
+    </div>
+    <div id="memory-list"></div>
+  </div>
 </div>
 <div id="center">
   <div id="view"><canvas id="c"></canvas><div id="popup"></div></div>
@@ -391,6 +403,44 @@ const BR = (() => {
   function getMemories() { return memories; }
   return { init, getMemories };
 })();
+
+// ═══════════════════════════════════════════
+// 记忆日志面板
+// ═══════════════════════════════════════════
+function openMemoryPanel() {
+  const panel = document.getElementById('memory-panel');
+  const list = document.getElementById('memory-list');
+  const memories = BR.getMemories();
+  if (memories.length === 0) {
+    list.innerHTML = '<p style="color:var(--dim);text-align:center;padding:3rem">还没有记忆。去街道上走走，和谁说句话吧。</p>';
+  } else {
+    const sorted = [...memories].sort((a, b) => b.createdAt - a.createdAt);
+    list.innerHTML = sorted.map(m => {
+      const date = new Date(m.createdAt).toLocaleString('zh-CN', { hour12: false });
+      const keepBtn = m.keep
+        ? '<button onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#3a2a1a;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">★ 已保留</button>'
+        : '<button onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#1a1a12;border:1px solid #333;color:var(--dim);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">☆ 保留</button>';
+      return '<div style="background:#1e1c16;border:1px solid ' + (m.keep ? 'var(--accent)' : '#2a2820') + ';border-radius:8px;padding:1rem;margin-bottom:.8rem">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">' +
+        '<span style="color:var(--accent);font-weight:600;font-size:.95rem">' + (m.npcName || '世界') + '</span>' +
+        '<span style="color:var(--dim);font-size:.75rem">' + date + '</span>' +
+        '</div>' +
+        '<p style="color:var(--text);font-size:.9rem;font-style:italic;margin-bottom:.8rem">「' + (m.summary || '……') + '」</p>' +
+        keepBtn +
+        '</div>';
+    }).join('');
+  }
+  panel.style.display = 'block';
+}
+
+function closeMemoryPanel() {
+  document.getElementById('memory-panel').style.display = 'none';
+}
+
+function toggleMemoryKeep(memoryId) {
+  T.send({ type: 'command', from: '皮肤', to: '呼吸', channel: 'memory.toggleKeep', payload: { memoryId } });
+  setTimeout(openMemoryPanel, 100);
+}
 
 // ═══════════════════════════════════════════
 // 状态面板 + 日志
