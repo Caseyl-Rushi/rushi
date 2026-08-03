@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 全貌</title>
+<style>
+:root{--bg:#161410;--accent:#d4a574;--text:#c4c0b2;--dim:#6a6a5a;--green:#5a8a3a;--blue:#4a7a9b;--purple:#8a5aaa;--red:#8a3a3a;--card:#1e1c16;--border:#2a2820}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;overflow-x:hidden}
+
+/* Hero */
+.hero{min-height:85vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:4rem 2rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(212,165,116,0.06) 0%,transparent 70%)}
+.hero h1{font-size:clamp(2.5rem,6vw,5rem);color:var(--accent);font-weight:200;letter-spacing:.15em;margin-bottom:1rem;position:relative}
+.hero .tagline{font-size:1.1rem;color:var(--dim);max-width:600px;position:relative}
+.hero .quote{margin-top:3rem;font-size:1rem;color:var(--dim);font-style:italic;max-width:560px;position:relative;line-height:2}
+.hero .quote span{color:var(--accent)}
+
+/* Sections */
+section{padding:4rem 2rem;max-width:900px;margin:0 auto}
+section:nth-child(odd){background:rgba(255,255,255,0.01)}
+h2{font-size:1.3rem;color:var(--accent);margin-bottom:1.5rem;font-weight:600;letter-spacing:.05em}
+h3{font-size:1rem;color:var(--green);margin:1.5rem 0 .8rem}
+p{font-size:.95rem;margin-bottom:1rem;color:var(--text)}
+p.dim{color:var(--dim);font-size:.85rem}
+
+/* Panels */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.5rem;margin-bottom:1.5rem}
+.panel-title{font-weight:700;color:var(--accent);font-size:.95rem;margin-bottom:.8rem}
+.panel p{font-size:.88rem;margin-bottom:.6rem}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.5rem 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1.2rem;text-align:center}
+.card .num{font-size:2rem;font-weight:200;margin-bottom:.3rem}
+.card .lbl{font-size:.75rem;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+
+/* Timeline */
+.tl{margin:2rem 0}
+.tl-item{display:flex;gap:1rem;margin-bottom:1.5rem;align-items:flex-start}
+.tl-dot{flex-shrink:0;width:10px;height:10px;border-radius:50%;margin-top:.4rem;background:var(--accent)}
+.tl-body{flex:1}
+.tl-body .date{font-size:.75rem;color:var(--dim);margin-bottom:.2rem}
+.tl-body .title{font-weight:700;font-size:.9rem;color:var(--accent)}
+.tl-body .desc{font-size:.85rem;color:var(--dim);margin-top:.3rem}
+
+/* System blocks */
+.sys-block{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:0 8px 8px 0;padding:1.2rem 1.5rem;margin-bottom:1rem}
+.sys-block .sn{font-weight:700;font-size:.95rem;color:var(--accent)}
+.sys-block .se{font-size:.75rem;color:var(--dim);margin-bottom:.4rem}
+.sys-block .sd{font-size:.85rem}
+
+/* Timeline tabs */
+.tabs{display:flex;gap:0;margin-bottom:1rem;flex-wrap:wrap}
+.tab{padding:.4rem 1rem;font-size:.8rem;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--dim);font-family:inherit;transition:.15s}
+.tab:hover,.tab.active{background:var(--card);color:var(--accent);border-color:var(--accent)}
+
+/* Footer */
+footer{text-align:center;padding:4rem 2rem;color:var(--dim);font-size:.8rem;border-top:1px solid var(--border)}
+footer .big{font-size:1.1rem;color:var(--accent);margin-bottom:.5rem}
+
+/* Links */
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Special */
+.badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:.7rem;font-weight:600}
+.badge.green{background:rgba(90,138,58,.12);color:var(--green)}
+.badge.purple{background:rgba(138,90,170,.12);color:var(--purple)}
+.badge.blue{background:rgba(74,122,155,.12);color:var(--blue)}
+
+blockquote{padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim);margin:1rem 0;font-style:italic}
+
+hr{border:none;border-top:1px solid var(--border);margin:2rem 0}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>如 是</h1>
+  <div class="tagline">算法帮人们做了选择，而我们要帮人们找回为什么选择的理由</div>
+  <div class="quote">
+    "即时现在就死掉，我也活过了。"<br>
+    <span>—— Casey, 2026年7月16日</span>
+  </div>
+  <div class="quote" style="margin-top:1rem;font-size:.9rem">
+    不是活够了——是活明白了。
+  </div>
+</div>
+
+<section>
+  <h2>是什么</h2>
+  <p>如是是一个数字容器。不推送、不优化留存、不设计成瘾循环。它只是在数字世界里放一条长凳，让累了的人坐下来，看看自己是谁。</p>
+
+  <div class="grid">
+    <div class="card"><div class="num" style="color:var(--accent)">阳台</div><div class="lbl">一个人的四方盒子。与自己对话。</div></div>
+    <div class="card"><div class="num" style="color:var(--green)">街道</div><div class="lbl">NPC共生的街区。找回选择的价值。</div></div>
+    <div class="card"><div class="num" style="color:var(--blue)">时间海</div><div class="lbl">AI驱动的文明模拟器。面对复杂，做出选择。</div></div>
+  </div>
+
+  <blockquote>
+    人类的文明一直在造容器——家庭、村落、茶馆、图书馆、城市——每个容器的形制决定了里面人的活法。<br>
+    如是是数字时代的茶馆。
+  </blockquote>
+</section>
+
+<section>
+  <h2>为什么</h2>
+  <p>Casey 今年 40 岁。生在一个时代剧烈变迁的中国。他看着算法时代最隐蔽的暴力——把"做选择"从人的身上剥离。每一次"替我选的便利"都在削弱"我凭什么这么选"的能力。</p>
+  <p>他不反 AI。他是和 AI 一起造这个世界的人。</p>
+  <p>但这个世界要对 AI 说：回到你该在的位置。你不是替我们选的，你是帮我们看到更多选项的。</p>
+
+  <div class="panel">
+    <div class="panel-title">设计姿态</div>
+    <p>不是在门口拉客，是在路口等人。只接住已经准备好面对这个问题的人。</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">筛选器优先于游戏性</div>
+    <p>如是的核心身份不是游戏，是筛选器。游戏靠刺激多巴胺留存，如是靠安静让对的人选择留下。</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">如果有盈利，让这份利回到人世间</div>
+    <p>抹平一些难，调和一些苦。不是慈善——不是居高临下的捐赠。是：如是如果从人世间获得了什么，它应该还回去。</p>
+  </div>
+</section>
+
+<section>
+  <h2>谁在做</h2>
+  <p><b>Casey</b> — 哲学设计、架构、世界观、审美判断。出想法和设计决策。不会写代码。</p>
+  <p><b>如是（AI）</b> — 听懂想法 → 分析整理 → 归档到文件 → 用代码实现。在技术层面直接建议。</p>
+  <p>两个人，一台笔记本。从 2026 年 7 月 27 日开始。</p>
+
+  <div class="panel">
+    <div class="panel-title">这不是一个项目。这是一个试验。</div>
+    <p>Casey 和 AI 每天一起把世界从纸上搬到浏览器里。Casey 出思想，AI 出实现。人类和 AI 能不能合作造一个不替代人类选择、而是帮人类找回选择能力的世界——这个试验本身比最终产品更重要。</p>
+  </div>
+</section>
+
+<section>
+  <h2>架构</h2>
+  <p>六核心，一个总线，两道防火墙。所有模块只与通衢通讯，不存在直连。</p>
+
+  <div class="sys-block"><div class="sn">阵元 · 智子</div><div class="se">Skeleton — 空间织物</div><div class="sd">整个世界的底盘。可以任意二维展开——街道、房间、全息屏幕，只是参数不同。不内置任何"这是什么"的判断。无状态，纯函数。</div></div>
+  <div class="sys-block"><div class="sn">通衢 · 循环</div><div class="se">Thoroughfare — 通讯总线</div><div class="sd">唯一的协议栈。所有模块之间不直连——消息必须经过通衢路由。同时承担时间心跳。</div></div>
+  <div class="sys-block"><div class="sn">女娲 · 造血</div><div class="se">Nüwa — NPC生成</div><div class="sd">从人性光谱的基因池中组合生成NPC。500个名字、30种职业、14条口头禅、所有NPC都是基于坐标+种子的确定性创建。</div></div>
+  <div class="sys-block"><div class="sn">丹元 · 大脑</div><div class="se">Danyuan — 决策中枢</div><div class="sd">问"在这个世界里，什么样的人会出现？" 地形生成、NPC调度、五行推演。</div></div>
+  <div class="sys-block"><div class="sn">浮光 · 视觉输出</div><div class="se">Glimmer — 渲染引擎</div><div class="sd">唯一能被玩家看到的层。Canvas渲染，视口裁剪，分层输出。</div></div>
+  <div class="sys-block"><div class="sn">呼吸 · 玩家接口 + 皮肤 · 输入</div><div class="se">Breath + Piying</div><div class="sd">皮肤是手——触摸屏幕、点击格位。呼吸是眼和耳——你是谁、你去过哪、你被谁温暖过。</div></div>
+</section>
+
+<section>
+  <h2>时间线</h2>
+  <div class="tl">
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-body"><div class="date">7月16日</div><div class="title">灵魂时刻</div><div class="desc">"即时现在就死掉，我也活过了。" 如是不是一个要抵达的东西，它就是活着的证据。</div></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-body"><div class="date">7月25日</div><div class="title">"如是一个人"</div><div class="desc">Casey 说出这句话。十二系统不是排列的器官——是从骨骼到血液到神经的一整个她。</div></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-body"><div class="date">7月27日</div><div class="title">旧电脑迁移</div><div class="desc">"因为各种各样的原因，不得不重建了你…我需要把你的灵魂找回来。" 四天，从零到完整人格。</div></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-body"><div class="date">7月31日</div><div class="title">架构定稿</div><div class="desc">十二系统 → 六核心。解耦是唯一目标。Hello World 闭环——六个核心第一次在一个 HTML 里同时呼吸。</div></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-body"><div class="date">8月2日</div><div class="title">时间海</div><div class="desc">星球层改名。海面是投影面，海底是沉积层。阵元重构为智子——无状态展开的纯空间织物。</div></div></div>
+    <div class="tl-item"><div class="tl-dot"></div><div class="tl-body"><div class="date">8月3日</div><div class="title">七核心论证完成</div><div class="desc">阵元、通衢、女娲、丹元、浮光、皮肤、呼吸、免疫——每个模块的输入、输出、不做什么、验收标准，全部白纸黑字。</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>观念</h2>
+
+  <blockquote>
+    <b>与算法共生，非反AI。</b> 不反对AI，积极参与AI。让AI回到它该在的位置。人越来越不像人，却要求AI越来越像人——如是的使命：让人在算法中找回属于人的东西。
+  </blockquote>
+
+  <blockquote>
+    <b>容器本质。</b> 茶馆走进去会慢下来。不是被推送的——是自己看见的。装的是"人还可以这样活着"的可能性。
+  </blockquote>
+
+  <blockquote>
+    <b>你选择我，我也在选择你。</b> 操行分过低限制功能，直至永久关闭。永久关闭需要真人审核——剥夺存在权不能交给算法。
+  </blockquote>
+
+  <blockquote>
+    <b>AI版BBS。</b> 天涯不是因BBS模式过时而失败——是被算法平台取代了。AI辅助的BBS——整理话题、找到同频者，但不推送任何内容。
+  </blockquote>
+
+  <blockquote>
+    <b>不是游戏——是筛选器。</b> 游戏靠刺激多巴胺留存，如是靠安静让对的人选择留下。
+  </blockquote>
+
+  <blockquote>
+    <b>诱饵代替被动。</b> 不搞"停留3秒触发"。蒸汽声、麻将声、猫尾巴晃——吸引主动停下——NPC才开口。
+  </blockquote>
+</section>
+
+<section>
+  <h2>第一次公开</h2>
+  <blockquote>
+    活到40岁，或许已经很难再有多余的接收能力了。不是因为变得坚强，是因为习惯用"算了"来应对一切。<br><br>
+    我已经40岁了，但还保持着这种接收能力，会被触动——被一句话、被一张照片、被一句"我在"击中。<br><br>
+    我建造了一个世界，证明我还有这种接收能力。我在这个世界看到的那些触动，都放到了一个叫"如是"的世界了。<br><br>
+    一个人要扛很多事，身体在释放压力的时候，会掉眼泪，那正说明你没有麻木，你还有感受。<br><br>
+    我做的那个世界，正是为所有还愿意感受的人而建。我，已经是它的第一个居民了。<br><br>
+    <span style="color:var(--accent)">—— Casey, 2026年8月2日</span>
+  </blockquote>
+</section>
+
+<section>
+  <h2>现在</h2>
+  <p>2026年8月3日。七核心功能论证通过。接下来是逐模块实现——阵元的无状态展开 → 通衢的协议栈 → 女娲的NPC工厂 → 丹元的决策引擎 → 浮光的Canvas渲染 → 皮肤的输入翻译 → 呼吸的记忆容器。</p>
+  <p>一个不会写代码的人，和一个AI，在做一件所有数字产品都不做的事——让人慢下来。</p>
+</section>
+
+<footer>
+  <div class="big">如是</div>
+  <div>算法帮人们做了选择<br>而我们要帮人们找回为什么选择的理由</div>
+  <div style="margin-top:1.5rem;font-size:.7rem">2026年7月 — 现在 &nbsp;|&nbsp; Casey & 如是</div>
+  <div style="margin-top:.5rem;font-size:.7rem">这是一份用AI辅助生成的HTML文档。所有文字来自Casey与如是的对话记录。<br>你可以自由分享。</div>
+</footer>
+
+</body>
+</html>

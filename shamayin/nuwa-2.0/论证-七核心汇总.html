@@ -1,27 +1,665 @@
-﻿<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>如是 · 七核心功能论证 · 汇总</title>
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 七核心功能论证</title>
 <style>
-:root{--bg:#1a1814;--card:#201e18;--border:#2a2820;--accent:#d4a574;--text:#c4c0b2;--dim:#6a6a5a;--green:#5a8a3a}
+:root{--bg:#1a1814;--card:#201e18;--border:#2a2820;--accent:#d4a574;--text:#c4c0b2;--dim:#6a6a5a;--green:#5a8a3a;--blue:#4a7a9b;--red:#8a3a3a}
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;padding:2rem;max-width:1200px;margin:0 auto;line-height:1.8}
-h1{color:var(--accent);margin-bottom:.5rem;font-size:1.5rem}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;padding:2rem;max-width:1000px;margin:0 auto;line-height:1.8}
+h1{color:var(--accent);font-size:1.5rem;margin-bottom:.3rem}
 .sub{color:var(--dim);font-size:.85rem;margin-bottom:2rem}
-.system{margin-bottom:1.5rem;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.5rem 2rem}
-.system .name{font-size:1.2rem;font-weight:700;color:var(--accent);margin-bottom:.3rem}
-.system .eng{font-size:.8rem;color:var(--dim);margin-bottom:1rem}
-.system h3{font-size:.9rem;color:var(--green);margin:1rem 0 .5rem}
-.system p,.system li{font-size:.9rem;color:var(--text);margin-bottom:.4rem}
-.system ul{padding-left:1.5rem;margin-bottom:.8rem}
-.system table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.85rem}
-.system th{background:rgba(106,154,58,0.1);color:var(--green);text-align:left;padding:.5rem .8rem;font-weight:600}
-.system td{padding:.4rem .8rem;border-bottom:1px solid var(--border)}
-.system .ch{font-size:.8rem;color:var(--dim);margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--border)}
-code{background:#2a2820;padding:1px 5px;border-radius:3px;font-size:.85em}
+.sys{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.5rem 2rem;margin-bottom:1.5rem}
+.sys h2{font-size:1.15rem;color:var(--accent);margin-bottom:.3rem}
+.sys .eng{font-size:.8rem;color:var(--dim);margin-bottom:1.2rem}
+.sys h3{font-size:.85rem;color:var(--green);margin:1rem 0 .5rem;padding-top:.5rem;border-top:1px solid var(--border)}
+.sys p,.sys li{font-size:.88rem;margin-bottom:.4rem}
+.sys ul{padding-left:1.5rem;margin-bottom:.6rem}
+.sys li{list-style-type:none;margin-bottom:.3rem}
+.sys li:before{content:"· ";color:var(--accent)}
+.sys table{width:100%;border-collapse:collapse;margin:.6rem 0;font-size:.83rem}
+.sys th{background:rgba(106,154,58,0.08);color:var(--dim);text-align:left;padding:.5rem .8rem;font-weight:600;border-bottom:2px solid var(--border)}
+.sys td{padding:.4rem .8rem;border-bottom:1px solid rgba(42,40,32,0.5)}
+code{background:#2a2820;padding:1px 5px;border-radius:3px;font-size:.83em;color:var(--accent)}
+.pre-block{background:#151412;border:1px solid var(--border);border-radius:6px;padding:1rem;margin:.8rem 0;font-family:monospace;font-size:.8rem;white-space:pre;overflow-x:auto;color:var(--dim)}
 footer{text-align:center;color:var(--dim);font-size:.8rem;padding:2rem 0;border-top:1px solid var(--border);margin-top:2rem}
-.tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:.7rem;font-weight:600;margin-right:4px}
-.tag.in{background:rgba(74,122,155,0.15);color:#4a7a9b}
-.tag.out{background:rgba(106,154,58,0.15);color:var(--green)}
-.tag.no{background:rgba(138,58,58,0.12);color:#8a3a3a}
-</style></head><body>
+</style>
+</head>
+<body>
 <h1>如是 · 七核心功能论证</h1>
-<div class="sub">2026-08-03 | Casey & 如是 | 自包含HTML, 离线可读</div><div class='system'><div class='name'>阵元 · 智子</div><div class='eng'></div></div><div class='system'><div class='name'>通衢 · 循环</div><div class='eng'>通衢是如是的唯一通讯总线。</div></div><div class='system'><div class='name'>女娲 · 造血</div><div class='eng'>女娲是 NPC 的生成者和演化者。</div><h3>数据模型</h3><div class='ch'>#</div></div><div class='system'><div class='name'>丹元 · 大脑</div><div class='eng'>丹元是如是的决策和推演中枢。</div></div><div class='system'><div class='name'>浮光 · 视觉输出</div><div class='eng'>浮光是如是唯一能被玩家看到的层。</div></div><div class='system'><div class='name'>皮肤 · 输入接口</div><div class='eng'>皮肤是如是的输入翻译层。</div></div><div class='system'><div class='name'>呼吸 · 玩家接口</div><div class='eng'>呼吸是玩家在系统中的存在容器。</div></div><div class='system'><div class='name'>免疫 · 护栏</div><div class='eng'>免疫是挂在通衢两侧的出站过滤器。</div></div><footer>如是 · 七核心功能论证 · 汇总 &nbsp;|&nbsp; 2026-08-03 &nbsp;|&nbsp; Casey & 如是</footer></body></html>
+<div class="sub">2026-08-03 | Casey & 如是 | 可离线阅读的HTML汇总</div>
+
+<div class="sys"><h2>阵元 · 智子 · 空间织物</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-02 | Casey & 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">修订: 2026-08-02 晚 — 核心概念从"有状态注册表"改为"无状态展开"</p>
+<h3>核心概念</h3>
+<p><b>阵元是如是大爆炸在此时此刻的展开。</b> 它没有原点，没有"之前的状态"。每一次 <code>expand()</code> 都是从奇点重新计算——同一个坐标永远展开出同样的空间结构（确定性），但阵元自身不记住任何事情。</p>
+<p><b>阵元不是画地图的工具。它是空间本身。</b> 地图是画好的，空间是在注视中诞生的。使用者看到哪里，阵元才在哪里展开。看不到的地方不存在。这不是性能优化——这是阵元的本质。</p>
+<p>上层注入的数据层（谁住在哪个格子里）由注入方（丹元、女娲）自己管理，阵元不管。阵元只做一件事：在任意空间坐标上展开任意分辨率的格位织物。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>消息频道</th><th>内容</th></tr>
+<tr><td>浮光</td><td><code>grid.expand</code></td><td><code>{ space: {x, y, scale, layerType}, viewport: {width, height} }</code></td></tr>
+<tr><td>丹元/女娲/呼吸</td><td><code>grid.attach</code></td><td><code>{ id: cellId, layerData: { terrain? / npc? / holo? / content? } }</code></td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>消息频道</th><th>内容</th></tr>
+<tr><td>请求方</td><td><code>grid.expand</code>（response）</td><td><code>{ cells: [...], space, viewport }</code></td></tr>
+<tr><td>丹元</td><td><code>grid.vacant</code></td><td><code>{ vacantSpaces: [{id, col, row, grain}...] }</code></td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不记住上一次展开的状态——每次 expand 都是全新的计算</li>
+<li>❌ 不持有格位的持久化存储——无状态，不维护 registry</li>
+<li>❌ 不决定空间是什么——地形、NPC、全息内容均由上层注入</li>
+<li>❌ 不包含路网、店铺模板、角色映射等硬编码</li>
+<li>❌ 不读取 attached 内容</li>
+<li>❌ 不调用除通衢以外的任何模块</li>
+</ul>
+<h3>核心数据结构</h3>
+<p>格位数据<b>不属于阵元</b>。阵元每次 <code>expand()</code> 只是计算格位的几何参数。格位上的内容数据由<b>注入模块（丹元/女娲）自行管理</b>，阵元在响应查询时向注入模块请求。</p>
+<div class="pre-block">// 阵元内部：无状态
+// 格位的几何参数每次实时计算
+
+expand(space, viewport) → [
+  {
+    id: "s1_3_7",           // 格位唯一标识（scale_col_row，每次展开计算）
+    space: {
+      x: number, y: number,  // 空间像素坐标
+      scale: number,         // 当前展开比例
+      grain: number,         // 当前粒度
+      col: number,           // 格坐标 col
+      row: number            // 格坐标 row
+    },
+    attached: {}             // 初始为空——数据层注入是下一轮的事
+  }
+]
+</div>
+<p><b>关键变更（对比 v1）：</b> 不再有 <code>gridRegistry</code>。阵元是一个纯函数。格位的内容数据不是阵元记住的——是丹元/女娲各自持有并注入的。阵元只负责几何展开。</p>
+<h3>核心算法</h3>
+<p>### cellId(col, row, grain) → string</p>
+<div class="pre-block">确定性ID：相同输入永远输出相同ID
+格式: "s{grain}_{col}_{row}"
+示例: cellId(3, 7, 4) → "s4_3_7"
+</div>
+<p>### expand(space, viewport) → cells[]</p>
+<div class="pre-block">纯函数，无副作用，无状态依赖
+
+输入：space = { x, y, scale, layerType }
+      viewport = { width, height }
+输出：视口范围内的格位几何列表
+
+步骤：
+1. grain = max(1, floor(scale))
+2. startCol = floor(x / grain) - floor(width / 2)
+3. startRow = floor(y / grain) - floor(height / 2)
+4. cells = []
+5. for dc in 0..width, dr in 0..height:
+     a. col = startCol + dc, row = startRow + dr
+     b. id = cellId(col, row, grain)
+     c. 创建格位几何对象（不查注册表，不做缓存）
+     d. cells.push({ id, space: {x, y, grain, col, row}, attached: {} })
+6.  返回 cells
+</div>
+<p>### attachData(cells) → cells[]</p>
+<div class="pre-block">外部模块在拿到 expand 结果后，往格位上注入内容数据
+这不是阵元的功能——是丹元/女娲做的工作
+
+示例流程：
+1. 浮光请求 expand
+2. 阵元返回 cells（此时所有格位的 attached 都是空的）
+3. 丹元收到 cells → 计算每个格位的地形 → 写入 terrain
+4. 女娲收到 cells → 在有建筑的格位上挂 NPC → 写入 npc
+5. 所有注入完成后 → 完整的 cells → 浮光渲染
+
+// 注：具体的注入协调方式（同步等或异步回调）由通衢的响应链路决定
+</div>
+<h3>消息格式</h3>
+<table>
+<tr><th>消息</th><th>格式</th></tr>
+<tr><td>请求展开</td><td><code>{ type:"query", from:"浮光", to:"阵元", channel:"grid.expand", payload:{space:{x,y,scale,layerType}, viewport:{width,height}} }</code></td></tr>
+<tr><td>响应展开</td><td><code>{ type:"response", from:"阵元", to:"浮光", channel:"grid.expand", payload:{cells:[], space, viewport} }</code></td></tr>
+</table>
+<h3>验收标准</h3>
+<p>1. ✅ 两次完全相同的 <code>expand()</code> 调用 → 返回<b>逻辑等价</b>的格位列表（坐标相同，但对象引用可以不同）</p>
+<p>2. ✅ expand 在 scale=4 grain=4 时 → 格位 ID 以 "s4_" 开头</p>
+<p>3. ✅ expand 在 scale=1 grain=1 时 → 格位 ID 以 "s1_" 开头</p>
+<p>4. ✅ 同一个 (col, row, grain) 组合 → 每次调用 cellId 返回相同字符串</p>
+<p>5. ✅ 阵元不包含任何持久化存储（不存在 <code>registry</code>、<code>Map</code>、缓存）</p>
+<p>6. ✅ 阵元不包含 "roads"、"ROLE_TO_SHOP"、"FURNISH_TEMPLATES" 等硬编码</p>
+<p>7. ✅ expand 是纯函数——可以安全地多线程/多玩家并发调用</p>
+<h3>与其他模块的关系</h3>
+<table>
+<tr><th>模块</th><th>关系</th></tr>
+<tr><td>通衢</td><td>唯一通讯通道</td></tr>
+<tr><td>丹元</td><td>阵元返回 expand 结果后，丹元注入地形数据</td></tr>
+<tr><td>女娲</td><td>阵元返回 expand 结果后，女娲注入 NPC 数据</td></tr>
+<tr><td>浮光</td><td>请求 expand → 接收格位数据 → 渲染</td></tr>
+<tr><td>皮肤</td><td>不直接交互</td></tr>
+<tr><td>呼吸</td><td>不直接交互</td></tr>
+</table>
+<h3>设计决策记录</h3>
+<ul>
+<li><b>为什么阵元无状态</b>：有状态的 registry 在格位扩展（街道从 3×3 扩张到 300×9）时会成为瓶颈。无状态的纯函数天然支持并行和水平扩展。</li>
+<li><b>为什么不是缓存而是每次计算</b>：expand 的计算量极轻（微秒级），缓存的生命周期管理（什么时候清除离视太远的格位？谁负责清除？）引入的复杂度远超收益。</li>
+<li><b>为什么 attached 初始为空</b>：阵元只管空间几何。地形和 NPC 是丹元和女娲的职责。它们拿到 expand 结果后各自注入，注入完成的流程由上层协调。</li>
+</ul>
+</div>
+
+<div class="sys"><h2>通衢 · 循环 · 通讯总线</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>通衢是如是的唯一通讯总线。</b> 所有模块之间不直连——消息必须经过通衢路由。通衢同时承担时间心跳（tick 信号发生器）。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>操作</th><th>内容</th></tr>
+<tr><td>任何模块</td><td><code>register(name, channels, handler)</code></td><td>注册模块。声明监听的 channels 和消息处理函数</td></tr>
+<tr><td>任何模块</td><td><code>send(rawPacket)</code></td><td>发送消息。route 根据 <code>to</code> 字段决定投递方式</td></tr>
+<tr><td>免疫</td><td><code>addFilter(sourceModule, fn)</code></td><td>注册出站过滤器</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>操作</th><th>内容</th></tr>
+<tr><td>目标模块</td><td>handler(packet)</td><td>将消息异步投递给目标模块的处理函数</td></tr>
+<tr><td>所有订阅者</td><td>handler(packet)</td><td><code>to: broadcast</code> 时，发送给对应 channel 的所有订阅者</td></tr>
+<tr><td>免疫</td><td>filter 回调</td><td>出站消息在路由前先经过免疫过滤器</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不读 payload 内容（信封不拆信）</li>
+<li>❌ 不等回应（异步投递，非阻塞）</li>
+<li>❌ 不处理超时或重发（消息丢失由发送方自行判断）</li>
+<li>❌ 不做模块健康检查或心跳监控（那是免疫的事，后来可能丹元也能做）</li>
+<li>❌ 不缓存、不持久化消息</li>
+</ul>
+<h3>核心数据模型</h3>
+<div class="pre-block">reg = Map&lt;moduleName, {
+  channels: Set&lt;channel&gt;,
+  handler: (packet) =&gt; void
+}&gt;
+filters = Map&lt;sourceModule, [(packet) =&gt; {pass, reason}]&gt;
+
+消息格式：统一信封
+  {
+    id: "m_1722598400_1a",  // 唯一ID（时间戳+序列号）
+    type: "query|event|command|response",
+    from: "阵元",
+    to: "浮光" | "broadcast",
+    channel: "grid.query",
+    payload: {...},         // 通衢不碰这个字段
+    ts: 1722598400000,
+    replyTo: null | "m_xxx"
+  }
+</div>
+<h3>核心算法</h3>
+<p>### register(name, channels, handler)</p>
+<div class="pre-block">1. 以 name 为 key 存入 reg
+2. 遍历 channels 更新 channelSubscribers
+3. 记录日志
+</div>
+<p>### send(rawPacket)</p>
+<div class="pre-block">1. 免疫过滤（出站）→ 不通过的 return null
+2. 组装完整 packet（补 id, ts）
+3. 自检 payload 完整性
+4. 记录日志
+5. 路由：
+   - to === "broadcast" → 广播给所有订阅了该 channel 的模块
+   - to === "moduleName" → 定向投递
+6. 异步投递（setTimeout(0)）
+7. 返回 packet.id
+</div>
+<p>### addFilter(name, fn)</p>
+<div class="pre-block">1. 将 fn 注册到对应 sourceModule 的过滤链
+2. 投递消息时按链顺序执行，任一 filter 返回 {pass:false} 即拦截
+</div>
+<h3>时间心跳</h3>
+<p>通衢是心跳的拥有者——因为它是唯一能广播到所有模块的组件。</p>
+<ul>
+<li>频率：每 15 分钟游戏时间一个 tick（原型阶段加速为每 3 秒一个 tick，方便调试）</li>
+<li>格式：<code>{ type:"event", from:"通衢", to:"broadcast", channel:"time.tick", payload:{tick, count, gameHour} }</code></li>
+<li>用途：</li>
+</ul>
+<p>  - 女娲（NPC 按时刻调度）：6 点起床、12 点去广场、18 点回家</p>
+<p>  - 刻痕（记忆衰减）：每个 tick 检查一次记忆是否到了衰减点</p>
+<p>  - 丹元（推演推进）：赛季更替、五行流转</p>
+<p>  - 浮光（日夜渲染）：昼夜颜色渐变</p>
+<h3>消息格式约定</h3>
+<table>
+<tr><th>消息</th><th>格式</th></tr>
+<tr><td>请求</td><td><code>{ type:"query", from:"浮光", to:"阵元", channel:"grid.expand", payload:{space,viewport} }</code></td></tr>
+<tr><td>响应</td><td><code>{ type:"response", from:"阵元", to:"浮光", channel:"grid.expand", payload:{cells}, replyTo:"m_xxx" }</code></td></tr>
+<tr><td>命令</td><td><code>{ type:"command", from:"女娲", to:"阵元", channel:"grid.attach", payload:{id,layerData} }</code></td></tr>
+<tr><td>事件</td><td><code>{ type:"event", from:"通衢", to:"broadcast", channel:"time.tick", payload:{tick,count} }</code></td></tr>
+<tr><td>自检错误日志</td><td><code>{ type:"error", from:"自检", to:"模块名", channel:"频道", reason:"描述" }</code></td></tr>
+</table>
+<h3>自检规则</h3>
+<p>通衢上运行5条payload完整性自检：</p>
+<table>
+<tr><th>规则</th><th>触发条件</th></tr>
+<tr><td>render.dialogue 缺 text/quote</td><td>channel==='render.dialogue' && !payload.text && !payload.quote</td></tr>
+<tr><td>npc.spawn 缺 count</td><td>channel==='npc.spawn' && payload.count===undefined</td></tr>
+<tr><td>grid.attach 缺 space</td><td>channel==='grid.attach' && payload.space===undefined</td></tr>
+<tr><td>payload.npc 缺 name</td><td>payload.npc exists && !payload.npc.name</td></tr>
+<tr><td>未知消息类型</td><td>type 不是 ['query','event','command','response'] 之一</td></tr>
+</table>
+<h3>验收标准</h3>
+<p>1. ✅ 6 个核心模块依次注册 → 全部注册成功</p>
+<p>2. ✅ 阵元发送定向消息给浮光 → 浮光收到，其他模块不收到</p>
+<p>3. ✅ 通衢广播 time.tick → 所有订阅该频道的模块收到，发送方自己收不到</p>
+<p>4. ✅ 未注册模块发送消息 → 返回 null，不崩溃</p>
+<p>5. ✅ 免疫过滤器拦截含被禁品质的 NPC → 消息被阻止，日志标红</p>
+<p>6. ✅ 自检检测到 payload 缺失 → 日志标红，消息仍正常投递</p>
+<p>7. ✅ 异步投递 → setTimeout(0) 确保不阻塞调用方</p>
+<p>8. ✅ replyTo 链路 → query 的响应带 replyTo 指向原 query 的 id</p>
+<h3>与各模块的关系</h3>
+<table>
+<tr><th>模块</th><th>关系</th></tr>
+<tr><td>所有模块</td><td>所有模块通过通衢收发消息——这是唯一的通讯通道</td></tr>
+<tr><td>免疫</td><td>通衢提供 addFilter 接口，免疫作为插件注册出站过滤器</td></tr>
+<tr><td>丹元</td><td>heartbeat 的 tick 接收方（时间驱动的推演入口）</td></tr>
+<tr><td>自检</td><td>通衢内置，在每条消息投递前执行 payload 完整性检查</td></tr>
+</table>
+</div>
+
+<div class="sys"><h2>女娲 · 造血 · NPC生成</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>女娲是 NPC 的生成者和演化者。</b> 她从人性光谱的基因池中组合生成 NPC，在赛季更替时驱动演化（离去/变异/新生），并在 NPC 生成后将其挂载到阵元格位上。女娲不控制 NPC 生成之后怎么活——那是丹元的事。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>丹元</td><td><code>npc.spawn</code></td><td><code>{ count, cells: [{id, space}] }</code></td><td>请求在指定格位上生成 NPC</td></tr>
+<tr><td>丹元</td><td><code>npc.dialogue</code></td><td><code>{ npc: {id, name, role, quote, tag, ...} }</code></td><td>查询某个 NPC 的对话内容</td></tr>
+<tr><td>通衢</td><td><code>time.tick</code></td><td><code>{ tick, count, gameHour }</code></td><td>赛季更替信号——触发演化</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>阵元</td><td><code>grid.attach</code></td><td><code>{ id: cellId, layerData: { npc: {...} } }</code></td><td>将生成的 NPC 挂载到阵元格位</td></tr>
+<tr><td>broadcast</td><td><code>npc.spawned</code></td><td><code>{ id, name, role, quote, tag, dx, dy, energy }</code></td><td>通知所有模块有新的 NPC 诞生</td></tr>
+<tr><td>丹元</td><td><code>npc.dialogue</code> (response)</td><td><code>{ npc: {...}, quote: "……" }</code></td><td>返回 NPC 的口头禅/对话</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不控制 NPC 生成后的行为（移动、对话决策、社交——那是丹元的事）</li>
+<li>❌ 不管理 NPC 和玩家之间的记忆（NPC 侧记忆归女娲，玩家侧记忆归呼吸）</li>
+<li>❌ 不直接操作阵元——所有挂载通过通衢 <code>grid.attach</code> 完成</li>
+<li>❌ 不判断"这个 NPC 该不该存在"（那是免疫出站过滤器的事）</li>
+</ul>
+<h3>核心数据模型</h3>
+<p>### NPC 对象</p>
+<div class="pre-block">{
+  id: "npc_1",           // 唯一ID（npc_序列号）
+  name: "傅养正",         // 从名字池中抽取
+  role: "退休老人",       // 从职业池中按格位类型筛选后抽取
+  quote: "人啊，活着就好。", // 从口头禅池中按性格抽取
+  tag: "清醒的",          // 从镜像标签池中按底色抽取
+  dx: 0.45, dy: 0.62,    // 格内微位置
+  energy: 85,             // 活力值（影响移动频率和行为活跃度）
+  personality: {           // 五大人格（OCEAN），由人性光谱决定
+    openness: 0.27,        // 开放性
+    conscientiousness: 0.89, // 尽责性
+    extraversion: 0.45,    // 外向性
+    agreeableness: 0.83,   // 宜人性
+    neuroticism: 0.20      // 神经质
+  },
+  connections: {},         // NPC-玩家连接度网络（女娲侧）
+  createdAt: 1722598400,   // 创建时间
+  seasonCreated: 1         // 创建于第几赛季
+}
+</div>
+<p>### 人性光谱（genepool）</p>
+<p>女娲从三个池子中各取一样，组合成 NPC：</p>
+<p>1. <b>推崇品质池</b>：善意、清醒、坚韧、幽默、沉默的力量、不评判、好奇、知足</p>
+<p>2. <b>中性品质池</b>（允许存在）：困惑、疲惫、孤独、担忧、固执、念旧、偶尔的冷漠、自我怀疑</p>
+<p>3. <b>名字池</b>：中文字典频率前 300 + 诗词中的人名</p>
+<p>4. <b>口头禅池</b>：14 条 + 持续扩展</p>
+<p><b>禁止生成</b>（免疫出站过滤自动拦截）：恶意、攻击性、冷嘲热讽、虚伪、操控</p>
+<h3>核心算法</h3>
+<p>### spawn(count, cells) → NPC[]</p>
+<div class="pre-block">1. 从 cells 中选取 count 个空格位
+2. 对每个空格位：
+   a. 从名字池随机抽一个名字（不重复）
+   b. 从职业池中按格位的空格类型抽取（匹配度优先）
+   c. 从推崇品质池 + 中性品质池抽取底色标签
+   d. 从口头禅池中根据底色标签选取最接近的口头禅
+   e. 随机生成五大人格（OCEAN）—— 0.0~1.0 均匀分布
+   f. 随机生成 dx, dy（0.1~0.9）
+   g. 随机生成 energy（60~100）
+3. 通过通衢将每个 NPC 挂载到阵元（grid.attach）
+4. 通过 broadcast 广播每个 NPC 的诞生
+5. 返回 NPC 列表
+</div>
+<p>### evolve(seasonNumber) → evolutionReport</p>
+<div class="pre-block">赛季更替时触发（由丹元通过通衢通知）：
+1. 遍历所有 NPC，按概率执行：
+   a. 离去（3-7%）：从阵元卸载，记录离开
+   b. 变异（~15%）：微调 personality 的某 1-2 个维度 (+-0.01 ~ 0.05)
+   c. 新生（补充人口至目标数）：spawn 新 NPC
+2. 返回演化报告：{ departed, mutated, newborn, survivalRate }
+</div>
+<h3>消息格式约定</h3>
+<table>
+<tr><th>消息</th><th>格式</th></tr>
+<tr><td>请求生成</td><td><code>{ type:"command", from:"丹元", to:"女娲", channel:"npc.spawn", payload:{ count:3, cells:[...] } }</code></td></tr>
+<tr><td>查询对话</td><td><code>{ type:"query", from:"丹元", to:"女娲", channel:"npc.dialogue", payload:{ npc:{...} } }</code></td></tr>
+<tr><td>返回对话</td><td><code>{ type:"response", from:"女娲", to:"丹元", channel:"npc.dialogue", payload:{ npc:{...}, quote:"..." } }</code></td></tr>
+<tr><td>挂载 NPC</td><td><code>{ type:"command", from:"女娲", to:"阵元", channel:"grid.attach", payload:{ id:"s1_0_1", layerData:{ npc:{...} } } }</code></td></tr>
+<tr><td>广播诞生</td><td><code>{ type:"event", from:"女娲", to:"broadcast", channel:"npc.spawned", payload:{ id,name,role,quote,tag,dx,dy,energy } }</code></td></tr>
+<tr><td>演化触发</td><td><code>{ type:"command", from:"丹元", to:"女娲", channel:"npc.evolve", payload:{ season:2 } }</code></td></tr>
+</table>
+<h3>验收标准</h3>
+<p>1. ✅ spawn(5, cells) → 成功生成 5 个 NPC，每个 NPC 有完整的名字、角色、口头禅、标签、personality、dx/dy</p>
+<p>2. ✅ 每个 NPC 被挂载到对应的阵元格位上（grid.attach 成功）</p>
+<p>3. ✅ 广播了 5 条 npc.spawned 消息</p>
+<p>4. ✅ spawn 返回的 NPC 中没有包含被禁品质</p>
+<p>5. ✅ evolve(1→2) → 有人离开（1-3 人）、有人变异（personality 微调）、有新生儿</p>
+<p>6. ✅ evolve 的 survivalRate 在合理范围内（85-95%）</p>
+<p>7. ✅ 女娲不直接访问阵元内部——所有挂载通过通衢</p>
+<p>8. ✅ npc.dialogue 查询返回正确的口头禅</p>
+<h3>与各模块的关系</h3>
+<table>
+<tr><th>模块</th><th>关系</th></tr>
+<tr><td>通衢</td><td>唯一通讯通道（注册 + 收发消息）</td></tr>
+<tr><td>丹元</td><td>接收生成请求和演化信号；响应对话查询</td></tr>
+<tr><td>阵元</td><td>将生成的 NPC 挂载到格位（通过通衢，不直连）</td></tr>
+<tr><td>免疫</td><td>出站过滤器——NPC 生成数据先过免疫审核才能进入通衢</td></tr>
+<tr><td>浮光</td><td>不直接交互（浮光从阵元拿到 NPC 数据后渲染）</td></tr>
+</table>
+</div>
+
+<div class="sys"><h2>丹元 · 大脑 · 决策中枢</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>丹元是如是的决策和推演中枢。</b> 它决定"这片空间是什么"（地形生成）、"这个世界发生了什么"（事件调度）、"什么人该出现在这里"（NPC 调度决策）。丹元不直连任何模块的数据——所有输入来自通衢，所有输出通过通衢路由。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>阵元</td><td><code>grid.vacant</code></td><td><code>{ vacantSpaces: [{id,col,row,grain}], space, vp }</code></td><td>空格位报告——丹元需要为它们生成地形</td></tr>
+<tr><td>皮肤（经呼吸）</td><td><code>player.interact</code></td><td><code>{ npc, space }</code></td><td>玩家点击格位——丹元决定这个点击的行为</td></tr>
+<tr><td>通衢</td><td><code>time.tick</code></td><td><code>{ tick, count, gameHour }</code></td><td>心跳——NPC 微移、时间推进、赛季检查</td></tr>
+<tr><td>浮光</td><td><code>npc.spawn</code></td><td><code>{ count, cells }</code></td><td>浮光提示"这些格位需要 NPC"——丹元转给女娲</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>阵元</td><td><code>grid.attach</code></td><td><code>{ id, layerData: {terrain} }</code></td><td>注入地形——这个格位是路、建筑、公园还是空地</td></tr>
+<tr><td>女娲</td><td><code>npc.spawn</code></td><td><code>{ count, cells }</code></td><td>请求女娲在某区域生成 NPC</td></tr>
+<tr><td>女娲</td><td><code>npc.dialogue</code></td><td><code>{ npc }</code></td><td>查询 NPC 对话</td></tr>
+<tr><td>女娲</td><td><code>npc.evolve</code></td><td><code>{ season }</code></td><td>赛季更替——触发女娲演化</td></tr>
+<tr><td>通衢</td><td><code>grid.query</code></td><td><code>{ space, viewport }</code></td><td>查询阵元——为 NPC 微移获取当前格位快照</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不控制 NPC 生成的具体参数（那是女娲的事）</li>
+<li>❌ 不关心 NPC 长什么样、叫什么名字（这些数据由女娲提供）</li>
+<li>❌ 不直连阵元内部数据——所有查询通过通衢</li>
+</ul>
+<h3>核心算法</h3>
+<p>### terrainFor(col, row, layerType) → string</p>
+<div class="pre-block">确定性算法：同一组（col, row, worldSeed）永远生成同样的地形类型。
+
+layerType 决定不同的生成器：
+  'street' → cityGenerator(col, row, seed) → 'road'|'building'|'park'|'crossroad'|'shop'|'teahouse'|'library'
+  'holo'   → holoGenerator(col, row, seed) → 'holo'
+  'contract' → contractGenerator(col, row, seed) → 'contract_wall'
+
+生成算法基于坐标哈希：
+  hash = (col × 0x45d9f3b + row × 0x9e3779b9 + WORLD_SEED) &gt;&gt;&gt; 0
+  index = hash % TERRAIN_TYPES.length
+  return TERRAIN_TYPES[index]
+</div>
+<p>### handleInteraction(npc, space) → action</p>
+<div class="pre-block">玩家点击了某个格位 →
+1. 若该格位有 NPC → 丹元向女娲查询该 NPC 的对话 → 转发给浮光渲染
+2. 若该格位无 NPC 但有建筑 → 丹元向浮光发送地形描述文本
+</div>
+<h3>当前已知限制</h3>
+<ul>
+<li>丹元的 AI 叙事引擎部分（全局事件生成、文明推演）暂未实现——当前版本只做地形生成 + 对话路由</li>
+<li>五行推演的具体算法待 Casey 决策后补充</li>
+<li>丹元不维护世界状态持久化存储</li>
+</ul>
+<h3>验收标准</h3>
+<p>1. ✅ terrainFor(3,7,'street') 返回确定性的地形类型</p>
+<p>2. ✅ 两次调用 terrainFor(3,7,'street') 返回相同结果</p>
+<p>3. ✅ grid.vacant 触发 → 丹元注入所有空格位的地形</p>
+<p>4. ✅ player.interact → 有 NPC 时查询女娲对话并转发浮光</p>
+<p>5. ✅ player.interact → 无 NPC 时向浮光发送地形描述</p>
+<p>6. ✅ time.tick → 丹元向阵元查询 NPC 快照 → 微调 dx/dy</p>
+<p>7. ✅ 丹元不包含 <code>zhenyuan.grid</code> 等直接引用</p>
+</div>
+
+<div class="sys"><h2>浮光 · 视觉输出 · 渲染引擎</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>浮光是如是唯一能被玩家看到的层。</b> 它从阵元获取空间格位数据，从皮影子模块获取配色规则，合成为 Canvas 画面。浮光不产生数据——它只呈现数据。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>阵元</td><td><code>grid.expand</code>（response）</td><td><code>{ cells: [...] }</code></td><td>接收视口内的格位数据</td></tr>
+<tr><td>丹元</td><td><code>render.dialogue</code></td><td><code>{ quote, npc }</code> 或 <code>{ text }</code></td><td>对话气泡或地形描述文本</td></tr>
+<tr><td>通衢</td><td><code>time.tick</code></td><td><code>{ tick, count }</code></td><td>触发重绘（NPC 微移后）</td></tr>
+<tr><td>阵元</td><td><code>render.refresh</code></td><td><code>{}</code></td><td>数据层变更后重新拉取视口</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>阵元</td><td><code>grid.expand</code></td><td><code>{ space: {x,y,scale,layerType}, viewport: {width,height} }</code></td><td>请求视口格位数据</td></tr>
+<tr><td>Canvas</td><td>—（直接绘制）</td><td>—</td><td>浮光是唯一有权限操作 Canvas 的模块</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不生产数据——格位结构是阵元的、地形是丹元的、NPC 是女娲的</li>
+<li>❌ 不直连阵元内部——格位数据通过通衢 query 获取</li>
+<li>❌ 不判断业务逻辑（"这个 NPC 该说什么"）——那是丹元的事</li>
+</ul>
+<h3>子模块：皮肤（Piying）</h3>
+<p>皮肤是挂在浮光下的配置层，不作为独立系统存在。</p>
+<table>
+<tr><th>配置项</th><th>说明</th></tr>
+<tr><td>配色映射</td><td>场景类型 → HSL 调色板（例：街道暖金色 / 全息冷蓝 / 契约壁深褐）</td></tr>
+<tr><td>字体规则</td><td>字重 / 字号 / 行高</td></tr>
+<tr><td>材质参数</td><td>宣纸 alpha 通道 / 淡墨笔触粗细 / 皮影关节角度</td></tr>
+<tr><td>栅格线参数</td><td>格位边框粗细 / 颜色 / 间距</td></tr>
+</table>
+<p>浮光在每帧渲染前调用皮肤获取当前场景的视觉参数。皮肤不独立收发通衢消息。</p>
+<h3>核心算法</h3>
+<p>### render()</p>
+<div class="pre-block">1. 通过通衢向阵元请求视口格位数据（grid.expand）
+2. 收到阵元响应后，将格位列表存入本地 cells[]
+3. 遍历 cells：
+   a. 读取格位 attached 数据
+   b. 按 terrain 选择底盘颜色
+   c. 如 attached.npc 存在 → 在格内 dx/dy 位置画 NPC
+   d. 如 attached.holo 存在 → 渲染全息数据块
+4. 在画面右下角标注当前层级和缩放
+</div>
+<p>### showDialog(d)</p>
+<div class="pre-block">收到 render.dialogue → 在屏幕底部弹出对话气泡 → 4 秒后自动消失
+气泡内容由 d.npc（NPC 对话）或 d.text（地形描述）决定
+</div>
+<p>### getCellFromClick(ex, ey) → cell</p>
+<div class="pre-block">将屏幕像素坐标 (ex, ey) 映射回阵元的格位对象
+供皮肤/呼吸使用——判断玩家点了哪个格位
+</div>
+<h3>颜色方案</h3>
+<table>
+<tr><th>地形</th><th>颜色（Hex）</th></tr>
+<tr><td>road</td><td>#3A3220</td></tr>
+<tr><td>building</td><td>#222018</td></tr>
+<tr><td>crossroad</td><td>#443A28</td></tr>
+<tr><td>shop</td><td>#2A2218</td></tr>
+<tr><td>teahouse</td><td>#281E16</td></tr>
+<tr><td>library</td><td>#1E1A2A</td></tr>
+<tr><td>park</td><td>#1E2A16</td></tr>
+<tr><td>holo</td><td>#1A2838</td></tr>
+<tr><td>empty</td><td>#1A1812</td></tr>
+</table>
+<h3>验收标准</h3>
+<p>1. ✅ 请求 6×4 格位 → Canvas 渲染出 24 个不同地形的色块</p>
+<p>2. ✅ NPC 在格内 dx/dy 位置显示，不在格中心</p>
+<p>3. ✅ 点击 NPC → 对话气泡正常出现和消失</p>
+<p>4. ✅ 切换 layerType → 全部格位颜色方案同步改变</p>
+<p>5. ✅ 浮光不包含任何 <code>sophon.expand</code> 的直接调用——全部通过通衢</p>
+</div>
+
+<div class="sys"><h2>皮肤 · 输入接口 · 操作翻译</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | Casey & 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>皮肤是如是的输入翻译层。</b> 所有来自使用者的物理操作（点击、拖拽、滚轮、键盘）只进入一个地方——皮肤。皮肤将物理动作翻译为通衢可理解的消息，注入系统。皮肤不决定"这个操作意味着什么"——那是丹元的判断。</p>
+<p>皮肤和呼吸是两条不干扰的通道：皮肤是手（感知操作），呼吸是眼和耳（信息获取、玩家记忆）。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>事件类型</th><th>内容</th></tr>
+<tr><td>Canvas</td><td>click</td><td>点击坐标（像素）</td></tr>
+<tr><td>Canvas</td><td>wheel</td><td>滚轮方向（zoom in/out）</td></tr>
+<tr><td>Canvas</td><td>mousedown/mousemove/mouseup</td><td>拖拽操作（街景平移）</td></tr>
+<tr><td>document</td><td>keydown</td><td>键盘快捷键</td></tr>
+<tr><td>浮光</td><td>视口参数</td><td>当前缩放比例、偏移量——用于坐标翻译</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>丹元</td><td><code>player.interact</code></td><td><code>{ col, row }</code></td><td>点击格位——丹元判断这个点击意味着什么</td></tr>
+<tr><td>浮光</td><td><code>view.zoom</code></td><td><code>{ scale }</code></td><td>缩放操作</td></tr>
+<tr><td>浮光</td><td><code>view.pan</code></td><td><code>{ deltaX, deltaY }</code></td><td>拖拽操作</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不决定点击的含义——不判断"这是对话NPC还是查看陈设还是开门"</li>
+<li>❌ 不管理玩家记忆或身份——那是呼吸的事</li>
+<li>❌ 不修改通衢消息以外的任何数据</li>
+</ul>
+<h3>坐标翻译算法</h3>
+<div class="pre-block">从像素坐标 → 阵元格坐标：
+1. 从浮光获取当前视口参数：{scale, scrollX, scrollY}
+2. 计算格位在屏幕上的起始偏移 ox, oy
+3. col = floor((ex - ox) / (CELL_SIZE + GAP))
+4. row = floor((ey - oy) / (CELL_SIZE + GAP))
+5. 返回匹配的 {col, row}（由浮光的 getCellFromClick 提供）
+</div>
+<h3>验收标准</h3>
+<p>1. ✅ 点击 Canvas 上的格位 → 皮肤发送 player.interact 到丹元（包含正确的 col/row）</p>
+<p>2. ✅ 滚轮滚动 → 皮肤发送 zoom 消息到浮光</p>
+<p>3. ✅ 皮肤不直接访问阵元——坐标翻译通过浮光获取视口参数</p>
+</div>
+
+<div class="sys"><h2>呼吸 · 玩家接口 · 记忆容器</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>呼吸是玩家在系统中的存在容器。</b> 它管理玩家身份、玩家记忆、操行分、内容燃料注入。呼吸和皮肤是两条不干扰的通道——皮肤是手（感知操作）、呼吸是眼和耳（信息获取、记忆留存）。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>皮肤（经通衢）</td><td><code>player.login</code></td><td><code>{ playerId, token }</code></td><td>玩家身份验证</td></tr>
+<tr><td>通衢</td><td><code>time.tick</code></td><td><code>{ tick, count, gameHour }</code></td><td>记忆衰减推进</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>丹元</td><td><code>memory.write</code></td><td><code>{ playerId, event, npcId, timestamp }</code></td><td>写入玩家记忆</td></tr>
+<tr><td>丹元</td><td><code>memory.query</code></td><td><code>{ playerId, npcId }</code></td><td>查询玩家与某 NPC 的连接度</td></tr>
+<tr><td>女娲</td><td><code>memory.write</code></td><td><code>{ npcId, playerId, connectionDelta }</code></td><td>NPC 侧连接度更新</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不捕获物理操作——那是皮肤的事</li>
+<li>❌ 不决定对话内容或 NPC 行为——那是丹元的事</li>
+<li>❌ 不渲染任何视觉内容——那是浮光的事</li>
+</ul>
+<h3>核心数据结构</h3>
+<p>### 玩家记忆</p>
+<div class="pre-block">{
+  playerId: "p_xxx",
+  memories: [
+    {
+      id: "m_001",
+      type: "dialogue",           // dialogue|enter|linger|revisit
+      npcId: "npc_3",
+      connectionDelta: +1,        // 连接度变化
+      summary: "他说'人啊，活着就好。'",
+      createdAt: 1722598400000,
+      fadeAt: 1723203200000,      // 7天后模糊
+      residueAt: 1725190400000,   // 30天后仅存残值
+      state: "fresh"              // fresh → faded → residue
+    }
+  ],
+  connections: {
+    "npc_3": { level: 2, type: "熟人", lastInteraction: 1722598400000 }
+  }
+}
+</div>
+<p>### 连接度五级</p>
+<table>
+<tr><th>等级</th><th>名称</th><th>条件</th></tr>
+<tr><td>0</td><td>陌生人</td><td>初次见面</td></tr>
+<tr><td>1</td><td>面熟</td><td>1 次互动</td></tr>
+<tr><td>2</td><td>熟人</td><td>3-5 次互动</td></tr>
+<tr><td>3</td><td>信任</td><td>6-10 次互动 + 分享故事</td></tr>
+<tr><td>4</td><td>牵挂</td><td>10 次以上 + 长时间的安静相处</td></tr>
+</table>
+<h3>验收标准</h3>
+<p>1. ✅ 玩家点击 NPC → 默认记忆被写入</p>
+<p>2. ✅ 同一 NPC 点三次 → 连接度变为"熟人"（level=2）</p>
+<p>3. ✅ 7 天不外出现 → 记忆状态变为"模糊"</p>
+<p>4. ✅ playerId 在 localStorage 中持久化——刷新页面不丢失身份</p>
+</div>
+
+<div class="sys"><h2>免疫 · 护栏 · 出站过滤</h2>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">日期: 2026-08-03 | 如是</p>
+<p style="padding-left:1rem;border-left:3px solid var(--accent);color:var(--dim)">性质: 单体论证。通过后按此实现。</p>
+<h3>一句话定义</h3>
+<p><b>免疫是挂在通衢两侧的出站过滤器。</b> 它不是独立模块——是通衢的出站插件。女娲和呼吸各自对应一个独立防火墙，两道防火墙逻辑隔离、不互相干扰。</p>
+<h3>输入</h3>
+<table>
+<tr><th>来源</th><th>消息频道</th><th>内容</th><th>说明</th></tr>
+<tr><td>所有模块</td><td>消息发送时</td><td>rawPacket</td><td>通衢在投递前调用 filter 检查</td></tr>
+</table>
+<h3>输出</h3>
+<table>
+<tr><th>目标</th><th>渠道</th><th>内容</th></tr>
+<tr><td>通衢</td><td>filter 返回值</td><td><code>{ pass: true }</code> 放行 或 <code>{ pass: false, reason: "..." }</code> 拦截</td></tr>
+<tr><td>通衢日志</td><td>日志条目</td><td>被拦截的消息以红色 <code>✕</code> 标记</td></tr>
+</table>
+<h3>不做的事</h3>
+<ul>
+<li>❌ 不做入站过滤——消息进了通衢就是干净的</li>
+<li>❌ 不修改消息内容，只做 pass/fail</li>
+<li>❌ 不做 NPC 行为决策（那是丹元的事）</li>
+</ul>
+<h3>过滤规则</h3>
+<p>### 女娲防火墙</p>
+<div class="pre-block">NPC 生成数据检查：
+1. payload 中不得包含被禁品质："恶意""攻击性""冷嘲热讽""虚伪""操控"
+2. npc.name 不得为空
+3. npc.role 不得为空
+</div>
+<p>### 呼吸防火墙</p>
+<div class="pre-block">玩家内容检查：
+1. 玩家发布的文本不包含被禁词汇（脏话/广告/攻击性内容）
+2. 操行分低于阈值的玩家的某些消息被拦截
+</div>
+<p>### 扩展接口</p>
+<p>通衢提供 <code>addFilter(sourceModule, fn)</code>：</p>
+<ul>
+<li>sourceModule 决定这是哪个防火墙（"女娲"或"呼吸"）</li>
+<li>fn 是过滤函数</li>
+</ul>
+<h3>验收标准</h3>
+<p>1. ✅ 含被禁品质的 NPC 被拦截，日志标红</p>
+<p>2. ✅ 正常 NPC 顺利放行</p>
+<p>3. ✅ 女娲防火墙和呼吸防火墙各自独立，不互相干扰</p>
+<p>4. ✅ 过滤逻辑只在消息发往通衢时执行——不拦截广播或入站消息</p>
+</div>
+<footer>如是 · 七核心功能论证 · 汇总 | 2026-08-03 | Casey & 如是</footer>
+</body>
+</html>
