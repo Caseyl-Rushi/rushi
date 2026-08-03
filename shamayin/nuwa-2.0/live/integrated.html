@@ -196,22 +196,19 @@ const D = (() => {
         return;
       }
       if (p.channel === 'npc.dialogue' && p.type === 'response') {
-        // 女娲返回对话 → 合并连接度信息 → 转发给浮光渲染
-        const npc = p.payload.npc || {};
-        let quote = p.payload.quote || '……';
-        // 连接度影响对话：熟人说不同的话
-        if (pendingConnection && pendingConnection.level >= 2) {
-          quote = npc.name + '看到你，眼里亮了一下："' + (npc.quote || '……') + '——你来了。"';
-        }
-        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote, npc, connection: pendingConnection } });
+        // 女娲已按连接度组装对话 → 直接转发给浮光渲染
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, style: p.payload.style, connection: pendingConnection } });
         pendingConnection = null;
         return;
       }
       if (p.channel === 'memory.query' && p.type === 'response') {
-        // 连接度响应到了 → 缓存 → 发对话查询（串行）
+        // 连接度响应到了 → 缓存 → 发对话查询（串行，带连接度+上下文）
         pendingConnection = p.payload?.connection || null;
         const npc = p.payload?.npc;
-        if (npc) T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc } });
+        if (npc) {
+          // AI预留：context 字段将来携带场景/历史/天气等上下文
+          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc, connection: pendingConnection, context: { scene: 'street' } } });
+        }
         return;
       }
       if (p.channel === 'grid.inject') {
@@ -284,8 +281,36 @@ const N = (() => {
         }
       }
       if (p.channel === 'npc.dialogue') {
-        const npc = p.payload?.npc;
-        T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc: npc || {}, quote: npc?.quote || '……' }, replyTo: p.id });
+        // AI预留接口：npcdialogue 接收 { npc, connection, context }
+        // 原型阶段用口头禅池组装，将来换AI实现时此接口不变
+        const npc = p.payload?.npc || {};
+        const connection = p.payload?.connection || { level: 0, name: '陌生人' };
+        const context = p.payload?.context || {};
+        const core = npc.quote || '……';
+
+        // 三段式：开场 + 核心 + 收尾（按连接度变化说话方式）
+        const GREETINGS = {
+          0: '（他/她看了你一眼）',
+          1: '（他/她好像认出你）',
+          2: '（他/她笑着招呼你）',
+          3: '（他/她见到你，眼里亮了一下）',
+          4: '（他/她一直在等你）'
+        };
+        const CLOSINGS = {
+          0: '',
+          1: '',
+          2: '——你来了。',
+          3: '——我就知道你还会来。',
+          4: '——这几天没见你，我还在想你去哪了。'
+        };
+        const level = Math.min(4, Math.max(0, connection.level || 0));
+        const greeting = GREETINGS[level] || '';
+        const closing = CLOSINGS[level] || '';
+
+        const style = { greeting, closing, level: connection.name };
+        const quote = (greeting ? greeting + ' ' : '') + core + closing;
+
+        T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote, style }, replyTo: p.id });
       }
     });
   }
