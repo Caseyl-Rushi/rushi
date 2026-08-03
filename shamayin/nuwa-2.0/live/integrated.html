@@ -143,22 +143,31 @@ const S = (() => {
     return cells;
   }
   function init() {
-    T.register('阵元', ['grid.expand', 'grid.attach'], p => {
+    T.register('阵元', ['grid.expand', 'grid.attach', 'grid.attachBatch'], p => {
+      if (p.channel === 'grid.attachBatch') {
+        // 批量注入地形，完成后确认
+        const terrains = p.payload?.terrains || [];
+        for (const t of terrains) {
+          let content = contentRegistry.get(t.cellId);
+          if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(t.cellId, content); }
+          content.terrain = t.terrain;
+        }
+        // 显式确认：注入完成信号
+        T.send({ type: 'event', from: '阵元', to: '丹元', channel: 'terrain.injected', payload: { count: terrains.length } });
+        return;
+      }
       if (p.channel === 'grid.expand') {
         const cells = expand(p.payload.space || {}, p.payload.viewport || {});
         T.send({ type: 'response', from: '阵元', to: p.from, channel: 'grid.expand', payload: { cells }, replyTo: p.id });
       }
       if (p.channel === 'grid.attach') {
-        const cell = p.payload.cell;
-        if (cell) {
-          let content = contentRegistry.get(cell.id);
-          if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(cell.id, content); }
-          if (p.payload.terrain !== undefined) content.terrain = p.payload.terrain;
-          // 防重复：NPC 只在格位还没有 NPC 时挂载
-          if (p.payload.npc !== undefined && !content.npc) content.npc = p.payload.npc;
-          // 同步到引用对象上（保持向后兼容）
-          cell.attached = content;
-        }
+        const cellId = p.payload.cellId;
+        if (!cellId) return;
+        let content = contentRegistry.get(cellId);
+        if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(cellId, content); }
+        if (p.payload.terrain !== undefined) content.terrain = p.payload.terrain;
+        // 防重复：NPC 只在格位还没有 NPC 时挂载
+        if (p.payload.npc !== undefined && !content.npc) content.npc = p.payload.npc;
       }
     });
   }
@@ -175,7 +184,19 @@ const D = (() => {
   let pendingConnection = null;  // 模块级：等待连接度响应
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query'], p => {
+  let pendingBuildings = [];  // 待生成NPC的建筑格位
+
+  function init() {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected'], p => {
+      if (p.channel === 'terrain.injected') {
+        // 地形注入完成 → 通知浮光刷新 + 请求NPC生成
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+        if (pendingBuildings.length > 0) {
+          T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: pendingBuildings.slice(0, 3) } });
+          pendingBuildings = [];
+        }
+        return;
+      }
       if (p.channel === 'npc.dialogue' && p.type === 'response') {
         // 女娲返回对话 → 合并连接度信息 → 转发给浮光渲染
         const npc = p.payload.npc || {};
@@ -197,20 +218,21 @@ const D = (() => {
       }
       if (p.channel === 'grid.inject') {
         const cells = p.payload.cells || [];
+        const terrains = [];
         const buildings = [];
         for (const cell of cells) {
           if (!cell.attached.terrain) {
             const t = terrainFor(cell.space.col, cell.space.row);
-            T.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.attach', payload: { cell, terrain: t } });
-            if (t === 'building') buildings.push(cell);
+            terrains.push({ cellId: cell.id, terrain: t });
+            if (t === 'building') buildings.push({ cellId: cell.id, space: cell.space });
           }
         }
-        // 通知浮光刷新
-        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
-        // 地形注入完成 → 直接请求NPC生成（不依赖浮光二次查询）
-        if (buildings.length > 0) {
-          T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: buildings.slice(0, 3) } });
+        if (terrains.length > 0) {
+          // 批量注入一次完成
+          T.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.attachBatch', payload: { terrains } });
         }
+        // 记录待生成的建筑格位（等 confirm 后处理）
+        pendingBuildings = buildings;
       }
       
       if (p.channel === 'player.interact') {
@@ -259,10 +281,8 @@ const N = (() => {
       if (p.channel === 'npc.spawn') {
         const cells = p.payload.cells || [];
         for (const cell of cells) {
-          // 防重复：格位已有 NPC 则跳过
-          if (cell.attached?.npc) continue;
           const npc = spawnNPC(cell.space.col, cell.space.row, ++ns);
-          T.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach', payload: { cell, npc } });
+          T.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach', payload: { cellId: cell.cellId || cell.id, npc } });
         }
       }
       if (p.channel === 'npc.dialogue') {
