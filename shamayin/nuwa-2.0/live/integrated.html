@@ -195,6 +195,14 @@ const D = (() => {
           T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: buildings.slice(0, 3) } });
         }
       }
+      if (p.channel === 'memory.query' && p.type === 'response') {
+        // 连接度查询结果 → 附加到对话
+        const conn = p.payload?.connection;
+        if (conn) {
+          // 把连接度信息缓存在丹元，等对话响应回来时一起发出
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.connection', payload: { connection: conn } });
+        }
+      }
       if (p.channel === 'player.interact') {
         const cell = p.payload?.cell;
         const npc = cell?.attached?.npc;
@@ -241,6 +249,8 @@ const N = (() => {
       if (p.channel === 'npc.spawn') {
         const cells = p.payload.cells || [];
         for (const cell of cells) {
+          // 防重复：格位已有 NPC 则跳过
+          if (cell.attached?.npc) continue;
           const npc = spawnNPC(cell.space.col, cell.space.row, ++ns);
           T.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach', payload: { cell, npc } });
         }
@@ -265,7 +275,15 @@ const FG = (() => {
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
-    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue'], p => {
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.connection'], p => {
+      if (p.channel === 'render.connection') {
+        // 显示连接度信息
+        const conn = p.payload?.connection;
+        if (conn && conn.level > 0) {
+          show({ text: '（' + conn.name + '——你们已经不是第一次见面了。）', npc: null });
+        }
+        return;
+      }
       if (p.channel === 'grid.expand' && p.type === 'response') {
         cells = p.payload.cells || [];
         // 只有 terrain 没注入时才请求丹元注入
