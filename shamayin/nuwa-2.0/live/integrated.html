@@ -182,8 +182,6 @@ const D = (() => {
   const WS = 0x72757368;
   function terrainFor(col, row) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + WS) >>> 0); return TERRAINS[Math.abs(h) % TERRAINS.length]; }
   let pendingConnection = null;  // 模块级：等待连接度响应
-
-  function init() {
   let pendingBuildings = [];  // 待生成NPC的建筑格位
 
   function init() {
