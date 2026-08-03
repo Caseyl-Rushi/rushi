@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>智子 · 最小调试</title>
+<style>
+body{margin:0;padding:0;background:#111;color:#aaa;font-family:sans-serif;overflow:hidden}
+#top{position:fixed;top:0;left:0;right:0;z-index:10;padding:8px 16px;background:#0a0a08;font-size:11px;display:flex;gap:16px}
+#debug{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#0a0a08;padding:8px 16px;font-size:10px;font-family:monospace;max-height:200px;overflow-y:auto;color:#8a8}
+canvas{display:block}
+</style>
+</head>
+<body>
+<div id="top"><span id="status">初始化...</span></div>
+<div id="debug"></div>
+<canvas id="c"></canvas>
+
+<script>
+const dbg=document.getElementById('debug'),status=document.getElementById('status');
+function log(m,c){dbg.innerHTML+=`<div style="color:${c||'#8a8'}">${m}</div>`;dbg.scrollTop=dbg.scrollHeight}
+
+// ====== 最简通衢 ======
+const T=(()=>{
+  const r=new Map();let s=0;
+  function reg(n,h){r.set(n,h);log(`${n} 注册`,'#6a6')}
+  function send(raw){
+    const p={...raw,id:`m${s++}`,ts:Date.now()};
+    log(`${p.from} → ${p.to} [${p.channel}]`,'#888');
+    const t=r.get(p.to);
+    if(t)setTimeout(()=>{try{t(p)}catch(e){log(`ERR: ${e}`,'#f66')}},0);
+    return p.id;
+  }
+  return{reg,send};
+})();
+
+// ====== 最简阵元（6×4直接返回） ======
+const ZH=(()=>{
+  function init(){
+    T.reg('阵元',p=>{
+      if(p.channel==='grid.expand'){
+        const cells=[];
+        for(let dc=0;dc<5;dc++)for(let dr=0;dr<4;dr++){
+          const id=`c${dc}_${dr}`;
+          const terrainTypes=['road','building','shop','park'];
+          cells.push({
+            id,space:{scol:dc,srow:dr},
+            attached:{terrain:terrainTypes[(dc*7+dr*3)%4],npc:null}
+          });
+        }
+        T.send({type:'response',from:'阵元',to:p.from,channel:'grid.expand',payload:{cells}});
+      }
+    });
+  }
+  return{init};
+})();
+
+// ====== 最简浮光 ======
+let cells=[];
+const FG=(()=>{
+  let cv,ctx;
+  const clrs={'road':'#3a3220','building':'#222018','shop':'#2a2218','park':'#1e2a16'};
+  const C=120,G=8;
+
+  function init(){
+    cv=document.getElementById('c');ctx=cv.getContext('2d');
+    resize();window.addEventListener('resize',resize);
+    status.textContent='浮光就绪';
+
+    T.reg('浮光',p=>{
+      if(p.channel==='grid.expand'&&p.type==='response'){
+        log(`收到阵元响应: ${p.payload.cells.length}个格位`,'#fa0');
+        cells=p.payload.cells;
+        render();
+        status.textContent='渲染完成';
+      }
+    });
+
+    // 第0秒：请求视口
+    T.send({type:'query',from:'浮光',to:'阵元',channel:'grid.expand',payload:{space:{x:0,y:0,scale:1}}});
+    status.textContent='已发送query';
+  }
+
+  function resize(){
+    const dpr=window.devicePixelRatio||1;
+    cv.width=window.innerWidth*dpr;cv.height=window.innerHeight*dpr;
+    cv.style.width=window.innerWidth+'px';cv.style.height=window.innerHeight+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    render();
+  }
+
+  function render(){
+    const vw=cv.width/(window.devicePixelRatio||1);
+    const vh=cv.height/(window.devicePixelRatio||1);
+    ctx.clearRect(0,0,vw,vh);
+    ctx.fillStyle='#111';ctx.fillRect(0,0,vw,vh);
+    
+    if(!cells.length){ctx.fillStyle='#444';ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('等待阵元数据...',vw/2,vh/2);return}
+    
+    const cols=5,rows=4;
+    const ox=(vw-cols*(C+G))/2,oy=(vh-rows*(C+G))/2;
+    for(const cell of cells){
+      const col=cell.space.scol,row=cell.space.srow;
+      const x=ox+col*(C+G),y=oy+row*(C+G);
+      ctx.fillStyle=clrs[cell.attached.terrain]||'#1a1810';
+      ctx.fillRect(x+2,y+2,C-4,C-4);
+      ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(x+2,y+2,C-4,C-4);
+      ctx.fillStyle='rgba(255,255,255,0.1)';ctx.font='9px sans-serif';ctx.textAlign='center';
+      ctx.fillText(cell.attached.terrain,x+C/2,y+C/2+3);
+    }
+  }
+
+  return{init,render};
+})();
+
+// ====== 启动 ======
+ZH.init();FG.init();
+log('启动完成','#fa0');
+</script>
+</body>
+</html>
