@@ -211,7 +211,7 @@ const N = (() => {
 // 浮光 · 视觉输出
 // ═══════════════════════════════════════════
 const FG = (() => {
-  let cv, ctx, cells = [], dialogue = null;
+  let cv, ctx, cells = [], dialogue = null, renderRefreshing = false;
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   const CELL = 130, GAP = 10, COLS = 5, ROWS = 4;
 
@@ -221,11 +221,22 @@ const FG = (() => {
     T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue'], p => {
       if (p.channel === 'grid.expand' && p.type === 'response') {
         cells = p.payload.cells || [];
-        // 第一步：丹元注入地形
-        T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
+        // 第一次：只有地形没注入时才注入
+        const needTerrain = cells.some(c => !c.attached.terrain);
+        if (needTerrain) {
+          T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
+        } else {
+          // 地形已注入：请求女娲生成NPC
+          const npcCells = cells.filter(c => c.attached.terrain === 'building' && !c.attached.npc).slice(0, 3);
+          if (npcCells.length >= 2) T.send({ type: 'command', from: '浮光', to: '女娲', channel: 'npc.spawn', payload: { cells: npcCells } });
+        }
         render(); updateSidebar();
       }
-      if (p.channel === 'render.refresh') { requestViewport(); }
+      if (p.channel === 'render.refresh' && !renderRefreshing) {
+        renderRefreshing = true;
+        requestViewport();
+        setTimeout(() => { renderRefreshing = false; }, 500);
+      }
       if (p.channel === 'render.dialogue') { show(p.payload); render(); }
       if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
     });
