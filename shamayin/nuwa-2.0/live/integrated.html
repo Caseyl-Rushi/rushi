@@ -165,11 +165,14 @@ const D = (() => {
         }
       }
       if (p.channel === 'player.interact') {
-        const npc = p.payload?.cell?.attached?.npc;
+        const npc = cell?.attached?.npc;
         if (npc) {
-          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc } });
+          // 先查连接度
+          T.send({ type: 'query', from: '丹元', to: '呼吸', channel: 'memory.query', payload: { npcId: npc.id } });
+          // 同时请求对话
+          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc, connection: null } });
         } else {
-          const t = p.payload?.cell?.attached?.terrain || 'empty';
+          const t = cell?.attached?.terrain || 'empty';
           const descs = { 'building': '一座建筑矗立在这里。', 'road': '一条路通向远方。', 'crossroad': '几条路在这里交汇。', 'empty': '一片空白的空间。', 'shop': '一家小店，门半开着。', 'teahouse': '茶馆里飘出淡淡的茶香。', 'library': '书架从地面延伸到天花板。', 'park': '几棵树静静地站在那里。' };
           T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { text: descs[t] || '一片空白的空间。', npc: null } });
         }
@@ -316,23 +319,77 @@ const P = (() => {
 })();
 
 // ═══════════════════════════════════════════
-// 呼吸 · 玩家接口
+// 呼吸 · 玩家接口 — 记忆 + 连接度 + 持久化
 // ═══════════════════════════════════════════
 const BR = (() => {
   let pid, memories = [];
+  const SK = 'rushi_player', MK = 'rushi_memories';
+  const VERSION = 1; // 数据结构版本号，升级时用于迁移
+
   function init() {
-    pid = 'p_' + Date.now().toString(36);
-    T.register('呼吸', ['memory.write', 'memory.query', 'player.interact'], p => {
-      if (p.channel === 'memory.write') { memories.push({ npcId: p.payload?.npcId, npcName: p.payload?.npcName, ts: Date.now() }); }
+    // 从 localStorage 恢复玩家身份和记忆
+    try {
+      const playerData = JSON.parse(localStorage.getItem(SK));
+      if (playerData?.playerId) pid = playerData.playerId;
+      else pid = 'p_' + Date.now().toString(36);
+    } catch(e) { pid = 'p_' + Date.now().toString(36); }
+    try {
+      const memData = JSON.parse(localStorage.getItem(MK));
+      if (memData?.version === VERSION && memData?.memories) memories = memData.memories;
+    } catch(e) {}
+
+    // 持久化玩家身份
+    try { localStorage.setItem(SK, JSON.stringify({ playerId: pid, version: VERSION })); } catch(e) {}
+
+    T.register('呼吸', ['memory.write', 'memory.query', 'player.interact', 'memory.toggleKeep'], p => {
       // 每次点击 NPC 后自动写记忆
       if (p.channel === 'player.interact') {
         const npc = p.payload?.cell?.attached?.npc;
-        if (npc) memories.push({ npcId: npc.id, npcName: npc.name, ts: Date.now() });
+        if (npc) {
+          const now = Date.now();
+          memories.push({
+            id: 'm_' + now.toString(36),
+            type: 'dialogue',
+            npcId: npc.id, npcName: npc.name,
+            summary: npc.quote || '',
+            connectionDelta: 1,
+            keep: false,
+            createdAt: now,
+            fadeAt: now + 7 * 86400000,
+            residueAt: now + 30 * 86400000,
+            state: 'fresh'
+          });
+          saveToDisk();
+        }
+      }
+      // 切换"保留"状态——玩家手动标记重要的记忆
+      if (p.channel === 'memory.toggleKeep') {
+        const mem = memories.find(m => m.id === p.payload?.memoryId);
+        if (mem) { mem.keep = !mem.keep; saveToDisk(); }
+      }
+      // 查询与某个 NPC 的连接度
+      if (p.channel === 'memory.query') {
+        const npcId = p.payload?.npcId;
+        const relevant = memories.filter(m => m.npcId === npcId);
+        const totalDelta = relevant.reduce((s, m) => s + m.connectionDelta, 0);
+        const LEVELS = [{ level: 0, name: '陌生人', min: 0 }, { level: 1, name: '面熟', min: 1 }, { level: 2, name: '熟人', min: 3 }, { level: 3, name: '信任', min: 6 }, { level: 4, name: '牵挂', min: 10 }];
+        let conn = LEVELS[0];
+        for (let i = LEVELS.length - 1; i >= 0; i--) { if (totalDelta >= LEVELS[i].min) { conn = LEVELS[i]; break; } }
+        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { connection: conn, total: relevant.length }, replyTo: p.id });
+      }
+      // 获取所有记忆（供记忆日志界面使用）
+      if (p.channel === 'memory.query' && p.payload?.all === true) {
+        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { memories }, replyTo: p.id });
       }
     });
   }
-  function getMemCount() { return memories.length; }
-  return { init, getMemCount };
+
+  function saveToDisk() {
+    try { localStorage.setItem(MK, JSON.stringify({ version: VERSION, memories })); } catch(e) {}
+  }
+
+  function getMemories() { return memories; }
+  return { init, getMemories };
 })();
 
 // ═══════════════════════════════════════════
@@ -348,7 +405,7 @@ function updateSidebar() {
   }
   document.getElementById('s-npc').textContent = npcC > 0 ? npcC : '-';
   document.getElementById('s-cells').textContent = '5×4';
-  document.getElementById('s-mem').textContent = BR.getMemCount();
+  document.getElementById('s-mem').textContent = BR.getMemories().length;
   document.getElementById('s-blk').textContent = log.filter(l => l.type === 'blocked').length;
   document.getElementById('s-err').textContent = log.filter(l => l.type === 'error').length;
 }
