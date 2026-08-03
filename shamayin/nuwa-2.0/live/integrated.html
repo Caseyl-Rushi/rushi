@@ -185,7 +185,28 @@ const D = (() => {
   let pendingBuildings = [];  // 待生成NPC的建筑格位
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick'], p => {
+      if (p.channel === 'time.tick') {
+        // 世界在呼吸：微调 NPC 位置（通过阵元更新，不直连）
+        T.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.expand', payload: { space: { x: 0, y: 0, scale: 1 }, viewport: { width: 5, height: 4 } } });
+        return;
+      }
+      if (p.channel === 'grid.expand' && p.type === 'response') {
+        // 微调所有 NPC 的 dx/dy
+        const cells = p.payload.cells || [];
+        for (const cell of cells) {
+          if (cell.attached?.npc) {
+            const npc = cell.attached.npc;
+            npc.dx += (Math.random() - 0.5) * 0.02;
+            npc.dy += (Math.random() - 0.5) * 0.02;
+            npc.dx = Math.max(0.05, Math.min(0.95, npc.dx));
+            npc.dy = Math.max(0.05, Math.min(0.95, npc.dy));
+          }
+        }
+        // 通知浮光重绘
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+        return;
+      }
       if (p.channel === 'terrain.injected') {
         // 地形注入完成 → 通知浮光刷新 + 请求NPC生成
         T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
@@ -445,47 +466,36 @@ const BR = (() => {
     // 持久化玩家身份
     try { localStorage.setItem(SK, JSON.stringify({ playerId: pid, version: VERSION })); } catch(e) {}
 
+    // 公共函数：写入一条记忆（两处调用，改结构只改这里）
+    function addMemory(npc) {
+      if (!npc) return;
+      const now = Date.now();
+      memories.push({
+        id: 'm_' + now.toString(36),
+        type: 'dialogue',
+        npcId: npc.id, npcName: npc.name,
+        summary: npc.quote || '',
+        connectionDelta: 1,
+        keep: false,
+        createdAt: now,
+        fadeAt: now + 7 * 86400000,
+        residueAt: now + 30 * 86400000,
+        state: 'fresh'
+      });
+      saveToDisk();
+    }
+
     T.register('呼吸', ['memory.write', 'memory.query', 'player.interact', 'memory.toggleKeep'], p => {
       // 丹元通知写记忆（每次点击 NPC 后）
       if (p.channel === 'memory.write') {
         const npc = p.payload?.npc || p.payload?.cell?.attached?.npc;
-        if (npc) {
-          const now = Date.now();
-          memories.push({
-            id: 'm_' + now.toString(36),
-            type: 'dialogue',
-            npcId: npc.id, npcName: npc.name,
-            summary: npc.quote || '',
-            connectionDelta: 1,
-            keep: false,
-            createdAt: now,
-            fadeAt: now + 7 * 86400000,
-            residueAt: now + 30 * 86400000,
-            state: 'fresh'
-          });
-          saveToDisk();
-        }
+        addMemory(npc);
         return;
       }
       // 兼容旧路径：直接收到 player.interact 时写记忆
       if (p.channel === 'player.interact') {
         const npc = p.payload?.cell?.attached?.npc;
-        if (npc) {
-          const now = Date.now();
-          memories.push({
-            id: 'm_' + now.toString(36),
-            type: 'dialogue',
-            npcId: npc.id, npcName: npc.name,
-            summary: npc.quote || '',
-            connectionDelta: 1,
-            keep: false,
-            createdAt: now,
-            fadeAt: now + 7 * 86400000,
-            residueAt: now + 30 * 86400000,
-            state: 'fresh'
-          });
-          saveToDisk();
-        }
+        addMemory(npc);
       }
       // 切换"保留"状态——玩家手动标记重要的记忆
       if (p.channel === 'memory.toggleKeep') {
