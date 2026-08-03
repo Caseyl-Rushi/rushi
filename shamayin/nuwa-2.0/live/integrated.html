@@ -191,6 +191,7 @@ const D = (() => {
         }
       }
       if (p.channel === 'player.interact') {
+        const cell = p.payload?.cell;
         const npc = cell?.attached?.npc;
         if (npc) {
           // 先查连接度
@@ -271,7 +272,7 @@ const FG = (() => {
       }
       if (p.channel === 'render.refresh' && !renderRefreshing) {
         renderRefreshing = true;
-        render();
+        requestViewport();
         setTimeout(() => { renderRefreshing = false; }, 500);
       }
       if (p.channel === 'render.dialogue') { show(p.payload); render(); }
