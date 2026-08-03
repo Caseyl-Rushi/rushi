@@ -121,6 +121,11 @@ T.addFilter('呼吸', p => {
 // 阵元 · 智子
 // ═══════════════════════════════════════════
 const S = (() => {
+  // 内容注册表：格位 id → 上层注入的内容
+  // 几何计算仍然是纯函数（expand），但格位内容必须持久化——
+  // 否则每次 expand 都返回新对象，注入的 terrain/npc 全部丢失
+  const contentRegistry = new Map();
+
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
     const scale = space.scale || 1, x = space.x || 0, y = space.y || 0;
@@ -131,7 +136,9 @@ const S = (() => {
     const cells = [];
     for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
       const col = startCol + dc, row = startRow + dr;
-      cells.push({ id: cellId(col, row, grain), space: { col, row, grain, scale }, attached: { terrain: null, npc: null } });
+      const id = cellId(col, row, grain);
+      const attached = contentRegistry.get(id) || { terrain: null, npc: null };
+      cells.push({ id, space: { col, row, grain, scale }, attached });
     }
     return cells;
   }
@@ -143,7 +150,14 @@ const S = (() => {
       }
       if (p.channel === 'grid.attach') {
         const cell = p.payload.cell;
-        if (cell) { if (p.payload.terrain !== undefined) cell.attached.terrain = p.payload.terrain; if (p.payload.npc !== undefined) cell.attached.npc = p.payload.npc; }
+        if (cell) {
+          let content = contentRegistry.get(cell.id);
+          if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(cell.id, content); }
+          if (p.payload.terrain !== undefined) content.terrain = p.payload.terrain;
+          if (p.payload.npc !== undefined) content.npc = p.payload.npc;
+          // 同步到引用对象上（保持向后兼容）
+          cell.attached = content;
+        }
       }
     });
   }
