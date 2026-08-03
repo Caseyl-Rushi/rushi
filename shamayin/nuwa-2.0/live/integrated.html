@@ -140,8 +140,8 @@ const D = (() => {
   const WS = 0x72757368;
   function terrainFor(col, row) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + WS) >>> 0); return TERRAINS[Math.abs(h) % TERRAINS.length]; }
   function init() {
-    T.register('丹元', ['grid.expand', 'player.interact'], p => {
-      if (p.channel === 'grid.expand' && p.type === 'response') {
+    T.register('丹元', ['grid.inject', 'player.interact'], p => {
+      if (p.channel === 'grid.inject') {
         const cells = p.payload.cells || [];
         for (const cell of cells) {
           if (!cell.attached.terrain) {
@@ -220,13 +220,14 @@ const FG = (() => {
     resize(); window.addEventListener('resize', resize);
     T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue'], p => {
       if (p.channel === 'grid.expand' && p.type === 'response') {
-        cells = p.payload.cells || []; render(); updateSidebar();
-        // 请求 NPC 生成
-        const npcCells = cells.filter(c => c.attached.terrain === 'building' && !c.attached.npc).slice(0, 3);
-        if (npcCells.length >= 2) T.send({ type: 'command', from: '浮光', to: '女娲', channel: 'npc.spawn', payload: { cells: npcCells } });
+        cells = p.payload.cells || [];
+        // 第一步：丹元注入地形
+        T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
+        render(); updateSidebar();
       }
-      if (p.channel === 'render.refresh') requestViewport();
+      if (p.channel === 'render.refresh') { requestViewport(); }
       if (p.channel === 'render.dialogue') { show(p.payload); render(); }
+      if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
     });
     requestViewport();
   }
@@ -295,16 +296,15 @@ const P = (() => {
 // ═══════════════════════════════════════════
 const BR = (() => {
   let pid, memories = [];
-  const SK = '**', MK = '**';
   function init() {
     pid = 'p_' + Date.now().toString(36);
-    T.register('呼吸', ['memory.write', 'memory.query'], p => {
+    T.register('呼吸', ['memory.write', 'memory.query', 'player.interact'], p => {
       if (p.channel === 'memory.write') { memories.push({ npcId: p.payload?.npcId, npcName: p.payload?.npcName, ts: Date.now() }); }
-    });
-    // 每次点击 NPC 后自动写记忆
-    T.register('呼吸·内', ['player.interact'], p => {
-      const npc = p.payload?.cell?.attached?.npc;
-      if (npc) memories.push({ npcId: npc.id, npcName: npc.name, ts: Date.now() });
+      // 每次点击 NPC 后自动写记忆
+      if (p.channel === 'player.interact') {
+        const npc = p.payload?.cell?.attached?.npc;
+        if (npc) memories.push({ npcId: npc.id, npcName: npc.name, ts: Date.now() });
+      }
     });
   }
   function getMemCount() { return memories.length; }
