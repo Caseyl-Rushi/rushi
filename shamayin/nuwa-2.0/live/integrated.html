@@ -454,6 +454,8 @@ const FG = (() => {
   let currentScale = 1;   // 缩放级别
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
+  // 地形的二次装饰色——每个地形有自己的一抹亮色
+  const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820' };
   const COLS = 5, ROWS = 4;
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
   let CELL = 110, GAP = 10;
@@ -558,7 +560,50 @@ const FG = (() => {
         ctx.fillStyle = 'rgba(40,38,32,0.35)'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
         return;  // 透明度已由循环开头复位
       }
-      ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
+      // 装饰线：格子内缩 4px 描边，用二次装饰色（漫画感的淡线条）
+      ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke();
+      // 道路的斑驳纹：半透明短线（模拟石板路质感）
+      if (t === 'road' || t === 'crossroad') {
+        const rw = sCELL * 0.5, rh = rw * 0.04;
+        ctx.fillStyle = 'rgba(180,160,120,0.15)';
+        for (let li = 0; li < 3; li++) {
+          const lx = x - rw + (rw * 2) * ((hash(cell.space.col + li, cell.space.row, 9) % 100) / 100);
+          const ly = y - rh + (rh * 2) * ((hash(cell.space.col, cell.space.row + li, 10) % 100) / 100);
+          ctx.fillRect(lx - rw / 2, ly - rh / 2, rw, rh);
+        }
+      }
+      // 建筑的窗格：2×2 小方格（暗示立面）
+      if (t === 'building' || t === 'shop' || t === 'teahouse') {
+        const bx = x - sCELL / 3, by = y - sCELL / 3;
+        const bw = sCELL * 0.22, gap = sCELL * 0.08;
+        ctx.fillStyle = 'rgba(220,200,160,0.2)';
+        for (let wi = 0; wi < 2; wi++) {
+          for (let wj = 0; wj < 2; wj++) {
+            const wx = bx + wi * (bw + gap), wy = by + wj * (bw + gap);
+            round(ctx, wx, wy, bw, bw * 0.9, 3); ctx.fill();
+          }
+        }
+      }
+      // 公园的树冠：圆形 + 小点（简朴绿化）
+      if (t === 'park') {
+        ctx.fillStyle = 'rgba(80,120,60,0.25)';
+        for (let ti = 0; ti < 4; ti++) {
+          const tx = x - sCELL * 0.3 + (hash(cell.space.col, cell.space.row + ti, 11) % 100) / 100 * sCELL * 0.6;
+          const ty = y - sCELL * 0.3 + (hash(cell.space.col + ti, cell.space.row, 12) % 100) / 100 * sCELL * 0.6;
+          const tr = sCELL * (0.08 + 0.04 * ((hash(cell.space.col, cell.space.row + ti, 13) % 100) / 100));
+          ctx.beginPath(); ctx.arc(tx, ty, tr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // 全息终端的闪烁光点（蓝色调的科技感点缀）
+      if (t === 'holo') {
+        ctx.fillStyle = 'rgba(100,140,220,' + (0.3 + 0.3 * Math.sin(Date.now() / 1500)) + ')';
+        for (let hi = 0; hi < 3; hi++) {
+          const hx = x - sCELL * 0.3 + (hash(cell.space.col, cell.space.row + hi, 14) % 100) / 100 * sCELL * 0.6;
+          const hy = y - sCELL * 0.3 + (hash(cell.space.col + hi, cell.space.row, 15) % 100) / 100 * sCELL * 0.6;
+          ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
       if (cell.attached.npc) {
         const npc = cell.attached.npc, px = x + (npc.dx - 0.5) * sCELL, py = y + (npc.dy - 0.5) * sCELL;
         ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
