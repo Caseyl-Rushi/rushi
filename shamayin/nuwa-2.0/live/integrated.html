@@ -555,8 +555,8 @@ const P = (() => {
         FG.pan(deltaX, deltaY);  // 实时跟手
       }
     });
-    cv.addEventListener('mouseup', () => { if (isDragging) { isDragging = false; FG.snap(); } });
-    cv.addEventListener('mouseleave', () => { if (isDragging) { isDragging = false; FG.snap(); } });
+    cv.addEventListener('mouseup', () => { isDragging = false; });
+    cv.addEventListener('mouseleave', () => { isDragging = false; });
 
     // 滚轮：缩放（放大进细节，缩小回全景）
     cv.addEventListener('wheel', e => {
