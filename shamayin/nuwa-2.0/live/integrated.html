@@ -349,9 +349,11 @@ const N = (() => {
 // ═══════════════════════════════════════════
 const FG = (() => {
   let cv, ctx, cells = [], dialogue = null, renderRefreshing = false;
-  let scrollCol = 0;  // 视口中心的列偏移（街道画卷横向滚动）
+  let scrollCol = 0;      // 视口中心的列偏移（街道画卷横向滚动）
+  let pixelOffset = 0;    // 像素级拖动偏移（跟手流动，展开后归零）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   const CELL = 110, GAP = 10, COLS = 5, ROWS = 4;
+  const STEP = CELL + GAP;  // 每格步长
 
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
@@ -412,7 +414,7 @@ const FG = (() => {
     const ox = (vw - COLS * (CELL + GAP)) / 2, oy = Math.max(40, (vh - ROWS * (CELL + GAP)) / 2);
     cells.forEach((cell, i) => {
       const col = i % COLS, row = Math.floor(i / COLS);
-      const x = ox + col * (CELL + GAP), y = oy + row * (CELL + GAP);
+      const x = ox + col * (CELL + GAP) - pixelOffset, y = oy + row * (CELL + GAP);
       const t = cell.attached.terrain || 'empty';
       ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x + 2, y + 2, CELL - 4, CELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
       if (cell.attached.npc) {
@@ -430,19 +432,33 @@ const FG = (() => {
   function getCell(ex, ey) {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     const ox = (vw - COLS * (CELL + GAP)) / 2, oy = Math.max(40, (vh - ROWS * (CELL + GAP)) / 2);
-    const col = Math.floor((ex - ox) / (CELL + GAP)), row = Math.floor((ey - oy) / (CELL + GAP));
+    const col = Math.floor((ex + pixelOffset - ox) / (CELL + GAP)), row = Math.floor((ey - oy) / (CELL + GAP));
     const idx = row * COLS + col;
     return (idx >= 0 && idx < cells.length) ? cells[idx] : null;
   }
 
-  return { init, render, getCell, requestViewport, getScrollCol: () => scrollCol, setScrollCol: (v) => { scrollCol = v; }, CELL: () => CELL, GAP: () => GAP };
+  return { init, render, getCell, requestViewport, getScrollCol: () => scrollCol, setScrollCol: (v) => { scrollCol = v; }, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
+    // 像素级拖动：实时跟手，跨格时更新视口并保留余数
+    pan: function(px) {
+      pixelOffset += px;
+      // 跨格检测：超过一格步长就移动视口
+      const crossed = Math.floor(pixelOffset / STEP);
+      if (crossed !== 0) {
+        scrollCol += crossed;
+        pixelOffset -= crossed * STEP;
+        requestViewport();
+      } else {
+        render();
+      }
+    },
+    resetPan: () => { pixelOffset = 0; } };
 })();
 
 // ═══════════════════════════════════════════
 // 皮肤 · 输入接口
 // ═══════════════════════════════════════════
 const P = (() => {
-  let dragStartX = 0, dragStartCol = 0, isDragging = false;
+  let dragStartX = 0, lastX = 0, isDragging = false;
 
   function init() {
     T.register('皮肤', ['player.interact'], () => {});
@@ -456,10 +472,10 @@ const P = (() => {
       if (cell) T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } });
     });
 
-    // 横向拖拽：街道画卷滚动
+    // 横向拖拽：像素级跟手滚动
     cv.addEventListener('mousedown', e => {
       dragStartX = e.clientX;
-      dragStartCol = FG.getScrollCol();
+      lastX = e.clientX;
       isDragging = false;
     });
     cv.addEventListener('mousemove', e => {
@@ -467,13 +483,9 @@ const P = (() => {
       const dx = e.clientX - dragStartX;
       if (Math.abs(dx) > 8) isDragging = true;  // 超过阈值才算拖拽
       if (isDragging) {
-        // 像素位移 → 列偏移（每格 CELL+GAP 像素）
-        const colDelta = Math.round(-dx / (FG.CELL() + FG.GAP()));
-        const newCol = dragStartCol + colDelta;
-        if (newCol !== FG.getScrollCol()) {
-          FG.setScrollCol(newCol);
-          FG.requestViewport();
-        }
+        const delta = e.clientX - lastX;
+        lastX = e.clientX;
+        FG.pan(-delta);  // 实时跟手
       }
     });
     cv.addEventListener('mouseup', () => { isDragging = false; });
