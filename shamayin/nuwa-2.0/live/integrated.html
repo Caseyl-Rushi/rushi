@@ -669,7 +669,9 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-      viewX = 0; viewY = 0;  // 阳台强制居中
+      // 阳台 4×4 格居中：让 viewX/viewY 对准 4×4 格阵的几何中心
+      viewX = (4 - 1) * STEP / 2;
+      viewY = (4 - 1) * STEP / 2;
     } else {
       ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     }
