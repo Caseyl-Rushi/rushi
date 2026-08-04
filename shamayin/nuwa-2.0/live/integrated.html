@@ -506,6 +506,9 @@ const FG = (() => {
   let currentScale = 1;   // 缩放级别
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
+  let sceneMode = 'street';  // 当前场景：'street' | 'balcony'（缩放阈值触发切换）
+  const SCENE_ZOOM_IN = 4;   // zoom >= 4 → 切入阳台
+  const SCENE_ZOOM_OUT = 1.2;  // zoom <= 1.2 → 切回街道（防抖：不立即切回）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820' };
@@ -599,8 +602,55 @@ const FG = (() => {
     else if (d.text) { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); }
   }
 
+  // 场景切换：zoom >= SCENE_ZOOM_IN → 阳台，zoom <= SCENE_ZOOM_OUT → 街道
+  let lastSceneSwitch = 0;
+  function checkSceneSwitch() {
+    const now = Date.now();
+    if (now - lastSceneSwitch < 800) return;  // 防抖 800ms
+    const prev = sceneMode;
+    if (currentScale >= SCENE_ZOOM_IN && sceneMode !== 'balcony') {
+      sceneMode = 'balcony';
+      lastSceneSwitch = now;
+    } else if (currentScale <= SCENE_ZOOM_OUT && sceneMode !== 'street') {
+      sceneMode = 'street';
+      lastSceneSwitch = now;
+    }
+    if (sceneMode !== prev) {
+      document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
+      T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
+      render();
+    }
+  }
+
+  // 阳台渲染：占位版——四方盒子四面墙（W5 完整实现）
+  function renderBalcony(vw, vh) {
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
+    const cx = vw / 2, cy = vh / 2;
+    const bw = Math.min(vw, vh) * 0.5, bh = bw * 0.6;
+    ctx.fillStyle = '#e8e0d0'; ctx.beginPath(); ctx.moveTo(cx - bw / 2, cy); ctx.lineTo(cx, cy - bh * 0.35); ctx.lineTo(cx + bw / 2, cy); ctx.lineTo(cx, cy + bh * 0.35); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#c4b898'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#8a8060';
+    ctx.fillText('留白角落', cx - bw * 0.45, cy - bh * 0.15);
+    ctx.fillText('工作面', cx + bw * 0.45, cy - bh * 0.15);
+    ctx.fillText('阳台面', cx, cy - bh * 0.45);
+    ctx.fillText('契约壁', cx, cy + bh * 0.5);
+    ctx.font = '15px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#6a5a3a';
+    ctx.fillText('你的阳台', cx, cy - bh * 0.08);
+    ctx.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#9a8a6a';
+    ctx.fillText('缩小滚轮回到街道', cx, cy + bh * 0.18);
+    ctx.fillStyle = 'rgba(180,160,120,0.06)';
+    for (let di = 0; di < 30; di++) {
+      const dx = (hsh(di, 0, 20) % 100) / 100 * vw;
+      const dy = (hsh(0, di, 21) % 100) / 100 * vh;
+      const dr = 1.5 + (hsh(di, di, 22) % 100) / 100 * 3;
+      ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   function render() {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    if (sceneMode === 'balcony') { renderBalcony(vw, vh); updateSidebar(); return; }
     ctx.clearRect(0, 0, vw, vh); ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
     // 昼夜色调：根据游戏时间叠加半透明色层
@@ -738,7 +788,10 @@ const FG = (() => {
     zoom: function(dir) {
       const old = currentScale;
       currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
-      if (currentScale !== old) requestViewport(true);  // 缩放强制展开（grain 变化，同格也必须重展开）
+      if (currentScale !== old) {
+        checkSceneSwitch();
+        requestViewport(true);  // 缩放强制展开（grain 变化，同格也必须重展开）
+      }
     } };
 })();
 
