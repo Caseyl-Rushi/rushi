@@ -535,8 +535,8 @@ const FG = (() => {
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
   let sceneMode = 'street';  // 当前场景：'street' | 'balcony'（缩放阈值触发切换）
-  const SCENE_ZOOM_IN = 4;   // zoom >= 4 → 切入阳台
-  const SCENE_ZOOM_OUT = 1.2;  // zoom <= 1.2 → 切回街道（防抖：不立即切回）
+  const SCENE_ZOOM_BALCONY = 1.0;   // zoom <= 1.0 → 缩小回阳台
+  const SCENE_ZOOM_STREET = 2.0;   // zoom >= 2.0 → 放大回街道（防抖：不立即切回）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
@@ -635,16 +635,16 @@ const FG = (() => {
     else if (d.text) { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); }
   }
 
-  // 场景切换：zoom >= SCENE_ZOOM_IN → 阳台，zoom <= SCENE_ZOOM_OUT → 街道
+  // 场景切换：缩小 zoom ≤ 1.0 → 阳台，放大 zoom ≥ 2.0 → 街道
   let lastSceneSwitch = 0;
   function checkSceneSwitch() {
     const now = Date.now();
     if (now - lastSceneSwitch < 800) return;  // 防抖 800ms
     const prev = sceneMode;
-    if (currentScale >= SCENE_ZOOM_IN && sceneMode !== 'balcony') {
+    if (currentScale <= SCENE_ZOOM_BALCONY && sceneMode !== 'balcony') {
       sceneMode = 'balcony';
       lastSceneSwitch = now;
-    } else if (currentScale <= SCENE_ZOOM_OUT && sceneMode !== 'street') {
+    } else if (currentScale >= SCENE_ZOOM_STREET && sceneMode !== 'street') {
       sceneMode = 'street';
       lastSceneSwitch = now;
     }
