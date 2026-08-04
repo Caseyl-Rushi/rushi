@@ -504,11 +504,13 @@ const FG = (() => {
 
   function requestViewport(force) {
     // 按格去重：视口中心仍在同一格内不重复展开（鼠标移动 < 1 格宽时零请求）
-    // 跨格即发、无时间滞后——快拖时格子照样跟手，只是同一格内的冗余请求被消掉
     const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
     if (!force && c === lastReqCol && r === lastReqRow) return;
     lastReqCol = c; lastReqRow = r;
-    T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: COLS + 8, height: ROWS + 5 } } });
+    // 视口缓冲层：屏可见区外四周各 2 格预加载（解决快拖露底色）
+    const viewW = COLS + 8, viewH = ROWS + 5;
+    const preloadMargin = 2;  // 四周预加载格宽
+    T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 } } });
   }
 
   function resize() {
@@ -646,24 +648,47 @@ const P = (() => {
 // 呼吸 · 玩家接口 — 记忆 + 连接度 + 持久化
 // ═══════════════════════════════════════════
 const BR = (() => {
-  let pid, memories = [];
-  const SK = 'rushi_player', MK = 'rushi_memories';
+  let pid, memories = [], playerData = null;
+  const SK = 'rushi_player', MK = 'rushi_memories', DK = 'rushi_data';
   const VERSION = 1; // 数据结构版本号，升级时用于迁移
+
+  // 玩家核心数据模板（扩展时改 initEmpty + VERSION 即可迁移）
+  function initEmpty() {
+    return {
+      conductScore: 100,    // 操行分：满分 100，低于阈值限制功能
+      conductLog: [],       // 操行变更记录
+      diary: [],            // 阳台日记：[{ id, content, createdAt }]
+      contracts: [],        // 契约壁留痕：[{ id, text, createdAt, pinned }]
+      inventory: [],        // 交换物品：[{ id, name, source, createdAt }]
+      lastLogin: Date.now(),
+      daysPlayed: 0
+    };
+  }
 
   function init() {
     // 从 localStorage 恢复玩家身份和记忆
     try {
-      const playerData = JSON.parse(localStorage.getItem(SK));
-      if (playerData?.playerId) pid = playerData.playerId;
+      const pd = JSON.parse(localStorage.getItem(SK));
+      if (pd?.playerId) pid = pd.playerId;
       else pid = 'p_' + Date.now().toString(36);
     } catch(e) { pid = 'p_' + Date.now().toString(36); }
     try {
       const memData = JSON.parse(localStorage.getItem(MK));
       if (memData?.version === VERSION && memData?.memories) memories = memData.memories;
     } catch(e) {}
+    // 恢复扩展数据（操行分/日记/契约壁/物品）
+    try {
+      const gameData = JSON.parse(localStorage.getItem(DK));
+      if (gameData?.version === VERSION && gameData?.data) {
+        playerData = { ...initEmpty(), ...gameData.data };
+      } else {
+        playerData = initEmpty();
+      }
+    } catch(e) { playerData = initEmpty(); }
 
     // 持久化玩家身份
     try { localStorage.setItem(SK, JSON.stringify({ playerId: pid, version: VERSION })); } catch(e) {}
+    saveGameData();
 
     // 公共函数：写入一条记忆（两处调用，改结构只改这里）
     function addMemory(npc) {
@@ -739,9 +764,12 @@ const BR = (() => {
   function saveToDisk() {
     try { localStorage.setItem(MK, JSON.stringify({ version: VERSION, memories })); } catch(e) {}
   }
-
+  function saveGameData() {
+    try { localStorage.setItem(DK, JSON.stringify({ version: VERSION, data: playerData })); } catch(e) {}
+  }
   function getMemories() { return memories; }
-  return { init, getMemories };
+  function getPlayerData() { return playerData; }
+  return { init, getMemories, getPlayerData };
 })();
 
 // ═══════════════════════════════════════════
