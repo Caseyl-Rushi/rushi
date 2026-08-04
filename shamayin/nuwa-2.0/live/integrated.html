@@ -653,8 +653,9 @@ const FG = (() => {
     if (sceneMode !== prev) {
       document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
       T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
-      requestViewport(true);  // 切换场景后立即请求对应数据
-      render();
+      cells = [];  // 清空旧场景数据，避免切换瞬间残留
+      render();    // 立即显示"阵元展开中..."
+      requestViewport(true);
     }
   }
 
