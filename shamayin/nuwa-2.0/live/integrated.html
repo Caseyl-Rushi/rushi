@@ -603,19 +603,19 @@ const FG = (() => {
   }
 
   function requestViewport(force) {
-    // 按格去重：视口中心仍在同一格内不重复展开（鼠标移动 < 1 格宽时零请求）
+    // 阳台场景：固定 4×4 盒子，不依赖 viewX/viewY
+    if (sceneMode === 'balcony') {
+      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 4, height: 4 } } });
+      return;
+    }
+    // 街道场景：正常展开
     const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
     if (!force && c === lastReqCol && r === lastReqRow) return;
     lastReqCol = c; lastReqRow = r;
     // 视口缓冲层：屏可见区外四周各 3 格预加载（解决快拖露底色）
     const viewW = COLS + 8, viewH = ROWS + 5;
-    const preloadMargin = 3;  // 四周预加载格宽（从 2→3，快拖更稳）
+    const preloadMargin = 3;
     T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 } } });
-  }
-
-  function requestBalconyViewport() {
-    // 阳台场景：阵元展开 4×4 四方盒子（不依赖 viewX/viewY）
-    T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 4, height: 4 } } });
   }
 
   function resize() {
@@ -651,12 +651,8 @@ const FG = (() => {
     if (sceneMode !== prev) {
       document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
       T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
-      if (sceneMode === 'balcony') {
-        // 阳台用阵元展开（空间语义 + 按格渲染，和街道同一管线）
-        requestBalconyViewport();
-      } else {
-        requestViewport(true);
-      }
+      requestViewport(true);  // 切换场景后立即请求对应数据
+      render();
     }
   }
 
@@ -830,21 +826,20 @@ const FG = (() => {
   }
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
-  // 拖动：纯像素移动视口 + rAF节流请求展开（立即响应，不滞后）
+  // 拖动：仅在街道模式响应，阳台模式固定不动
     pan: function(dx, dy) {
+      if (sceneMode === 'balcony') return;  // 阳台不响应拖拽
       viewX -= dx / currentScale;
       viewY -= dy / currentScale;
-      // 按格去重展开：跨格即发（跟手），同一格内零请求（不积压）
       requestViewport();
       render();
     },
-    // 缩放：滚轮，放大进细节，缩小回全景
+    // 缩放：checkSceneSwitch 内部已调 requestViewport，不重复
     zoom: function(dir) {
       const old = currentScale;
       currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       if (currentScale !== old) {
         checkSceneSwitch();
-        requestViewport(true);  // 缩放强制展开（grain 变化，同格也必须重展开）
       }
     } };
 })();
