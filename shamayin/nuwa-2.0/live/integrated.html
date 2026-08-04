@@ -212,8 +212,32 @@ const D = (() => {
   }
   let pendingConnection = null;  // 模块级：等待连接度响应
   let pendingBuildings = [];  // 待生成NPC的建筑格位
+  let currentCells = [];   // 最近一次展开的格位缓存（time.tick 微调用，不重新展开）
   let viewCenterX = 0;   // 当前视口中心（浮光通知）
   let viewCenterY = 0;   // 当前视口中心行
+
+  // 世界在呼吸：微调 NPC 位置（不重新展开、不碰视口，直接改共享引用）
+  // 通衢消息传引用：npc.dx/dy 改了，浮光重绘即见
+  function breathe(cells) {
+    for (const cell of cells) {
+      if (cell.attached?.npc) {
+        const npc = cell.attached.npc;
+        npc.dx += (Math.random() - 0.5) * 0.02;
+        npc.dy += (Math.random() - 0.5) * 0.02;
+        npc.dx = Math.max(0.05, Math.min(0.95, npc.dx));
+        npc.dy = Math.max(0.05, Math.min(0.95, npc.dy));
+      }
+    }
+    T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+  }
+
+  // 待生成NPC的建筑格位 → 交女娲造血（成功后清空）
+  function spawnPendingNPCs() {
+    if (pendingBuildings.length > 0) {
+      T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: pendingBuildings.slice(0, 3) } });
+      pendingBuildings = [];
+    }
+  }
 
   function init() {
     T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed'], p => {
@@ -223,38 +247,27 @@ const D = (() => {
         return;
       }
       if (p.channel === 'time.tick') {
-        // 世界在呼吸：微调 NPC 位置（通过阵元更新，不直连）
-        // 暂停：tick展开用不同scale会干扰当前视口渲染，待视口状态机统一后恢复
+        // 世界在呼吸：直接微调当前 cells 里的 NPC 位置
+        // 不重新请求 grid.expand——不产生新数组、不干扰视口状态
+        breathe(currentCells);
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
-        // 微调所有 NPC 的 dx/dy
         const cells = p.payload.cells || [];
-        for (const cell of cells) {
-          if (cell.attached?.npc) {
-            const npc = cell.attached.npc;
-            npc.dx += (Math.random() - 0.5) * 0.02;
-            npc.dy += (Math.random() - 0.5) * 0.02;
-            npc.dx = Math.max(0.05, Math.min(0.95, npc.dx));
-            npc.dy = Math.max(0.05, Math.min(0.95, npc.dy));
-          }
-        }
-        // 通知浮光重绘
-        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+        currentCells = cells;  // 缓存当前格位（time.tick 微调用）
+        breathe(cells);   // 展开顺便微调一次，世界有呼吸感
         return;
       }
       if (p.channel === 'terrain.injected') {
         // 地形注入完成 → 通知浮光刷新 + 请求NPC生成
         T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
-        if (pendingBuildings.length > 0) {
-          T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: pendingBuildings.slice(0, 3) } });
-          pendingBuildings = [];
-        }
+        spawnPendingNPCs();
         return;
       }
       if (p.channel === 'npc.dialogue' && p.type === 'response') {
-        // 女娲已按连接度组装对话 → 直接转发给浮光渲染
+        // 女娲已按连接度组装对话 → 转发浮光渲染 + 通知呼吸回填完整对话
         T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, style: p.payload.style, connection: pendingConnection } });
+        T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'memory.update', payload: { npcId: p.payload.npc?.id, fullText: p.payload.quote } });
         pendingConnection = null;
         return;
       }
@@ -279,12 +292,15 @@ const D = (() => {
             if (t === 'building') buildings.push(cell);  // 直接存整个 cell，不重新构造
           }
         }
+        pendingBuildings = pendingBuildings.concat(buildings);  // 累加而非覆盖，连续注入不丢失
         if (terrains.length > 0) {
-          // 批量注入一次完成
+          // 批量注入一次完成（阵元 attach 后会发 terrain.injected 确认）
           T.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.attachBatch', payload: { terrains } });
+        } else {
+          // 纯已知区域：无新地形可注入，terrain.injected 永远不会来——直接处理待生成 NPC
+          // （否则 pendingBuildings 会永远悬着，NPC 不会出现在已探索区域）
+          spawnPendingNPCs();
         }
-        // 记录待生成的建筑格位（等 confirm 后处理）
-        pendingBuildings = buildings;
       }
       
       if (p.channel === 'player.interact') {
@@ -384,6 +400,7 @@ const FG = (() => {
   let viewX = 0;      // 视口中心的世界像素X
   let viewY = 0;      // 视口中心的世界像素Y
   let currentScale = 1;   // 缩放级别
+  let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   const COLS = 5, ROWS = 4;
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
@@ -433,7 +450,14 @@ const FG = (() => {
     requestViewport();
   }
 
-  function requestViewport() { T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: COLS + 8, height: ROWS + 5 } } }); }
+  function requestViewport(force) {
+    // 按格去重：视口中心仍在同一格内不重复展开（鼠标移动 < 1 格宽时零请求）
+    // 跨格即发、无时间滞后——快拖时格子照样跟手，只是同一格内的冗余请求被消掉
+    const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
+    if (!force && c === lastReqCol && r === lastReqRow) return;
+    lastReqCol = c; lastReqRow = r;
+    T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: COLS + 8, height: ROWS + 5 } } });
+  }
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -459,6 +483,7 @@ const FG = (() => {
     // 统一坐标：世界像素以 scale=1 为基础
     // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
     cells.forEach((cell) => {
+      ctx.globalAlpha = 1;  // 每轮循环先复位透明度：任何分支提前 return 都不影响下一格
       const worldPX = cell.space.col * STEP + STEP / 2;
       const worldPY = cell.space.row * STEP + STEP / 2;
       const x = (worldPX - viewX) * currentScale + vw / 2;
@@ -477,8 +502,7 @@ const FG = (() => {
       // 地形未注入：占位色（半透明深灰），注入后浮现
       if (!cell.attached.terrain) {
         ctx.fillStyle = 'rgba(40,38,32,0.35)'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
-        ctx.globalAlpha = 1;
-        return;
+        return;  // 透明度已由循环开头复位
       }
       ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
       if (cell.attached.npc) {
@@ -487,7 +511,6 @@ const FG = (() => {
         ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
-      ctx.globalAlpha = 1;
     });
     updateSidebar();
   }
@@ -509,7 +532,7 @@ const FG = (() => {
     pan: function(dx, dy) {
       viewX -= dx / currentScale;
       viewY -= dy / currentScale;
-      // 立即展开：本地消息毫秒级响应，保证格子集合跟随视口
+      // 按格去重展开：跨格即发（跟手），同一格内零请求（不积压）
       requestViewport();
       render();
     },
@@ -517,7 +540,7 @@ const FG = (() => {
     zoom: function(dir) {
       const old = currentScale;
       currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
-      if (currentScale !== old) requestViewport();
+      if (currentScale !== old) requestViewport(true);  // 缩放强制展开（grain 变化，同格也必须重展开）
     } };
 })();
 
@@ -598,7 +621,8 @@ const BR = (() => {
         id: 'm_' + now.toString(36),
         type: 'dialogue',
         npcId: npc.id, npcName: npc.name,
-        summary: npc.quote || '',
+        summary: npc.quote || '',   // 简略摘要：先存口头禅占位
+        fullText: null,             // 完整对话：女娲组装完成后回填（含开场白/收尾）
         connectionDelta: 1,
         keep: false,
         createdAt: now,
@@ -609,7 +633,7 @@ const BR = (() => {
       saveToDisk();
     }
 
-    T.register('呼吸', ['memory.write', 'memory.query', 'player.interact', 'memory.toggleKeep'], p => {
+    T.register('呼吸', ['memory.write', 'memory.query', 'player.interact', 'memory.toggleKeep', 'memory.update'], p => {
       // 丹元通知写记忆（每次点击 NPC 后）
       if (p.channel === 'memory.write') {
         const npc = p.payload?.npc || p.payload?.cell?.attached?.npc;
@@ -620,6 +644,22 @@ const BR = (() => {
       if (p.channel === 'player.interact') {
         const npc = p.payload?.cell?.attached?.npc;
         addMemory(npc);
+      }
+      // 完整对话回填：女娲组装完成后，覆盖该 NPC 最新一条记忆的 fullText
+      // （summary 口头禅保留作为简略摘要，面板优先展示 fullText）
+      if (p.channel === 'memory.update') {
+        const npcId = p.payload?.npcId;
+        const fullText = p.payload?.fullText;
+        if (!npcId || !fullText) return;
+        for (let i = memories.length - 1; i >= 0; i--) {
+          const m = memories[i];
+          if (m.npcId === npcId && m.type === 'dialogue') {
+            m.fullText = fullText;
+            saveToDisk();
+            break;
+          }
+        }
+        return;
       }
       // 切换"保留"状态——玩家手动标记重要的记忆
       if (p.channel === 'memory.toggleKeep') {
@@ -666,14 +706,14 @@ function openMemoryPanel() {
     list.innerHTML = sorted.map(m => {
       const date = new Date(m.createdAt).toLocaleString('zh-CN', { hour12: false });
       const keepBtn = m.keep
-        ? '<button onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#3a2a1a;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">★ 已保留</button>'
-        : '<button onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#1a1a12;border:1px solid #333;color:var(--dim);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">☆ 保留</button>';
-      return '<div style="background:#1e1c16;border:1px solid ' + (m.keep ? 'var(--accent)' : '#2a2820') + ';border-radius:8px;padding:1rem;margin-bottom:.8rem">' +
+        ? '<button id="keep-' + m.id + '" onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#3a2a1a;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">★ 已保留</button>'
+        : '<button id="keep-' + m.id + '" onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#1a1a12;border:1px solid #333;color:var(--dim);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">☆ 保留</button>';
+      return '<div id="card-' + m.id + '" style="background:#1e1c16;border:1px solid ' + (m.keep ? 'var(--accent)' : '#2a2820') + ';border-radius:8px;padding:1rem;margin-bottom:.8rem">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">' +
         '<span style="color:var(--accent);font-weight:600;font-size:.95rem">' + (m.npcName || '世界') + '</span>' +
         '<span style="color:var(--dim);font-size:.75rem">' + date + '</span>' +
         '</div>' +
-        '<p style="color:var(--text);font-size:.9rem;font-style:italic;margin-bottom:.8rem">「' + (m.summary || '……') + '」</p>' +
+        '<p style="color:var(--text);font-size:.9rem;font-style:italic;margin-bottom:.8rem">「' + (m.fullText || m.summary || '……') + '」</p>' +
         keepBtn +
         '</div>';
     }).join('');
@@ -687,14 +727,23 @@ function closeMemoryPanel() {
 
 function toggleMemoryKeep(memoryId) {
   T.send({ type: 'command', from: '皮肤', to: '呼吸', channel: 'memory.toggleKeep', payload: { memoryId } });
-  setTimeout(openMemoryPanel, 100);
+  // 局部更新：直接改对应卡片的按钮/边框，不重渲染整个面板（避免多次点击闪烁）
+  const mem = BR.getMemories().find(m => m.id === memoryId);
+  const btn = document.getElementById('keep-' + memoryId);
+  if (!mem || !btn) return;
+  const keep = !mem.keep;  // 本地翻转显示（呼吸在下一轮异步同步内存态）
+  btn.textContent = keep ? '★ 已保留' : '☆ 保留';
+  btn.style.background = keep ? '#3a2a1a' : '#1a1a12';
+  btn.style.border = keep ? '1px solid var(--accent)' : '1px solid #333';
+  btn.style.color = keep ? 'var(--accent)' : 'var(--dim)';
+  const card = document.getElementById('card-' + memoryId);
+  if (card) card.style.border = keep ? '1px solid var(--accent)' : '1px solid #2a2820';
 }
 
 // ═══════════════════════════════════════════
 // 状态面板 + 日志
 // ═══════════════════════════════════════════
 function updateSidebar() {
-  const cells = FG.requestViewport;
   document.getElementById('s-msgs').textContent = T.getLog().length;
   let npcC = 0;
   const log = T.getLog();
