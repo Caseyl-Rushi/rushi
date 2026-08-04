@@ -741,10 +741,12 @@ const FG = (() => {
         }
         return;
       }
-      // 地形未注入：占位色（半透明深灰），注入后浮现
+      // 地形未注入：占位色用 empty 的稳定暗色（不透明）——和真实地形同属一个明暗范围，
+      // nightTint 全屏压暗时整屏一致，滑动时不会出现"新格子亮/旧格子暗"的闪烁
       if (!cell.attached.terrain) {
-        ctx.fillStyle = 'rgba(40,38,32,0.35)'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
-        return;  // 透明度已由循环开头复位
+        ctx.fillStyle = clrs['empty']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(37,35,24,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+        return;
       }
       ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
       // 装饰线：格子内缩 4px 描边，用二次装饰色（漫画感的淡线条）
