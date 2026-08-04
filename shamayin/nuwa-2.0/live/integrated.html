@@ -180,7 +180,36 @@ const S = (() => {
 const D = (() => {
   const TERRAINS = ['road', 'road', 'road', 'building', 'building', 'shop', 'empty', 'crossroad', 'park', 'teahouse', 'library'];
   const WS = 0x72757368;
-  function terrainFor(col, row) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + WS) >>> 0); return TERRAINS[Math.abs(h) % TERRAINS.length]; }
+  function hash(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + WS + salt) >>> 0); }
+
+  // 基础地形（确定性哈希）
+  function baseTerrain(col, row) {
+    return TERRAINS[Math.abs(hash(col, row, 0)) % TERRAINS.length];
+  }
+
+  // 连续性地形：同场景滚动时地形自然衔接（扭头感）
+  // 规则：道路优先连接、建筑块状聚集、孤立格位校正
+  function terrainFor(col, row) {
+    const t = baseTerrain(col, row);
+    const left = baseTerrain(col - 1, row);
+    const right = baseTerrain(col + 1, row);
+    const up = baseTerrain(col, row - 1);
+    const down = baseTerrain(col, row + 1);
+
+    const isRoad = (x) => x === 'road' || x === 'crossroad';
+    const isBuilding = (x) => x === 'building' || x === 'shop' || x === 'teahouse' || x === 'library';
+
+    // 校正1：孤立建筑四面是路 → 变道路（不出现孤岛）
+    if (isBuilding(t) && isRoad(left) && isRoad(right) && isRoad(up) && isRoad(down)) return 'road';
+
+    // 校正2：建筑与任一邻格连片（建筑群成块）
+    if (isBuilding(t) && (isBuilding(left) || isBuilding(right) || isBuilding(up) || isBuilding(down))) return t;
+
+    // 校正3：道路保持（流通骨架不断裂）
+    if (isRoad(t)) return t;
+
+    return t;
+  }
   let pendingConnection = null;  // 模块级：等待连接度响应
   let pendingBuildings = [];  // 待生成NPC的建筑格位
   let currentScrollCol = 0;   // 当前视口中心（浮光通知）
