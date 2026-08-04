@@ -820,6 +820,7 @@ const FG = (() => {
     });
     // 昼夜色调：在所有格子上方叠加半透明色层（整体氛围）
     if (nightTint) {
+      ctx.globalAlpha = 1;  // 关键：循环里最后一个格的 globalAlpha 可能 <1，必须显式复位，否则夜色层透明度被残留值污染 → 画面明暗闪
       ctx.fillStyle = nightTint;
       ctx.fillRect(0, 0, vw, vh);
     }
