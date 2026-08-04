@@ -654,9 +654,6 @@ const FG = (() => {
     }
     if (!shouldSwitch) return;
     lastSceneSwitch = now;
-    // 切换时重置缩放：清 cells+render展中→数据异步到达时用新缩放无缝上屏
-    if (sceneMode === 'balcony') currentScale = 1.0;
-    else currentScale = 2.0;
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     cells = []; render();
