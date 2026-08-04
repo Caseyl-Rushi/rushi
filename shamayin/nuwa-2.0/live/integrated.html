@@ -684,7 +684,7 @@ const FG = (() => {
       // 纵向偏上修正：画布上方有顶栏（约 30px），视觉中心应略高于画布几何中心
       if (!viewInitialized) {
         viewX = (32 - 1) * STEP / 2;
-        viewY = (4 - 1) * STEP / 2 - STEP * 0.3;  // 减 0.3 格，抵消顶栏占据的视觉重心
+        viewY = (4 - 1) * STEP / 2 - STEP * 0.6;  // 减 0.6 格，画面整体上抬
         viewInitialized = true;
       }
     } else {
