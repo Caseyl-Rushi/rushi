@@ -534,9 +534,9 @@ const FG = (() => {
   let currentScale = 1;   // 缩放级别
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
-  let sceneMode = 'street';  // 当前场景：'street' | 'balcony'（缩放阈值触发切换）
-  const SCENE_ZOOM_BALCONY = 1.2;   // zoom < 1.2 → 阳台（滞后阈值）
-  const SCENE_ZOOM_STREET = 1.8;   // zoom > 1.8 → 街道（中间死区不横跳）
+  let sceneMode = 'balcony';  // 初始默认场景：房间（scale=1 是默认初始状态）
+  const SCENE_ZOOM_STREET = 4.0;   // 放大到 4 倍 → 穿透进街道（街道从 1 重新开始）
+  const SCENE_ZOOM_BALCONY = 0.25;  // 缩小到 0.25 倍 → 退回房间（房间从 1 重新开始）
   let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
@@ -645,19 +645,19 @@ const FG = (() => {
     if (now - lastSceneSwitch < 800) return;  // 防抖 800ms
     const prev = sceneMode;
     let shouldSwitch = false;
-    if (currentScale < SCENE_ZOOM_BALCONY && sceneMode !== 'balcony') {
-      sceneMode = 'balcony';
-      shouldSwitch = true;
-    } else if (currentScale > SCENE_ZOOM_STREET && sceneMode !== 'street') {
+    // 钻层规则：房间放大到 4 倍 → 街道；街道缩小到 0.25 → 房间
+    if (currentScale >= SCENE_ZOOM_STREET && sceneMode === 'balcony') {
       sceneMode = 'street';
+      shouldSwitch = true;
+    } else if (currentScale <= SCENE_ZOOM_BALCONY && sceneMode === 'street') {
+      sceneMode = 'balcony';
       shouldSwitch = true;
     }
     if (!shouldSwitch) return;
     lastSceneSwitch = now;
-    // 切换场景时重置缩放为默认值：新场景用阵元原始比例冒出
-    // 不是翻牌一样在旧画面的放大版上换内容——是整个新世界从头展开
+    // 切换场景时重置缩放为默认大小 1：新场景从自己的初始状态重新展开
     if (sceneMode === 'balcony') currentScale = 1.0;
-    else currentScale = 1.0;  // 街道也用 1.0——和房间一样从默认大小开始，阵元生成等大格子
+    else currentScale = 1.0;
     // 清空旧视口缓存，避免残留影响重新展开
     lastReqCol = null; lastReqRow = null;
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
