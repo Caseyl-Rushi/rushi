@@ -654,6 +654,12 @@ const FG = (() => {
     }
     if (!shouldSwitch) return;
     lastSceneSwitch = now;
+    // 切换场景时重置缩放为默认值：新场景用阵元原始比例冒出
+    // 不是翻牌一样在旧画面的放大版上换内容——是整个新世界从头展开
+    if (sceneMode === 'balcony') currentScale = 1.0;
+    else currentScale = 2.0;
+    // 清空旧视口缓存，避免残留影响重新展开
+    lastReqCol = null; lastReqRow = null;
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     cells = []; render();
