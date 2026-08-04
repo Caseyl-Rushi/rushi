@@ -172,29 +172,23 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
-    // 阳台场景：小卷·环形横向卷轴（逻辑上是 4 面墙 × 每面若干内容实体）
-    // ⚠️ 关键：格子是屏幕的像素，不是内容单位！
-    // 同一面墙在 scale=1 时用 1 格显示，放大后可用 4/9/16 格显示同一个内容实体（像素点性质）
-    // 所以这里展开的不是"格子变少的小卷"，而是和街道一样的密度——
-    // 每面墙在空间上占 8 列，环形总宽 32 列（与街道格子粒度一致），只是内容映射不同
+    // 阳台场景：小卷·环形横向卷轴（1 行 × 32 格 = 四面墙 × 每面 8 格）
+    // ✅ 正确模型：阵元搭平台 = 生产固定分辨率的显示屏
+    // 格子（像素点）一旦生成就固定，缩放只是视口把固定格子放大/缩小显示，像素本身不变
     if (space.scene === 'balcony') {
       const cells = [];
-      const SEG = 8;          // 每面墙在卷上的空间宽度（格）
+      const SEG = 8;          // 每面墙 8 个固定内容格
       const WALLS = 4;        // 四面墙
-      const TOTAL = SEG * WALLS;  // 32 格环形卷（空间宽度与街道一致，不是缩水的格子）
+      const TOTAL = SEG * WALLS;  // 32 格环形卷（固定分辨率）
       const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];
       for (let c = 0; c < TOTAL; c++) {
         const wallIdx = Math.floor(c / SEG);  // 当前格属于哪面墙
         const label = WALL_LABELS[wallIdx];
-        // 每面墙内部的"内容实体"：不是每格一个内容，而是每面墙 4 个内容实体（门/窗/角等）
-        // 放大时同一个实体由多个格子共同绘制（像素点），缩小到 1 时由 1 格承载
+        // 每面墙 8 个固定内容格：0=入口 1=墙面 2=墙面 3=窗 4=墙面 5=墙面 6=墙面 7=角
         const pos = c % SEG;
-        // 内容实体索引：0=入口 1=主景 2=细节 3=角落（每面墙 4 个实体，每实体占 2 格）
-        const entity = Math.floor(pos / 2);
-        const inEntity = pos % 2;  // 实体内的第 0/1 格（放大的像素片）
-        const subtype = entity === 0 ? 'door' : entity === 1 ? 'main' : entity === 2 ? 'detail' : 'corner';
-        const id = 'b_' + wallIdx + '_' + entity + '_' + inEntity;
-        const attached = { terrain: 'wall', npc: null, label, subtype, entity, inEntity };
+        const subtype = pos === 0 ? 'door' : pos === 3 ? 'window' : pos === 7 ? 'corner' : 'wall';
+        const id = 'b_' + c;
+        const attached = { terrain: 'wall', npc: null, label, subtype };
         cells.push({ id, space: { col: c, row: 0, grain: 1, scale: 1 }, attached });
       }
       return cells;
@@ -717,7 +711,7 @@ const FG = (() => {
       if (fade <= 0.01) return;
       ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
-      // 阳台小卷·环形横向卷轴：四面墙展开成横排，每面墙有主题色调 + 内容实体（门/主景/细节/角）
+      // 阳台小卷·环形横向卷轴：四面墙展开成横排，每面墙有主题色调 + 固定内容格（门/窗/角）
       if (sceneMode === 'balcony' && cell.attached.label) {
         const wallIdx = { '契约壁': 0, '阳台面': 1, '工作面': 2, '留白角落': 3 }[cell.attached.label] || 0;
         // 四面墙主题色调：契约壁·赭石 / 阳台面·天青 / 工作面·木褐 / 留白角落·淡灰
@@ -725,27 +719,22 @@ const FG = (() => {
         const wallBase = WALL_COLORS[wallIdx];
         ctx.fillStyle = wallBase; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
         ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
-        // 内容实体绘制：同一个 entity 的格子绘制同一个内容（像素点性质）
-        // 放大时实体由多格拼出大图，缩小时 1 格承载
+        // 固定内容格：每个格子就是固定的内容像素（门/窗/墙/角），缩放只是显示大小变化
         const subtype = cell.attached.subtype || 'wall';
-        const inEntity = cell.attached.inEntity || 0;
         if (subtype === 'door') {
-          // 入口：深色竖条（实体 0/1 两格拼成门）
-          ctx.fillStyle = 'rgba(50,40,30,0.6)'; round(ctx, x - sCELL * 0.15 + (inEntity === 1 ? sCELL * 0.5 : 0), y - sCELL * 0.25, sCELL * 0.3, sCELL * 0.5, 2); ctx.fill();
-        } else if (subtype === 'main') {
-          // 主景：亮色大块（放大时多格拼接成完整画面）
-          ctx.fillStyle = 'rgba(220,210,180,0.5)'; round(ctx, x - sCELL * 0.3 + (inEntity === 1 ? sCELL * 0.6 : 0), y - sCELL * 0.2, sCELL * 0.6, sCELL * 0.4, 2); ctx.fill();
-        } else if (subtype === 'detail') {
-          // 细节：小装饰点
-          ctx.fillStyle = 'rgba(80,70,50,0.4)';
-          ctx.beginPath(); ctx.arc(x + (inEntity === 1 ? sCELL * 0.3 : -sCELL * 0.2), y, sCELL * 0.08, 0, Math.PI * 2); ctx.fill();
+          // 入口：深色竖条
+          ctx.fillStyle = 'rgba(50,40,30,0.6)'; round(ctx, x - sCELL * 0.15, y - sCELL * 0.25, sCELL * 0.3, sCELL * 0.5, 2); ctx.fill();
+        } else if (subtype === 'window') {
+          // 窗：亮色小方块（白天透光感）
+          ctx.fillStyle = 'rgba(220,210,180,0.5)'; round(ctx, x - sCELL * 0.2, y - sCELL * 0.15, sCELL * 0.4, sCELL * 0.3, 2); ctx.fill();
         } else if (subtype === 'corner') {
           // 墙角：暗色斜线（转角感）
           ctx.strokeStyle = 'rgba(50,40,30,0.4)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x - sCELL * 0.3, y - sCELL * 0.3); ctx.lineTo(x + sCELL * 0.3, y + sCELL * 0.3); ctx.stroke();
         }
-        // 段首标注墙名（每面墙的入口格）
-        if (cell.attached.entity === 0 && cell.attached.inEntity === 0) {
+        // 段首标注墙名
+        const colInWall = cell.space.col % 8;
+        if (colInWall === 0) {
           ctx.globalAlpha = 1;
           ctx.fillStyle = 'rgba(50,40,30,0.8)'; ctx.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(cell.attached.label, x, y);
