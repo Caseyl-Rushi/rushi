@@ -471,12 +471,19 @@ const FG = (() => {
       const y = (worldPY - viewY) * currentScale + vh / 2;
       const sSTEP = STEP * currentScale;   // 屏幕上的格距
       const sCELL = CELL * currentScale;   // 屏幕上的格宽
-      // 视口裁剪
-      if (x < -sSTEP || x > vw + sSTEP || y < -sSTEP || y > vh + sSTEP) return;
+      // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
+      const edgeDistX = Math.min(x, vw - x);
+      const edgeDistY = Math.min(y, vh - y);
+      const edgeDist = Math.min(edgeDistX, edgeDistY);
+      const fade = Math.max(0, Math.min(1, edgeDist / sSTEP));  // 一个格距内渐变
+      // 完全离开屏幕不画
+      if (fade <= 0.01) return;
+      ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
       // 地形未注入：占位色（半透明深灰），注入后浮现
       if (!cell.attached.terrain) {
         ctx.fillStyle = 'rgba(40,38,32,0.35)'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
+        ctx.globalAlpha = 1;
         return;
       }
       ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
@@ -486,6 +493,7 @@ const FG = (() => {
         ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
+      ctx.globalAlpha = 1;
     });
     updateSidebar();
   }
@@ -507,15 +515,9 @@ const FG = (() => {
     pan: function(dx, dy) {
       viewX -= dx / currentScale;
       viewY -= dy / currentScale;
+      // 立即展开：本地消息毫秒级响应，保证格子集合跟随视口
+      requestViewport();
       render();
-      // rAF 节流：每帧最多一次展开请求
-      if (!rafPending) {
-        rafPending = true;
-        requestAnimationFrame(() => {
-          rafPending = false;
-          requestViewport();
-        });
-      }
     },
     snap: function() { /* 像素驱动无格位对齐概念，无需snap */ },
     // 缩放：滚轮，放大进细节，缩小回全景
