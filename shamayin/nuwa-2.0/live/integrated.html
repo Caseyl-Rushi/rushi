@@ -212,14 +212,14 @@ const D = (() => {
   }
   let pendingConnection = null;  // 模块级：等待连接度响应
   let pendingBuildings = [];  // 待生成NPC的建筑格位
-  let currentScrollCol = 0;   // 当前视口中心（浮光通知）
-  let currentScrollRow = 0;   // 当前视口中心行
+  let viewCenterX = 0;   // 当前视口中心（浮光通知）
+  let viewCenterY = 0;   // 当前视口中心行
 
   function init() {
     T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed'], p => {
       if (p.channel === 'viewport.changed') {
-        currentScrollCol = p.payload?.viewX || 0;
-        currentScrollRow = p.payload?.viewY || 0;
+        viewCenterX = p.payload?.viewX || 0;
+        viewCenterY = p.payload?.viewY || 0;
         return;
       }
       if (p.channel === 'time.tick') {
@@ -384,8 +384,6 @@ const FG = (() => {
   let viewX = 0;      // 视口中心的世界像素X
   let viewY = 0;      // 视口中心的世界像素Y
   let currentScale = 1;   // 缩放级别
-  let expandTimer = null;  // 展开节流 (requestAnimationFrame)
-  let rafPending = false;
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   const COLS = 5, ROWS = 4;
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
@@ -398,7 +396,6 @@ const FG = (() => {
     CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
     GAP = Math.round(CELL * 0.09);
     STEP = CELL + GAP;
-    console.log('[浮光] CELL:', CELL.toFixed(1), 'STEP:', STEP.toFixed(1), '屏幕:', vw.toFixed(0), 'x', vh.toFixed(0));
   }
 
   function init() {
@@ -416,9 +413,6 @@ const FG = (() => {
       if (p.channel === 'grid.expand' && p.type === 'response') {
         // 直接替换：requestViewport 已指定足够大范围，无需合并过滤
         cells = p.payload.cells || [];
-        const cols = cells.map(c => c.space.col);
-        const rows = cells.map(c => c.space.row);
-        console.log('[浮光] cells:', cells.length, 'col范围:', Math.min(...cols), '..', Math.max(...cols), 'row范围:', Math.min(...rows), '..', Math.max(...rows));
         // 通知丹元当前视口中心（供 NPC 微调使用）
         T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
         // 只有 terrain 没注入时才请求丹元注入
@@ -519,7 +513,6 @@ const FG = (() => {
       requestViewport();
       render();
     },
-    snap: function() { /* 像素驱动无格位对齐概念，无需snap */ },
     // 缩放：滚轮，放大进细节，缩小回全景
     zoom: function(dir) {
       const old = currentScale;
