@@ -453,6 +453,7 @@ const FG = (() => {
   let viewY = 0;      // 视口中心的世界像素Y
   let currentScale = 1;   // 缩放级别
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
+  let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820' };
@@ -475,7 +476,18 @@ const FG = (() => {
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
-    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.connection'], p => {
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.connection', 'time.pulse'], p => {
+      if (p.channel === 'time.pulse') {
+        const tp = p.payload;
+        if (tp && tp.hh !== undefined) {
+          const oldHour = gameHour, newHour = tp.hh;
+          gameHour = newHour;
+          // 只在黎明/黄昏/午夜时刻触发重绘（减少不必要渲染）
+          const isTransition = (oldHour % 3 !== 0 && newHour % 3 === 0) || (newHour === 6 || newHour === 18 || newHour === 0);
+          if (isTransition) render();
+        }
+        return;
+      }
       if (p.channel === 'render.connection') {
         // 显示连接度信息
         const conn = p.payload?.connection;
@@ -539,6 +551,14 @@ const FG = (() => {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     ctx.clearRect(0, 0, vw, vh); ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
+    // 昼夜色调：根据游戏时间叠加半透明色层
+    // 0-5 深夜·蓝调 / 6-8 黎明·暖金 / 9-16 白昼·近透明 / 17-19 黄昏·暖橙 / 20-23 夜晚·蓝紫
+    let nightTint = null;
+    if (gameHour >= 0 && gameHour < 6) { nightTint = 'rgba(20,20,60,0.35)'; }  // 深夜蓝
+    else if (gameHour >= 6 && gameHour < 9) { nightTint = 'rgba(40,30,10,0.18)'; }  // 黎明暖金
+    else if (gameHour >= 9 && gameHour < 17) { nightTint = null; }  // 白昼透明
+    else if (gameHour >= 17 && gameHour < 20) { nightTint = 'rgba(60,40,20,0.22)'; }  // 黄昏暖橙
+    else { nightTint = 'rgba(25,20,50,0.40)'; }  // 夜晚蓝紫
     // 统一坐标：世界像素以 scale=1 为基础
     // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
     cells.forEach((cell) => {
@@ -576,11 +596,15 @@ const FG = (() => {
           ctx.fillRect(lx - rw / 2, ly - rh / 2, rw, rh);
         }
       }
-      // 建筑的窗格：2×2 小方格（暗示立面）
+      // 建筑的窗格：2×2 小方格（暗示立面，傍晚亮灯=暖黄色）
       if (t === 'building' || t === 'shop' || t === 'teahouse') {
         const bx = x - sCELL / 3, by = y - sCELL / 3;
         const bw = sCELL * 0.22, gap = sCELL * 0.08;
-        ctx.fillStyle = 'rgba(220,200,160,0.2)';
+        // 傍晚 17-21 点窗格亮灯（更明显的暖黄色），其余时间半透明
+        const isEvening = gameHour >= 17 && gameHour <= 23;
+        ctx.fillStyle = isEvening
+          ? 'rgba(250,200,100,0.4)'
+          : 'rgba(220,200,160,0.18)';
         for (let wi = 0; wi < 2; wi++) {
           for (let wj = 0; wj < 2; wj++) {
             const wx = bx + wi * (bw + gap), wy = by + wj * (bw + gap);
@@ -614,6 +638,11 @@ const FG = (() => {
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
     });
+    // 昼夜色调：在所有格子上方叠加半透明色层（整体氛围）
+    if (nightTint) {
+      ctx.fillStyle = nightTint;
+      ctx.fillRect(0, 0, vw, vh);
+    }
     updateSidebar();
   }
 
