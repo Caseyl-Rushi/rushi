@@ -837,14 +837,13 @@ const FG = (() => {
       requestViewport();
       render();
     },
-    // 缩放：只重绘画布。滚轮停止 500ms 后才检查是否该切换场景
+    // 缩放：只重绘画布。checkSceneSwitch 自带 800ms 防抖，不用担心频繁切换
     zoom: function(dir) {
       const old = currentScale;
       currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       if (currentScale !== old) {
         render();
-        clearTimeout(zoomSettleTimer);
-        zoomSettleTimer = setTimeout(() => { checkSceneSwitch(); }, 500);
+        checkSceneSwitch();
       }
     } };
 })();
