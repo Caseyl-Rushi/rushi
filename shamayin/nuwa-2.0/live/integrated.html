@@ -680,11 +680,10 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-      // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心偏上）
-      // 纵向偏上修正：画布上方有顶栏（约 30px），视觉中心应略高于画布几何中心
+      // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
       if (!viewInitialized) {
         viewX = (32 - 1) * STEP / 2;
-        viewY = (4 - 1) * STEP / 2 - STEP * 0.6;  // 减 0.6 格，画面整体上抬
+        viewY = (4 - 1) * STEP / 2;
         viewInitialized = true;
       }
     } else {
@@ -706,7 +705,8 @@ const FG = (() => {
       const worldPX = cell.space.col * STEP + STEP / 2;
       const worldPY = cell.space.row * STEP + STEP / 2;
       const x = (worldPX - viewX) * currentScale + vw / 2;
-      const y = (worldPY - viewY) * currentScale + vh / 2;
+      // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
+      const y = (worldPY - viewY) * currentScale + vh / 2 - (sceneMode === 'balcony' ? vh * 0.08 : 0);
       const sSTEP = STEP * currentScale;   // 屏幕上的格距
       const sCELL = CELL * currentScale;   // 屏幕上的格宽
       // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
