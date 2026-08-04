@@ -456,6 +456,9 @@ const FG = (() => {
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820' };
+  // 确定性哈希：与丹元同算法，确保同一格位每次渲染的装饰纹理一致
+  const H_WS = 0x72757368;
+  function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
   const COLS = 5, ROWS = 4;
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
   let CELL = 110, GAP = 10;
@@ -568,8 +571,8 @@ const FG = (() => {
         const rw = sCELL * 0.5, rh = rw * 0.04;
         ctx.fillStyle = 'rgba(180,160,120,0.15)';
         for (let li = 0; li < 3; li++) {
-          const lx = x - rw + (rw * 2) * ((hash(cell.space.col + li, cell.space.row, 9) % 100) / 100);
-          const ly = y - rh + (rh * 2) * ((hash(cell.space.col, cell.space.row + li, 10) % 100) / 100);
+          const lx = x - rw + (rw * 2) * ((hsh(cell.space.col + li, cell.space.row, 9) % 100) / 100);
+          const ly = y - rh + (rh * 2) * ((hsh(cell.space.col, cell.space.row + li, 10) % 100) / 100);
           ctx.fillRect(lx - rw / 2, ly - rh / 2, rw, rh);
         }
       }
@@ -589,9 +592,9 @@ const FG = (() => {
       if (t === 'park') {
         ctx.fillStyle = 'rgba(80,120,60,0.25)';
         for (let ti = 0; ti < 4; ti++) {
-          const tx = x - sCELL * 0.3 + (hash(cell.space.col, cell.space.row + ti, 11) % 100) / 100 * sCELL * 0.6;
-          const ty = y - sCELL * 0.3 + (hash(cell.space.col + ti, cell.space.row, 12) % 100) / 100 * sCELL * 0.6;
-          const tr = sCELL * (0.08 + 0.04 * ((hash(cell.space.col, cell.space.row + ti, 13) % 100) / 100));
+          const tx = x - sCELL * 0.3 + (hsh(cell.space.col, cell.space.row + ti, 11) % 100) / 100 * sCELL * 0.6;
+          const ty = y - sCELL * 0.3 + (hsh(cell.space.col + ti, cell.space.row, 12) % 100) / 100 * sCELL * 0.6;
+          const tr = sCELL * (0.08 + 0.04 * ((hsh(cell.space.col, cell.space.row + ti, 13) % 100) / 100));
           ctx.beginPath(); ctx.arc(tx, ty, tr, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -599,8 +602,8 @@ const FG = (() => {
       if (t === 'holo') {
         ctx.fillStyle = 'rgba(100,140,220,' + (0.3 + 0.3 * Math.sin(Date.now() / 1500)) + ')';
         for (let hi = 0; hi < 3; hi++) {
-          const hx = x - sCELL * 0.3 + (hash(cell.space.col, cell.space.row + hi, 14) % 100) / 100 * sCELL * 0.6;
-          const hy = y - sCELL * 0.3 + (hash(cell.space.col + hi, cell.space.row, 15) % 100) / 100 * sCELL * 0.6;
+          const hx = x - sCELL * 0.3 + (hsh(cell.space.col, cell.space.row + hi, 14) % 100) / 100 * sCELL * 0.6;
+          const hy = y - sCELL * 0.3 + (hsh(cell.space.col + hi, cell.space.row, 15) % 100) / 100 * sCELL * 0.6;
           ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, Math.PI * 2); ctx.fill();
         }
       }
