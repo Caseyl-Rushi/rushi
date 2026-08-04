@@ -680,10 +680,10 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-      // 阳台 4×32 环视矩阵：初始对准第一面墙（契约壁）起点
+      // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
       if (!viewInitialized) {
-        viewX = 0;
-        viewY = 0;
+        viewX = (32 - 1) * STEP / 2;
+        viewY = (4 - 1) * STEP / 2;
         viewInitialized = true;
       }
     } else {
