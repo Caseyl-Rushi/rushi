@@ -172,6 +172,34 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
+    // 阳台场景：固定 4×4 四方盒子（四边墙 + 中间空地 + 四角功能位）
+    if (space.scene === 'balcony') {
+      const cells = [];
+      const BW = vp.width || 4, BH = vp.height || 4;
+      for (let r = 0; r < BH; r++) {
+        for (let c = 0; c < BW; c++) {
+          const onEdge = r === 0 || r === BH - 1 || c === 0 || c === BW - 1;
+          const isCorner = (r === 0 || r === BH - 1) && (c === 0 || c === BW - 1);
+          let terrain = 'floor';  // 中间空地
+          if (onEdge) terrain = 'wall';  // 四边墙壁
+          // 四角功能位：用 attached 预填特殊标签（渲染时浮光直接读）
+          let label = null;
+          if (isCorner) {
+            terrain = 'wall';
+            if (r === 0 && c === 0) label = '契约壁';
+            else if (r === 0 && c === BW - 1) label = '阳台面';
+            else if (r === BH - 1 && c === 0) label = '留白角落';
+            else label = '工作面';
+          }
+          // 阳台格位不通过内容注册表——直接内联 terrain + label
+          const id = 'b_' + r + '_' + c;
+          const attached = { terrain, npc: null, label: label || null };
+          cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
+        }
+      }
+      return cells;
+    }
+    // 街道场景：常规展开
     const scale = space.scale || 1, x = space.x || 0, y = space.y || 0;
     const width = vp.width || 6, height = vp.height || 4;
     const grain = Math.max(1, Math.floor(scale));
@@ -509,9 +537,9 @@ const FG = (() => {
   let sceneMode = 'street';  // 当前场景：'street' | 'balcony'（缩放阈值触发切换）
   const SCENE_ZOOM_IN = 4;   // zoom >= 4 → 切入阳台
   const SCENE_ZOOM_OUT = 1.2;  // zoom <= 1.2 → 切回街道（防抖：不立即切回）
-  const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
+  const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
-  const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820' };
+  const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
   // 确定性哈希：与丹元同算法，确保同一格位每次渲染的装饰纹理一致
   const H_WS = 0x72757368;
   function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
@@ -585,6 +613,11 @@ const FG = (() => {
     T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 } } });
   }
 
+  function requestBalconyViewport() {
+    // 阳台场景：阵元展开 4×4 四方盒子（不依赖 viewX/viewY）
+    T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 4, height: 4 } } });
+  }
+
   function resize() {
     const dpr = window.devicePixelRatio || 1;
     const vw = document.getElementById('view').clientWidth;
@@ -618,40 +651,29 @@ const FG = (() => {
     if (sceneMode !== prev) {
       document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
       T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
-      render();
+      if (sceneMode === 'balcony') {
+        // 阳台用阵元展开（空间语义 + 按格渲染，和街道同一管线）
+        requestBalconyViewport();
+      } else {
+        requestViewport(true);
+      }
     }
   }
 
-  // 阳台渲染：占位版——四方盒子四面墙（W5 完整实现）
-  function renderBalcony(vw, vh) {
-    ctx.clearRect(0, 0, vw, vh);
-    ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-    const cx = vw / 2, cy = vh / 2;
-    const bw = Math.min(vw, vh) * 0.5, bh = bw * 0.6;
-    ctx.fillStyle = '#e8e0d0'; ctx.beginPath(); ctx.moveTo(cx - bw / 2, cy); ctx.lineTo(cx, cy - bh * 0.35); ctx.lineTo(cx + bw / 2, cy); ctx.lineTo(cx, cy + bh * 0.35); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#c4b898'; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#8a8060';
-    ctx.fillText('留白角落', cx - bw * 0.45, cy - bh * 0.15);
-    ctx.fillText('工作面', cx + bw * 0.45, cy - bh * 0.15);
-    ctx.fillText('阳台面', cx, cy - bh * 0.45);
-    ctx.fillText('契约壁', cx, cy + bh * 0.5);
-    ctx.font = '15px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#6a5a3a';
-    ctx.fillText('你的阳台', cx, cy - bh * 0.08);
-    ctx.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.fillStyle = '#9a8a6a';
-    ctx.fillText('缩小滚轮回到街道', cx, cy + bh * 0.18);
-    ctx.fillStyle = 'rgba(180,160,120,0.06)';
-    for (let di = 0; di < 30; di++) {
-      const dx = (hsh(di, 0, 20) % 100) / 100 * vw;
-      const dy = (hsh(0, di, 21) % 100) / 100 * vh;
-      const dr = 1.5 + (hsh(di, di, 22) % 100) / 100 * 3;
-      ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.fill();
-    }
-  }
+  // 阳台渲染已由阵元展开 + 统一渲染管线替代（render 中 sceneMode === 'balcony' 走 floor/wall 分支）
+  function renderBalcony() {}
 
   function render() {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
-    if (sceneMode === 'balcony') { renderBalcony(vw, vh); updateSidebar(); return; }
-    ctx.clearRect(0, 0, vw, vh); ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
+    ctx.clearRect(0, 0, vw, vh);
+    // 阳台场景：刷白色宣纸底，和街道同一渲染管线
+    if (sceneMode === 'balcony') {
+      ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
+      // 阳台中心点：视口固定在中部偏下，感觉踩在阳台上
+      viewX = 0; viewY = 0;
+    } else {
+      ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
+    }
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
     // 昼夜色调：根据游戏时间叠加半透明色层
     // 0-5 深夜·蓝调 / 6-8 黎明·暖金 / 9-16 白昼·近透明 / 17-19 黄昏·暖橙 / 20-23 夜晚·蓝紫
@@ -680,6 +702,38 @@ const FG = (() => {
       if (fade <= 0.01) return;
       ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
+      // 阳台墙壁：高矩形（比 floor 更扁），深色竖条暗示立面
+      if (t === 'wall') {
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = clrs['wall']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = '#a89470'; ctx.lineWidth = 1; ctx.stroke();
+        // 墙壁竖纹：暗示砖石纹理
+        ctx.strokeStyle = 'rgba(160,140,110,0.3)'; ctx.lineWidth = 0.5;
+        for (let wi = 0; wi < 3; wi++) {
+          const wx = x - sCELL / 3 + wi * sCELL / 3;
+          ctx.beginPath(); ctx.moveTo(wx, y - sCELL / 3); ctx.lineTo(wx, y + sCELL / 3); ctx.stroke();
+        }
+        // 角格标注文字
+        if (cell.attached.label) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#8a8060'; ctx.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(cell.attached.label, x, y + sCELL * 0.4);
+        }
+        return;
+      }
+      // 阳台地板：暖色平面，圆角柔化
+      if (t === 'floor') {
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = clrs['floor']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = accentClrs['floor']; ctx.lineWidth = 0.8; ctx.stroke();
+        // 木纹短线
+        ctx.fillStyle = 'rgba(180,160,120,0.12)';
+        for (let fi = 0; fi < 2; fi++) {
+          const fy = y - sCELL * 0.2 + fi * sCELL * 0.3;
+          ctx.fillRect(x - sCELL * 0.35, fy, sCELL * 0.7, sCELL * 0.03);
+        }
+        return;
+      }
       // 地形未注入：占位色（半透明深灰），注入后浮现
       if (!cell.attached.terrain) {
         ctx.fillStyle = 'rgba(40,38,32,0.35)'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
