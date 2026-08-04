@@ -218,13 +218,13 @@ const D = (() => {
   function init() {
     T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed'], p => {
       if (p.channel === 'viewport.changed') {
-        currentScrollCol = p.payload?.scrollCol || 0;
-        currentScrollRow = p.payload?.scrollRow || 0;
+        currentScrollCol = p.payload?.viewX || 0;
+        currentScrollRow = p.payload?.viewY || 0;
         return;
       }
       if (p.channel === 'time.tick') {
         // 世界在呼吸：微调 NPC 位置（通过阵元更新，不直连）
-        T.send({ type: 'query', from: '丹元', to: '阵元', channel: 'grid.expand', payload: { space: { x: currentScrollCol, y: currentScrollRow, scale: 1 }, viewport: { width: 5, height: 4 } } });
+        // 暂停：tick展开用不同scale会干扰当前视口渲染，待视口状态机统一后恢复
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
@@ -380,14 +380,26 @@ const N = (() => {
 // ═══════════════════════════════════════════
 const FG = (() => {
   let cv, ctx, cells = [], dialogue = null, renderRefreshing = false;
-  let scrollCol = 0;      // 视口中心列偏移
-  let scrollRow = 0;      // 视口中心行偏移（二维空间）
-  let pixelOffsetX = 0;   // 像素级横向拖动偏移
-  let pixelOffsetY = 0;   // 像素级纵向拖动偏移
-  let currentScale = 1;   // 缩放级别（放大进房间，缩小回街道）
+  // 视口 = 世界像素坐标（纯像素驱动，无格位对齐概念）
+  let viewX = 0;      // 视口中心的世界像素X
+  let viewY = 0;      // 视口中心的世界像素Y
+  let currentScale = 1;   // 缩放级别
+  let expandTimer = null;  // 展开节流 (requestAnimationFrame)
+  let rafPending = false;
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812' };
-  const CELL = 110, GAP = 10, COLS = 5, ROWS = 4;
-  const STEP = CELL + GAP;  // 每格步长
+  const COLS = 5, ROWS = 4;
+  // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
+  let CELL = 110, GAP = 10;
+  let STEP = CELL + GAP;
+
+  function calcCellSize() {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr, vh = cv.height / dpr;
+    CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
+    GAP = Math.round(CELL * 0.09);
+    STEP = CELL + GAP;
+    console.log('[浮光] CELL:', CELL.toFixed(1), 'STEP:', STEP.toFixed(1), '屏幕:', vw.toFixed(0), 'x', vh.toFixed(0));
+  }
 
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
@@ -402,9 +414,13 @@ const FG = (() => {
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
+        // 直接替换：requestViewport 已指定足够大范围，无需合并过滤
         cells = p.payload.cells || [];
+        const cols = cells.map(c => c.space.col);
+        const rows = cells.map(c => c.space.row);
+        console.log('[浮光] cells:', cells.length, 'col范围:', Math.min(...cols), '..', Math.max(...cols), 'row范围:', Math.min(...rows), '..', Math.max(...rows));
         // 通知丹元当前视口中心（供 NPC 微调使用）
-        T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { scrollCol, scrollRow } });
+        T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
         // 只有 terrain 没注入时才请求丹元注入
         const needTerrain = cells.some(c => !c.attached.terrain);
         if (needTerrain) {
@@ -414,8 +430,8 @@ const FG = (() => {
       }
       if (p.channel === 'render.refresh' && !renderRefreshing) {
         renderRefreshing = true;
-        requestViewport();
-        setTimeout(() => { renderRefreshing = false; }, 500);
+        render();  // cells 引用注册表，terrain/npc 注入后自动可见
+        setTimeout(() => { renderRefreshing = false; }, 100);
       }
       if (p.channel === 'render.dialogue') { show(p.payload); render(); }
       if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
@@ -423,7 +439,7 @@ const FG = (() => {
     requestViewport();
   }
 
-  function requestViewport() { T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: scrollCol, y: scrollRow, scale: currentScale }, viewport: { width: COLS, height: ROWS } } }); }
+  function requestViewport() { T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: COLS + 8, height: ROWS + 5 } } }); }
 
   function resize() {
     const dpr = window.devicePixelRatio || 1;
@@ -432,6 +448,7 @@ const FG = (() => {
     cv.width = vw * dpr; cv.height = vh * dpr;
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    calcCellSize();
     render();
   }
 
@@ -445,15 +462,27 @@ const FG = (() => {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     ctx.clearRect(0, 0, vw, vh); ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
-    const ox = (vw - COLS * (CELL + GAP)) / 2, oy = Math.max(40, (vh - ROWS * (CELL + GAP)) / 2);
-    cells.forEach((cell, i) => {
-      const col = i % COLS, row = Math.floor(i / COLS);
-      const x = ox + col * (CELL + GAP) - pixelOffsetX, y = oy + row * (CELL + GAP) - pixelOffsetY;
+    // 统一坐标：世界像素以 scale=1 为基础
+    // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
+    cells.forEach((cell) => {
+      const worldPX = cell.space.col * STEP + STEP / 2;
+      const worldPY = cell.space.row * STEP + STEP / 2;
+      const x = (worldPX - viewX) * currentScale + vw / 2;
+      const y = (worldPY - viewY) * currentScale + vh / 2;
+      const sSTEP = STEP * currentScale;   // 屏幕上的格距
+      const sCELL = CELL * currentScale;   // 屏幕上的格宽
+      // 视口裁剪
+      if (x < -sSTEP || x > vw + sSTEP || y < -sSTEP || y > vh + sSTEP) return;
       const t = cell.attached.terrain || 'empty';
-      ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x + 2, y + 2, CELL - 4, CELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
+      // 地形未注入：占位色（半透明深灰），注入后浮现
+      if (!cell.attached.terrain) {
+        ctx.fillStyle = 'rgba(40,38,32,0.35)'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
+        return;
+      }
+      ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill(); ctx.strokeStyle = '#252318'; ctx.lineWidth = 1; ctx.stroke();
       if (cell.attached.npc) {
-        const npc = cell.attached.npc, px = x + npc.dx * CELL, py = y + npc.dy * CELL;
-        ctx.beginPath(); ctx.arc(px, py, 18, 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
+        const npc = cell.attached.npc, px = x + (npc.dx - 0.5) * sCELL, py = y + (npc.dy - 0.5) * sCELL;
+        ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
@@ -465,36 +494,36 @@ const FG = (() => {
 
   function getCell(ex, ey) {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
-    const ox = (vw - COLS * (CELL + GAP)) / 2, oy = Math.max(40, (vh - ROWS * (CELL + GAP)) / 2);
-    const col = Math.floor((ex + pixelOffsetX - ox) / (CELL + GAP)), row = Math.floor((ey + pixelOffsetY - oy) / (CELL + GAP));
-    const idx = row * COLS + col;
-    return (idx >= 0 && idx < cells.length) ? cells[idx] : null;
+    // 屏幕坐标 → 世界像素坐标 → 世界格坐标
+    const worldPX = viewX + (ex - vw / 2) / currentScale;
+    const worldPY = viewY + (ey - vh / 2) / currentScale;
+    const col = Math.floor(worldPX / STEP);
+    const row = Math.floor(worldPY / STEP);
+    return cells.find(c => c.space.col === col && c.space.row === row) || null;
   }
 
-  return { init, render, getCell, requestViewport, getScrollCol: () => scrollCol, setScrollCol: (v) => { scrollCol = v; }, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
-    // 二维像素级拖动：实时跟手，跨格时更新视口并保留余数
+  return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
+  // 拖动：纯像素移动视口 + rAF节流请求展开（立即响应，不滞后）
     pan: function(dx, dy) {
-      pixelOffsetX += dx;
-      pixelOffsetY += dy;
-      const crossedX = Math.floor(pixelOffsetX / STEP);
-      const crossedY = Math.floor(pixelOffsetY / STEP);
-      if (crossedX !== 0 || crossedY !== 0) {
-        scrollCol += crossedX;
-        scrollRow += crossedY;
-        pixelOffsetX -= crossedX * STEP;
-        pixelOffsetY -= crossedY * STEP;
-        requestViewport();
-      } else {
-        render();
+      viewX -= dx / currentScale;
+      viewY -= dy / currentScale;
+      render();
+      // rAF 节流：每帧最多一次展开请求
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          requestViewport();
+        });
       }
     },
+    snap: function() { /* 像素驱动无格位对齐概念，无需snap */ },
     // 缩放：滚轮，放大进细节，缩小回全景
     zoom: function(dir) {
       const old = currentScale;
       currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       if (currentScale !== old) requestViewport();
-    },
-    resetPan: () => { pixelOffsetX = 0; pixelOffsetY = 0; } };
+    } };
 })();
 
 // ═══════════════════════════════════════════
@@ -528,11 +557,11 @@ const P = (() => {
       if (isDragging) {
         const deltaX = e.clientX - lastX, deltaY = e.clientY - lastY;
         lastX = e.clientX; lastY = e.clientY;
-        FG.pan(-deltaX, -deltaY);  // 实时跟手
+        FG.pan(deltaX, deltaY);  // 实时跟手
       }
     });
-    cv.addEventListener('mouseup', () => { isDragging = false; });
-    cv.addEventListener('mouseleave', () => { isDragging = false; });
+    cv.addEventListener('mouseup', () => { if (isDragging) { isDragging = false; FG.snap(); } });
+    cv.addEventListener('mouseleave', () => { if (isDragging) { isDragging = false; FG.snap(); } });
 
     // 滚轮：缩放（放大进细节，缩小回全景）
     cv.addEventListener('wheel', e => {
@@ -678,7 +707,7 @@ function updateSidebar() {
     if (l.payload?.cells) for (const c of l.payload.cells) if (c.attached?.npc) npcC++;
   }
   document.getElementById('s-npc').textContent = npcC > 0 ? npcC : '-';
-  document.getElementById('s-cells').textContent = '5×4';
+  document.getElementById('s-cells').textContent = FG.cellCount() + ' 格';
   document.getElementById('s-mem').textContent = BR.getMemories().length;
   document.getElementById('s-blk').textContent = log.filter(l => l.type === 'blocked').length;
   document.getElementById('s-err').textContent = log.filter(l => l.type === 'error').length;
