@@ -576,9 +576,9 @@ const FG = (() => {
     const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
     if (!force && c === lastReqCol && r === lastReqRow) return;
     lastReqCol = c; lastReqRow = r;
-    // 视口缓冲层：屏可见区外四周各 2 格预加载（解决快拖露底色）
+    // 视口缓冲层：屏可见区外四周各 3 格预加载（解决快拖露底色）
     const viewW = COLS + 8, viewH = ROWS + 5;
-    const preloadMargin = 2;  // 四周预加载格宽
+    const preloadMargin = 3;  // 四周预加载格宽（从 2→3，快拖更稳）
     T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 } } });
   }
 
@@ -682,6 +682,21 @@ const FG = (() => {
           const hy = y - sCELL * 0.3 + (hsh(cell.space.col + hi, cell.space.row, 15) % 100) / 100 * sCELL * 0.6;
           ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, Math.PI * 2); ctx.fill();
         }
+      }
+      // 夜晚路灯：道路和路口格在夜间（19-5时）亮起暖色光晕
+      const isNight = gameHour >= 19 || gameHour < 5;
+      if (isNight && (t === 'road' || t === 'crossroad')) {
+        const lampX = x + sCELL * 0.3, lampY = y - sCELL * 0.3;
+        // 外层柔光
+        const lg = ctx.createRadialGradient(lampX, lampY, 0, lampX, lampY, sCELL * 0.35);
+        lg.addColorStop(0, 'rgba(250,220,140,0.5)');
+        lg.addColorStop(0.5, 'rgba(200,160,80,0.15)');
+        lg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(lampX, lampY, sCELL * 0.35, 0, Math.PI * 2); ctx.fill();
+        // 灯柱小点
+        ctx.fillStyle = 'rgba(250,230,180,0.8)';
+        ctx.beginPath(); ctx.arc(lampX, lampY, 2.5, 0, Math.PI * 2); ctx.fill();
       }
       if (cell.attached.npc) {
         const npc = cell.attached.npc, px = x + (npc.dx - 0.5) * sCELL, py = y + (npc.dy - 0.5) * sCELL;
