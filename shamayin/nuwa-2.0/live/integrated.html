@@ -172,24 +172,40 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
-    // 阳台场景：小卷·环形横向卷轴（1 行 × 32 格 = 四面墙 × 每面 8 格）
-    // ✅ 正确模型：阵元搭平台 = 生产固定分辨率的显示屏
-    // 格子（像素点）一旦生成就固定，缩放只是视口把固定格子放大/缩小显示，像素本身不变
+    // 阳台场景：小卷·完整房间矩阵（8×8：外圈 28 格四面墙环视 + 内圈 36 格房间内容区）
+    // 显示器同一台，分辨率固定；房间内容密度高，墙是外圈，内容铺满内圈
     if (space.scene === 'balcony') {
       const cells = [];
-      const SEG = 8;          // 每面墙 8 个固定内容格
-      const WALLS = 4;        // 四面墙
-      const TOTAL = SEG * WALLS;  // 32 格环形卷（固定分辨率）
+      const BW = 8, BH = 8;  // 房间矩阵 8×8
       const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];
-      for (let c = 0; c < TOTAL; c++) {
-        const wallIdx = Math.floor(c / SEG);  // 当前格属于哪面墙
-        const label = WALL_LABELS[wallIdx];
-        // 每面墙 8 个固定内容格：0=入口 1=墙面 2=墙面 3=窗 4=墙面 5=墙面 6=墙面 7=角
-        const pos = c % SEG;
-        const subtype = pos === 0 ? 'door' : pos === 3 ? 'window' : pos === 7 ? 'corner' : 'wall';
-        const id = 'b_' + c;
-        const attached = { terrain: 'wall', npc: null, label, subtype };
-        cells.push({ id, space: { col: c, row: 0, grain: 1, scale: 1 }, attached });
+      // 墙 → 环视方向映射：上面=契约壁 右面=阳台面 下面=工作面 左面=留白角落
+      const wallLabelFor = (r, c) => {
+        if (r === 0) return WALL_LABELS[0];       // 上墙：契约壁
+        if (r === BH - 1) return WALL_LABELS[2];  // 下墙：工作面
+        if (c === BW - 1) return WALL_LABELS[1];  // 右墙：阳台面
+        return WALL_LABELS[3];                     // 左墙：留白角落
+      };
+      const INTERIOR_ITEMS = ['日记本', '旧茶壶', '干花束', '未寄的信', '一盏灯', '椅子'];
+      for (let r = 0; r < BH; r++) {
+        for (let c = 0; c < BW; c++) {
+          const isWall = r === 0 || r === BH - 1 || c === 0 || c === BW - 1;
+          const id = 'b_' + r + '_' + c;
+          if (isWall) {
+            // 外圈：四面墙（环视边界），每面墙 8 格，段首门/段中窗/段尾角
+            const label = wallLabelFor(r, c);
+            const segIdx = (c === 0 ? r : r === 0 ? c : c === BW - 1 ? r : r);  // 墙内位置
+            const pos = segIdx % 8;
+            const subtype = pos === 0 ? 'door' : pos === 3 ? 'window' : pos === 7 ? 'corner' : 'wall';
+            const attached = { terrain: 'wall', npc: null, label, subtype };
+            cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
+          } else {
+            // 内圈：房间内容区（内容物+地面，将来承载日记/契约/物品/操行分）
+            const idx = (r - 1) * (BW - 2) + (c - 1);
+            const item = INTERIOR_ITEMS[idx % INTERIOR_ITEMS.length];
+            const attached = { terrain: 'floor', npc: null, item };
+            cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
+          }
+        }
       }
       return cells;
     }
@@ -534,6 +550,7 @@ const FG = (() => {
   const ZOOM_MIN = 0.125;  // 最小缩放倍率（演示阶段暂定）
   const ZOOM_MAX = 4.0;    // 最大缩放倍率（演示阶段暂定）
   let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
+  let viewInitialized = false;  // 阳台视角是否已初始化（首次进入时对准矩阵中心）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
@@ -551,7 +568,7 @@ const FG = (() => {
     // 阳台小卷：格子高度按屏幕高度 1 行大格（卷轴感），宽度同比例
     // 街道：保持 5×4 格视觉密度
     if (sceneMode === 'balcony') {
-      CELL = Math.min((vw - 60) / 8, (vh - 80) / 1.2);  // 一面墙约 8 格可见，1 行高
+      CELL = Math.min((vw - 60) / 8, (vh - 80) / 8);  // 8×8 矩阵：屏幕显示约 5×5 格
     } else {
       CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
     }
@@ -608,9 +625,9 @@ const FG = (() => {
   }
 
   function requestViewport(force) {
-    // 阳台场景：小卷·环形横向卷轴（1×32 四面墙，不依赖 viewX/viewY）
+    // 阳台场景：房间完整矩阵 8×8（墙外圈 + 内容内圈），不依赖 viewX/viewY
     if (sceneMode === 'balcony') {
-      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 32, height: 1 } } });
+      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 8, height: 8 } } });
       return;
     }
     // 街道场景：正常展开
@@ -662,6 +679,7 @@ const FG = (() => {
     else currentScale = 1.0;
     // 清空旧视口缓存，避免残留影响重新展开
     lastReqCol = null; lastReqRow = null;
+    viewInitialized = false;  // 新场景视角重新对准中心
     calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
@@ -678,8 +696,12 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-      // 阳台小卷：viewX 由 pan 环形取模控制（横向环视），viewY 固定居中（1 行格阵）
-      viewY = 0;
+      // 阳台 8×8 矩阵：初始视角对准矩阵中心
+      if (!viewInitialized) {
+        viewX = (8 - 1) * STEP / 2;
+        viewY = (8 - 1) * STEP / 2;
+        viewInitialized = true;
+      }
     } else {
       ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     }
@@ -711,33 +733,39 @@ const FG = (() => {
       if (fade <= 0.01) return;
       ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
-      // 阳台小卷·环形横向卷轴：四面墙展开成横排，每面墙有主题色调 + 固定内容格（门/窗/角）
-      if (sceneMode === 'balcony' && cell.attached.label) {
-        const wallIdx = { '契约壁': 0, '阳台面': 1, '工作面': 2, '留白角落': 3 }[cell.attached.label] || 0;
-        // 四面墙主题色调：契约壁·赭石 / 阳台面·天青 / 工作面·木褐 / 留白角落·淡灰
-        const WALL_COLORS = ['#b08968', '#7a9a8a', '#9a8a6a', '#8a8a8a'];
-        const wallBase = WALL_COLORS[wallIdx];
-        ctx.fillStyle = wallBase; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
-        ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
-        // 固定内容格：每个格子就是固定的内容像素（门/窗/墙/角），缩放只是显示大小变化
-        const subtype = cell.attached.subtype || 'wall';
-        if (subtype === 'door') {
-          // 入口：深色竖条
-          ctx.fillStyle = 'rgba(50,40,30,0.6)'; round(ctx, x - sCELL * 0.15, y - sCELL * 0.25, sCELL * 0.3, sCELL * 0.5, 2); ctx.fill();
-        } else if (subtype === 'window') {
-          // 窗：亮色小方块（白天透光感）
-          ctx.fillStyle = 'rgba(220,210,180,0.5)'; round(ctx, x - sCELL * 0.2, y - sCELL * 0.15, sCELL * 0.4, sCELL * 0.3, 2); ctx.fill();
-        } else if (subtype === 'corner') {
-          // 墙角：暗色斜线（转角感）
-          ctx.strokeStyle = 'rgba(50,40,30,0.4)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x - sCELL * 0.3, y - sCELL * 0.3); ctx.lineTo(x + sCELL * 0.3, y + sCELL * 0.3); ctx.stroke();
-        }
-        // 段首标注墙名
-        const colInWall = cell.space.col % 8;
-        if (colInWall === 0) {
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = 'rgba(50,40,30,0.8)'; ctx.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(cell.attached.label, x, y);
+      // 阳台房间矩阵：外圈墙（环视边界）+ 内圈内容区（物品/地面）
+      if (sceneMode === 'balcony') {
+        if (cell.attached.label) {
+          // 外圈墙：四面主题色 + 门/窗/角装饰
+          const wallIdx = { '契约壁': 0, '阳台面': 1, '工作面': 2, '留白角落': 3 }[cell.attached.label] || 0;
+          const WALL_COLORS = ['#b08968', '#7a9a8a', '#9a8a6a', '#8a8a8a'];
+          ctx.fillStyle = WALL_COLORS[wallIdx]; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+          ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+          const subtype = cell.attached.subtype || 'wall';
+          if (subtype === 'door') {
+            ctx.fillStyle = 'rgba(50,40,30,0.6)'; round(ctx, x - sCELL * 0.15, y - sCELL * 0.25, sCELL * 0.3, sCELL * 0.5, 2); ctx.fill();
+          } else if (subtype === 'window') {
+            ctx.fillStyle = 'rgba(220,210,180,0.5)'; round(ctx, x - sCELL * 0.2, y - sCELL * 0.15, sCELL * 0.4, sCELL * 0.3, 2); ctx.fill();
+          } else if (subtype === 'corner') {
+            ctx.strokeStyle = 'rgba(50,40,30,0.4)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x - sCELL * 0.3, y - sCELL * 0.3); ctx.lineTo(x + sCELL * 0.3, y + sCELL * 0.3); ctx.stroke();
+          }
+          // 墙名标注：每面墙第一个可见格标名
+          const colInWall = cell.space.col % 8;
+          if (colInWall === 0) {
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = 'rgba(50,40,30,0.8)'; ctx.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(cell.attached.label, x, y);
+          }
+        } else {
+          // 内圈内容区：暖色地板 + 物品文字（日记本/旧茶壶/干花束/未寄的信/一盏灯/椅子）
+          ctx.fillStyle = clrs['floor']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+          ctx.strokeStyle = accentClrs['floor']; ctx.lineWidth = 0.8; ctx.stroke();
+          if (cell.attached.item) {
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#6a5a3a'; ctx.font = '10px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(cell.attached.item, x, y);
+          }
         }
         return;
       }
@@ -871,18 +899,17 @@ const FG = (() => {
     return cells.find(c => c.space.col === col && c.space.row === row) || null;
   }
 
-  // 房间环形卷的总宽（与阵元 expand 的 TOTAL 保持一致：32 格）
-  const BALCONY_TOTAL = 32;
+  // 房间矩阵尺寸（与阵元 expand 一致：8×8）
+  const BALCONY_COLS = 8, BALCONY_ROWS = 8;
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
     pan: function(dx, dy) {
       if (sceneMode === 'balcony') {
-        // 阳台小卷：只允许横向滑动（转身环视），纵向锁定
-        // viewX 取模环形卷总宽——滑到头自动接回起点，永远滑不完
+        // 房间矩阵：横向+纵向滑动环视整个房间，但 clamp 在 8×8 矩阵内
         viewX -= dx / currentScale;
-        const totalPX = BALCONY_TOTAL * STEP;
-        viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        viewY = 0;
+        viewY -= dy / currentScale;
+        viewX = Math.max(0, Math.min(BALCONY_COLS * STEP, viewX));
+        viewY = Math.max(0, Math.min(BALCONY_ROWS * STEP, viewY));
         render();
         return;
       }
