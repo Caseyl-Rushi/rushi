@@ -680,10 +680,11 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-      // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
+      // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心偏上）
+      // 纵向偏上修正：画布上方有顶栏（约 30px），视觉中心应略高于画布几何中心
       if (!viewInitialized) {
         viewX = (32 - 1) * STEP / 2;
-        viewY = (4 - 1) * STEP / 2;
+        viewY = (4 - 1) * STEP / 2 - STEP * 0.3;  // 减 0.3 格，抵消顶栏占据的视觉重心
         viewInitialized = true;
       }
     } else {
