@@ -542,6 +542,9 @@ const FG = (() => {
   const ZOOM_MAX = 4.0;    // 最大缩放倍率（演示阶段暂定）
   let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
   let viewInitialized = false;  // 阳台视角是否已初始化（首次进入时对准矩阵中心）
+  // 滤镜层栈：任意模块通过 filter.add/remove 添加/移除全局氛围层（昼夜/季节/天气/贴图后处理）
+  // 每层：{ id, color, scene: 'street'|'balcony'|'all' }——color 为半透明色，render 末尾统一叠加
+  const filterLayers = [];
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
@@ -570,12 +573,43 @@ const FG = (() => {
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
-    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.connection', 'time.pulse'], p => {
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove'], p => {
+      if (p.channel === 'filter.add') {
+        // 添加滤镜层：{ id, color, scene }——重复 id 覆盖，不重复添加
+        const f = p.payload || {};
+        if (!f.id || !f.color) return;
+        const i = filterLayers.findIndex(x => x.id === f.id);
+        if (i >= 0) filterLayers[i] = { id: f.id, color: f.color, scene: f.scene || 'all' };
+        else filterLayers.push({ id: f.id, color: f.color, scene: f.scene || 'all' });
+        render();
+        return;
+      }
+      if (p.channel === 'filter.remove') {
+        const id = p.payload?.id;
+        const i = filterLayers.findIndex(x => x.id === id);
+        if (i >= 0) { filterLayers.splice(i, 1); render(); }
+        return;
+      }
       if (p.channel === 'time.pulse') {
         const tp = p.payload;
         if (tp && tp.hh !== undefined) {
           const oldHour = gameHour, newHour = tp.hh;
           gameHour = newHour;
+          // 昼夜滤镜层：根据游戏时间更新（滤镜栈取代旧 nightTint if/else）
+          // 0-5 深夜蓝 / 6-8 黎明暖金 / 9-16 白昼透明 / 17-19 黄昏暖橙 / 20-23 夜晚蓝紫
+          let dayColor = null;
+          if (newHour >= 0 && newHour < 6) dayColor = 'rgba(20,20,60,0.35)';
+          else if (newHour >= 6 && newHour < 9) dayColor = 'rgba(40,30,10,0.18)';
+          else if (newHour >= 9 && newHour < 17) dayColor = null;
+          else if (newHour >= 17 && newHour < 20) dayColor = 'rgba(60,40,20,0.22)';
+          else dayColor = 'rgba(25,20,50,0.40)';
+          const i = filterLayers.findIndex(x => x.id === 'daynight');
+          if (dayColor) {
+            if (i >= 0) filterLayers[i].color = dayColor;
+            else filterLayers.push({ id: 'daynight', color: dayColor, scene: 'street' });
+          } else if (i >= 0) {
+            filterLayers.splice(i, 1);  // 白昼：移除滤镜层（无叠加）
+          }
           // 只在黎明/黄昏/午夜时刻触发重绘（减少不必要渲染）
           const isTransition = (oldHour % 3 !== 0 && newHour % 3 === 0) || (newHour === 6 || newHour === 18 || newHour === 0);
           if (isTransition) render();
@@ -699,14 +733,6 @@ const FG = (() => {
       ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     }
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
-    // 昼夜色调：根据游戏时间叠加半透明色层
-    // 0-5 深夜·蓝调 / 6-8 黎明·暖金 / 9-16 白昼·近透明 / 17-19 黄昏·暖橙 / 20-23 夜晚·蓝紫
-    let nightTint = null;
-    if (gameHour >= 0 && gameHour < 6) { nightTint = 'rgba(20,20,60,0.35)'; }  // 深夜蓝
-    else if (gameHour >= 6 && gameHour < 9) { nightTint = 'rgba(40,30,10,0.18)'; }  // 黎明暖金
-    else if (gameHour >= 9 && gameHour < 17) { nightTint = null; }  // 白昼透明
-    else if (gameHour >= 17 && gameHour < 20) { nightTint = 'rgba(60,40,20,0.22)'; }  // 黄昏暖橙
-    else { nightTint = 'rgba(25,20,50,0.40)'; }  // 夜晚蓝紫
     // 统一坐标：世界像素以 scale=1 为基础
     // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
     cells.forEach((cell) => {
@@ -860,10 +886,12 @@ const FG = (() => {
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
     });
-    // 昼夜色调：在所有格子上方叠加半透明色层（整体氛围）
-    if (nightTint) {
-      ctx.globalAlpha = 1;  // 关键：循环里最后一个格的 globalAlpha 可能 <1，必须显式复位，否则夜色层透明度被残留值污染 → 画面明暗闪
-      ctx.fillStyle = nightTint;
+    // 滤镜层栈：所有氛围层（昼夜/季节/天气/贴图后处理）统一在这里叠加
+    // 先复位 globalAlpha=1：循环里最后一个格的 globalAlpha 可能 <1，否则滤镜层透明度被残留值污染 → 画面明暗闪
+    ctx.globalAlpha = 1;
+    for (const f of filterLayers) {
+      if (f.scene !== 'all' && f.scene !== sceneMode) continue;  // 只叠加当前场景的层
+      ctx.fillStyle = f.color;
       ctx.fillRect(0, 0, vw, vh);
     }
     updateSidebar();
