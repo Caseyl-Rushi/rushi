@@ -423,8 +423,9 @@ const D = (() => {
           // 批量注入一次完成（阵元 attach 后会发 terrain.injected 确认）
           T.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.attachBatch', payload: { terrains } });
         } else {
-          // 纯已知区域：无新地形可注入，terrain.injected 永远不会来——直接处理待生成 NPC
-          // （否则 pendingBuildings 会永远悬着，NPC 不会出现在已探索区域）
+          // 纯已知区域：无新地形可注入，terrain.injected 永远不会来
+          // 直接处理待生成 NPC + 通知浮光用已注入的地形重绘（否则画面停在占位色，要滑动才出现）
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
           spawnPendingNPCs();
         }
       }
@@ -664,6 +665,8 @@ const FG = (() => {
     // 清空旧视口缓存，避免残留影响重新展开
     lastReqCol = null; lastReqRow = null;
     viewInitialized = false;  // 新场景视角重新对准中心
+    // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
+    if (sceneMode === 'street') { viewX = 0; viewY = 0; }
     calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
