@@ -100,7 +100,7 @@ const T = (() => {
     if (p.to === 'broadcast') { for (const [n, i] of reg) { if (n !== p.from) d(i.handler); } } else { const t = reg.get(p.to); if (t) d(t.handler); }
     return p.id;
   }
-  function check(p) { const e = []; if (p.channel === 'render.dialogue' && !p.payload.text && !p.payload.quote) e.push('render.dialogue 缺 text/quote'); if (p.channel === 'npc.spawn' && p.payload.count === undefined) e.push('npc.spawn 缺 count'); if (!['query', 'event', 'command', 'response'].includes(p.type)) e.push('未知类型: ' + p.type); return e; }
+  function check(p) { const e = []; if (p.channel === 'render.dialogue' && !p.payload.text && !p.payload.quote) e.push('render.dialogue 缺 text/quote'); if (p.channel === 'npc.spawn' && (!p.payload.cells || !p.payload.cells.length)) e.push('npc.spawn 缺 cells'); if (!['query', 'event', 'command', 'response'].includes(p.type)) e.push('未知类型: ' + p.type); return e; }
   function addLog(p) { log.push(p); if (log.length > 300) log.shift(); updateSidebar(); renderLogPanel(); }
   function getLog() { return log; }
   function startHb(ms) { ti = setInterval(() => { hb++; send({ type: 'event', from: '通衢', to: 'broadcast', channel: 'time.tick', payload: { count: hb } }); document.getElementById('t-tick').textContent = '⏱ #' + hb; }, ms); }
@@ -353,7 +353,7 @@ const D = (() => {
   // 待生成NPC的建筑格位 → 交女娲造血（成功后清空）
   function spawnPendingNPCs() {
     if (pendingBuildings.length > 0) {
-      T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: pendingBuildings.slice(0, 3) } });
+      T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: pendingBuildings.slice(0, 5) } });
       pendingBuildings = [];
     }
   }
@@ -746,7 +746,7 @@ const FG = (() => {
       const worldPY = cell.space.row * STEP + STEP / 2;
       const x = (worldPX - viewX) * currentScale + vw / 2;
       // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
-      const y = (worldPY - viewY) * currentScale + vh / 2 - (sceneMode === 'balcony' ? vh * 0.08 : 0);
+      const y = (worldPY - viewY) * currentScale + vh / 2 - (sceneMode === 'balcony' ? Math.min(40, vh * 0.05) : 0);  // 画面整体上移：封顶 40px（大屏不过分、小屏够用）
       const sSTEP = STEP * currentScale;   // 屏幕上的格距
       const sCELL = CELL * currentScale;   // 屏幕上的格宽
       // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
@@ -1154,7 +1154,8 @@ function closeMemoryPanel() {
 
 function toggleMemoryKeep(memoryId) {
   T.send({ type: 'command', from: '皮肤', to: '呼吸', channel: 'memory.toggleKeep', payload: { memoryId } });
-  // 局部更新：直接改对应卡片的按钮/边框，不重渲染整个面板（避免多次点击闪烁）
+  // 乐观更新：通衢是本地消息（0ms 同步派发），呼吸必定收到并更新——
+  // 本地翻转只是让 UI 立即反馈，最终状态由呼吸模块写入 localStorage 保持一致
   const mem = BR.getMemories().find(m => m.id === memoryId);
   const btn = document.getElementById('keep-' + memoryId);
   if (!mem || !btn) return;
