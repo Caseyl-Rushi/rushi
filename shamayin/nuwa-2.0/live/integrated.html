@@ -536,7 +536,8 @@ const FG = (() => {
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
   let sceneMode = 'street';  // 当前场景：'street' | 'balcony'（缩放阈值触发切换）
   const SCENE_ZOOM_BALCONY = 1.0;   // zoom <= 1.0 → 缩小回阳台
-  const SCENE_ZOOM_STREET = 2.0;   // zoom >= 2.0 → 放大回街道（防抖：不立即切回）
+  const SCENE_ZOOM_STREET = 2.0;   // zoom >= 2.0 → 放大回街道
+  let streetViewX = 0, streetViewY = 0;  // 保存街道视角（进入阳台时暂存，切回时恢复）
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
@@ -565,7 +566,6 @@ const FG = (() => {
         if (tp && tp.hh !== undefined) {
           const oldHour = gameHour, newHour = tp.hh;
           gameHour = newHour;
-          // 只在黎明/黄昏/午夜时刻触发重绘（减少不必要渲染）
           const isTransition = (oldHour % 3 !== 0 && newHour % 3 === 0) || (newHour === 6 || newHour === 18 || newHour === 0);
           if (isTransition) render();
         }
@@ -580,14 +580,15 @@ const FG = (() => {
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
-        // 直接替换：requestViewport 已指定足够大范围，无需合并过滤
         cells = p.payload.cells || [];
-        // 通知丹元当前视口中心（供 NPC 微调使用）
-        T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
-        // 只有 terrain 没注入时才请求丹元注入
-        const needTerrain = cells.some(c => !c.attached.terrain);
-        if (needTerrain) {
-          T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
+        // 阳台模式不需要地形注入（格位自带 terrain），街道模式才注入
+        if (sceneMode === 'street') {
+          const needTerrain = cells.some(c => !c.attached.terrain);
+          if (needTerrain) {
+            T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
+          }
+          // 通知丹元当前视口中心（供 NPC 微调使用）
+          T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
         }
         render(); updateSidebar();
       }
@@ -600,6 +601,7 @@ const FG = (() => {
       if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
     });
     requestViewport();
+    checkSceneSwitch();  // 初始滚动同步：根据 currentScale 确定起始场景
   }
 
   function requestViewport(force) {
@@ -635,7 +637,7 @@ const FG = (() => {
     else if (d.text) { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); }
   }
 
-  // 场景切换：缩小 zoom ≤ 1.0 → 阳台，放大 zoom ≥ 2.0 → 街道
+  // 场景切换：checkSceneSwitch 被 zoom 调用，自己负责清空+请求+保存视角
   let lastSceneSwitch = 0;
   function checkSceneSwitch() {
     const now = Date.now();
@@ -651,8 +653,17 @@ const FG = (() => {
     if (sceneMode !== prev) {
       document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
       T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
-      requestViewport(true);  // 切换场景后立即请求对应数据
+      // 视角保存/恢复：进阳台暂存街道视角，回街道恢复
+      if (sceneMode === 'balcony') {
+        streetViewX = viewX; streetViewY = viewY;
+        viewX = 0; viewY = 0;
+      } else {
+        viewX = streetViewX; viewY = streetViewY;
+      }
+      // 清空旧场景 cells → 渲染显示"展开中" → 请求新数据
+      cells = [];
       render();
+      requestViewport(true);
     }
   }
 
