@@ -203,7 +203,13 @@ const S = (() => {
     for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
       const col = startCol + dc, row = startRow + dr;
       const id = cellId(col, row, grain);
-      const attached = contentRegistry.get(id) || { terrain: null, npc: null };
+      // 注册表没有时：新建默认对象并【写回注册表】——
+      // 否则后续 attachBatch 注入更新的是注册表，而 cells 里的 attached 是独立对象，永远看不到注入的地形
+      let attached = contentRegistry.get(id);
+      if (!attached) {
+        attached = { terrain: null, npc: null };
+        contentRegistry.set(id, attached);
+      }
       cells.push({ id, space: { col, row, grain, scale }, attached });
     }
     return cells;
