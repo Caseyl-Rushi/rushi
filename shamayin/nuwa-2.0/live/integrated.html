@@ -172,30 +172,23 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
-    // 阳台场景：固定 4×4 四方盒子（四边墙 + 中间空地 + 四角功能位）
+    // 阳台场景：小卷·环形横向卷轴（1 行 × 32 格 = 四面墙 × 每面 8 格）
+    // 横向滑动 = 转身环视：契约壁 → 阳台面 → 工作面 → 留白角落 → 回到契约壁（环形）
     if (space.scene === 'balcony') {
       const cells = [];
-      const BW = vp.width || 4, BH = vp.height || 4;
-      for (let r = 0; r < BH; r++) {
-        for (let c = 0; c < BW; c++) {
-          const onEdge = r === 0 || r === BH - 1 || c === 0 || c === BW - 1;
-          const isCorner = (r === 0 || r === BH - 1) && (c === 0 || c === BW - 1);
-          let terrain = 'floor';  // 中间空地
-          if (onEdge) terrain = 'wall';  // 四边墙壁
-          // 四角功能位：用 attached 预填特殊标签（渲染时浮光直接读）
-          let label = null;
-          if (isCorner) {
-            terrain = 'wall';
-            if (r === 0 && c === 0) label = '契约壁';
-            else if (r === 0 && c === BW - 1) label = '阳台面';
-            else if (r === BH - 1 && c === 0) label = '留白角落';
-            else label = '工作面';
-          }
-          // 阳台格位不通过内容注册表——直接内联 terrain + label
-          const id = 'b_' + r + '_' + c;
-          const attached = { terrain, npc: null, label: label || null };
-          cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
-        }
+      const SEG = 8;          // 每面墙的格宽
+      const WALLS = 4;        // 四面墙
+      const TOTAL = SEG * WALLS;  // 32 格环形卷
+      const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];
+      for (let c = 0; c < TOTAL; c++) {
+        const wallIdx = Math.floor(c / SEG);  // 当前格属于哪面墙
+        const label = WALL_LABELS[wallIdx];
+        // 每面墙内部有变化：起点是门/窗/架子的暗示（用 subtype 区分，渲染时读）
+        const pos = c % SEG;
+        const subtype = pos === 0 ? 'door' : pos === 4 ? 'window' : pos === 7 ? 'corner' : 'wall';
+        const id = 'b_' + c;
+        const attached = { terrain: 'wall', npc: null, label, subtype };
+        cells.push({ id, space: { col: c, row: 0, grain: 1, scale: 1 }, attached });
       }
       return cells;
     }
@@ -554,7 +547,13 @@ const FG = (() => {
   function calcCellSize() {
     const dpr = window.devicePixelRatio || 1;
     const vw = cv.width / dpr, vh = cv.height / dpr;
-    CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
+    // 阳台小卷：格子高度按屏幕高度 1 行大格（卷轴感），宽度同比例
+    // 街道：保持 5×4 格视觉密度
+    if (sceneMode === 'balcony') {
+      CELL = Math.min((vw - 60) / 8, (vh - 80) / 1.2);  // 一面墙约 8 格可见，1 行高
+    } else {
+      CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
+    }
     GAP = Math.round(CELL * 0.09);
     STEP = CELL + GAP;
   }
@@ -608,9 +607,9 @@ const FG = (() => {
   }
 
   function requestViewport(force) {
-    // 阳台场景：固定 4×4 盒子，不依赖 viewX/viewY
+    // 阳台场景：小卷·环形横向卷轴（1×32 四面墙，不依赖 viewX/viewY）
     if (sceneMode === 'balcony') {
-      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 4, height: 4 } } });
+      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 32, height: 1 } } });
       return;
     }
     // 街道场景：正常展开
@@ -662,6 +661,7 @@ const FG = (() => {
     else currentScale = 1.0;
     // 清空旧视口缓存，避免残留影响重新展开
     lastReqCol = null; lastReqRow = null;
+    calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     cells = []; render();
@@ -677,9 +677,8 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
-      // 阳台 4×4 格居中：让 viewX/viewY 对准 4×4 格阵的几何中心
-      viewX = (4 - 1) * STEP / 2;
-      viewY = (4 - 1) * STEP / 2;
+      // 阳台小卷：viewX 由 pan 环形取模控制（横向环视），viewY 固定居中（1 行格阵）
+      viewY = 0;
     } else {
       ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     }
@@ -711,6 +710,36 @@ const FG = (() => {
       if (fade <= 0.01) return;
       ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
+      // 阳台小卷·环形横向卷轴：四面墙展开成横排，每面墙有主题色调 + 门/窗/角装饰
+      if (sceneMode === 'balcony' && cell.attached.label) {
+        const wallIdx = { '契约壁': 0, '阳台面': 1, '工作面': 2, '留白角落': 3 }[cell.attached.label] || 0;
+        // 四面墙主题色调：契约壁·赭石 / 阳台面·天青 / 工作面·木褐 / 留白角落·淡灰
+        const WALL_COLORS = ['#b08968', '#7a9a8a', '#9a8a6a', '#8a8a8a'];
+        const wallBase = WALL_COLORS[wallIdx];
+        ctx.fillStyle = wallBase; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+        // 每面墙内部细节：门（段首）/ 窗（段中）/ 墙角（段尾）
+        const subtype = cell.attached.subtype || 'wall';
+        if (subtype === 'door') {
+          // 门：深色竖条
+          ctx.fillStyle = 'rgba(50,40,30,0.6)'; round(ctx, x - sCELL * 0.15, y - sCELL * 0.25, sCELL * 0.3, sCELL * 0.5, 2); ctx.fill();
+        } else if (subtype === 'window') {
+          // 窗：亮色小方块（白天透光感）
+          ctx.fillStyle = 'rgba(220,210,180,0.5)'; round(ctx, x - sCELL * 0.2, y - sCELL * 0.15, sCELL * 0.4, sCELL * 0.3, 2); ctx.fill();
+        } else if (subtype === 'corner') {
+          // 墙角：暗色斜线（转角感）
+          ctx.strokeStyle = 'rgba(50,40,30,0.4)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x - sCELL * 0.3, y - sCELL * 0.3); ctx.lineTo(x + sCELL * 0.3, y + sCELL * 0.3); ctx.stroke();
+        }
+        // 段首标注墙名
+        const colInWall = cell.space.col % 8;
+        if (colInWall === 0) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(50,40,30,0.8)'; ctx.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(cell.attached.label, x, y);
+        }
+        return;
+      }
       // 阳台墙壁：高矩形（比 floor 更扁），深色竖条暗示立面
       if (t === 'wall') {
         ctx.globalAlpha = 0.8;
@@ -841,9 +870,21 @@ const FG = (() => {
     return cells.find(c => c.space.col === col && c.space.row === row) || null;
   }
 
+  // 房间环形卷的总宽（与阵元 expand 的 TOTAL 保持一致：32 格）
+  const BALCONY_TOTAL = 32;
+
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
     pan: function(dx, dy) {
-      if (sceneMode === 'balcony') return;  // 阳台不响应拖拽
+      if (sceneMode === 'balcony') {
+        // 阳台小卷：只允许横向滑动（转身环视），纵向锁定
+        // viewX 取模环形卷总宽——滑到头自动接回起点，永远滑不完
+        viewX -= dx / currentScale;
+        const totalPX = BALCONY_TOTAL * STEP;
+        viewX = ((viewX % totalPX) + totalPX) % totalPX;
+        viewY = 0;
+        render();
+        return;
+      }
       viewX -= dx / currentScale;
       viewY -= dy / currentScale;
       requestViewport();
