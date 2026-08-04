@@ -536,7 +536,9 @@ const FG = (() => {
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
   let sceneMode = 'balcony';  // 初始默认场景：房间（scale=1 是默认初始状态）
   const SCENE_ZOOM_STREET = 4.0;   // 放大到 4 倍 → 穿透进街道（街道从 1 重新开始）
-  const SCENE_ZOOM_BALCONY = 0.25;  // 缩小到 0.25 倍 → 退回房间（房间从 1 重新开始）
+  const SCENE_ZOOM_BALCONY = 0.125;  // 缩小到 0.125 以下 → 退回房间（房间从 1 重新开始）
+  const ZOOM_MIN = 0.125;  // 最小缩放倍率（演示阶段暂定）
+  const ZOOM_MAX = 4.0;    // 最大缩放倍率（演示阶段暂定）
   let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
@@ -850,7 +852,7 @@ const FG = (() => {
     // 缩放：只重绘画布。checkSceneSwitch 自带 800ms 防抖，不用担心频繁切换
     zoom: function(dir) {
       const old = currentScale;
-      currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
+      currentScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       if (currentScale !== old) {
         render();
         checkSceneSwitch();
