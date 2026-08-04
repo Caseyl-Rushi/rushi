@@ -537,6 +537,7 @@ const FG = (() => {
   let sceneMode = 'street';  // 当前场景：'street' | 'balcony'（缩放阈值触发切换）
   const SCENE_ZOOM_BALCONY = 1.2;   // zoom < 1.2 → 阳台（滞后阈值）
   const SCENE_ZOOM_STREET = 1.8;   // zoom > 1.8 → 街道（中间死区不横跳）
+  let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
@@ -836,12 +837,14 @@ const FG = (() => {
       requestViewport();
       render();
     },
-    // 缩放：checkSceneSwitch 内部已调 requestViewport，不重复
+    // 缩放：只重绘画布。滚轮停止 500ms 后才检查是否该切换场景
     zoom: function(dir) {
       const old = currentScale;
       currentScale = Math.max(0.25, Math.min(16, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       if (currentScale !== old) {
-        checkSceneSwitch();
+        render();
+        clearTimeout(zoomSettleTimer);
+        zoomSettleTimer = setTimeout(() => { checkSceneSwitch(); }, 500);
       }
     } };
 })();
