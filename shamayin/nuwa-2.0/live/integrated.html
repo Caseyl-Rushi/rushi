@@ -545,6 +545,24 @@ const FG = (() => {
   // 滤镜层栈：任意模块通过 filter.add/remove 添加/移除全局氛围层（昼夜/季节/天气/贴图后处理）
   // 每层：{ id, color, scene: 'street'|'balcony'|'all' }——color 为半透明色，render 末尾统一叠加
   const filterLayers = [];
+
+  // 昼夜滤镜层：根据当前 gameHour 更新 daynight 层（0-5 深夜蓝 / 6-8 黎明暖金 / 9-16 白昼透明 / 17-19 黄昏暖橙 / 20-23 夜晚蓝紫）
+  // 抽出独立函数：time.pulse 和场景切换两处调用——场景切换瞬间滤镜立即就位，不等下一次 pulse
+  function updateDaynightLayer() {
+    let dayColor = null;
+    if (gameHour >= 0 && gameHour < 6) dayColor = 'rgba(20,20,60,0.35)';
+    else if (gameHour >= 6 && gameHour < 9) dayColor = 'rgba(40,30,10,0.18)';
+    else if (gameHour >= 9 && gameHour < 17) dayColor = null;
+    else if (gameHour >= 17 && gameHour < 20) dayColor = 'rgba(60,40,20,0.22)';
+    else dayColor = 'rgba(25,20,50,0.40)';
+    const i = filterLayers.findIndex(x => x.id === 'daynight');
+    if (dayColor) {
+      if (i >= 0) filterLayers[i].color = dayColor;
+      else filterLayers.push({ id: 'daynight', color: dayColor, scene: 'all' });  // 昼夜滤镜全场景生效（与原 nightTint 行为一致）
+    } else if (i >= 0) {
+      filterLayers.splice(i, 1);  // 白昼：移除滤镜层（无叠加）
+    }
+  }
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
   const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
@@ -595,21 +613,7 @@ const FG = (() => {
         if (tp && tp.hh !== undefined) {
           const oldHour = gameHour, newHour = tp.hh;
           gameHour = newHour;
-          // 昼夜滤镜层：根据游戏时间更新（滤镜栈取代旧 nightTint if/else）
-          // 0-5 深夜蓝 / 6-8 黎明暖金 / 9-16 白昼透明 / 17-19 黄昏暖橙 / 20-23 夜晚蓝紫
-          let dayColor = null;
-          if (newHour >= 0 && newHour < 6) dayColor = 'rgba(20,20,60,0.35)';
-          else if (newHour >= 6 && newHour < 9) dayColor = 'rgba(40,30,10,0.18)';
-          else if (newHour >= 9 && newHour < 17) dayColor = null;
-          else if (newHour >= 17 && newHour < 20) dayColor = 'rgba(60,40,20,0.22)';
-          else dayColor = 'rgba(25,20,50,0.40)';
-          const i = filterLayers.findIndex(x => x.id === 'daynight');
-          if (dayColor) {
-            if (i >= 0) filterLayers[i].color = dayColor;
-            else filterLayers.push({ id: 'daynight', color: dayColor, scene: 'street' });
-          } else if (i >= 0) {
-            filterLayers.splice(i, 1);  // 白昼：移除滤镜层（无叠加）
-          }
+          updateDaynightLayer();  // 昼夜滤镜层随游戏时间更新
           // 只在黎明/黄昏/午夜时刻触发重绘（减少不必要渲染）
           const isTransition = (oldHour % 3 !== 0 && newHour % 3 === 0) || (newHour === 6 || newHour === 18 || newHour === 0);
           if (isTransition) render();
@@ -710,6 +714,7 @@ const FG = (() => {
     calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
+    updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
     cells = []; render();
     requestViewport(true);
   }
