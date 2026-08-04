@@ -172,18 +172,20 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
-    // 阳台场景：4×32 环视矩阵——4 行 = 四面墙，每面墙横贯 32 列全宽
-    // 横向滑动 = 沿一面墙走（看完整展开）；纵向切换 = 换一面墙
+    // 阳台场景：4×32 环视矩阵 = 一面墙切 4 条横带（每条 1×32），纵向叠成完整墙面
+    // 横向 32 列每 8 列一组 = 逻辑上的一堵墙（四面墙铺开在 32 列上）
+    // 横向滑动 = 沿墙走（跨 8 列边界切换逻辑墙），纵向 4 行 = 墙的 4 个高度层
     if (space.scene === 'balcony') {
       const cells = [];
-      const ROWS = 4, WALL_W = 32;   // 4 行（四面墙）× 每面墙 32 列
-      const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];
+      const ROWS = 4, COLS = 32;   // 4 行高度层 × 32 列横向展开
+      const SEG = 8;               // 每 8 列 = 一堵逻辑墙
+      const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];  // 四段逻辑墙
       for (let r = 0; r < ROWS; r++) {
-        const label = WALL_LABELS[r];
-        for (let c = 0; c < WALL_W; c++) {
-          // 沿墙位置：0=入口 8=窗 16=窗 24=角落（每 8 格一个特征点）
-          const pos = c % 8;
-          const subtype = c === 0 ? 'door' : c === 8 ? 'window' : c === 16 ? 'window' : c === 24 ? 'corner' : 'wall';
+        for (let c = 0; c < COLS; c++) {
+          const wallIdx = Math.floor(c / SEG);   // 当前列属于哪堵逻辑墙
+          const label = WALL_LABELS[wallIdx];
+          const pos = c % SEG;                   // 墙内位置
+          const subtype = pos === 0 ? 'door' : pos === 4 ? 'window' : pos === 7 ? 'corner' : 'wall';
           const id = 'b_' + r + '_' + c;
           const attached = { terrain: 'wall', npc: null, label, subtype };
           cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
@@ -730,8 +732,9 @@ const FG = (() => {
           ctx.strokeStyle = 'rgba(50,40,30,0.4)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(x - sCELL * 0.3, y - sCELL * 0.3); ctx.lineTo(x + sCELL * 0.3, y + sCELL * 0.3); ctx.stroke();
         }
-        // 每面墙（每行）首格标墙名
-        if (cell.space.col === 0) {
+        // 每堵逻辑墙（每 8 列）段首标墙名
+        const colInWall = cell.space.col % 8;
+        if (colInWall === 0) {
           ctx.globalAlpha = 1;
           ctx.fillStyle = 'rgba(50,40,30,0.8)'; ctx.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(cell.attached.label, x, y);
