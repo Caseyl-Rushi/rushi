@@ -47,6 +47,7 @@ canvas{display:block}
   <div class="top-m on"><span class="dot"></span>阵元</div><div class="top-m on"><span class="dot"></span>女娲</div><div class="top-m on"><span class="dot"></span>丹元</div><div class="top-m on"><span class="dot"></span>浮光</div><div class="top-m on"><span class="dot"></span>呼吸</div><div class="top-m on"><span class="dot"></span>皮肤</div><div class="top-sep"></div>
   <span class="top-info" id="t-tick">⏱ 就绪</span>
   <span class="top-info" id="t-layer">街道</span>
+  <span class="top-info" id="t-time" style="color:var(--green)">新年·春·第一天 00:00</span>
   <button class="top-info" id="t-memory-btn" onclick="openMemoryPanel()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">📖 记忆</button>
 </div>
 
@@ -105,6 +106,49 @@ const T = (() => {
   function startHb(ms) { ti = setInterval(() => { hb++; send({ type: 'event', from: '通衢', to: 'broadcast', channel: 'time.tick', payload: { count: hb } }); document.getElementById('t-tick').textContent = '⏱ #' + hb; }, ms); }
   function getHb() { return hb; }
   return { register, send, getLog, addFilter, startHb, getHb };
+})();
+
+// ═══════════════════════════════════════════
+// 时序 · 游戏时钟（W1·世界基座）
+// tick → 15虚拟分钟 → 昼夜更替 → 季节流转
+// 丹元行为调度、浮光光照、皮肤场景切换皆由此时序驱动
+// ═══════════════════════════════════════════
+const CL = (() => {
+  // 起点：立春 00:00（农历新年第一天）
+  let yy = 1, season = 0, dd = 1, hh = 0, mm = 0;
+  const SEASON_NAMES = ['春', '夏', '秋', '冬'];
+  const MINUTES_PER_TICK = 15;  // 每个通衢 tick = 15 游戏分钟
+  const MINUTES_PER_DAY = 24 * 60;  // 1440 分钟
+  const DAYS_PER_SEASON = 28;  // 一季 = 28 天（简化农历）
+  const TICKS_PER_DAY = MINUTES_PER_DAY / MINUTES_PER_TICK;  // 96 ticks
+
+  function init() {
+    T.register('时序', ['time.tick'], p => {
+      if (p.channel !== 'time.tick') return;
+      advance();
+      // 更新顶部游戏时间显示
+      document.getElementById('t-time').textContent = dayStr() + ' ' + timeStr();
+      // 广播结构化游戏时间：丹元调度、浮光光照都消费此信号
+      T.send({ type: 'event', from: '时序', to: 'broadcast', channel: 'time.pulse', payload: { yy, season: SEASON_NAMES[season], dd, hh, mm, isDawn: hh === 6 && mm < MINUTES_PER_TICK, isDusk: hh === 18 && mm < MINUTES_PER_TICK, isNewDay: hh === 0 && mm < MINUTES_PER_TICK, timeStr: timeStr(), dayStr: dayStr() } });
+    });
+  }
+
+  function advance() {
+    mm += MINUTES_PER_TICK;
+    while (mm >= 60) { mm -= 60; hh++; }
+    while (hh >= 24) { hh -= 24; dd++;
+      document.getElementById('t-tick').textContent = '🌅 第' + dd + '天';
+    }
+    while (dd > DAYS_PER_SEASON) { dd -= DAYS_PER_SEASON; season++; }
+    while (season >= 4) { season -= 4; yy++;
+      document.getElementById('t-layer').textContent = '第' + yy + '年';
+    }
+  }
+
+  // 格式化：辰时三刻 / 申时初 等（中式时辰表达，原型期用数字）
+  function timeStr() { return hh.toString().padStart(2,'0') + ':' + mm.toString().padStart(2,'0'); }
+  function dayStr() { return '第' + yy + '年·' + SEASON_NAMES[season] + '·第' + dd + '天'; }
+  return { init, timeStr, dayStr, now: () => ({ yy, season: SEASON_NAMES[season], dd, hh, mm }) };
 })();
 
 // ═══ 免疫 · 两道出站防火墙 ═══
@@ -215,6 +259,7 @@ const D = (() => {
   let currentCells = [];   // 最近一次展开的格位缓存（time.tick 微调用，不重新展开）
   let viewCenterX = 0;   // 当前视口中心（浮光通知）
   let viewCenterY = 0;   // 当前视口中心行
+  let latestTime = null; // 最近一次 time.pulse 数据（W2 行为调度器用）
 
   // 世界在呼吸：微调 NPC 位置（不重新展开、不碰视口，直接改共享引用）
   // 通衢消息传引用：npc.dx/dy 改了，浮光重绘即见
@@ -240,7 +285,14 @@ const D = (() => {
   }
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse'], p => {
+      if (p.channel === 'time.pulse') {
+        // 行为调度器将在 W2 实现：居民作息/诱饵/事件在此消费时序脉冲
+        // 目前仅记录最新时间（供对话场景上下文使用）
+        const tp = p.payload;
+        if (tp) { latestTime = tp; }  // 将来用 tp.hh/dd/season 做调度
+        return;
+      }
       if (p.channel === 'viewport.changed') {
         viewCenterX = p.payload?.viewX || 0;
         viewCenterY = p.payload?.viewY || 0;
@@ -757,7 +809,7 @@ function updateSidebar() {
   document.getElementById('s-err').textContent = log.filter(l => l.type === 'error').length;
 }
 
-const clrs = { '皮肤': '#d4a574', '女娲': '#5a9a5a', '丹元': '#8a5aaa', '阵元': '#9a9a6a', '通衢': '#4a8aba', '浮光': '#5a8a9a' };
+const clrs = { '皮肤': '#d4a574', '女娲': '#5a9a5a', '丹元': '#8a5aaa', '阵元': '#9a9a6a', '通衢': '#4a8aba', '浮光': '#5a8a9a', '时序': '#6a9a8a' };
 
 function renderLogPanel() {
   const logs = T.getLog().slice(-25);
@@ -777,11 +829,12 @@ function renderLogPanel() {
 // ═══════════════════════════════════════════
 // 启动前：通衢自己也需要在注册表中（心跳信号需要）
 T.register('通衢', ['system.default'], () => {});
-S.init(); D.init(); N.init(); FG.init(); P.init(); BR.init();
-T.startHb(3000);
+CL.init(); S.init(); D.init(); N.init(); FG.init(); P.init(); BR.init();
+T.startHb(3000);  // 每 3 秒 = 15 游戏分钟（1 游戏天 = 4.8 现实分钟）
 
 console.log('╔══════════════════════════════╗');
 console.log('║ 如是 · 集成闭环            ║');
+console.log('║ 8月·世界基座  ▏时序 ▏预载  ║');
 console.log('║ 阵元展开 → 丹元地形        ║');
 console.log('║ → 女娲NPC → 浮光渲染     ║');
 console.log('║ 皮肤点击 → 通衢 → 丹元    ║');
