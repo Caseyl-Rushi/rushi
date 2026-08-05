@@ -707,7 +707,7 @@ const FG = (() => {
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
-    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove'], p => {
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove'], p => {
       if (p.channel === 'filter.add') {
         // 添加滤镜层：{ id, color, scene }——重复 id 覆盖，不重复添加
         const f = p.payload || {};
@@ -762,7 +762,7 @@ const FG = (() => {
         render();  // cells 引用注册表，terrain/npc 注入后自动可见
         setTimeout(() => { renderRefreshing = false; }, 100);
       }
-      if (p.channel === 'render.bubble') { show(p.payload); render(); }
+      if (p.channel === 'render.dialogue' || p.channel === 'render.bubble') { show(p.payload); render(); }
       if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
     });
     checkSceneSwitch();  // 先确定场景（根据 currentScale）
