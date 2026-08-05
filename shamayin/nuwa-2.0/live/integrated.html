@@ -575,9 +575,9 @@ const N = (() => {
 
   // AI 请求（接入外部接口，fallback 到本地台词池）
   const AI_API = 'https://api.deepseek.com/v1/chat/completions';
-  let aiKey = null;  // AI Key (from localStorage)
+  let aiKey = (() => { try { return localStorage.getItem('rushi_ai_key'); } catch(e) { return null; } })();  // 从浏览器本地存储读取
+  const AI_ENABLED = aiKey && aiKey.length > 10;  // 有 key 且长度合理才启用 AI
   const AI_TIMEOUT = 1500;  // 1.5s 内没有返回就降级到本地台词
-  const AI_ENABLED = false;  // Key 已移除·以下一行恢复: aiKey 从 localStorage 注册
 
   async function callAI(npc, level, hour, memoryCount) {
     if (!AI_ENABLED || !npc || !npc.name) return null;
