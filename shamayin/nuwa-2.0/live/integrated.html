@@ -828,9 +828,29 @@ const FG = (() => {
         render();  // cells 引用注册表，terrain/npc 注入后自动可见
         setTimeout(() => { renderRefreshing = false; }, 100);
       }
-      if (p.channel === 'render.dialogue') { show(p.payload); render(); }
+      if (p.channel === 'render.dialogue') {
+        // AI 替换：收到 replace=true → 不弹新气泡，直接替换当前气泡内容
+        if (p.payload.replace) {
+          const pEl = document.getElementById('popup');
+          if (pEl.classList.contains('show')) {
+            pEl.querySelector('.q').textContent = p.payload.text || p.payload.quote || '';
+          }
+          return;
+        }
+        show(p.payload); render();
+      }
       if (p.channel === 'render.bubble') { show({ text: p.payload.text, isRumor: true }); render(); }
-      if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
+      if (p.channel === 'npc.dialogue' && p.type === 'response') {
+        // AI 替换：收到 replace → 不弹新气泡，只更新现有气泡文本
+        if (p.payload.replace) {
+          const pEl = document.getElementById('popup');
+          if (pEl.classList.contains('show')) {
+            pEl.querySelector('.q').textContent = p.payload.quote || '';
+          }
+          return;
+        }
+        show({ npc: p.payload.npc, quote: p.payload.quote }); render();
+      }
     });
     checkSceneSwitch();  // 先确定场景（根据 currentScale）
     requestViewport();   // 再根据已确定的场景请求数据
