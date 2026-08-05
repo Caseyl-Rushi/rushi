@@ -762,7 +762,8 @@ const FG = (() => {
         render();  // cells 引用注册表，terrain/npc 注入后自动可见
         setTimeout(() => { renderRefreshing = false; }, 100);
       }
-      if (p.channel === 'render.dialogue' || p.channel === 'render.bubble') { show(p.payload); render(); }
+      if (p.channel === 'render.dialogue') { show(p.payload); render(); }
+      if (p.channel === 'render.bubble') { show({ text: p.payload.text, isRumor: true }); render(); }
       if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
     });
     checkSceneSwitch();  // 先确定场景（根据 currentScale）
@@ -799,7 +800,11 @@ const FG = (() => {
   function show(d) {
     const p = document.getElementById('popup');
     if (d.npc) { p.innerHTML = '<div class="n">' + d.npc.name + '</div><div class="r">' + d.npc.role + '</div><div class="q">' + (d.quote || '……') + '</div><div class="t">' + (d.npc.tag || '') + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 4000); }
-    else if (d.text) { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); }
+    // 传言：灰色小字 + "某某听说的"——和直接对话区分
+    else if (d.text) {
+      if (d.isRumor) { p.innerHTML = '<div class="q" style="color:#8a8a6a;font-size:11px">💬 ' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 4000); }
+      else { p.innerHTML = '<div class="q">' + d.text + '</div>'; p.classList.add('show'); setTimeout(() => p.classList.remove('show'), 3000); }
+    }
   }
 
   // 场景切换：缩小 zoom ≤ 1.0 → 阳台，放大 zoom ≥ 2.0 → 街道
