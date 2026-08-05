@@ -376,15 +376,17 @@ const D = (() => {
   }
 
   function trySpreadRumor(hh, currentCells) {
-    if (Math.floor(hh) === lastRumorHour || hash(Math.floor(hh), Math.floor(Date.now()/1000), 88) % 7 !== 0) return;
+    // 确定性种子：用 hh+tick 计数代替 Date.now()——同一游戏时刻世界状态一致
+    const seed = kindnessTicker + Math.floor(hh);
+    if (Math.floor(hh) === lastRumorHour || hash(Math.floor(hh), seed, 88) % 7 !== 0) return;
     lastRumorHour = Math.floor(hh);
     if (!currentCells || !currentCells.length || rumorPool.length === 0) return;
-    const source = rumorPool[hash(Math.floor(hh), Math.floor(Date.now()/1000), 89) % rumorPool.length];
+    const source = rumorPool[hash(Math.floor(hh), seed, 89) % rumorPool.length];
     if (!source) return;
-    const rumor = RUMOR_TEMPLATES[hash(Math.floor(hh), Math.floor(Date.now()/1000), 90) % RUMOR_TEMPLATES.length];
+    const rumor = RUMOR_TEMPLATES[hash(Math.floor(hh), seed, 90) % RUMOR_TEMPLATES.length];
     const candidates = currentCells.filter(c => c.attached?.npc && c.attached.npc.id !== source.npcId);
     if (!candidates.length) return;
-    const target = candidates[hash(Math.floor(hh), Math.floor(Date.now()/1000), 91) % candidates.length];
+    const target = candidates[hash(Math.floor(hh), seed, 91) % candidates.length];
     const quote = source.name + '说：' + rumor;
     T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.bubble', payload: { npc: target.attached.npc, text: quote } });
   }
@@ -402,7 +404,8 @@ const D = (() => {
   let kindnessTicker = 0, activeKindness = [];
 
   function trySpawnKindness(hh, cells) {
-    activeKindness = activeKindness.filter(k => k.expiresAt > hh);
+    // 改用 kindnessTicker 绝对计数做过期判断（替代 hh 循环 0-23 导致跨天不过期）
+    activeKindness = activeKindness.filter(k => k.expiresAt > kindnessTicker);
     kindnessTicker++;
     if (kindnessTicker % 20 !== 0 || (hash(Math.floor(hh), kindnessTicker, 99) % 3 !== 0)) return;
     if (!cells || !cells.length) return;
@@ -417,7 +420,7 @@ const D = (() => {
     if (!pool.length) return;
     const picked = pool[hash(Math.floor(hh), kindnessTicker, 100) % pool.length];
     const evt = preferred.find(e => e.where === picked.attached.terrain) || preferred[0];
-    activeKindness.push({ cellId: picked.id, event: evt, expiresAt: hh + 4 });
+    activeKindness.push({ cellId: picked.id, event: evt, expiresAt: kindnessTicker + 16 });  // expiresAt 用 ticks 计数（约 4 游戏小时）
     T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
   }
 
