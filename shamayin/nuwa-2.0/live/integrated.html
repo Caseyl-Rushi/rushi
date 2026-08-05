@@ -358,6 +358,31 @@ const D = (() => {
     }
   }
 
+  // 偶发善意事件：世界的无心之举——梅阿姨多放了一屉包子、公园长椅上有只猫
+  // 不通知、不推送、不喊口号——你走过就看见，走过没看见也没关系
+  const KINDNESS_EVENTS = [
+    { text: '（梅阿姨多放了一屉包子在路边，蒸汽还没散。）', icon: '🥟', where: 'road' },
+    { text: '（一只橘猫趴在长椅上打盹。你走近，它翻了个身。）', icon: '🐈', where: 'park' },
+    { text: '（修理工店门口，一把修好的伞靠在墙上。伞柄上贴了张纸条："不用还"。）', icon: '☂', where: 'building' },
+    { text: '（茶馆门口的小黑板上写了一行粉笔字："今日桂花糕，不用钱，自己拿"。）', icon: '🍰', where: 'teahouse' },
+    { text: '（图书馆门口，一本旧书放在台阶上。翻开的那页夹了一片干叶子。）', icon: '📖', where: 'library' },
+    { text: '（路口的水洼里漂着一只纸船，有人叠的。）', icon: '⛵', where: 'crossroad' }
+  ];
+  let kindnessTicker = 0, activeKindness = [];
+
+  function trySpawnKindness(hh, cells) {
+    activeKindness = activeKindness.filter(k => k.expiresAt > hh);
+    kindnessTicker++;
+    if (kindnessTicker % 20 !== 0 || (hash(Math.floor(hh), kindnessTicker, 99) % 3 !== 0)) return;
+    if (!cells || !cells.length) return;
+    const pool = cells.filter(c => c.attached?.terrain && KINDNESS_EVENTS.some(e => e.where === c.attached.terrain));
+    if (!pool.length) return;
+    const picked = pool[hash(Math.floor(hh), kindnessTicker, 100) % pool.length];
+    const evt = KINDNESS_EVENTS.find(e => e.where === picked.attached.terrain) || KINDNESS_EVENTS[0];
+    activeKindness.push({ cellId: picked.id, event: evt, expiresAt: hh + 4 });
+    T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+  }
+
   function init() {
     T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse'], p => {
       if (p.channel === 'time.pulse') {
@@ -366,6 +391,7 @@ const D = (() => {
         if (tp) {
           latestTime = tp;
           scheduleNPCs(tp.hh);  // 每次时间变化都调度一次
+          trySpawnKindness(tp.hh, currentCells);  // 偶发善意事件：世界的无心之举
           // 新天/新季/新年 → 刷新一次地形注入（地貌外观随季节微变）
           if (tp.isDawn) {
             T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
@@ -440,6 +466,12 @@ const D = (() => {
       
       if (p.channel === 'player.interact') {
         const cell = p.payload?.cell;
+        // 偶发善意物件优先：点击无声的温暖 → 弹出温柔文字
+        const kd = activeKindness.find(k => k.cellId === cell?.id);
+        if (kd) {
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { text: kd.event.text, npc: null } });
+          return;
+        }
         const npc = cell?.attached?.npc;
         if (npc) {
           // 1. 先通知呼吸写记忆（记录这次互动）
@@ -454,7 +486,7 @@ const D = (() => {
       }
     });
   }
-  return { terrainFor, init };
+  return { terrainFor, init, getKindnessFor: (cellId) => activeKindness.find(k => k.cellId === cellId) || null };
 })();
 
 // ═══════════════════════════════════════════
@@ -939,6 +971,15 @@ const FG = (() => {
         ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
         ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
+      }
+      // 偶发善意物件：格位上飘着的无声温暖——🥟🐈☂🍰📖⛵
+      const kindness = D.getKindnessFor(cell.id);
+      if (kindness) {
+        ctx.globalAlpha = 1;
+        ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(kindness.event.icon, x, y - sCELL * 0.3);
+        ctx.fillStyle = 'rgba(250,220,140,0.12)';
+        ctx.beginPath(); ctx.arc(x, y - sCELL * 0.3, sCELL * 0.25, 0, Math.PI * 2); ctx.fill();
       }
     });
     // 滤镜层栈：所有氛围层（昼夜/季节/天气/贴图后处理）统一在这里叠加
