@@ -406,10 +406,17 @@ const D = (() => {
     kindnessTicker++;
     if (kindnessTicker % 20 !== 0 || (hash(Math.floor(hh), kindnessTicker, 99) % 3 !== 0)) return;
     if (!cells || !cells.length) return;
-    const pool = cells.filter(c => c.attached?.terrain && KINDNESS_EVENTS.some(e => e.where === c.attached.terrain));
+    // 按时间偏好选事件：清晨（包子/桂花糕/旧书）·午后（猫/纸船）·傍晚（伞/猫）·深夜（桂花糕/旧书）
+    let preferred = KINDNESS_EVENTS;
+    if (hh >= 5 && hh < 10) preferred = KINDNESS_EVENTS.filter(e => e.where === 'road' || e.where === 'teahouse' || e.where === 'library');
+    else if (hh >= 10 && hh < 17) preferred = KINDNESS_EVENTS.filter(e => e.where === 'park' || e.where === 'crossroad' || e.where === 'library');
+    else if (hh >= 17 && hh < 22) preferred = KINDNESS_EVENTS.filter(e => e.where === 'building' || e.where === 'park' || e.where === 'crossroad');
+    else preferred = KINDNESS_EVENTS.filter(e => e.where === 'teahouse' || e.where === 'library');
+    // 从匹配当前时段的池中选
+    const pool = cells.filter(c => c.attached?.terrain && preferred.some(e => e.where === c.attached.terrain));
     if (!pool.length) return;
     const picked = pool[hash(Math.floor(hh), kindnessTicker, 100) % pool.length];
-    const evt = KINDNESS_EVENTS.find(e => e.where === picked.attached.terrain) || KINDNESS_EVENTS[0];
+    const evt = preferred.find(e => e.where === picked.attached.terrain) || preferred[0];
     activeKindness.push({ cellId: picked.id, event: evt, expiresAt: hh + 4 });
     T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
   }
