@@ -592,7 +592,7 @@ const N = (() => {
     const prompt = `你是一个名叫"${npc.name}"的${npc.role}，生活在一条叫"萤火巷"的街上。` +
       `你的性格标签是"${npc.tag || '温和的'}"。现在是${moodDesc[mood] || '白天'}。` +
       `你和一个玩家互动，你们的关系是"${connectionNames[Math.min(4, level)]}"。` +
-      `请不要说励志、煽情、教条的话。说一句日常的、真实的、你能说出口的话。不超过30字。`;
+      `请不要说励志、煽情、教条的话。不要直接回答问题、不要提供建议、不要说教。说一句日常的、真实的、你会说出口的话。不超过30字。`;
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), AI_TIMEOUT);
