@@ -554,17 +554,7 @@ const N = (() => {
   // 浅层（0-1 陌生人/面熟）：寒暄、表面的日常
   // 中层（2-3 熟人/信任）：真实的生活、偶尔的情绪
   // 深层（4 牵挂）：掏心窝子的话、彼此的默契
-  function coreQuote(npc, level, hour, memoryCount) {
-    const clue = memoryClue(memoryCount);
-    // 根据连接度深度选对应的台词层
-    let base = npc.quote || '……';
-    if (level >= 3 && npc.deep?.length) base = npc.deep[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * npc.deep.length)];
-    else if (level >= 2 && npc.mid?.length) base = npc.mid[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * npc.mid.length)];
-    // 记忆线索微调：同一层级，互动次数不同仍有细微变化
-    if (clue === 'oldfriend' && level >= 2) base = '还记得吗，' + base;
-    else if (clue === 'first') base = '第一次见到你，' + base;
-    return base;
-  }
+  function coreQuote(npc, level, hour, memoryCount) { return coreQuoteFallback(npc, level, hour, memoryCount); }
   // 时间感知：清晨/午后/深夜的对话倾向
   function timeMood(hour) {
     if (hour >= 5 && hour < 9) return 'early';    // 清晨：刚醒不久，话少而温和
@@ -578,6 +568,62 @@ const N = (() => {
     if (count <= 2) return 'familiar';
     if (count <= 5) return 'regular';
     return 'oldfriend';
+  }
+
+  // AI 日志：每条对话都存一份，方便回溯 NPC 说了什么
+  let aiLog = [];  // [{ npc, level, time, prompt, response, ms }]
+
+  // AI 请求（接入外部接口，fallback 到本地台词池）
+  const AI_API = 'https://api.deepseek.com/v1/chat/completions';
+  const AI_KEY = 'sk-2a13718222964957886a870d41059aad';  // Casey's key — 请勿将此文件公开分享
+  const AI_TIMEOUT = 1500;  // 1.5s 内没有返回就降级到本地台词
+  const AI_ENABLED = true;  // 总开关：false 则全走本地 fallback
+
+  async function callAI(npc, level, hour, memoryCount) {
+    if (!AI_ENABLED || !npc || !npc.name) return null;
+    const mood = timeMood(hour);
+    const clue = memoryClue(memoryCount);
+    // 组装 prompt
+    const connectionNames = ['陌生人', '面熟', '熟人', '信任', '牵挂'];
+    const moodDesc = { early: '清晨', daytime: '白天', evening: '傍晚', night: '深夜' };
+    const prompt = `你是一个名叫"${npc.name}"的${npc.role}，生活在一条叫"萤火巷"的街上。` +
+      `你的性格标签是"${npc.tag || '温和的'}"。现在是${moodDesc[mood] || '白天'}。` +
+      `你和一个玩家互动，你们的关系是"${connectionNames[Math.min(4, level)]}"。` +
+      `请不要说励志、煽情、教条的话。说一句日常的、真实的、你能说出口的话。不超过30字。`;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), AI_TIMEOUT);
+      const res = await fetch(AI_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AI_KEY },
+        body: JSON.stringify({ model: 'deepseek-chat', messages: [{ role: 'user', content: prompt }], max_tokens: 60, temperature: 0.8 }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const aiText = data.choices?.[0]?.message?.content?.trim();
+      if (aiText && aiText.length > 1) {
+        aiLog.push({ npc: npc.name, level, time: hour, prompt, response: aiText, ms: Date.now() });
+        if (aiLog.length > 500) aiLog.shift();
+        return aiText;
+      }
+    } catch (e) {
+      // fallback 到本地台词池——AI 不可用时 NPC 依然能说话
+      console.log('[女娲·AI] fallback:', e.message);
+    }
+    return null;
+  }
+
+  // 本地台词池（AI 不可用时的 fallback）
+  function coreQuoteFallback(npc, level, hour, memoryCount) {
+    const clue = memoryClue(memoryCount);
+    let base = npc.quote || '……';
+    if (level >= 3 && npc.deep?.length) base = npc.deep[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * npc.deep.length)];
+    else if (level >= 2 && npc.mid?.length) base = npc.mid[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * npc.mid.length)];
+    if (clue === 'oldfriend' && level >= 2) base = '还记得吗，' + base;
+    else if (clue === 'first') base = '第一次见到你，' + base;
+    return base;
   }
   function spawnNPC(col, row, seq) {
     const qi = Math.floor(dr(col, row, WS + 3) * quotes.length);
@@ -612,10 +658,20 @@ const N = (() => {
         const hour = ctx.hour !== undefined ? ctx.hour : 12;
         const memCount = ctx.memories || 0;
 
-        // 核心话语：根据连接度深度 + NPC内在台词库 → 选对应层级的台词
-        const core = coreQuote(npc, level, hour, memCount);
+        // 核心话语：异步 AI（本地 fallback 先行占位，不给空白）——AI 到后替换
+        const core = coreQuote(npc, level, hour, memCount);  // 本地 fallback 立即返回
+        // AI 异步请求：到了一定时间后自动更新
+        callAI(npc, level, hour, memCount).then(aiText => {
+          if (aiText) {
+            // 用 AI 回复替换核心话语（本地 fallback 只是占位）
+            const aiQuote = (greeting ? greeting + ' ' : '') + aiText + closing;
+            // 通知呼吸更新记忆 fullText（AI 版本）
+            T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote: aiQuote, style, hasAI: true }, replyTo: p.id });
+          }
+        }).catch(() => {});
 
-        // 开场 + 收尾：三段式不变，但增加了更细粒度的连接度表达
+        // 开场 + 收尾：三段式不变（先本地组装，不等 AI）
+        // greeting / closing 在后面算完 quote 统一装进 style
         const GREETINGS = {
           0: '(他/她看了你一眼)',
           1: '(他/她好像认出你)',
