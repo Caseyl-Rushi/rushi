@@ -358,6 +358,37 @@ const D = (() => {
     }
   }
 
+  // 传言系统：NPC 之间偶尔提到你——不是推送，是你恰好听见
+  const RUMOR_TEMPLATES = [
+    '听说有个新来的，在茶馆坐了很久。',
+    '昨天有人在面包店门口站了半天。',
+    '那个常来的人，话不多，但每次来都会坐下听会儿。',
+    '有个年轻人最近常来这条街。不吵，挺好的。',
+    '街上最近多了个人。我没见过，但老张说见过。'
+  ];
+  let lastRumorHour = -1, rumorPool = [];
+
+  function recordRumorSource(npc) {
+    if (!npc || !npc.id) return;
+    const i = rumorPool.findIndex(r => r.npcId === npc.id);
+    if (i >= 0) rumorPool[i].lastSeen = Date.now();
+    else rumorPool.push({ npcId: npc.id, name: npc.name, lastSeen: Date.now() });
+  }
+
+  function trySpreadRumor(hh, currentCells) {
+    if (Math.floor(hh) === lastRumorHour || hash(Math.floor(hh), Math.floor(Date.now()/1000), 88) % 7 !== 0) return;
+    lastRumorHour = Math.floor(hh);
+    if (!currentCells || !currentCells.length || rumorPool.length === 0) return;
+    const source = rumorPool[hash(Math.floor(hh), Math.floor(Date.now()/1000), 89) % rumorPool.length];
+    if (!source) return;
+    const rumor = RUMOR_TEMPLATES[hash(Math.floor(hh), Math.floor(Date.now()/1000), 90) % RUMOR_TEMPLATES.length];
+    const candidates = currentCells.filter(c => c.attached?.npc && c.attached.npc.id !== source.npcId);
+    if (!candidates.length) return;
+    const target = candidates[hash(Math.floor(hh), Math.floor(Date.now()/1000), 91) % candidates.length];
+    const quote = source.name + '说：' + rumor;
+    T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.bubble', payload: { npc: target.attached.npc, text: quote } });
+  }
+
   // 偶发善意事件：世界的无心之举——梅阿姨多放了一屉包子、公园长椅上有只猫
   // 不通知、不推送、不喊口号——你走过就看见，走过没看见也没关系
   const KINDNESS_EVENTS = [
@@ -392,6 +423,7 @@ const D = (() => {
           latestTime = tp;
           scheduleNPCs(tp.hh);  // 每次时间变化都调度一次
           trySpawnKindness(tp.hh, currentCells);  // 偶发善意事件：世界的无心之举
+          trySpreadRumor(tp.hh, currentCells);  // 传言系统：NPC 之间提到你
           // 新天/新季/新年 → 刷新一次地形注入（地貌外观随季节微变）
           if (tp.isDawn) {
             T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
@@ -474,6 +506,8 @@ const D = (() => {
         }
         const npc = cell?.attached?.npc;
         if (npc) {
+          // 记录为可传言的来源（玩家与 NPC 互动过 → 其他 NPC 可能提起）
+          recordRumorSource(npc);
           // 1. 先通知呼吸写记忆（记录这次互动）
           T.send({ type: 'command', from: '丹元', to: '呼吸', channel: 'memory.write', payload: { npcId: npc.id, npcName: npc.name, npc } });
           // 2. 再查连接度 → 响应后发对话查询
@@ -728,7 +762,7 @@ const FG = (() => {
         render();  // cells 引用注册表，terrain/npc 注入后自动可见
         setTimeout(() => { renderRefreshing = false; }, 100);
       }
-      if (p.channel === 'render.dialogue') { show(p.payload); render(); }
+      if (p.channel === 'render.bubble') { show(p.payload); render(); }
       if (p.channel === 'npc.dialogue' && p.type === 'response') { show({ npc: p.payload.npc, quote: p.payload.quote }); render(); }
     });
     checkSceneSwitch();  // 先确定场景（根据 currentScale）
