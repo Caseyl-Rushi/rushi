@@ -408,8 +408,10 @@ const D = (() => {
         pendingConnection = p.payload?.connection || null;
         const npc = p.payload?.npc;
         if (npc) {
-          // AI预留：context 字段将来携带场景/历史/天气等上下文
-          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc, connection: pendingConnection, context: { scene: 'street' } } });
+          // AI预留：context 携带场景、时间、记忆线索——供对话组装器做深度选择
+          const now = CL.now();
+          const totalMemories = p.payload?.total || 0;
+          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc, connection: pendingConnection, context: { scene: 'street', hour: now.hh, memories: totalMemories } } });
         }
         return;
       }
@@ -468,6 +470,31 @@ const N = (() => {
   ];
   const WS = 0x72757368;
   function dr(col, row, s) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + s) >>> 0); return (h % 1000) / 1000; }
+  // 对话库：每个 NPC 按"连接度深度"有不同的核心话语
+  // 浅层（0-1 陌生人/面熟）：寒暄、表面的日常
+  // 中层（2-3 熟人/信任）：真实的生活、偶尔的情绪
+  // 深层（4 牵挂）：掏心窝子的话、彼此的默契
+  function coreQuote(npc, level, hour, memoryCount) {
+    const deepQuotes = npc.deep || [];
+    if (deepQuotes.length > 0 && level >= 3) return deepQuotes[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * deepQuotes.length)];
+    const midQuotes = npc.mid || [];
+    if (midQuotes.length > 0 && level >= 2) return midQuotes[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * midQuotes.length)];
+    return npc.quote || '……';
+  }
+  // 时间感知：清晨/午后/深夜的对话倾向
+  function timeMood(hour) {
+    if (hour >= 5 && hour < 9) return 'early';    // 清晨：刚醒不久，话少而温和
+    if (hour >= 9 && hour < 17) return 'daytime';  // 白天：正常
+    if (hour >= 17 && hour < 21) return 'evening'; // 傍晚：放松，话多些
+    return 'night';  // 深夜：安静，少说话，或者更有重量
+  }
+  // NPC 记忆线索：根据互动次数，NPC 的反应不同
+  function memoryClue(count) {
+    if (count === 0) return 'first';
+    if (count <= 2) return 'familiar';
+    if (count <= 5) return 'regular';
+    return 'oldfriend';
+  }
   function spawnNPC(col, row, seq) {
     const qi = Math.floor(dr(col, row, WS + 3) * quotes.length);
     return {
@@ -488,20 +515,25 @@ const N = (() => {
         }
       }
       if (p.channel === 'npc.dialogue') {
-        // AI预留接口：npcdialogue 接收 { npc, connection, context }
-        // 原型阶段用口头禅池组装，将来换AI实现时此接口不变
+        // AI预留接口：npc.dialogue 接收 { npc, connection, context }
+        // W3升级：context 携带时间(hour)、记忆线索(memoryClue)、场景(scene)
         const npc = p.payload?.npc || {};
         const connection = p.payload?.connection || { level: 0, name: '陌生人' };
-        const context = p.payload?.context || {};
-        const core = npc.quote || '……';
+        const ctx = p.payload?.context || {};
+        const level = Math.min(4, Math.max(0, connection.level || 0));
+        const hour = ctx.hour !== undefined ? ctx.hour : 12;
+        const memCount = ctx.memories || 0;
 
-        // 三段式：开场 + 核心 + 收尾（按连接度变化说话方式）
+        // 核心话语：根据连接度深度 + NPC内在台词库 → 选对应层级的台词
+        const core = coreQuote(npc, level, hour, memCount);
+
+        // 开场 + 收尾：三段式不变，但增加了更细粒度的连接度表达
         const GREETINGS = {
-          0: '（他/她看了你一眼）',
-          1: '（他/她好像认出你）',
-          2: '（他/她笑着招呼你）',
-          3: '（他/她见到你，眼里亮了一下）',
-          4: '（他/她一直在等你）'
+          0: '(他/她看了你一眼)',
+          1: '(他/她好像认出你)',
+          2: '(他/她笑着招呼你)',
+          3: '(他/她见到你，眼里亮了一下)',
+          4: '(他/她一直在等你)'
         };
         const CLOSINGS = {
           0: '',
@@ -510,11 +542,14 @@ const N = (() => {
           3: '——我就知道你还会来。',
           4: '——这几天没见你，我还在想你去哪了。'
         };
-        const level = Math.min(4, Math.max(0, connection.level || 0));
-        const greeting = GREETINGS[level] || '';
-        const closing = CLOSINGS[level] || '';
+        // 时间感知：深夜的收尾更有重量，清晨的开场更温和
+        const mood = timeMood(hour);
+        let greeting = GREETINGS[level] || '';
+        let closing = CLOSINGS[level] || '';
+        if (mood === 'night' && level >= 2) closing = closing + '（夜深了，声音很轻）';
+        if (mood === 'early' && level <= 1) greeting = '(清晨的光打在他/她身上)';
 
-        const style = { greeting, closing, level: connection.name };
+        const style = { greeting, closing, level: connection.name, mood, memories: memCount };
         const quote = (greeting ? greeting + ' ' : '') + core + closing;
 
         T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote, style }, replyTo: p.id });
