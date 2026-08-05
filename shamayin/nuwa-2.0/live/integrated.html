@@ -575,7 +575,7 @@ const N = (() => {
 
   // AI 请求（接入外部接口，fallback 到本地台词池）
   const AI_API = 'https://api.deepseek.com/v1/chat/completions';
-  const AI_KEY = 'sk-2a13718222964957886a870d41059aad';  // Casey's key — 请勿将此文件公开分享
+  let aiKey = null;  // AI Key (from localStorage)
   const AI_TIMEOUT = 1500;  // 1.5s 内没有返回就降级到本地台词
   const AI_ENABLED = false;  // Key 已移除·以下一行恢复: aiKey 从 localStorage 注册
 
