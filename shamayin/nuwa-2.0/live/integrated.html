@@ -813,7 +813,7 @@ const FG = (() => {
         const newCells = p.payload.cells || [];
         // 数据校验：阳台格位以 'b_' 打头，街道以 's' 打头，不匹配丢弃
         const isBalconyData = newCells.length > 0 && newCells[0].id.startsWith('b_');
-        if ((sceneMode === 'balcony' && !isBalconyData) || (sceneMode === 'street' && isBalconyData)) return;
+        if ((sceneMode === 'balcony' && !isBalconyData) || (sceneMode === 'street' && isBalconyData) || sceneMode === 'planet') return;
         cells = newCells;
         if (sceneMode === 'street') {
           const needTerrain = cells.some(c => !c.attached.terrain);
@@ -856,11 +856,13 @@ const FG = (() => {
   }
 
   function requestViewport(force) {
-    // 阳台场景：环视矩阵 4×256（4 行四面墙 × 每面 64 列），横向循环
+    // 阳台场景：环视矩阵 16×64
     if (sceneMode === 'balcony') {
       T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 64, height: 16 } } });
       return;
     }
+    // 时间海：占位，不需要阵元展开
+    if (sceneMode === 'planet') return;
     // 街道场景：正常展开
     const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
     if (!force && c === lastReqCol && r === lastReqRow) return;
@@ -899,11 +901,16 @@ const FG = (() => {
     if (now - lastSceneSwitch < 800) return;  // 防抖 800ms
     const prev = sceneMode;
     let shouldSwitch = false;
-    // 钻层规则：房间放大到 4 倍 → 街道；街道缩小到 0.25 → 房间
+    // 钻层规则（墙面门控版）：
+    // 在房间内放大到 4 倍：面对契约壁→萤火巷，面对阳台面→时间海（占位），其他→不出
+    // 在街道/星球内缩小到 0.125：回房间
     if (currentScale >= SCENE_ZOOM_STREET && sceneMode === 'balcony') {
-      sceneMode = 'street';
-      shouldSwitch = true;
-    } else if (currentScale <= SCENE_ZOOM_BALCONY && sceneMode === 'street') {
+      const colWidth = 16;
+      const wallIdx = Math.floor(viewX / (colWidth * STEP));
+      if (wallIdx === 0) { sceneMode = 'street'; shouldSwitch = true; }       // 契约壁→萤火巷
+      else if (wallIdx === 2) { sceneMode = 'planet'; shouldSwitch = true; }    // 阳台面→时间海
+      // 工作面、留白角落：不出
+    } else if (currentScale <= SCENE_ZOOM_BALCONY && sceneMode !== 'balcony') {
       sceneMode = 'balcony';
       shouldSwitch = true;
     }
@@ -918,7 +925,7 @@ const FG = (() => {
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
     if (sceneMode === 'street') { viewX = 0; viewY = 0; }
     calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
-    document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : '街道';
+    document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
     cells = []; render();
@@ -931,6 +938,23 @@ const FG = (() => {
   function render() {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     ctx.clearRect(0, 0, vw, vh);
+    // 时间海：占位深空背景
+    if (sceneMode === 'planet') {
+      ctx.fillStyle = '#0a0a1a'; ctx.fillRect(0, 0, vw, vh);
+      ctx.fillStyle = '#3a4a6a'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('时间海 · 大卷', vw / 2, vh / 2 - 20);
+      ctx.font = '12px sans-serif'; ctx.fillStyle = '#6a7a9a';
+      ctx.fillText('缩小到 0.125 以下返回房间', vw / 2, vh / 2 + 16);
+      // 星点
+      ctx.fillStyle = 'rgba(200,200,255,0.4)';
+      for (let si = 0; si < 50; si++) {
+        const sx = (hsh(si, 0, 30) % 100) / 100 * vw;
+        const sy = (hsh(0, si, 31) % 100) / 100 * vh;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI * 2); ctx.fill();
+      }
+      updateSidebar();
+      return;
+    }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
@@ -1118,6 +1142,7 @@ const FG = (() => {
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
     pan: function(dx, dy) {
+      if (sceneMode === 'planet') return;  // 时间海 占位阶段不可平移
       if (sceneMode === 'balcony') {
         // 横向：沿墙环视（32 列循环，滑到头接回起点）；纵向：四面墙之间切换（clamp 4 行）
         viewX -= dx / currentScale;
@@ -1141,6 +1166,7 @@ const FG = (() => {
   };
 
   // 平滑缩放（闭包函数，非导出）——每帧插值 currentScale 逼近 targetScale
+  // 同时：缩放越大，视觉中心越往当前面对的那堵墙中心靠
   function smoothZoom() {
     const diff = targetScale - currentScale;
     if (Math.abs(diff) < 0.005) {
@@ -1150,6 +1176,16 @@ const FG = (() => {
       return;
     }
     currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
+    // 墙面中心吸附：缩放越大，视觉中心越往当前面对的那堵墙中心靠
+    if (sceneMode === 'balcony') {
+      const colWidth = BALCONY_COLS / 4;  // 每堵墙 16 列
+      const wallIdx = Math.floor(viewX / (colWidth * STEP));  // 当前面对哪堵墙
+      const wallCenterX = (wallIdx * colWidth + colWidth / 2) * STEP;  // 那堵墙的中心
+      const wallCenterY = (BALCONY_ROWS / 2) * STEP;  // 纵向对准 16 行中心
+      const pull = Math.max(0, (currentScale - 1) * 0.3);  // scale=1 时无吸附，越大越强
+      viewX += (wallCenterX - viewX) * pull;
+      viewY += (wallCenterY - viewY) * pull;
+    }
     render();
     scaleAnimId = requestAnimationFrame(smoothZoom);
   }
