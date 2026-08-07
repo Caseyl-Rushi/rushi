@@ -1150,13 +1150,6 @@ const FG = (() => {
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
         viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));
-        // 门面吸附：拖拽松手后自动往门面中心靠
-        const colWidth = BALCONY_COLS / 4;
-        const wallIdx = Math.floor(viewX / (colWidth * STEP));
-        if (wallIdx === 0 || wallIdx === 2) {
-          viewX += ((wallIdx * colWidth + colWidth / 2) * STEP - viewX) * 0.15;
-          viewY += ((BALCONY_ROWS / 2) * STEP - viewY) * 0.15;
-        }
         render();
         return;
       }
@@ -1183,18 +1176,17 @@ const FG = (() => {
       return;
     }
     currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
-    // 墙面中心吸附：只在门面（契约壁/阳台面）生效，工作面/留白自由探索
+    // 门面吸附：只在缩放过程中缓慢辅助——拖拽可以轻易克服，不会困住
     if (sceneMode === 'balcony') {
-      const colWidth = BALCONY_COLS / 4;  // 每堵墙 16 列
+      const colWidth = BALCONY_COLS / 4;
       const wallIdx = Math.floor(viewX / (colWidth * STEP));
-      // 门面（契约壁=0 / 阳台面=2）：一进来就吸附，不等缩放
       if (wallIdx === 0 || wallIdx === 2) {
         const wallCenterX = (wallIdx * colWidth + colWidth / 2) * STEP;
         const wallCenterY = (BALCONY_ROWS / 2) * STEP;
-        viewX += (wallCenterX - viewX) * 0.3;  // 固定吸力，不依赖 scale
-        viewY += (wallCenterY - viewY) * 0.3;
+        const pull = Math.abs(diff) * 0.5;  // 缩放速度越快吸力越强，停止时吸力为 0
+        viewX += (wallCenterX - viewX) * Math.min(pull, 0.08);  // 封顶 8%/帧
+        viewY += (wallCenterY - viewY) * Math.min(pull, 0.08);
       }
-      // 工作面/留白角落：不吸，完全自由
     }
     render();
     scaleAnimId = requestAnimationFrame(smoothZoom);
