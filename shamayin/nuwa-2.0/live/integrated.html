@@ -1144,12 +1144,19 @@ const FG = (() => {
     pan: function(dx, dy) {
       if (sceneMode === 'planet') return;  // 时间海 占位阶段不可平移
       if (sceneMode === 'balcony') {
-        // 横向：沿墙环视（32 列循环，滑到头接回起点）；纵向：四面墙之间切换（clamp 4 行）
+        // 横向：沿墙环视（64 列循环，滑到头接回起点）
         viewX -= dx / currentScale;
         viewY -= dy / currentScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
         viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));
+        // 门面吸附：拖拽松手后自动往门面中心靠
+        const colWidth = BALCONY_COLS / 4;
+        const wallIdx = Math.floor(viewX / (colWidth * STEP));
+        if (wallIdx === 0 || wallIdx === 2) {
+          viewX += ((wallIdx * colWidth + colWidth / 2) * STEP - viewX) * 0.15;
+          viewY += ((BALCONY_ROWS / 2) * STEP - viewY) * 0.15;
+        }
         render();
         return;
       }
@@ -1176,15 +1183,18 @@ const FG = (() => {
       return;
     }
     currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
-    // 墙面中心吸附：缩放越大，视觉中心越往当前面对的那堵墙中心靠
+    // 墙面中心吸附：只在门面（契约壁/阳台面）生效，工作面/留白自由探索
     if (sceneMode === 'balcony') {
       const colWidth = BALCONY_COLS / 4;  // 每堵墙 16 列
-      const wallIdx = Math.floor(viewX / (colWidth * STEP));  // 当前面对哪堵墙
-      const wallCenterX = (wallIdx * colWidth + colWidth / 2) * STEP;  // 那堵墙的中心
-      const wallCenterY = (BALCONY_ROWS / 2) * STEP;  // 纵向对准 16 行中心
-      const pull = Math.max(0, (currentScale - 1) * 0.3);  // scale=1 时无吸附，越大越强
-      viewX += (wallCenterX - viewX) * pull;
-      viewY += (wallCenterY - viewY) * pull;
+      const wallIdx = Math.floor(viewX / (colWidth * STEP));
+      // 门面（契约壁=0 / 阳台面=2）：一进来就吸附，不等缩放
+      if (wallIdx === 0 || wallIdx === 2) {
+        const wallCenterX = (wallIdx * colWidth + colWidth / 2) * STEP;
+        const wallCenterY = (BALCONY_ROWS / 2) * STEP;
+        viewX += (wallCenterX - viewX) * 0.3;  // 固定吸力，不依赖 scale
+        viewY += (wallCenterY - viewY) * 0.3;
+      }
+      // 工作面/留白角落：不吸，完全自由
     }
     render();
     scaleAnimId = requestAnimationFrame(smoothZoom);
