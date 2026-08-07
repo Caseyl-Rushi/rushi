@@ -962,28 +962,12 @@ const FG = (() => {
       if (fade <= 0.01) return;
       ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
-      // 阳台房间：4 行 × 32 列环视矩阵（每行一面墙条带）
+      // 阳台房间：纯色格子，不加装饰——墙面颜色区分四堵逻辑墙
       if (sceneMode === 'balcony' && cell.attached.label) {
         const wallIdx = { '契约壁': 0, '工作面': 1, '阳台面': 2, '留白角落': 3 }[cell.attached.label] || 0;
         const WALL_COLORS = ['#b08968', '#9a8a6a', '#7a9a8a', '#8a8a8a'];
         ctx.fillStyle = WALL_COLORS[wallIdx]; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
         ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
-        const subtype = cell.attached.subtype || 'wall';
-        if (subtype === 'door') {
-          ctx.fillStyle = 'rgba(50,40,30,0.6)'; round(ctx, x - sCELL * 0.15, y - sCELL * 0.25, sCELL * 0.3, sCELL * 0.5, 2); ctx.fill();
-        } else if (subtype === 'window') {
-          ctx.fillStyle = 'rgba(220,210,180,0.5)'; round(ctx, x - sCELL * 0.2, y - sCELL * 0.15, sCELL * 0.4, sCELL * 0.3, 2); ctx.fill();
-        } else if (subtype === 'corner') {
-          ctx.strokeStyle = 'rgba(50,40,30,0.4)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x - sCELL * 0.3, y - sCELL * 0.3); ctx.lineTo(x + sCELL * 0.3, y + sCELL * 0.3); ctx.stroke();
-        }
-        // 每堵逻辑墙（每 8 列）段首标墙名
-        const colInWall = cell.space.col % 8;
-        if (colInWall === 0) {
-          ctx.globalAlpha = 1;
-          ctx.fillStyle = 'rgba(50,40,30,0.8)'; ctx.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(cell.attached.label, x, y);
-        }
         return;
       }
       // 阳台墙壁：高矩形（比 floor 更扁），深色竖条暗示立面
