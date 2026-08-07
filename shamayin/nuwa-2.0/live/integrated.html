@@ -172,17 +172,17 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
-    // 阳台场景：4 面墙 × 每面 32×32，横向铺成 32 行 × 128 列
+    // 阳台场景：4 面墙 × 每面 16×16，横向铺成 16 行 × 64 列
     if (space.scene === 'balcony') {
       const cells = [];
-      const ROWS = 32, COLS = 128, SEG = 32;
+      const ROWS = 16, COLS = 64, SEG = 16;
       const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
-          const wallIdx = Math.floor(c / SEG);   // 当前列属于哪堵逻辑墙
+          const wallIdx = Math.floor(c / SEG);
           const label = WALL_LABELS[wallIdx];
-          const pos = c % SEG;                   // 墙内位置
-          const subtype = pos === 0 ? 'door' : pos === 16 ? 'window' : pos === 32 ? 'window' : pos === 63 ? 'corner' : 'wall';
+          const pos = c % SEG;
+          const subtype = pos === 0 ? 'door' : pos === 4 ? 'window' : pos === 8 ? 'window' : pos === 15 ? 'corner' : 'wall';
           const id = 'b_' + r + '_' + c;
           const attached = { terrain: 'wall', npc: null, label, subtype };
           cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
@@ -759,7 +759,7 @@ const FG = (() => {
     // 阳台小卷：格子高度按屏幕高度 1 行大格（卷轴感），宽度同比例
     // 街道：保持 5×4 格视觉密度
     if (sceneMode === 'balcony') {
-      CELL = Math.min((vw - 60) / 10, (vh - 80) / 5);  // 32×128：屏幕约 10×5 格
+      CELL = Math.min((vw - 60) / 8, (vh - 80) / 4);  // 16×64：屏幕约 8×4 格
     } else {
       CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
     }
@@ -856,7 +856,7 @@ const FG = (() => {
   function requestViewport(force) {
     // 阳台场景：环视矩阵 4×256（4 行四面墙 × 每面 64 列），横向循环
     if (sceneMode === 'balcony') {
-      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 128, height: 32 } } });
+      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 64, height: 16 } } });
       return;
     }
     // 街道场景：正常展开
@@ -934,8 +934,8 @@ const FG = (() => {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
       if (!viewInitialized) {
-        viewX = (128 - 1) * STEP / 2;
-        viewY = (32 - 1) * STEP / 2;
+        viewX = (64 - 1) * STEP / 2;
+        viewY = (16 - 1) * STEP / 2;
         viewInitialized = true;
       }
     } else {
@@ -1128,7 +1128,7 @@ const FG = (() => {
   }
 
   // 房间环视矩阵：横向 32 列循环（沿墙走），纵向 4 行 clamp（四面墙）
-  const BALCONY_COLS = 128, BALCONY_ROWS = 32;
+  const BALCONY_COLS = 64, BALCONY_ROWS = 16;
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
     pan: function(dx, dy) {
