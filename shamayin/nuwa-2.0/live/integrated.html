@@ -176,7 +176,7 @@ const S = (() => {
     if (space.scene === 'balcony') {
       const cells = [];
       const ROWS = 16, COLS = 64, SEG = 16;
-      const WALL_LABELS = ['契约壁', '阳台面', '工作面', '留白角落'];
+      const WALL_LABELS = ['契约壁', '工作面', '阳台面', '留白角落'];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const wallIdx = Math.floor(c / SEG);
@@ -964,8 +964,8 @@ const FG = (() => {
       const t = cell.attached.terrain || 'empty';
       // 阳台房间：4 行 × 32 列环视矩阵（每行一面墙条带）
       if (sceneMode === 'balcony' && cell.attached.label) {
-        const wallIdx = { '契约壁': 0, '阳台面': 1, '工作面': 2, '留白角落': 3 }[cell.attached.label] || 0;
-        const WALL_COLORS = ['#b08968', '#7a9a8a', '#9a8a6a', '#8a8a8a'];
+        const wallIdx = { '契约壁': 0, '工作面': 1, '阳台面': 2, '留白角落': 3 }[cell.attached.label] || 0;
+        const WALL_COLORS = ['#b08968', '#9a8a6a', '#7a9a8a', '#8a8a8a'];
         ctx.fillStyle = WALL_COLORS[wallIdx]; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
         ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
         const subtype = cell.attached.subtype || 'wall';
