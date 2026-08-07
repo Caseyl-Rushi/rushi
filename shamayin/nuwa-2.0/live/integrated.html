@@ -712,6 +712,8 @@ const FG = (() => {
   let viewX = 0;      // 视口中心的世界像素X
   let viewY = 0;      // 视口中心的世界像素Y
   let currentScale = 1;   // 缩放级别
+  let targetScale = 1;    // 目标缩放（平滑过渡用）
+  let scaleAnimId = null; // 动画帧 ID
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
   let sceneMode = 'balcony';  // 初始默认场景：房间（scale=1 是默认初始状态）
@@ -1131,16 +1133,26 @@ const FG = (() => {
       requestViewport();
       render();
     },
-    // 缩放：只重绘画布。checkSceneSwitch 自带 800ms 防抖，不用担心频繁切换
+    // 缩放：平滑过渡。滚轮设定目标 → requestAnimationFrame 逐帧插值过去
     zoom: function(dir) {
-      const old = currentScale;
-      currentScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, currentScale * (dir > 0 ? 1.5 : 1 / 1.5)));
-      if (currentScale !== old) {
-        render();
-        checkSceneSwitch();
-      }
-    } };
-})();
+      targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
+      if (!scaleAnimId) smoothZoom();
+    },
+  };
+
+  // 平滑缩放（闭包函数，非导出）——每帧插值 currentScale 逼近 targetScale
+  function smoothZoom() {
+    const diff = targetScale - currentScale;
+    if (Math.abs(diff) < 0.005) {
+      currentScale = targetScale;
+      scaleAnimId = null;
+      checkSceneSwitch();
+      return;
+    }
+    currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
+    render();
+    scaleAnimId = requestAnimationFrame(smoothZoom);
+  }
 
 // ═══════════════════════════════════════════
 // 皮肤 · 输入接口
