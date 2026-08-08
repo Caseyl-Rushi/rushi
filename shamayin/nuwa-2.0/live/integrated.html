@@ -165,6 +165,8 @@ T.addFilter('呼吸', p => {
 // 阵元 · 智子
 // ═══════════════════════════════════════════
 const S = (() => {
+  const STREET_ROWS = 36;  // 萤火巷纵向定宽 36 行
+  const STREET_SEGMENT = 108;  // 每 108 列 = 一段
   // 内容注册表：格位 id → 上层注入的内容
   // 几何计算仍然是纯函数（expand），但格位内容必须持久化——
   // 否则每次 expand 都返回新对象，注入的 terrain/npc 全部丢失
@@ -755,7 +757,6 @@ const FG = (() => {
   const H_WS = 0x72757368;
   function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
   const COLS = 5, ROWS = 4;
-  const STREET_ROWS = 36;  // 萤火巷纵向定宽 36 行
   const STREET_SEGMENT = 108;  // 每 108 列 = 一段
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
   let CELL = 110, GAP = 10;
