@@ -195,10 +195,11 @@ const S = (() => {
     const width = vp.width || 6, height = vp.height || 4;
     const grain = Math.max(1, Math.floor(scale));
     const startCol = Math.floor(x / grain) - Math.floor(width / 2);
-    const startRow = Math.floor(y / grain) - Math.floor(height / 2);
+    const startRow = Math.max(0, Math.floor(y / grain) - Math.floor(height / 2));  // 0 行起，不下探负行（河岸上界）
     const cells = [];
     for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
       const col = startCol + dc, row = startRow + dr;
+      if (row < 0 || row >= STREET_ROWS) continue;  // 萤火巷纵向 36 行，超出不生成
       const id = cellId(col, row, grain);
       // 注册表没有时：新建默认对象并【写回注册表】——
       // 否则后续 attachBatch 注入更新的是注册表，而 cells 里的 attached 是独立对象，永远看不到注入的地形
@@ -227,7 +228,10 @@ const S = (() => {
       }
       if (p.channel === 'grid.expand') {
         const cells = expand(p.payload.space || {}, p.payload.viewport || {});
-        T.send({ type: 'response', from: '阵元', to: p.from, channel: 'grid.expand', payload: { cells }, replyTo: p.id });
+        // 萤火巷段落名：每 108 列 = 一段
+        const segIdx = Math.floor((p.payload.space?.x || 0) / STREET_SEGMENT);
+        const segName = segIdx >= 0 ? '萤火巷·第' + (segIdx + 1) + '段' : '萤火巷';
+        T.send({ type: 'response', from: '阵元', to: p.from, channel: 'grid.expand', payload: { cells, segment: segName }, replyTo: p.id });
       }
       if (p.channel === 'grid.attach') {
         const cellId = p.payload.cellId;
@@ -751,6 +755,8 @@ const FG = (() => {
   const H_WS = 0x72757368;
   function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
   const COLS = 5, ROWS = 4;
+  const STREET_ROWS = 36;  // 萤火巷纵向定宽 36 行
+  const STREET_SEGMENT = 108;  // 每 108 列 = 一段
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
   let CELL = 110, GAP = 10;
   let STEP = CELL + GAP;
@@ -816,6 +822,8 @@ const FG = (() => {
         if ((sceneMode === 'balcony' && !isBalconyData) || (sceneMode === 'street' && isBalconyData) || sceneMode === 'planet') return;
         cells = newCells;
         if (sceneMode === 'street') {
+          // 段落名：顶部栏显示当前所在段落
+          if (p.payload.segment) document.getElementById('t-layer').textContent = p.payload.segment;
           const needTerrain = cells.some(c => !c.attached.terrain);
           if (needTerrain) T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
           T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
