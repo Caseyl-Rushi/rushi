@@ -943,6 +943,7 @@ const FG = (() => {
     }
     if (!shouldSwitch) return;
     lastSceneSwitch = now;
+    overlayMode = null; overlayCells = []; overlayScale = 1;
     // 切换场景时重置缩放为默认大小 1：新场景从自己的初始状态重新展开
     if (sceneMode === 'balcony') currentScale = 1.0;
     else currentScale = 1.0;
@@ -1183,6 +1184,7 @@ const FG = (() => {
   function round(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
 
   function getCell(ex, ey) {
+  if (overlayMode) return null;
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     // 屏幕坐标 → 世界像素坐标 → 世界格坐标
     const worldPX = viewX + (ex - vw / 2) / visualScale;
@@ -1206,8 +1208,8 @@ const FG = (() => {
       if (sceneMode === 'planet') return;
       if (sceneMode === 'balcony') {
         // 横向：沿墙环视（64 列循环，滑到头接回起点）
-        viewX -= dx / currentScale;
-        viewY -= dy / currentScale;
+        viewX -= dx / visualScale;
+        viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
         viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));
