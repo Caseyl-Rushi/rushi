@@ -38,7 +38,10 @@ canvas{display:block}
 #popup .n{font-size:14px;font-weight:700;color:var(--accent)} #popup .r{font-size:10px;color:var(--dim);margin-bottom:6px}
 #popup .q{font-size:13px;color:var(--text);font-style:italic;line-height:1.5}
 #popup .t{margin-top:6px;font-size:9px;color:var(--green);display:inline-block;padding:2px 6px;background:#1a2a10;border-radius:3px}
-</style>
+/* 手机视口模拟 */
+body.phone-mode #center{justify-content:center;background:#0a0a0a}
+body.phone-mode #view{max-width:420px;width:100%;aspect-ratio:9/16;border-left:2px solid #2a2a20;border-right:2px solid #2a2a20}
+body.phone-mode #sidebar{display:none}</style>
 </head>
 <body>
 <div id="topbar">
@@ -49,6 +52,7 @@ canvas{display:block}
   <span class="top-info" id="t-layer">街道</span>
   <span class="top-info" id="t-time" style="color:var(--green)">新年·春·第一天 00:00</span>
   <button class="top-info" id="t-memory-btn" onclick="openMemoryPanel()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">📖 记忆</button>
+  <button class="top-info" id="t-phone-btn" onclick="togglePhoneMode()" style="cursor:pointer;color:var(--blue);border-color:var(--blue)">📱 桌面</button>
 </div>
 
 <!-- 记忆日志面板 -->
@@ -82,6 +86,15 @@ canvas{display:block}
 </div>
 
 <script>
+// 手机视口模拟切换
+function togglePhoneMode() {
+  const b = document.getElementById('t-phone-btn');
+  document.body.classList.toggle('phone-mode');
+  const isPhone = document.body.classList.contains('phone-mode');
+  b.textContent = isPhone ? '📱 手机' : '📱 桌面';
+  window.dispatchEvent(new Event('resize'));  // 触发 calcCellSize 重算格子
+}
+
 // ═══════════════════════════════════════════
 // 通衢 · 循环
 // ═══════════════════════════════════════════
