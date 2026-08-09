@@ -98,7 +98,10 @@ function togglePhoneMode() {
   document.body.classList.toggle('phone-mode');
   const isPhone = document.body.classList.contains('phone-mode');
   b.textContent = isPhone ? '📱 手机' : '📱 桌面';
-  window.dispatchEvent(new Event('resize'));  // 触发 calcCellSize 重算格子
+  // 等 DOM 布局完成后再触发 resize（避免空白）
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); });
+  });
 }
 
 // 调试模式：URL 带 ?debug=1 才显示管理面板（页面加载时判断，非按钮触发）
@@ -917,8 +920,7 @@ const FG = (() => {
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     calcCellSize();
-    // 房间模式：STEP 变了 → 重新对准工作面中心（列24）
-    if (sceneMode === 'balcony' && !viewInitialized) { viewX = 24 * STEP; viewY = (16-1)*STEP/2; }
+    if (sceneMode === 'balcony') { viewX = 24 * STEP; viewY = (16-1)*STEP/2; }  // 重整工作面中心
     render();
   }
 
