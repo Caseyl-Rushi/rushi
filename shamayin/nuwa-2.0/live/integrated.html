@@ -917,6 +917,8 @@ const FG = (() => {
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     calcCellSize();
+    // 房间模式：STEP 变了 → 重新对准工作面中心（列24）
+    if (sceneMode === 'balcony' && !viewInitialized) { viewX = 24 * STEP; viewY = (16-1)*STEP/2; }
     render();
   }
 
@@ -992,7 +994,7 @@ const FG = (() => {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
       if (!viewInitialized) {
-        viewX = (16 + 8) * STEP;  // 首次登录→工作面中心（16列墙·第8列）
+        viewX = 24 * STEP;  // 首次登录→工作面中心(列24)（16列墙·第8列）
         viewY = (16 - 1) * STEP / 2;
         viewInitialized = true;
       }
