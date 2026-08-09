@@ -1133,6 +1133,7 @@ const FG = (() => {
       const cc = getCellAtView();
       if (cc && ['building','shop','teahouse','library','holo'].includes(cc.attached?.terrain)) {
         overlayMode = 'interior'; overlayScale = 1;
+        currentScale = 3; targetScale = 3;  // 弹出同时街道回缩到 3（低于触发阈值，退出时不再重复弹）
         overlayCells = [];
         for (let r=0;r<3;r++) for(let c=0;c<3;c++) overlayCells.push({col:c,row:r,item:INTERIOR_ITEMS[r*3+c]});
       }
@@ -1204,7 +1205,7 @@ const FG = (() => {
     zoom: function(dir) {
       if (overlayMode === 'interior') {
         overlayScale *= (dir > 0 ? 1.2 : 1/1.2);
-        if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; currentScale = 3; targetScale = 3; }
+        if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; }
         else if (overlayScale > 2) overlayScale = 2;
         render(); return;
       }
