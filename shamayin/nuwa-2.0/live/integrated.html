@@ -858,24 +858,18 @@ const FG = (() => {
         setTimeout(() => { renderRefreshing = false; }, 100);
       }
       if (p.channel === 'render.dialogue') {
-        // AI 替换：收到 replace=true → 不弹新气泡，直接替换当前气泡内容
+        // AI 替换：收到 replace=true → 更新现有气泡的文本
         if (p.payload.replace) {
-          const pEl = document.getElementById('popup');
-          if (pEl.classList.contains('show')) {
-            pEl.querySelector('.q').textContent = p.payload.text || p.payload.quote || '';
-          }
+          if (bubble) { bubble.quote = p.payload.text || p.payload.quote || ''; bubble.tm = Date.now(); render(); }
           return;
         }
         show(p.payload); render();
       }
       if (p.channel === 'render.bubble') { show({ text: p.payload.text, isRumor: true }); render(); }
       if (p.channel === 'npc.dialogue' && p.type === 'response') {
-        // AI 替换：收到 replace → 不弹新气泡，只更新现有气泡文本
+        // AI 替换：收到 replace → 更新现有气泡文本
         if (p.payload.replace) {
-          const pEl = document.getElementById('popup');
-          if (pEl.classList.contains('show')) {
-            pEl.querySelector('.q').textContent = p.payload.quote || '';
-          }
+          if (bubble) { bubble.quote = p.payload.quote || ''; bubble.tm = Date.now(); render(); }
           return;
         }
         show({ npc: p.payload.npc, quote: p.payload.quote }); render();
