@@ -992,7 +992,7 @@ const FG = (() => {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
       if (!viewInitialized) {
-        viewX = (16 + 8) * STEP;  // 工作面中心（第二堵墙 · 16列起点 + 8列偏移）
+        viewX = 8 * STEP;  // 契约壁中心（16列墙·第8列）
         viewY = (16 - 1) * STEP / 2;
         viewInitialized = true;
       }
