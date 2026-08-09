@@ -800,7 +800,7 @@ const FG = (() => {
     // 阳台小卷：格子高度按屏幕高度 1 行大格（卷轴感），宽度同比例
     // 街道：保持 5×4 格视觉密度
     if (sceneMode === 'balcony') {
-      CELL = Math.min((vw - 60) / 8, (vh - 80) / 4);  // 16×64：屏幕约 8×4 格
+      CELL = Math.min((vw - 60) / 8, (vh - 80) / 10);  // 16×64：屏幕约 8×10 格（纵向 10 行可见）
     } else {
       CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
     }
