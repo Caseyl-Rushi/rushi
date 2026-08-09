@@ -1203,6 +1203,10 @@ const FG = (() => {
   const BALCONY_COLS = 64, BALCONY_ROWS = 16;
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
+    get overlayMode() { return overlayMode; },  // ESC 键读取
+    set overlayMode(v) { overlayMode = v; },
+    get overlayCells() { return overlayCells; }, set overlayCells(v) { overlayCells = v; },
+    get overlayScale() { return overlayScale; }, set overlayScale(v) { overlayScale = v; },
     pan: function(dx, dy) {
       if (overlayMode) return;  // 覆盖层激活时不响应拖拽
       if (sceneMode === 'planet') return;
@@ -1299,6 +1303,8 @@ const P = (() => {
     });
     cv.addEventListener('mouseup', () => { isDragging = false; });
     cv.addEventListener('mouseleave', () => { isDragging = false; });
+
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && FG.overlayMode) { FG.overlayMode = null; FG.overlayCells = []; FG.overlayScale = 1; FG.render(); } });
 
     // 滚轮：缩放（放大进细节，缩小回全景）
     cv.addEventListener('wheel', e => {
