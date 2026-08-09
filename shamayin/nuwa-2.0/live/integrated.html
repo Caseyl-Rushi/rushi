@@ -920,7 +920,6 @@ const FG = (() => {
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     calcCellSize();
-    if (sceneMode === 'balcony') { viewX = 24 * STEP; viewY = (16-1)*STEP/2; }  // 重整工作面中心
     render();
   }
 
