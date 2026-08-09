@@ -20,6 +20,11 @@ body{display:flex;flex-direction:column}
 #center{display:flex;flex:1;overflow:hidden}
 #view{flex:1;position:relative;background:var(--bg)}
 canvas{display:block}
+/* 玩家模式：隐藏调试面板 */
+body:not(.debug) .top-m,body:not(.debug) .top-sep,body:not(.debug) #t-tick,body:not(.debug) #sidebar{display:none}
+body:not(.debug) #t-phone-btn{font-size:10px;padding:4px 10px}
+body:not(.debug) #topbar{padding:4px 10px}
+body:not(.debug) #topbar h2{font-size:11px}
 #sidebar{width:260px;background:#0c0c08;border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
 #sp{padding:10px;border-bottom:1px solid var(--border)}
 #sp h3{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
@@ -93,6 +98,10 @@ function togglePhoneMode() {
   const isPhone = document.body.classList.contains('phone-mode');
   b.textContent = isPhone ? '📱 手机' : '📱 桌面';
   window.dispatchEvent(new Event('resize'));  // 触发 calcCellSize 重算格子
+
+// 调试模式：URL 带 ?debug=1 才显示管理面板
+const isDebug = /[?&]debug=1/.test(location.search);
+if (isDebug) document.body.classList.add("debug");
 }
 
 // ═══════════════════════════════════════════
