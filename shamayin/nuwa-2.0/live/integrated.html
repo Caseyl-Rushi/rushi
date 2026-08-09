@@ -733,6 +733,7 @@ const FG = (() => {
   let currentScale = 1;   // 缩放级别
   let targetScale = 1;    // 目标缩放（平滑过渡用）
   let scaleAnimId = null; // 动画帧 ID
+  let visualScale = 1;    // 视觉缩放（clamp 到最小撑满屏幕）
   let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
   let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
   let sceneMode = 'balcony';  // 初始默认场景：房间（scale=1 是默认初始状态）
@@ -995,17 +996,22 @@ const FG = (() => {
       ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     }
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
+    // 最小视觉比例：无论缩到多小，格子在屏幕上始终撑满（街道36行/房间16行塞满屏幕高度）
+    // 逻辑缩放 currentScale 不受影响——钻层检测继续走真实值
+    const gridRows = sceneMode === 'street' ? 36 : 16;
+    const minVisual = Math.max(0.15, (vh - 60) / (gridRows * STEP));
+    visualScale = Math.max(currentScale, minVisual);
     // 统一坐标：世界像素以 scale=1 为基础
     // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
     cells.forEach((cell) => {
       ctx.globalAlpha = 1;  // 每轮循环先复位透明度：任何分支提前 return 都不影响下一格
       const worldPX = cell.space.col * STEP + STEP / 2;
       const worldPY = cell.space.row * STEP + STEP / 2;
-      const x = (worldPX - viewX) * currentScale + vw / 2;
+      const x = (worldPX - viewX) * visualScale + vw / 2;
       // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
-      const y = (worldPY - viewY) * currentScale + vh / 2 - (sceneMode === 'balcony' ? Math.min(40, vh * 0.05) : 0);  // 画面整体上移：封顶 40px（大屏不过分、小屏够用）
-      const sSTEP = STEP * currentScale;   // 屏幕上的格距
-      const sCELL = CELL * currentScale;   // 屏幕上的格宽
+      const y = (worldPY - viewY) * visualScale + vh / 2 - (sceneMode === 'balcony' ? Math.min(40, vh * 0.05) : 0);  // 画面整体上移：封顶 40px（大屏不过分、小屏够用）
+      const sSTEP = STEP * visualScale;   // 屏幕上的格距
+      const sCELL = CELL * visualScale;   // 屏幕上的格宽
       // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
       const edgeDistX = Math.min(x, vw - x);
       const edgeDistY = Math.min(y, vh - y);
@@ -1180,8 +1186,8 @@ const FG = (() => {
   function getCell(ex, ey) {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     // 屏幕坐标 → 世界像素坐标 → 世界格坐标
-    const worldPX = viewX + (ex - vw / 2) / currentScale;
-    const worldPY = viewY + (ey - vh / 2) / currentScale;
+    const worldPX = viewX + (ex - vw / 2) / visualScale;
+    const worldPY = viewY + (ey - vh / 2) / visualScale;
     const col = Math.floor(worldPX / STEP);
     const row = Math.floor(worldPY / STEP);
     return cells.find(c => c.space.col === col && c.space.row === row) || null;
