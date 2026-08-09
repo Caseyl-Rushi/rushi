@@ -945,7 +945,7 @@ const FG = (() => {
     }
     if (!shouldSwitch) return;
     lastSceneSwitch = now;
-    overlayMode = null; overlayCells = []; overlayScale = 1;
+    overlayMode = null; overlayCells = []; overlayScale = 1; overlayBlocked = true;
     // 切换场景时重置缩放为默认大小 1：新场景从自己的初始状态重新展开
     if (sceneMode === 'balcony') currentScale = 1.0;
     else currentScale = 1.0;
