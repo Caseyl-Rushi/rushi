@@ -980,11 +980,7 @@ const FG = (() => {
         const sy = (hsh(0, si, 31) % 100) / 100 * vh;
         ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI * 2); ctx.fill();
       }
-      
-    // Canvas 对话气泡
-    if (bubble && sceneMode !== 'planet') {} 
-    }
-updateSidebar();
+      updateSidebar();
       return;
     }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
