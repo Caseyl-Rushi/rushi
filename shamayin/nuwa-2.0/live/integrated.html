@@ -1204,7 +1204,7 @@ const FG = (() => {
     zoom: function(dir) {
       if (overlayMode === 'interior') {
         overlayScale *= (dir > 0 ? 1.2 : 1/1.2);
-        if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; }
+        if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; currentScale = 3; targetScale = 3; }
         else if (overlayScale > 2) overlayScale = 2;
         render(); return;
       }
