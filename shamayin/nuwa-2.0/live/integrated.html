@@ -1149,10 +1149,10 @@ const FG = (() => {
         ctx.beginPath(); ctx.arc(x, y - sCELL * 0.3, sCELL * 0.25, 0, Math.PI * 2); ctx.fill();
       }
     });
-    // 建筑内部覆盖层：须用已持续缩放到位（非场景切换瞬间残留），中心必须是建筑
+    // 建筑内部覆盖层：只对 NPC 所在的建筑格触发（空建筑不出九宫格）
     if (sceneMode === 'street' && !overlayMode && currentScale >= 4 && targetScale >= 4) {
       const cc = getCellAtView();
-      if (cc && ['building','shop','teahouse','library','holo'].includes(cc.attached?.terrain)) {
+      if (cc && cc.attached?.npc) {
         overlayMode = 'interior'; overlayScale = 1;
         currentScale = 3; targetScale = 3;  // 弹出同时街道回缩到 3（低于触发阈值，退出时不再重复弹）
         overlayCells = [];
