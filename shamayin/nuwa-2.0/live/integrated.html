@@ -1149,8 +1149,8 @@ const FG = (() => {
         ctx.beginPath(); ctx.arc(x, y - sCELL * 0.3, sCELL * 0.25, 0, Math.PI * 2); ctx.fill();
       }
     });
-    // 建筑内部覆盖层：街道中心格是建筑 + 缩放≥4 → 虚化+九宫格浮起
-    if (sceneMode === 'street' && !overlayMode && currentScale >= SCENE_ZOOM_STREET) {
+    // 建筑内部覆盖层：须用已持续缩放到位（非场景切换瞬间残留），中心必须是建筑
+    if (sceneMode === 'street' && !overlayMode && currentScale >= 4 && targetScale >= 4) {
       const cc = getCellAtView();
       if (cc && ['building','shop','teahouse','library','holo'].includes(cc.attached?.terrain)) {
         overlayMode = 'interior'; overlayScale = 1;
