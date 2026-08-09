@@ -729,6 +729,11 @@ const FG = (() => {
   const ZOOM_MAX = 4.0;    // 最大缩放倍率（演示阶段暂定）
   let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
   let viewInitialized = false;  // 阳台视角是否已初始化（首次进入时对准矩阵中心）
+  // 建筑内部覆盖层：街道上放大建筑格 → 半透明遮罩 + 九宫格浮起
+  let overlayMode = null;  // null | 'interior'
+  let overlayCells = [];   // 3×3 内部格位
+  let overlayScale = 1.0;  // 覆盖层独立缩放
+  const INTERIOR_ITEMS = ['门口', '柜台', '货架', '窗户', '工作台', '桌子', '椅子', '角落', '灯'];
   // 滤镜层栈：任意模块通过 filter.add/remove 添加/移除全局氛围层（昼夜/季节/天气/贴图后处理）
   // 每层：{ id, color, scene: 'street'|'balcony'|'all' }——color 为半透明色，render 末尾统一叠加
   const filterLayers = [];
@@ -1123,6 +1128,28 @@ const FG = (() => {
         ctx.beginPath(); ctx.arc(x, y - sCELL * 0.3, sCELL * 0.25, 0, Math.PI * 2); ctx.fill();
       }
     });
+    // 建筑内部覆盖层：街道中心格是建筑 + 缩放≥4 → 虚化+九宫格浮起
+    if (sceneMode === 'street' && !overlayMode && currentScale >= SCENE_ZOOM_STREET) {
+      const cc = getCellAtView();
+      if (cc && ['building','shop','teahouse','library','holo'].includes(cc.attached?.terrain)) {
+        overlayMode = 'interior'; overlayScale = 1;
+        overlayCells = [];
+        for (let r=0;r<3;r++) for(let c=0;c<3;c++) overlayCells.push({col:c,row:r,item:INTERIOR_ITEMS[r*3+c]});
+      }
+    }
+    if (overlayMode === 'interior') {
+      ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(10,8,6,0.55)'; ctx.fillRect(0,0,vw,vh);
+      const oc = Math.min((vw-40)/3,(vh-40)/3)*overlayScale, og=Math.round(oc*0.06), os=oc+og;
+      const ox=vw/2-1.5*os, oy=vh/2-1.5*os;
+      for (const e of overlayCells) {
+        const cx=ox+e.col*os, cy=oy+e.row*os;
+        ctx.fillStyle='#e8dcc8'; round(ctx,cx+2,cy+2,oc-4,oc-4,6); ctx.fill();
+        ctx.strokeStyle='#b8a080'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle='#5a4a30'; ctx.font=`${Math.max(10,oc*0.15)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(e.item,cx+oc/2,cy+oc/2);
+      }
+      ctx.fillStyle='rgba(200,180,140,0.8)'; ctx.font='11px sans-serif'; ctx.fillText('缩小退出',vw/2,vh-16);
+    }
     // 滤镜层栈：所有氛围层（昼夜/季节/天气/贴图后处理）统一在这里叠加
     // 先复位 globalAlpha=1：循环里最后一个格的 globalAlpha 可能 <1，否则滤镜层透明度被残留值污染 → 画面明暗闪
     ctx.globalAlpha = 1;
@@ -1151,7 +1178,8 @@ const FG = (() => {
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
     pan: function(dx, dy) {
-      if (sceneMode === 'planet') return;  // 时间海 占位阶段不可平移
+      if (overlayMode) return;  // 覆盖层激活时不响应拖拽
+      if (sceneMode === 'planet') return;
       if (sceneMode === 'balcony') {
         // 横向：沿墙环视（64 列循环，滑到头接回起点）
         viewX -= dx / currentScale;
@@ -1167,8 +1195,13 @@ const FG = (() => {
       requestViewport();
       render();
     },
-    // 缩放：平滑过渡。滚轮设定目标 → requestAnimationFrame 逐帧插值过去
+    // 缩放：覆盖层激活时改写覆盖层缩放，否则正常缩放街道
     zoom: function(dir) {
+      if (overlayMode === 'interior') {
+        overlayScale = Math.max(0.4, Math.min(2, overlayScale * (dir > 0 ? 1.2 : 1/1.2)));
+        if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; }
+        render(); return;
+      }
       targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       if (!scaleAnimId) smoothZoom();
     },
