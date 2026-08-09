@@ -16,8 +16,8 @@ body{display:flex;flex-direction:column}
 .top-m .dot{width:5px;height:5px;border-radius:50%}
 .top-m.on{background:#121a0a;border-color:#2a3a1a;color:var(--green)} .top-m.on .dot{background:var(--green);box-shadow:0 0 4px rgba(106,154,58,0.4)}
 .top-sep{width:1px;height:14px;background:var(--border)}
-.top-info{font-size:8px;color:var(--dim);padding:3px 8px;background:#1a1a12;border-radius:3px;border:1px solid #2a2a18}
-#center{display:flex;flex:1;overflow:hidden}
+.top-info{font-size:clamp(9px,1.5vw,12px);padding:3px 8px;background:#1a1a12;border-radius:3px;border:1px solid #2a2a18}
+#topbar h2{font-size:clamp(10px,1.8vw,13px);color:var(--accent);margin-right:auto}
 #view{flex:1;position:relative;background:var(--bg)}
 canvas{display:block}
 /* 玩家模式：隐藏调试面板 */
