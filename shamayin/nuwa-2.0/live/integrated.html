@@ -491,7 +491,7 @@ const D = (() => {
       }
       if (p.channel === 'npc.dialogue' && p.type === 'response') {
         // 女娲已按连接度组装对话 → 转发浮光渲染 + 通知呼吸回填完整对话
-        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, style: p.payload.style, connection: pendingConnection } });
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, style: p.payload.style, connection: pendingConnection, replace: p.payload.replace || false } });
         T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'memory.update', payload: { npcId: p.payload.npc?.id, fullText: p.payload.quote } });
         pendingConnection = null;
         return;
@@ -694,7 +694,7 @@ const N = (() => {
             // 用 AI 回复替换核心话语（本地 fallback 只是占位）
             const aiQuote = (greeting ? greeting + ' ' : '') + aiText + closing;
             // 通知呼吸更新记忆 fullText（AI 版本）
-            T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote: aiQuote, style, hasAI: true }, replyTo: p.id });
+            T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote: aiQuote, style, replace: true }, replyTo: p.id });
           }
         }).catch(() => {});
 
