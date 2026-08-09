@@ -1173,6 +1173,11 @@ const FG = (() => {
     return cells.find(c => c.space.col === col && c.space.row === row) || null;
   }
 
+  function getCellAtView() {
+    const col = Math.floor(viewX / STEP), row = Math.floor(viewY / STEP);
+    return cells.find(c => c.space.col === col && c.space.row === row) || null;
+  }
+
   // 房间环视矩阵：横向 32 列循环（沿墙走），纵向 4 行 clamp（四面墙）
   const BALCONY_COLS = 64, BALCONY_ROWS = 16;
 
@@ -1215,6 +1220,7 @@ const FG = (() => {
       currentScale = targetScale;
       scaleAnimId = null;
       checkSceneSwitch();
+      render();  // 最后一帧用到达目标后的 scale 重绘，覆盖层检测在此触发
       return;
     }
     currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
