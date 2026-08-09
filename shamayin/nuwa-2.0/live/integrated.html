@@ -1203,8 +1203,9 @@ const FG = (() => {
     // 缩放：覆盖层激活时改写覆盖层缩放，否则正常缩放街道
     zoom: function(dir) {
       if (overlayMode === 'interior') {
-        overlayScale = Math.max(0.4, Math.min(2, overlayScale * (dir > 0 ? 1.2 : 1/1.2)));
+        overlayScale *= (dir > 0 ? 1.2 : 1/1.2);
         if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; }
+        else if (overlayScale > 2) overlayScale = 2;
         render(); return;
       }
       targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
