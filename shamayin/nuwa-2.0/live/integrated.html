@@ -752,7 +752,8 @@ const FG = (() => {
   const ZOOM_MIN = 0.125;  // 最小缩放倍率（演示阶段暂定）
   const ZOOM_MAX = 4.0;    // 最大缩放倍率（演示阶段暂定）
   let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
-  let viewInitialized = false;  // 阳台视角是否已初始化（首次进入时对准矩阵中心）
+  let viewInitialized = false;
+  let streetLastViewX = null, streetLastViewY = null;  // 离开街道存位置（首次进入时对准矩阵中心）
   // 建筑内部覆盖层：街道上放大建筑格 → 半透明遮罩 + 九宫格浮起
   let overlayMode = null;  // null | 'interior'
   let overlayCells = [];   // 3×3 内部格位
@@ -953,7 +954,8 @@ const FG = (() => {
     lastReqCol = null; lastReqRow = null;
     viewInitialized = false;  // 新场景视角重新对准中心
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
-    if (sceneMode === 'street') { viewX = 0; viewY = 0; }
+    if (sceneMode === 'street') { viewX = streetLastViewX || 0; viewY = streetLastViewY || 0; }
+    if (sceneMode === 'balcony') { viewX = 8 * STEP; viewY = (16-1)*STEP/2; }
     calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
