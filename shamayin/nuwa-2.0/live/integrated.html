@@ -919,7 +919,11 @@ const FG = (() => {
     cv.width = vw * dpr; cv.height = vh * dpr;
     cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 用旧 STEP 算出逻辑列号 → 新 STEP 换算回世界像素（保持视角对准同一位置）
+    const logicCol = viewX / (STEP || 1);
+    const logicRow = viewY / (STEP || 1);
     calcCellSize();
+    viewX = logicCol * STEP; viewY = logicRow * STEP;
     render();
   }
 
