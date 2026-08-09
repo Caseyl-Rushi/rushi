@@ -980,7 +980,38 @@ const FG = (() => {
         const sy = (hsh(0, si, 31) % 100) / 100 * vh;
         ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI * 2); ctx.fill();
       }
-      updateSidebar();
+      
+    // Canvas 对话气泡
+    if (bubble && sceneMode !== 'planet') {
+      const elapsed = Date.now() - bubble.tm;
+      if (elapsed > bubble.duration) { bubble = null; }
+      else {
+        const alpha = elapsed < 200 ? elapsed/200 : elapsed > bubble.duration-500 ? (bubble.duration-elapsed)/500 : 1;
+        ctx.globalAlpha = alpha;
+        const bw = Math.min(vw * 0.85, 500), bx = vw/2 - bw/2, by = vh * 0.74;
+        if (bubble.npc) {
+          const boxH = 96;
+          ctx.fillStyle = 'rgba(20,18,10,0.92)'; round(ctx, bx, by, bw, boxH, 14); ctx.fill();
+          ctx.strokeStyle = '#4a4a2a'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#d4a574'; ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(bubble.npc.name, bx+20, by+24, bw-40);
+          ctx.fillStyle = '#5a5a4a'; ctx.font = '10px sans-serif';
+          ctx.fillText(bubble.npc.role||'', bx+20, by+42, bw-40);
+          ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
+          ctx.fillText(bubble.quote||'……', bx+20, by+64, bw-40);
+          if (bubble.tag) { ctx.fillStyle = '#5a8a3a'; ctx.font = '9px sans-serif'; ctx.fillText(bubble.tag, bx+20, by+84); }
+        } else if (bubble.text) {
+          const boxH = 52;
+          ctx.fillStyle = 'rgba(20,18,10,0.9)'; round(ctx, bx, by, bw, boxH, 12); ctx.fill();
+          ctx.strokeStyle = '#4a4a2a'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = bubble.isRumor ? '#8a8a6a' : '#c4c0b2';
+          ctx.font = (bubble.isRumor ? '11px' : '13px') + ' sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText((bubble.isRumor ? '💬 ' : '') + bubble.text, vw/2, by + boxH/2, bw-30);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+updateSidebar();
       return;
     }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
@@ -1212,8 +1243,8 @@ const FG = (() => {
       if (sceneMode === 'planet') return;
       if (sceneMode === 'balcony') {
         // 横向：沿墙环视（64 列循环，滑到头接回起点）
-        viewX -= dx / visualScale;
-        viewY -= dy / visualScale;
+        viewX -= dx / currentScale;
+        viewY -= dy / currentScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
         viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));
