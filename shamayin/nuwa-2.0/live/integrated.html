@@ -954,9 +954,9 @@ const FG = (() => {
     lastReqCol = null; lastReqRow = null;
     viewInitialized = false;  // 新场景视角重新对准中心
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
+    calcCellSize();
     if (sceneMode === 'street') { viewX = streetLastViewX || 0; viewY = streetLastViewY || 0; }
-    if (sceneMode === 'balcony') { viewX = 8 * STEP; viewY = (16-1)*STEP/2; }
-    calcCellSize();  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
+    if (sceneMode === 'balcony' && prev === 'street') { viewX = 8 * STEP; viewY = (16-1)*STEP/2; }  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
