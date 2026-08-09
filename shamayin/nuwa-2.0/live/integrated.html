@@ -886,6 +886,7 @@ const FG = (() => {
     });
     checkSceneSwitch();  // 先确定场景（根据 currentScale）
     requestViewport();   // 再根据已确定的场景请求数据
+    requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
   }
 
   function requestViewport(force) {
