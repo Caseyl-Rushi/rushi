@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 三个月诞生计划（2026-08-04）</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--blue:#4a7a9b;--text:#c4c0b2;--dim:#5a5a4a;--warn:#b08050;--red:#c04040}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;padding:2rem 1rem}
+.wrap{max-width:880px;margin:0 auto}
+h1{color:var(--accent);font-size:1.4rem;margin-bottom:.3rem}
+.sub{color:var(--dim);font-size:.85rem;margin-bottom:2rem}
+h2{color:var(--accent);font-size:1.05rem;margin:2rem 0 .8rem;border-left:3px solid var(--accent);padding-left:.6rem}
+h3{color:var(--text);font-size:.9rem;margin:1.2rem 0 .5rem}
+p{font-size:.9rem;margin-bottom:.6rem}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem;margin:1rem 0}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem}
+.metric .num{font-size:1.4rem;font-weight:700;color:var(--accent)}
+.metric .lbl{font-size:.75rem;color:var(--dim);margin-top:.2rem}
+.metric.g .num{color:var(--green)}
+.metric.w .num{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin:1rem 0}
+th,td{border:1px solid var(--border);padding:.5rem .7rem;text-align:left;vertical-align:top}
+th{background:#12100c;color:var(--dim);font-weight:600;font-size:.75rem}
+td.g{color:var(--green)}
+.timeline{margin:1rem 0}
+.step{display:flex;gap:1rem;margin-bottom:1rem}
+.marker{flex-shrink:0;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--accent);color:#161410;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.8rem}
+.marker.aug{background:var(--green)}
+.marker.oct{background:#8a5aaa}
+.body{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;flex:1}
+.body .t{color:var(--accent);font-weight:600;font-size:.9rem;margin-bottom:.3rem}
+.body .d{font-size:.83rem;color:var(--text)}
+.body .d ul{padding-left:1.1rem;margin-top:.2rem}
+.body .d li{margin-bottom:.2rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;margin:.8rem 0}
+.card .t{color:var(--accent);font-weight:600;font-size:.9rem;margin-bottom:.4rem}
+.card .d{font-size:.85rem}
+.card .d b{color:var(--warn)}
+.footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--border);color:var(--dim);font-size:.75rem}
+.badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:3px;margin-left:.4rem;vertical-align:middle}
+.badge.aug{background:#1a2a10;color:var(--green);border:1px solid #2a3a1a}
+.badge.sep{background:#1a1a2a;color:#8a8aba;border:1px solid #2a2a3a}
+.badge.oct{background:#2a1a2a;color:#ba8aba;border:1px solid #3a2a3a}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>如是 · 三个月诞生计划</h1>
+<div class="sub">2026-08-04 定稿 · 2 个月把世界搭建起来 + 1 个月注入基础内容 = 3 个月把如是生下来</div>
+
+<h2>为什么先搭世界、再注内容</h2>
+<table>
+<tr><th>原则</th><th>说明</th></tr>
+<tr><td>内容不返工</td><td>世界框架稳定后，居民/台词/资产直接填进去，不会因框架改动而重做</td></tr>
+<tr><td>视觉资产最后冲刺</td><td>AI 生成流水线一个月可产出大量资产，放在最后正好衔接邀请</td></tr>
+<tr><td>数据结构先行</td><td>先定世界的数据结构（格位/时间/事件/记忆），内容只是数据的实例</td></tr>
+<tr><td>收尾节奏更顺</td><td>内容注入阶段相对轻松，适合最后一个月全力冲刺</td></tr>
+</table>
+
+<h2>三个月验收标准（11 月初）</h2>
+<div class="metrics">
+<div class="metric g"><div class="num">15 分钟</div><div class="lbl">新玩家走完一整天循环</div></div>
+<div class="metric g"><div class="num">22 位</div><div class="lbl">居民有位置和作息</div></div>
+<div class="metric g"><div class="num">5 级</div><div class="lbl">连接度：陌生人→牵挂</div></div>
+<div class="metric g"><div class="num">9 条</div><div class="lbl">验收标准全满足</div></div>
+</div>
+
+<h2>12 周排期</h2>
+<h3>阶段一 · 世界搭建（8 月）<span class="badge aug">立起来</span></h3>
+<div class="timeline">
+<div class="step"><div class="marker aug">W1</div><div class="body"><div class="t">8/4-8/10 · 世界基座</div><div class="d"><ul><li>通衢完善：tick 心跳、过滤器、日志</li><li>阵元世界生成：确定性地形 + 分片预加载（解决快拖露底色）</li><li>数据层：localStorage 结构定版</li></ul></div></div></div>
+<div class="step"><div class="marker aug">W2</div><div class="body"><div class="t">8/11-8/17 · 世界规则</div><div class="d"><ul><li>丹元行为调度器：居民作息</li><li>时间系统：tick → 昼夜 → 季节</li><li>场景切换：缩放阈值触发（阳台 ↔ 街道）</li></ul></div></div></div>
+<div class="step"><div class="marker aug">W3</div><div class="body"><div class="t">8/18-8/24 · 世界循环</div><div class="d"><ul><li>日常循环闭环：起床 → 街道 → 交换 → 回阳台</li><li>呼吸记忆连接度：记忆写入/回放、五级连接</li><li>浮光双场景渲染：阳台 / 街道</li></ul></div></div></div>
+<div class="step"><div class="marker aug">W4</div><div class="body"><div class="t">8/25-8/31 · 世界规则完整</div><div class="d"><ul><li>操行分系统：你选择我，我也在选择你</li><li>交换系统：物品装饰，来源 = 世界获得 + 全息终端</li><li>公共决策投票</li><li>偶发善意事件引擎（梅阿姨的包子）</li><li>视觉基调：占位资产 + 配色规范</li></ul></div></div></div>
+</div>
+
+<h3>阶段二 · 世界闭环（9 月）<span class="badge sep">转起来</span></h3>
+<div class="timeline">
+<div class="step"><div class="marker">W5</div><div class="body"><div class="t">9/1-9/7 · 阳台完整</div><div class="d"><ul><li>四方盒子四面墙：留白角落 / 工作面 / 阳台面 / 契约壁</li><li>日记系统 + 契约壁留痕</li><li>全息终端（记忆日志、交换入口）</li></ul></div></div></div>
+<div class="step"><div class="marker">W6</div><div class="body"><div class="t">9/8-9/14 · 多人化</div><div class="d"><ul><li>Node.js + Socket.IO + SQLite</li><li>账号系统（邀请制名额）</li><li>多人同步：NPC 状态、世界事件广播</li></ul></div></div></div>
+<div class="step"><div class="marker">W7</div><div class="body"><div class="t">9/15-9/21 · 全链路联调</div><div class="d"><ul><li>验收标准逐条过</li><li>性能优化：117 格 → 分片渲染</li><li>稳定性打磨</li></ul></div></div></div>
+<div class="step"><div class="marker">W8</div><div class="body"><div class="t">9/22-9/30 · 稳定 + 视觉管线启动</div><div class="d"><ul><li>服务器稳定（10 人同在线不崩）</li><li>AI 生成第一批资产：皮影人、建筑、场景</li><li>部署方案：局域网 / 内网穿透</li></ul></div></div></div>
+</div>
+
+<h3>阶段三 · 内容注入（10 月）<span class="badge oct">活起来</span></h3>
+<div class="timeline">
+<div class="step"><div class="marker oct">W9</div><div class="body"><div class="t">10/1-10/7 · 居民落地</div><div class="d"><ul><li>roster.json：22 位居民结构化（身份/日常/台词/作息/关系网）</li><li>女娲工厂改读真实居民数据</li><li>居民关系网：谁认识谁、谁惦记谁</li></ul></div></div></div>
+<div class="step"><div class="marker oct">W10</div><div class="body"><div class="t">10/8-10/14 · 对话内容</div><div class="d"><ul><li>三类台词全量：主动 / 回应 / 自言自语</li><li>对话组装器调优（连接度 + 记忆 + 场景）</li><li>传言系统：NPC 之间互相提到你</li></ul></div></div></div>
+<div class="step"><div class="marker oct">W11</div><div class="body"><div class="t">10/15-10/21 · 事件与交换内容</div><div class="d"><ul><li>偶发善意事件库（10+ 个）</li><li>交换物品库（来源 = 世界获得 + 全息终端）</li><li>公共决策题目库（12+ 个）</li></ul></div></div></div>
+<div class="step"><div class="marker oct">W12</div><div class="body"><div class="t">10/22-10/31 · 视觉冲刺 + 邀请</div><div class="d"><ul><li>皮影人 / 建筑全面替换占位色块</li><li>阳台四面墙内容落地</li><li>首次邀请 10-20 人试玩</li></ul></div></div></div>
+</div>
+
+<h2>里程碑</h2>
+<table>
+<tr><th>时间</th><th>里程碑</th></tr>
+<tr><td>8/10</td><td>世界基座落地（通衢 + 阵元 + 数据层）</td></tr>
+<tr><td class="g">8/31</td><td class="g"><b>世界立起来了</b>（规则完整）</td></tr>
+<tr><td>9/21</td><td>单人完整闭环（验收标准全过）</td></tr>
+<tr><td>9/30</td><td>多人可玩 + 视觉资产第一批</td></tr>
+<tr><td class="g">10/31</td><td class="g"><b>如是诞生</b>：完整可运行、可邀请人</td></tr>
+</table>
+
+<h2>需要 Casey 拍板的 3 个决策</h2>
+<div class="card"><div class="t">决策 1 · 10 月邀请：单机演示还是多人服务器？</div><div class="d">按排期 W6 做多人（9 月验收含「多人可在线」），单机是保底。多人 = Node.js + Socket.IO + SQLite，9 月中并行启动。</div></div>
+<div class="card"><div class="t">决策 2 · AI 对话：接真 AI 还是本地组装器？</div><div class="d"><b>8-9 月本地组装器，10 月内容注入时接真 AI</b>。接口不变，切换一行不改。</div></div>
+<div class="card"><div class="t">决策 3 · 视觉资产：AI 生成还是等画师？</div><div class="d"><b>AI 生成顶上去（W8 启动），画师做长期合作</b>。关键词避雷清单已有。</div></div>
+
+<div class="footer">如是 · 三个月诞生计划 · 2026-08-04 定稿 · 下个里程碑：W1 末（8/10）世界基座落地</div>
+</div>
+</body>
+</html>

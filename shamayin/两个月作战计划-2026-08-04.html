@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 两个月作战计划（2026-08-04）</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--blue:#4a7a9b;--text:#c4c0b2;--dim:#5a5a4a;--warn:#b08050;--red:#c04040}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;padding:2rem 1rem}
+.wrap{max-width:860px;margin:0 auto}
+h1{color:var(--accent);font-size:1.4rem;margin-bottom:.3rem}
+.sub{color:var(--dim);font-size:.85rem;margin-bottom:2rem}
+h2{color:var(--accent);font-size:1.05rem;margin:2rem 0 .8rem;border-left:3px solid var(--accent);padding-left:.6rem}
+h3{color:var(--text);font-size:.9rem;margin:1.2rem 0 .5rem}
+p{font-size:.9rem;margin-bottom:.6rem}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin:1rem 0}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem}
+.metric .num{font-size:1.4rem;font-weight:700;color:var(--accent)}
+.metric .lbl{font-size:.75rem;color:var(--dim);margin-top:.2rem}
+.metric.g .num{color:var(--green)}
+.metric.w .num{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin:1rem 0}
+th,td{border:1px solid var(--border);padding:.5rem .7rem;text-align:left;vertical-align:top}
+th{background:#12100c;color:var(--dim);font-weight:600;font-size:.75rem}
+td.g{color:var(--green)} td.w{color:var(--warn)}
+.timeline{margin:1rem 0}
+.step{display:flex;gap:1rem;margin-bottom:1rem}
+.marker{flex-shrink:0;width:2rem;height:2rem;border-radius:50%;background:var(--accent);color:#161410;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.marker.aug{background:var(--green)}
+.body{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;flex:1}
+.body .t{color:var(--accent);font-weight:600;font-size:.9rem;margin-bottom:.3rem}
+.body .d{font-size:.83rem;color:var(--text)}
+.body .d ul{padding-left:1.1rem;margin-top:.2rem}
+.body .d li{margin-bottom:.2rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;margin:.8rem 0}
+.card .t{color:var(--accent);font-weight:600;font-size:.9rem;margin-bottom:.4rem}
+.card .d{font-size:.85rem}
+.card .d b{color:var(--warn)}
+.footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--border);color:var(--dim);font-size:.75rem}
+.badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:3px;margin-left:.4rem;vertical-align:middle}
+.badge.aug{background:#1a2a10;color:var(--green);border:1px solid #2a3a1a}
+.badge.sep{background:#1a1a2a;color:#8a8aba;border:1px solid #2a2a3a}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>如是 · 两个月作战计划</h1>
+<div class="sub">2026-08-04 定稿 · 目标：2 个月完整可运行 · 8 月内容注入月 · 9 月完整闭环月</div>
+
+<h2>验收标准（8 条全满足 = 完整可运行）</h2>
+<table>
+<tr><th>#</th><th>验收标准</th><th>对应的「活」</th></tr>
+<tr><td>1</td><td>新玩家无需解释，15 分钟走完一整天循环</td><td>日常循环</td></tr>
+<tr><td>2</td><td>22 位居民有位置和作息，每次来街道世界不同</td><td>NPC 有生活</td></tr>
+<tr><td>3</td><td>对话后连接度变化，NPC 记得你（称呼/开场/收尾渐变）</td><td>记忆与连接</td></tr>
+<tr><td>4</td><td>完成一次公共决策投票，结果真实影响街道</td><td>世界回应</td></tr>
+<tr><td>5</td><td>操行分运行：低分有反馈，功能受限</td><td>规则存在</td></tr>
+<tr><td>6</td><td>阳台完整：写日记、契约壁留痕、四面墙各有内容</td><td>个体空间</td></tr>
+<tr><td>7</td><td>刷新页面数据不丢（身份/记忆/日记/交换记录）</td><td>持久化</td></tr>
+<tr><td>8</td><td>街道有漫画风氛围，陌生人看到画面多停两秒</td><td>视觉达标</td></tr>
+</table>
+
+<h2>8 周排期</h2>
+<h3>8 月 · 内容注入月 <span class="badge aug">活起来</span></h3>
+<div class="timeline">
+<div class="step"><div class="marker aug">W1</div><div class="body"><div class="t">8/4-8/10 · 内容数据层</div><div class="d"><ul><li>居民册 22 人 → 结构化 roster.json（身份/日常/位置/台词/标签/作息）</li><li>三类台词补全（主动/回应/自言自语）</li><li>女娲工厂改为读取真实居民数据</li><li>通衢补心跳 tick（15 游戏分钟一个）</li></ul></div></div></div>
+<div class="step"><div class="marker aug">W2</div><div class="body"><div class="t">8/11-8/17 · 作息与诱饵</div><div class="d"><ul><li>行为调度器：居民按作息移动（卫哥下午开门、阿玲早上揉面）</li><li>诱饵系统：蒸汽声、麻将声、猫尾巴晃——主动停下才开口</li><li>浮光引擎独立抽取 glimmer-engine.js</li></ul></div></div></div>
+<div class="step"><div class="marker aug">W3</div><div class="body"><div class="t">8/18-8/24 · 对话真活</div><div class="d"><ul><li>对话组装器：连接度 + 记忆 + 场景上下文 → 动态组装（AI 预留接口兑现）</li><li>记忆完整回放（fullText 已就位）</li><li>传言系统雏形：NPC 之间互相提到你</li></ul></div></div></div>
+<div class="step"><div class="marker aug">W4</div><div class="body"><div class="t">8/25-8/31 · 事件与交换</div><div class="d"><ul><li>偶发善意事件（GDD-05）：梅阿姨的包子放在那，不解释</li><li>交换系统：物品装饰作用，来源 = 世界获得 + 全息终端</li><li>公共决策投票雏形</li></ul></div></div></div>
+</div>
+
+<h3>9 月 · 完整闭环月 <span class="badge sep">可运行</span></h3>
+<div class="timeline">
+<div class="step"><div class="marker">W5</div><div class="body"><div class="t">9/1-9/7 · 阳台完整</div><div class="d"><ul><li>四方盒子四面墙：留白角落 / 工作面 / 阳台面 / 契约壁</li><li>日记系统 + 契约壁留痕</li><li>操行分上线</li></ul></div></div></div>
+<div class="step"><div class="marker">W6</div><div class="body"><div class="t">9/8-9/14 · 视觉资产管线</div><div class="d"><ul><li>皮影人形象资产化（概念图已就绪）</li><li>建筑细化 + 漫画风统一（淡墨线条、宣纸质感）</li><li>⚠️ 两个月里最可能拖后腿的环节</li></ul></div></div></div>
+<div class="step"><div class="marker">W7</div><div class="body"><div class="t">9/15-9/21 · 完整循环联调</div><div class="d"><ul><li>阳台 → 街道 → 交换 → 决策 → 回阳台全链路测试</li><li>按 8 条验收标准逐条过</li></ul></div></div></div>
+<div class="step"><div class="marker">W8</div><div class="body"><div class="t">9/22-9/30 · 可运行收尾</div><div class="d"><ul><li>服务器化（按决策：单机演示 or Node.js 多人）</li><li>邀请准备：试玩清单、10-20 人名额</li><li>稳定性打磨</li></ul></div></div></div>
+</div>
+
+<h2>需要 Casey 拍板的 3 个决策</h2>
+<div class="card"><div class="t">决策 1 · 10 月邀请：单机演示还是多人服务器？</div><div class="d">单机 = 完整闭环优先，无服务器压力；多人（Node.js + Socket.IO）= 9 月中就要并行启动，可能挤占视觉资产时间。<b>建议：先单机完整闭环，服务器作为加分项</b>——核心是「完整可运行」，不是「多人在线」。</div></div>
+<div class="card"><div class="t">决策 2 · AI 对话：8 月就接真 AI，还是先用本地组装器？</div><div class="d">真 AI（DeepSeek 等）= 需要 API key，上限高；本地组装器 = 连接度 + 记忆 + 场景动态组装台词池，零成本，接口不变，9 月随时可换 AI。<b>建议：8 月先用本地组装器让内容跑起来，9 月接真 AI</b>——内容密度是「活」的前提，AI 是放大器。</div></div>
+<div class="card"><div class="t">决策 3 · 视觉资产：AI 生成还是等画师？</div><div class="d">AI 生成 = 快、风格可控（关键词避雷清单已有）；画师 = 慢、上限高。<b>建议：9 月 W6 先用 AI 生成一批资产顶上去</b>，画师作为长期合作对象。</div></div>
+
+<h2>检查点</h2>
+<div class="metrics">
+<div class="metric g"><div class="num">8/10</div><div class="lbl">roster.json 落地，22 居民有真实身份</div></div>
+<div class="metric g"><div class="num">8/24</div><div class="lbl">对话真活，NPC 记得你</div></div>
+<div class="metric g"><div class="num">8/31</div><div class="lbl">8 月目标达成——世界活起来了</div></div>
+<div class="metric g"><div class="num">9/21</div><div class="lbl">8 条验收标准全过</div></div>
+<div class="metric"><div class="num">9/30</div><div class="lbl">完整可运行，可邀请人</div></div>
+</div>
+
+<div class="footer">如是 · 两个月作战计划 · 2026-08-04 定稿 · 下个检查点：W1 末（8/10）roster.json 落地</div>
+</div>
+</body>
+</html>
