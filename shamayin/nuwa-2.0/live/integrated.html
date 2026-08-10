@@ -1258,16 +1258,16 @@ updateSidebar();
       if (sceneMode === 'planet') return;
       if (sceneMode === 'balcony') {
         // 横向：沿墙环视（64 列循环，滑到头接回起点）
-        viewX -= dx / currentScale;
-        viewY -= dy / currentScale;
+        viewX -= dx / visualScale;
+        viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
         viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));
         render();
         return;
       }
-      viewX -= dx / currentScale;
-      viewY -= dy / currentScale;
+      viewX -= dx / visualScale;
+      viewY -= dy / visualScale;
       requestViewport();
       render();
     },
