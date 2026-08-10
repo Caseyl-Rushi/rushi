@@ -95,6 +95,7 @@ body.phone-mode #sidebar{display:none}
 </div>
 
 <script>
+var _ldStart=Date.now();
 // 手机视口模拟切换
 function togglePhoneMode() {
   const b = document.getElementById('t-phone-btn');
@@ -868,7 +869,7 @@ const FG = (() => {
           T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
         }
         render(); updateSidebar();
-        var ld=document.getElementById('loading');if(ld)ld.classList.add('hide');
+        var ld=document.getElementById('loading');if(ld){var el=Date.now()-_ldStart;if(el<1000)setTimeout(function(){ld.classList.add('hide')},1000-el);else ld.classList.add('hide');}
       }
       if (p.channel === 'render.refresh' && !renderRefreshing) {
         renderRefreshing = true;
