@@ -1317,7 +1317,7 @@ updateSidebar();
 // 皮肤 · 输入接口
 // ═══════════════════════════════════════════
 const P = (() => {
-  let dragStartX = 0, dragStartY = 0, lastX = 0, lastY = 0, isDragging = pinchStart=null,false;
+  let dragStartX = 0, dragStartY = 0, lastX = 0, lastY = 0, isDragging = false, pinchStart = null;
 
   function init() {
     T.register('皮肤', ['player.interact'], () => {});
