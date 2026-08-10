@@ -1350,6 +1350,11 @@ const P = (() => {
     cv.addEventListener('mouseup', () => { isDragging = false; });
     cv.addEventListener('mouseleave', () => { isDragging = false; });
 
+    // 触屏拖拽：与鼠标共用同一套 dragStart/dragState/FG.pan
+    cv.addEventListener('touchstart', e => { e.preventDefault(); dragStartX = e.touches[0].clientX; dragStartY = e.touches[0].clientY; lastX = dragStartX; lastY = dragStartY; isDragging = false; }, { passive: false });
+    cv.addEventListener('touchmove', e => { e.preventDefault(); if (!e.touches.length) return; const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY; if (Math.abs(e.touches[0].clientX - dragStartX) > 8 || Math.abs(e.touches[0].clientY - dragStartY) > 8) isDragging = true; if (isDragging) { lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; FG.pan(dx, dy); } }, { passive: false });
+    cv.addEventListener('touchend', () => { isDragging = false; });
+
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && FG.overlayMode) { FG.overlayMode = null; FG.overlayCells = []; FG.overlayScale = 1; FG.render(); } });
 
     // 滚轮：缩放（放大进细节，缩小回全景）
