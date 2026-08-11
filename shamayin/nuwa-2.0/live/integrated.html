@@ -1015,7 +1015,7 @@ const FG = (() => {
     if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
     // 最小视觉比例：无论缩到多小，格子在屏幕上始终撑满（街道36行/房间16行塞满屏幕高度）
     // 逻辑缩放 currentScale 不受影响——钻层检测继续走真实值
-    const gridRows = sceneMode === 'street' ? 36 : 16;
+    const gridRows = sceneMode === 'street' ? 36 : 24;  // 阳台 24 行（含呼吸边）
     const minVisual = Math.max(0.15, (vh - 60) / (gridRows * STEP));
     visualScale = Math.max(currentScale, minVisual);
     // 统一坐标：世界像素以 scale=1 为基础
