@@ -1270,6 +1270,7 @@ updateSidebar();
       }
       viewX -= dx / visualScale;
       viewY -= dy / visualScale;
+      viewY = Math.max((-18 * STEP), Math.min(17 * STEP, viewY));  // 萤火巷 -18~+17
       requestViewport();
       render();
     },
