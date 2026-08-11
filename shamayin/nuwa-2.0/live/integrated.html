@@ -969,7 +969,7 @@ const FG = (() => {
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
     calcCellSize();
     if (sceneMode === 'street') { viewX = streetLastViewX !== null ? streetLastViewX : 0.5 * STEP; viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP; }
-    if (sceneMode === 'balcony' && prev === 'street') { viewX = 8 * STEP; viewY = (16-1)*STEP/2; }  // 场景切换后格子尺寸策略不同（阳台大格 / 街道 5×4），重新计算
+    if (sceneMode === 'balcony' && prev === 'street') { viewX = 8 * STEP; viewY = (24-1)*STEP/2; }  // 24 行全高
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
@@ -1006,7 +1006,7 @@ const FG = (() => {
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
       if (!viewInitialized) {
         viewX = 24 * STEP;  // 首次登录→工作面中心(列24)（16列墙·第8列）
-        viewY = (16 - 1) * STEP / 2;
+        viewY = (24 - 1) * STEP / 2;  // 24 行全高中心
         viewInitialized = true;
       }
     } else {
