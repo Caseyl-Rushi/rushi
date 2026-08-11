@@ -204,20 +204,20 @@ const S = (() => {
 
   function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
   function expand(space, vp) {
-    // 阳台场景：4 面墙 × 每面 16×16，横向铺成 16 行 × 64 列
+    // 阳台：上下各 4 行呼吸边 + 16 行墙面 = 24×64
     if (space.scene === 'balcony') {
       const cells = [];
-      const ROWS = 16, COLS = 64, SEG = 16;
+      const EDGE_TOP = 4, EDGE_BOT = 4, ROWS = 16 + EDGE_TOP + EDGE_BOT, COLS = 64, SEG = 16;
       const WALL_LABELS = ['契约壁', '工作面', '阳台面', '留白角落'];
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
+          const isEdge = r < EDGE_TOP || r >= ROWS - EDGE_BOT;
           const wallIdx = Math.floor(c / SEG);
           const label = WALL_LABELS[wallIdx];
-          const pos = c % SEG;
-          const subtype = pos === 0 ? 'door' : pos === 4 ? 'window' : pos === 8 ? 'window' : pos === 15 ? 'corner' : 'wall';
           const id = 'b_' + r + '_' + c;
-          const attached = { terrain: 'wall', npc: null, label, subtype };
-          cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached });
+          const terrain = isEdge ? 'edge' : 'wall';
+          const subtype = isEdge ? 'edge' : (c % SEG === 0 ? 'door' : c % SEG === 4 ? 'window' : c % SEG === 8 ? 'window' : c % SEG === 15 ? 'corner' : 'wall');
+          cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached: { terrain, npc: null, label, subtype } });
         }
       }
       return cells;
@@ -903,7 +903,7 @@ const FG = (() => {
   function requestViewport(force) {
     // 阳台场景：环视矩阵 16×64
     if (sceneMode === 'balcony') {
-      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 64, height: 16 } } });
+      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 64, height: 24 } } });
       return;
     }
     // 时间海：占位，不需要阵元展开
@@ -1039,6 +1039,7 @@ const FG = (() => {
       ctx.globalAlpha = 0.3 + 0.7 * fade;
       const t = cell.attached.terrain || 'empty';
       // 阳台房间：纯色格子，不加装饰——墙面颜色区分四堵逻辑墙
+      if (sceneMode === 'balcony' && cell.attached.terrain === 'edge') { const wi={ '契约壁':0,'工作面':1,'阳台面':2,'留白角落':3 }[cell.attached.label]||0; const EC=['#5a3e2e','#4a3a2e','#3a4e4e','#3e3e3e']; ctx.fillStyle=EC[wi]; round(ctx,x-sCELL/2+2,y-sCELL/2+2,sCELL-4,sCELL-4,5); ctx.fill(); ctx.strokeStyle='rgba(30,20,10,0.2)'; ctx.lineWidth=0.6; ctx.stroke(); return; }
       if (sceneMode === 'balcony' && cell.attached.label) {
         const wallIdx = { '契约壁': 0, '工作面': 1, '阳台面': 2, '留白角落': 3 }[cell.attached.label] || 0;
         const WALL_COLORS = ['#b08968', '#9a8a6a', '#7a9a8a', '#8a8a8a'];
@@ -1248,7 +1249,7 @@ updateSidebar();
   }
 
   // 房间环视矩阵：横向 32 列循环（沿墙走），纵向 4 行 clamp（四面墙）
-  const BALCONY_COLS = 64, BALCONY_ROWS = 16;
+  const BALCONY_COLS = 64, BALCONY_ROWS = 24;  // 16 + 8 呼吸边
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
     get overlayMode() { return overlayMode; },  // ESC 键读取
