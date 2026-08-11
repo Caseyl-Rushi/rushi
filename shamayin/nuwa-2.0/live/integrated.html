@@ -1265,7 +1265,7 @@ updateSidebar();
         viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));
+        viewY = Math.max(4 * STEP, Math.min(19 * STEP, viewY));  // 呼吸边内锁定
         render();
         return;
       }
