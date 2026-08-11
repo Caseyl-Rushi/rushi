@@ -1265,7 +1265,10 @@ updateSidebar();
         viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        viewY = Math.max(0, Math.min((BALCONY_ROWS - 1) * STEP, viewY));  // 24 行全范围·24 行撑满不露白
+        // 呼吸边动态锁：网格够大→贴边；网格全屏可见→居中
+        const gridH = 24 * STEP, visH = (cv.height / (window.devicePixelRatio||1)) / visualScale;
+        if (gridH < visH) { viewY = gridH / 2; }
+        else { viewY = Math.max(visH/2, Math.min(gridH - visH/2, viewY)); }
         render();
         return;
       }
