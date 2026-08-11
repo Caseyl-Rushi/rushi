@@ -227,11 +227,11 @@ const S = (() => {
     const width = vp.width || 6, height = vp.height || 4;
     const grain = Math.max(1, Math.floor(scale));
     const startCol = Math.floor(x / grain) - Math.floor(width / 2);
-    const startRow = Math.max(0, Math.floor(y / grain) - Math.floor(height / 2));  // 0 行起，不下探负行（河岸上界）
+    const startRow = Math.floor(y / grain) - Math.floor(height / 2);  // -18 行起，地标列居中
     const cells = [];
     for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
       const col = startCol + dc, row = startRow + dr;
-      if (row < 0 || row >= STREET_ROWS) continue;  // 萤火巷纵向 36 行，超出不生成
+      if (row < -18 || row >= 18) continue;  // 萤火巷 36 行（-18~17），地标 (0,0) 居中
       const id = cellId(col, row, grain);
       // 注册表没有时：新建默认对象并【写回注册表】——
       // 否则后续 attachBatch 注入更新的是注册表，而 cells 里的 attached 是独立对象，永远看不到注入的地形
