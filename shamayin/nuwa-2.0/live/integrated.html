@@ -295,6 +295,7 @@ const D = (() => {
   // 连续性地形：同场景滚动时地形自然衔接（扭头感）
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
   function terrainFor(col, row) {
+    if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标
     const t = baseTerrain(col, row);
     const left = baseTerrain(col - 1, row);
     const right = baseTerrain(col + 1, row);
@@ -791,7 +792,7 @@ const FG = (() => {
   }
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
-  const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884' };
+  const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884', 'landmark': '#9a8a4a' };
   // 确定性哈希：与丹元同算法，确保同一格位每次渲染的装饰纹理一致
   const H_WS = 0x72757368;
   function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
@@ -1088,6 +1089,7 @@ const FG = (() => {
       // 装饰线：格子内缩 4px 描边，用二次装饰色（漫画感的淡线条）
       ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke();
       // 道路的斑驳纹：半透明短线（模拟石板路质感）
+      if (t === 'landmark') { ctx.fillStyle = 'rgba(250,220,140,0.3)'; ctx.beginPath(); ctx.moveTo(x, y - sCELL*0.35); ctx.lineTo(x + sCELL*0.25, y); ctx.lineTo(x, y + sCELL*0.35); ctx.lineTo(x - sCELL*0.25, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = accentClrs['landmark']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#d4a574'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('萤火巷', x, y - sCELL*0.45); }
       if (t === 'road' || t === 'crossroad') {
         const rw = sCELL * 0.5, rh = rw * 0.04;
         ctx.fillStyle = 'rgba(180,160,120,0.15)';
