@@ -1265,9 +1265,7 @@ updateSidebar();
         viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        // 呼吸边动态锁死：根据实际可视高度计算边界
-        const halfVis = (cv.clientHeight / (window.devicePixelRatio||1) / visualScale) / 2;
-        viewY = Math.max(0 + halfVis, Math.min(23 * STEP - halfVis, viewY));
+        viewY = Math.max(4 * STEP, Math.min(19 * STEP, viewY));  // 呼吸边 4 行始终可见
         render();
         return;
       }
