@@ -459,7 +459,18 @@ const D = (() => {
   }
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse', 'echo.observe'], p => {
+      // 回响观测：接收行为上报，调整热量（不存罪名，只存热量变动）
+      if (p.channel === 'echo.observe') {
+        const ev = p.payload || {};
+        const delta = ev.delta || 0;
+        if (delta !== 0 && BR.adjustHeat) {
+          BR.adjustHeat(delta, ev.reason || 'observe');
+          // 通知浮光刷新氛围滤镜
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+        }
+        return;
+      }
       if (p.channel === 'time.pulse') {
         // 行为调度器：根据游戏时间决定谁出现、谁消失
         const tp = p.payload;
@@ -789,6 +800,21 @@ const FG = (() => {
     } else if (i >= 0) {
       filterLayers.splice(i, 1);  // 白昼：移除滤镜层（无叠加）
     }
+  }
+  // 回响气候层：热量 → 五层氛围（春生/夏长/秋敛/冬藏/寂灭）
+  function updateClimateLayer() {
+    const heat = (BR && BR.getHeat) ? BR.getHeat() : 60;
+    let cc = null;
+    if (heat >= 80) cc = 'rgba(180,220,160,0.10)';
+    else if (heat >= 60) cc = null;  // 夏长：无叠加
+    else if (heat >= 40) cc = 'rgba(200,180,120,0.06)';
+    else if (heat >= 20) cc = 'rgba(180,200,220,0.12)';
+    else cc = 'rgba(120,120,120,0.25)';
+    const j = filterLayers.findIndex(x => x.id === 'climate');
+    if (cc) {
+      if (j >= 0) filterLayers[j].color = cc;
+      else filterLayers.push({ id: 'climate', color: cc, scene: 'all' });
+    } else if (j >= 0) filterLayers.splice(j, 1);
   }
   const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
   // 地形的二次装饰色——每个地形有自己的一抹亮色
@@ -1189,8 +1215,8 @@ const FG = (() => {
       }
       ctx.fillStyle='rgba(200,180,140,0.8)'; ctx.font='11px sans-serif'; ctx.fillText('缩小退出',vw/2,vh-16);
     }
-    // 滤镜层栈：所有氛围层（昼夜/季节/天气/贴图后处理）统一在这里叠加
-    // 先复位 globalAlpha=1：循环里最后一个格的 globalAlpha 可能 <1，否则滤镜层透明度被残留值污染 → 画面明暗闪
+    // 滤镜层栈：所有氛围层（昼夜/气候/季节/天气）统一在这里叠加
+    updateClimateLayer();  // 回响气候层：热量→五层氛围
     ctx.globalAlpha = 1;
     for (const f of filterLayers) {
       if (f.scene !== 'all' && f.scene !== sceneMode) continue;  // 只叠加当前场景的层
@@ -1386,6 +1412,10 @@ const BR = (() => {
   // 玩家核心数据模板（扩展时改 initEmpty + VERSION 即可迁移）
   function initEmpty() {
     return {
+      heat: 60,             // 回响热量 0-100，默认 60（秋敛中值）
+      echoLog: [],          // 回响事件簿：[{ t, delta, reason }] 只存热量变动，不存罪名
+      bufferCount: 0,       // 遗忘缓冲计数（前 3 次只提示私密日记）
+      lastCoolAt: null,     // 上次降温时间（24h 生效窗口）
       conductScore: 100,    // 操行分：满分 100，低于阈值限制功能
       conductLog: [],       // 操行变更记录
       diary: [],            // 阳台日记：[{ id, content, createdAt }]
@@ -1500,7 +1530,18 @@ const BR = (() => {
   }
   function getMemories() { return memories; }
   function getPlayerData() { return playerData; }
-  return { init, getMemories, getPlayerData };
+  // 回响热量：读/调/衰减
+  function getHeat() { return playerData ? playerData.heat : 60; }
+  function adjustHeat(delta, reason) {
+    if (!playerData) return;
+    const prev = playerData.heat;
+    playerData.heat = Math.max(0, Math.min(100, prev + delta));
+    playerData.echoLog.push({ t: Date.now(), delta, reason });
+    if (playerData.echoLog.length > 200) playerData.echoLog.shift();
+    saveGameData();
+    return playerData.heat;
+  }
+  return { init, getMemories, getPlayerData, getHeat, adjustHeat };
 })();
 
 // ═══════════════════════════════════════════
