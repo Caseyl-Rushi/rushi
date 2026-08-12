@@ -441,7 +441,14 @@ const D = (() => {
     // 改用 kindnessTicker 绝对计数做过期判断（替代 hh 循环 0-23 导致跨天不过期）
     activeKindness = activeKindness.filter(k => k.expiresAt > kindnessTicker);
     kindnessTicker++;
-    if (kindnessTicker % 20 !== 0 || (hash(Math.floor(hh), kindnessTicker, 99) % 3 !== 0)) return;
+    // 回响氛围 → 善意频率：春生 2x / 秋敛默认 / 冬藏 1/3 / 寂灭关闭
+    const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+    let karmaInterval = 20;
+    if (heatNow >= 80) karmaInterval = 10;          // 春生：2x
+    else if (heatNow >= 40) karmaInterval = 20;      // 夏长/秋敛：默认
+    else if (heatNow >= 20) karmaInterval = 60;      // 冬藏：1/3
+    else return;                                     // 寂灭：世界不再给予
+    if (kindnessTicker % karmaInterval !== 0 || (hash(Math.floor(hh), kindnessTicker, 99) % 3 !== 0)) return;
     if (!cells || !cells.length) return;
     // 按时间偏好选事件：清晨（包子/桂花糕/旧书）·午后（猫/纸船）·傍晚（伞/猫）·深夜（桂花糕/旧书）
     let preferred = KINDNESS_EVENTS;
