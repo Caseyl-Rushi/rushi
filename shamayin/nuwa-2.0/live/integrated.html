@@ -1496,6 +1496,14 @@ const BR = (() => {
 
     // 持久化玩家身份
     try { localStorage.setItem(SK, JSON.stringify({ playerId: pid, version: VERSION })); } catch(e) {}
+
+    // 忠（登录检测）：守约回温 / 失信降温（超过 30 天不登录）
+    if (playerData.lastLogin) {
+      const days = (Date.now() - playerData.lastLogin) / 86400000;
+      if (days > 30) { playerData.heat = Math.max(0, playerData.heat - 5); playerData.echoLog.push({ t: Date.now(), delta: -5, reason: 'forget' }); }
+      else if (days < 2) { playerData.heat = Math.min(100, playerData.heat + 1); playerData.echoLog.push({ t: Date.now(), delta: +1, reason: 'keep' }); }
+    }
+    playerData.lastLogin = Date.now();
     saveGameData();
 
     // 公共函数：写入一条记忆（两处调用，改结构只改这里）
