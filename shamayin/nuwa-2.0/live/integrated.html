@@ -741,6 +741,25 @@ const N = (() => {
         if (mood === 'night' && level >= 2) closing = closing + '（夜深了，声音很轻）';
         if (mood === 'early' && level <= 1) greeting = '(清晨的光打在他/她身上)';
 
+        // 回响氛围：热量 → 对话长度（世界对你的温度，NPC 用话语回应）
+        const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+        if (heatNow >= 80) {
+          // 春生：全段 + 额外问候
+          greeting = (greeting || '(他/她笑着向你走来)') + ' ';
+        } else if (heatNow >= 60) {
+          // 夏长：全段（默认）
+        } else if (heatNow >= 40) {
+          // 秋敛：只核心，开场收尾消失
+          greeting = ''; closing = '';
+        } else if (heatNow >= 20) {
+          // 冬藏：只一句话，不带称呼
+          greeting = ''; closing = '';
+          core = core.split('，')[0] + '。';
+        } else {
+          // 寂灭：NPC 不再和你说话
+          greeting = ''; closing = ''; core = '……';
+        }
+
         const style = { greeting, closing, level: connection.name, mood, memories: memCount };
         const quote = (greeting ? greeting + ' ' : '') + core + closing;
 
