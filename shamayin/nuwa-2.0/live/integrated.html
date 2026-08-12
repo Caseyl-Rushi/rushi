@@ -1408,7 +1408,12 @@ const P = (() => {
       if (isDragging) return;  // 拖拽后不触发点击
       const rect = cv.getBoundingClientRect();
       const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
-      if (cell) T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } });
+      if (cell) {
+        // 冬藏：点击反馈涩滞 50ms（世界对你变迟钝）
+        const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+        if (heatNow < 40) { setTimeout(() => { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } }); }, 50); return; }
+        T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } });
+      }
     });
 
     // 二维拖拽：像素级跟手平移（左右上下都行）
@@ -1505,6 +1510,17 @@ const BR = (() => {
     }
     playerData.lastLogin = Date.now();
     saveGameData();
+
+    // 热量自然衰减：每 30 现实分钟衰减 20%（测试用 30 分钟，正式为 30 游戏天）
+    const now = Date.now();
+    if (!playerData._lastDecay) playerData._lastDecay = now;
+    const decayMs = 30 * 60 * 1000;
+    if (now - playerData._lastDecay >= decayMs) {
+      const periods = Math.floor((now - playerData._lastDecay) / decayMs);
+      for (let di = 0; di < periods; di++) playerData.heat = Math.max(0, playerData.heat * 0.8);
+      playerData._lastDecay = now - ((now - playerData._lastDecay) % decayMs);
+      saveGameData();
+    }
 
     // 公共函数：写入一条记忆（两处调用，改结构只改这里）
     function addMemory(npc) {
