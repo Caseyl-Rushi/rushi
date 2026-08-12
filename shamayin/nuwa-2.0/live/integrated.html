@@ -1243,6 +1243,16 @@ const FG = (() => {
       ctx.fillRect(0, 0, vw, vh);
     }
         // Canvas 对话气泡
+    // 文字换行：按最大宽度切行
+    function wrapTxt(t, maxW) {
+      const chars = t.split(''); let lines = [], line = '';
+      for (const ch of chars) {
+        if (ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; }
+        else line += ch;
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
     if (bubble && sceneMode !== 'planet') {
       const elapsed = Date.now() - bubble.tm;
       if (elapsed > bubble.duration) { bubble = null; }
@@ -1251,16 +1261,18 @@ const FG = (() => {
         ctx.globalAlpha = alpha;
         const bw = Math.min(vw * 0.85, 500), bx = vw/2 - bw/2, by = vh * 0.74;
         if (bubble.npc) {
-          const boxH = 96;
+          ctx.fillStyle = '#d4a574'; ctx.font = 'bold 12px sans-serif';
+          const quoteLines = wrapTxt(bubble.quote||'……', bw-40);
+          const boxH = 36 + quoteLines.length * 18 + (bubble.tag ? 16 : 0);
           ctx.fillStyle = 'rgba(20,18,10,0.92)'; round(ctx, bx, by, bw, boxH, 14); ctx.fill();
           ctx.strokeStyle = '#4a4a2a'; ctx.lineWidth = 1.5; ctx.stroke();
           ctx.fillStyle = '#d4a574'; ctx.font = 'bold 12px sans-serif';
-          ctx.fillText(bubble.npc.name, bx+20, by+24, bw-40);
+          ctx.fillText(bubble.npc.name, bx+20, by+22, bw-40);
           ctx.fillStyle = '#5a5a4a'; ctx.font = '10px sans-serif';
-          ctx.fillText(bubble.npc.role||'', bx+20, by+42, bw-40);
+          ctx.fillText(bubble.npc.role||'', bx+20, by+38, bw-40);
           ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
-          ctx.fillText(bubble.quote||'……', bx+20, by+64, bw-40);
-          if (bubble.tag) { ctx.fillStyle = '#5a8a3a'; ctx.font = '9px sans-serif'; ctx.fillText(bubble.tag, bx+20, by+84); }
+          quoteLines.forEach((ln, i) => ctx.fillText(ln, bx+20, by+58+i*18, bw-40));
+          if (bubble.tag) { ctx.fillStyle = '#5a8a3a'; ctx.font = '9px sans-serif'; ctx.fillText(bubble.tag, bx+20, by+58+quoteLines.length*18+4); }
         } else if (bubble.text) {
           const boxH = 52;
           ctx.fillStyle = 'rgba(20,18,10,0.9)'; round(ctx, bx, by, bw, boxH, 12); ctx.fill();
