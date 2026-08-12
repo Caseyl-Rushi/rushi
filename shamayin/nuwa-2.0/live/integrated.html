@@ -1589,6 +1589,15 @@ const BR = (() => {
   function getHeat() { return playerData ? playerData.heat : 60; }
   function adjustHeat(delta, reason) {
     if (!playerData) return;
+    // 遗忘缓冲：降温前三次不生效，只写私密日记提示（知耻而退的空间）
+    if (delta < 0) {
+      if (playerData.bufferCount < 3) {
+        playerData.bufferCount++;
+        playerData.diary.push({ id: 'e_' + Date.now().toString(36), content: '你感到巷子里的风有点凉。（第' + playerData.bufferCount + '次）', createdAt: Date.now() });
+        saveGameData();
+        return playerData.heat;  // 不降温，只提示
+      }
+    }
     const prev = playerData.heat;
     playerData.heat = Math.max(0, Math.min(100, prev + delta));
     playerData.echoLog.push({ t: Date.now(), delta, reason });
