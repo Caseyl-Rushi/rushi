@@ -715,7 +715,7 @@ const N = (() => {
         const memCount = ctx.memories || 0;
 
         // 核心话语：异步 AI（本地 fallback 先行占位，不给空白）——AI 到后替换
-        const core = coreQuote(npc, level, hour, memCount);  // 本地 fallback 立即返回
+        let core = coreQuote(npc, level, hour, memCount);  // 本地 fallback 立即返回（冬藏分支会截断重赋值，用 let）
         // AI 异步请求：到了一定时间后自动更新
         callAI(npc, level, hour, memCount).then(aiText => {
           if (aiText) {
@@ -1603,6 +1603,8 @@ const BR = (() => {
     playerData.echoLog.push({ t: Date.now(), delta, reason });
     if (playerData.echoLog.length > 200) playerData.echoLog.shift();
     saveGameData();
+    // 热量变了 → 通知浮光刷新氛围滤镜
+    try { T.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
     return playerData.heat;
   }
   return { init, getMemories, getPlayerData, getHeat, adjustHeat };
