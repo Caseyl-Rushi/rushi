@@ -61,6 +61,7 @@ body.phone-mode #sidebar{display:none}
   <span class="top-info" id="t-time" style="color:var(--green)">新年·春·第一天 00:00</span>
   <button class="top-info" id="t-memory-btn" onclick="openMemoryPanel()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">📖 记忆</button>
   <button class="top-info" id="t-phone-btn" onclick="togglePhoneMode()" style="cursor:pointer;color:var(--blue);border-color:var(--blue)">📱 桌面</button>
+  <span class="top-info" id="t-heat" style="display:none">🔥 60 · 秋敛</span>
 </div>
 
 <!-- 记忆日志面板 -->
@@ -1643,6 +1644,14 @@ function toggleMemoryKeep(memoryId) {
 // 状态面板 + 日志
 // ═══════════════════════════════════════════
 function updateSidebar() {
+  // 回响热量显示（debug 模式可见）
+  const heatEl = document.getElementById('t-heat');
+  if (heatEl) {
+    const h = (BR && BR.getHeat) ? BR.getHeat() : 60;
+    const lv = h >= 80 ? '春生' : h >= 60 ? '夏长' : h >= 40 ? '秋敛' : h >= 20 ? '冬藏' : '寂灭';
+    heatEl.textContent = '🔥 ' + h + ' · ' + lv;
+    if (document.body.classList.contains('debug')) heatEl.style.display = '';
+  }
   document.getElementById('s-msgs').textContent = T.getLog().length;
   let npcC = 0;
   const log = T.getLog();
