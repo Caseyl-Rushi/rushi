@@ -908,6 +908,7 @@ const FG = (() => {
         render();
         return;
       }
+      if (p.channel === 'filter.add') {
         // 添加滤镜层：{ id, color, scene }——重复 id 覆盖，不重复添加
         const f = p.payload || {};
         if (!f.id || !f.color) return;
