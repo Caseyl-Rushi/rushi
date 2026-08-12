@@ -179,7 +179,9 @@ const CL = (() => {
   // 格式化：辰时三刻 / 申时初 等（中式时辰表达，原型期用数字）
   function timeStr() { return hh.toString().padStart(2,'0') + ':' + mm.toString().padStart(2,'0'); }
   function dayStr() { return '第' + yy + '年·' + SEASON_NAMES[season] + '·第' + dd + '天'; }
-  return { init, timeStr, dayStr, now: () => ({ yy, season: SEASON_NAMES[season], dd, hh, mm }) };
+  // 游戏 tick 总数：一季 28 天 × 96 ticks/天。冷却/失信全部用游戏时间计算
+  function getTick() { return ((yy - 1) * 4 + season) * (DAYS_PER_SEASON * TICKS_PER_DAY) + (dd - 1) * TICKS_PER_DAY + hh * 4 + Math.floor(mm / 15); }
+  return { init, timeStr, dayStr, getTick, now: () => ({ yy, season: SEASON_NAMES[season], dd, hh, mm }) };
 })();
 
 // ═══ 免疫 · 两道出站防火墙 ═══
@@ -482,7 +484,37 @@ const D = (() => {
   }
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse', 'echo.observe', 'eaves.interact'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse', 'echo.observe', 'eaves.interact', 'eaves.place', 'eaves.view', 'eaves.take'], p => {
+      // 檐下·物候：放置信物（信 +2；安置持有的信物则销账）
+      if (p.channel === 'eaves.place') {
+        const key = p.payload?.key, name = p.payload?.name, note = p.payload?.note || '';
+        if (!key || !name) return;
+        const relic = BR.placeRelic(key, { name, note });
+        if (relic) {
+          T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '信·檐下放下一件信物', delta: +2 } });
+          const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+          T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        }
+        return;
+      }
+      // 檐下·物候：查看信物（礼 +1，只看一次）
+      if (p.channel === 'eaves.view') {
+        const key = p.payload?.key; if (!key) return;
+        const r = BR.markViewed(key);
+        if (r === 'new') T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '礼·驻足看了一件信物', delta: +1 } });
+        const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        return;
+      }
+      // 檐下·物候：取走信物（义 +2；拿回自己的东西不算）
+      if (p.channel === 'eaves.take') {
+        const key = p.payload?.key; if (!key) return;
+        const res = BR.takeRelic(key);
+        if (res && !res.self) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '义·接住一件信物', delta: +2 } });
+        const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        return;
+      }
       // 檐下格交互：查询状态（空/冷却/有信物）
       if (p.channel === 'eaves.interact') {
         const cell = p.payload?.cell;
@@ -531,6 +563,8 @@ const D = (() => {
         // 世界在呼吸：直接微调当前 cells 里的 NPC 位置
         // 不重新请求 grid.expand——不产生新数组、不干扰视口状态
         breathe(currentCells);
+        // 檐下·物候：冷却到期 → 格子变空（12 游戏小时空窗期结束）
+        try { if (BR.tickEavesCooldown()) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
@@ -836,7 +870,11 @@ const FG = (() => {
   // Canvas 对话气泡（取代 DOM #popup）
   let bubble = null;  // { npc, quote, tag, text, isRumor, timer, alpha }
   // 檐下格面板：{ key, state, relic }
-  let eavesPanel = null;
+  // 檐下格面板：{ key, state, relic, mode } mode: 'view'|'place_select'|'place_note'
+  let eavesPanel = null, eavesSelItem = null, eavesNote = '';
+  const EAVES_ITEMS = ['一把旧钥匙', '一个布包', '一把纸伞', '一把木梳', '一只陶碗', '一盏小灯笼'];
+  // 面板几何（与渲染共用，点击命中同一套坐标）
+  function eavesRect() { const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr; const pw = Math.min(vw * 0.7, 420); let ph = 140; const m = eavesPanel ? eavesPanel.mode : 'view'; if (m === 'place_select') ph = 200; else if (m === 'place_note') ph = 160; else if (eavesPanel && eavesPanel.state === 'occupied') ph = 176; return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.3 }; }
   // 滤镜层栈：任意模块通过 filter.add/remove 添加/移除全局氛围层（昼夜/季节/天气/贴图后处理）
   // 每层：{ id, color, scene: 'street'|'balcony'|'all' }——color 为半透明色，render 末尾统一叠加
   const filterLayers = [];
@@ -904,7 +942,9 @@ const FG = (() => {
     resize(); window.addEventListener('resize', resize);
     T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact'], p => {
       if (p.channel === 'eaves.interact' && p.type === 'response') {
-        eavesPanel = p.payload;  // { key, state, relic }
+        const wasNote = eavesPanel && eavesPanel.mode === 'place_note';
+        eavesPanel = { ...p.payload, mode: wasNote ? 'view' : (eavesPanel ? eavesPanel.mode : 'view') };
+        if (wasNote) { eavesSelItem = null; eavesNote = ''; }
         render();
         return;
       }
@@ -1336,34 +1376,96 @@ const FG = (() => {
         ctx.globalAlpha = 1;
       }
     }
-    // 檐下格面板：点击檐下格后显示
+    // 檐下格面板：点击檐下格后显示（空→放下 / 占用→查看·取走 / 放置三步）
     if (eavesPanel) {
-      const pw = Math.min(vw*0.7, 420), ph = 140, px = vw/2 - pw/2, py = vh*0.3;
+      const R = eavesRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
       ctx.fillStyle = 'rgba(18,22,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
       ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#8aba8a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       ctx.fillText('檐下 · 物候', px+16, py+12);
+      const btn = (bx, by, bw, bh, label, on) => { ctx.fillStyle = on ? 'rgba(138,186,138,0.16)' : 'rgba(60,60,44,0.9)'; round(ctx, bx, by, bw, bh, 8); ctx.fill(); ctx.strokeStyle = on ? '#8aba8a' : '#5a5a44'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = on ? '#b8dcb8' : '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, bx + bw / 2, by + bh / 2); };
       if (eavesPanel.state === 'occupied' && eavesPanel.relic) {
         const r = eavesPanel.relic;
-        ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
+        ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         ctx.fillText(r.name || '一件信物', px+16, py+42, pw-32);
         ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
         ctx.fillText('来自 ' + (r.from || '？') + ' · ' + (r.placedAt || ''), px+16, py+64, pw-32);
         if (r.note) { ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.fillText('「' + r.note + '」', px+16, py+86, pw-32); }
-        ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
-        ctx.fillText('点击此处可查看 · 再次点击关闭', px+16, py+116);
+        if (eavesPanel.mode === 'view') {
+          btn(px+16, py+130, 92, 34, '查看', false);
+          btn(px+122, py+130, 92, 34, '取走', true);
+        } else if (eavesPanel.mode === 'place_note') {
+          ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('写一句话（回车确认）', px+16, py+130);
+        }
       } else if (eavesPanel.state === 'cooling') {
-        ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif';
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('檐下还在歇息（冷却中）……', px+16, py+52);
       } else {
-        ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif';
-        ctx.fillText('此处空着。可以放下一件信物。', px+16, py+52);
+        // 空态：三种模式
+        if (eavesPanel.mode === 'place_select') {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('放下一件东西。它会被后来的人看见。', px+16, py+38);
+          const cols = 2, cw = (pw - 48) / 2, chh = 44;
+          for (let i = 0; i < EAVES_ITEMS.length; i++) {
+            const c = i % cols, r2 = Math.floor(i / cols);
+            btn(px + 16 + c * (cw + 16), py + 56 + r2 * 52, cw, chh, EAVES_ITEMS[i], false);
+          }
+          const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+          for (let i = 0; i < held.length; i++) {
+            const c = (EAVES_ITEMS.length + i) % cols, r2 = Math.floor((EAVES_ITEMS.length + i) / cols);
+            if (r2 > 2) break;
+            btn(px + 16 + c * (cw + 16), py + 56 + r2 * 52, cw, chh, '安置·' + held[i].name, true);
+          }
+        } else if (eavesPanel.mode === 'place_note') {
+          ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText((eavesSelItem || '一件信物'), px+16, py+38);
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+          ctx.fillText('写一句话（回车确认 · ESC 取消）', px+16, py+58);
+          ctx.fillStyle = '#d4c8a8'; ctx.font = '13px sans-serif';
+          ctx.fillText((eavesNote || '……') + (eavesNote.length < 40 ? '▍' : ''), px+16, py+82, pw-32);
+        } else {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('此处空着。可以放下一件信物。', px+16, py+44);
+          btn(px+16, py+74, 120, 36, '放下信物', false);
+        }
       }
     }
 updateSidebar();
   }
 
   function round(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
+
+  // 檐下面板点击命中：返回动作字符串，未命中返回 null
+  function eavesClick(ex, ey) {
+    if (!eavesPanel) return null;
+    const R = eavesRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+    if (ex < px || ex > px + pw || ey < py || ey > py + ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (eavesPanel.state === 'occupied') {
+      if (eavesPanel.mode === 'view' && hit(px+16, py+130, 92, 34)) return 'view';
+      if (eavesPanel.mode === 'view' && hit(px+122, py+130, 92, 34)) return 'take';
+      return null;
+    }
+    if (eavesPanel.state === 'empty') {
+      if (eavesPanel.mode === 'view') { if (hit(px+16, py+74, 120, 36)) return 'place'; return null; }
+      if (eavesPanel.mode === 'place_select') {
+        const cols = 2, cw = (pw - 48) / 2, chh = 44;
+        const items = EAVES_ITEMS.concat((BR.getHeldRelics ? BR.getHeldRelics() : []).map(h => '安置·' + h.name));
+        for (let i = 0; i < items.length; i++) {
+          const c = i % cols, r2 = Math.floor(i / cols); if (r2 > 2) break;
+          if (hit(px + 16 + c * (cw + 16), py + 56 + r2 * 52, cw, chh)) return i < EAVES_ITEMS.length ? 'select:' + EAVES_ITEMS[i] : 'select:' + items[i];
+        }
+      }
+    }
+    return null;
+  }
+  function eavesSetMode(mode, selItem) { if (!eavesPanel) return; eavesPanel.mode = mode; if (selItem) eavesSelItem = selItem; if (mode === 'view') { eavesSelItem = null; eavesNote = ''; } render(); }
+  function eavesType(ch) { if (eavesNote.length < 40) { eavesNote += ch; render(); } }
+  function eavesBackspace() { eavesNote = eavesNote.slice(0, -1); render(); }
+  function getEavesPanel() { return eavesPanel; }
+  function getEavesNote() { return eavesNote; }
+  function getEavesSel() { return eavesSelItem; }
 
   function getCell(ex, ey) {
   if (overlayMode) return null;
@@ -1385,6 +1487,7 @@ updateSidebar();
   const BALCONY_COLS = 64, BALCONY_ROWS = 24;  // 16 + 8 呼吸边
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, closeEavesPanel: () => { eavesPanel = null; render(); },
+    eavesClick, eavesSetMode, eavesType, eavesBackspace, getEavesPanel, getEavesNote, getEavesSel,
     STEP: () => STEP,
     get overlayMode() { return overlayMode; },  // ESC 键读取
     set overlayMode(v) { overlayMode = v; },
@@ -1468,6 +1571,23 @@ const P = (() => {
     cv.addEventListener('click', e => {
       if (isDragging) return;  // 拖拽后不触发点击
       const rect = cv.getBoundingClientRect();
+      // 檐下面板打开时：面板内点击命中按钮，面板外点击关闭
+      if (FG.getEavesPanel && FG.getEavesPanel()) {
+        const act = FG.eavesClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act && act !== 'outside') {
+          const panel = FG.getEavesPanel();
+          if (act === 'place') { FG.eavesSetMode('place_select'); return; }
+          if (act === 'view') { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'eaves.view', payload: { key: panel.key } }); return; }
+          if (act === 'take') { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'eaves.take', payload: { key: panel.key } }); return; }
+          if (act.startsWith('select:')) {
+            FG.eavesSetMode('place_note', act.substring(7));
+            return;
+          }
+          return;
+        }
+        FG.closeEavesPanel();
+        return;
+      }
       const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
       if (cell) {
         // 檐下格：进入物候交互（再次点击刷新/关闭）
@@ -1509,7 +1629,26 @@ const P = (() => {
     cv.addEventListener('touchmove', e => { if(e.touches.length===1){e.preventDefault();const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;if(Math.abs(e.touches[0].clientX-dragStartX)>8||Math.abs(e.touches[0].clientY-dragStartY)>8)isDragging=true;if(isDragging){velX=dx;velY=dy;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;FG.pan(dx,dy);}} if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchStart&&Math.abs(d-pinchStart)>10){FG.zoom(d>pinchStart?1:-1);pinchStart=d;}e.preventDefault();} },{passive:false});
     cv.addEventListener('touchend', () => { if(isDragging)startInertia(); isDragging=false;pinchStart=null; });
 
-    window.addEventListener('keydown', e => { if (e.key === 'Escape' && FG.overlayMode) { FG.overlayMode = null; FG.overlayCells = []; FG.overlayScale = 1; FG.render(); } });
+    let composing = false;
+    window.addEventListener('compositionstart', () => { composing = true; });
+    window.addEventListener('compositionend', e => { composing = false; if (FG.getEavesPanel && FG.getEavesPanel() && FG.getEavesPanel().mode === 'place_note' && e.data) FG.eavesType(e.data); });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (FG.getEavesPanel && FG.getEavesPanel()) { FG.eavesSetMode('view'); return; }
+        if (FG.overlayMode) { FG.overlayMode = null; FG.overlayCells = []; FG.overlayScale = 1; FG.render(); }
+        return;
+      }
+      if (composing) return;
+      const ep = FG.getEavesPanel && FG.getEavesPanel();
+      if (ep && ep.mode === 'place_note') {
+        e.preventDefault();
+        if (e.key === 'Enter') {
+          const name = FG.getEavesSel(), note = FG.getEavesNote();
+          T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'eaves.place', payload: { key: ep.key, name, note } });
+        } else if (e.key === 'Backspace') { FG.eavesBackspace(); }
+        else if (e.key.length === 1) { FG.eavesType(e.key); }
+      }
+    });
 
     // 滚轮：缩放（放大进细节，缩小回全景）
     cv.addEventListener('wheel', e => {
@@ -1537,6 +1676,8 @@ const BR = (() => {
       bufferCount: 0,       // 遗忘缓冲计数（前 3 次只提示私密日记）
       lastCoolAt: null,     // 上次降温时间（24h 生效窗口）
       eaves: {},            // 檐下格状态：{ 'col_row': { state:'empty'|'cooling'|'occupied', relic:null|{...}, cooldownUntil:null|tick } }
+      heldRelics: [],       // 持有的信物（取走但未安置）：失信时钟在跑
+      name: '旅人',          // 玩家名（原型占位）
       conductScore: 100,    // 操行分：满分 100，低于阈值限制功能
       conductLog: [],       // 操行变更记录
       diary: [],            // 阳台日记：[{ id, content, createdAt }]
@@ -1579,6 +1720,9 @@ const BR = (() => {
     }
     playerData.lastLogin = Date.now();
     saveGameData();
+
+    // 信（失信扫描）：持有他人信物超过 24 游戏小时未安置
+    try { scanBreach(); } catch(e) {}
 
     // 热量自然衰减：每 30 现实分钟衰减 20%（测试用 30 分钟，正式为 30 游戏天）
     const now = Date.now();
@@ -1676,6 +1820,93 @@ const BR = (() => {
   function getEaves(key) { return playerData ? (playerData.eaves[key] || null) : null; }
   function setEaves(key, data) { if (!playerData) return; playerData.eaves[key] = data; saveGameData(); }
   function getRelic(key) { const e = getEaves(key); return e ? (e.relic || null) : null; }
+  function getPlayerName() { return (playerData && playerData.name) || '旅人'; }
+  function getHeldRelics() { return (playerData && playerData.heldRelics) || []; }
+  // 放置信物：占用格 → occupied；season/heatAtPlace 记录放置时世界状态
+  function placeRelic(key, { name, note }) {
+    const e = getEaves(key);
+    if (!e || e.state !== 'empty') return null;
+    const now = CL.getTick();
+    const col = parseInt(key.split('_')[0], 10);
+    const segIdx = Math.floor(col / 108);
+    const relic = {
+      id: 'relic_' + Date.now(),
+      name, note,
+      from: getPlayerName(),
+      placedAt: '萤火巷·第' + (segIdx + 1) + '段·檐下',
+      placedTime: now,
+      takenBy: null, takenTime: null,
+      season: CL.now().season,
+      heatAtPlace: getHeat(),
+      lastViewer: null, viewedAt: null
+    };
+    // 若放置的是持有的信物（安置）：从持有列表销账，失信时钟解除
+    if (playerData.heldRelics) {
+      const cleanName = String(name || '').replace(/^安置·/, '');
+      const i = playerData.heldRelics.findIndex(h => h.name === cleanName && h.takenTime);
+      if (i >= 0) { const h = playerData.heldRelics[i]; relic.id = h.id; relic.from = h.from; relic.placedAt = h.placedAt; playerData.heldRelics.splice(i, 1); }
+    }
+    setEaves(key, { state: 'occupied', relic, cooldownUntil: null });
+    return relic;
+  }
+  // 查看信物：记录最后查看者（礼 ±1 判定依据），只看一次
+  function markViewed(key) {
+    const e = getEaves(key);
+    if (!e || e.state !== 'occupied' || !e.relic) return null;
+    const me = getPlayerName();
+    if (e.relic.from === me) return 'own';  // 看自己的东西不算礼
+    if (e.relic.lastViewer !== me) {
+      e.relic.lastViewer = me; e.relic.viewedAt = CL.getTick();
+      setEaves(key, e);
+      return 'new';
+    }
+    return 'seen';
+  }
+  // 取走信物：拿回自己的东西 = 收回（不算义）；拿走别人的 = 持有，开始失信时钟
+  function takeRelic(key) {
+    const e = getEaves(key);
+    if (!e || e.state !== 'occupied' || !e.relic) return null;
+    const relic = e.relic, me = getPlayerName(), now = CL.getTick();
+    if (relic.from === me) {
+      setEaves(key, { state: 'cooling', relic: null, cooldownUntil: now + 48 });
+      return { self: true };
+    }
+    relic.takenBy = me; relic.takenTime = now;
+    setEaves(key, { state: 'cooling', relic: null, cooldownUntil: now + 48 });
+    if (!playerData.heldRelics) playerData.heldRelics = [];
+    playerData.heldRelics.push(relic);
+    saveGameData();
+    return { self: false };
+  }
+  // 失信扫描（登录时）：持有他人信物超过 24 游戏小时未安置 → 信 -3，只记一次
+  function scanBreach() {
+    if (!playerData || !playerData.heldRelics || playerData.heldRelics.length === 0) return;
+    const now = CL.getTick();
+    for (const h of playerData.heldRelics) {
+      if (h.takenTime && (now - h.takenTime) > 96 && !h.breachNotified) {
+        h.breachNotified = true;
+        adjustHeat(-3, '信·失信：接住的东西没有安置（超过一天）');
+        T.send({ type: 'event', from: '呼吸', to: '丹元', channel: 'echo.broadcast', payload: { action: '信·失信', delta: -3 } });
+      }
+    }
+    saveGameData();
+  }
+  // 冷却到期扫描（每 tick）：cooling 且 cooldownUntil 已过 → 空
+  function tickEavesCooldown() {
+    if (!playerData || !playerData.eaves) return false;
+    const now = CL.getTick();
+    let changed = false;
+    for (const k in playerData.eaves) {
+      const e = playerData.eaves[k];
+      if (e.state === 'cooling' && e.cooldownUntil && now >= e.cooldownUntil) {
+        playerData.eaves[k] = { state: 'empty', relic: null, cooldownUntil: null };
+        changed = true;
+      }
+    }
+    if (changed) saveGameData();
+    return changed;
+  }
+
   function adjustHeat(delta, reason) {
     if (!playerData) return;
     // 遗忘缓冲：降温前三次不生效，只写私密日记提示（知耻而退的空间）
@@ -1696,7 +1927,7 @@ const BR = (() => {
     try { T.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
     return playerData.heat;
   }
-  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic };
+  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown };
 })();
 
 // ═══════════════════════════════════════════
