@@ -787,12 +787,16 @@ const N = (() => {
         let core = coreQuote(npc, level, hour, memCount);  // 本地 fallback 立即返回（冬藏分支会截断重赋值，用 let）
         // AI 异步请求：到了一定时间后自动更新
         callAI(npc, level, hour, memCount).then(aiText => {
-          if (aiText) {
-            // 用 AI 回复替换核心话语（本地 fallback 只是占位）
-            const aiQuote = (greeting ? greeting + ' ' : '') + aiText + closing;
-            // 通知呼吸更新记忆 fullText（AI 版本）
-            T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote: aiQuote, style, replace: true }, replyTo: p.id });
-          }
+          if (!aiText) return;
+          // 回响氛围守护：AI 不能覆盖世界的沉默
+          // 寂灭（<20）：放弃替换，保持"……"；冬藏（20-39）：AI 完整的话也要截成半句
+          const heatAi = (BR && BR.getHeat) ? BR.getHeat() : 60;
+          if (heatAi < 20) return;
+          if (heatAi < 40) aiText = aiText.split('，')[0] + '。';
+          // 用 AI 回复替换核心话语（本地 fallback 只是占位）
+          const aiQuote = (greeting ? greeting + ' ' : '') + aiText + closing;
+          // 通知呼吸更新记忆 fullText（AI 版本）
+          T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote: aiQuote, style, replace: true }, replyTo: p.id });
         }).catch(() => {});
 
         // 开场 + 收尾：三段式不变（先本地组装，不等 AI）
@@ -1226,7 +1230,23 @@ const FG = (() => {
       ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke();
       // 道路的斑驳纹：半透明短线（模拟石板路质感）
       if (t === 'landmark') { ctx.fillStyle = 'rgba(250,220,140,0.3)'; ctx.beginPath(); ctx.moveTo(x, y - sCELL*0.35); ctx.lineTo(x + sCELL*0.25, y); ctx.lineTo(x, y + sCELL*0.35); ctx.lineTo(x - sCELL*0.25, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = accentClrs['landmark']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#d4a574'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('萤火巷', x, y - sCELL*0.45); }
-      if (t === 'eaves') { ctx.fillStyle = 'rgba(138,186,138,0.12)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(138,186,138,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#8aba8a'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('檐下', x, y + sCELL*0.3); }
+      if (t === 'eaves') {
+        ctx.fillStyle = 'rgba(138,186,138,0.12)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(138,186,138,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+        // 空态：呼吸"＋"暗示可交互（淡入淡出，占用/冷却时不显示）
+        const ek = cell.space.col + '_' + cell.space.row;
+        const ee = (BR.getEaves ? BR.getEaves(ek) : null);
+        if (!ee || ee.state === 'empty') {
+          const breath = (Math.sin(Date.now() / 500) + 1) / 2;  // 0~1 呼吸
+          const bp = y - sCELL * 0.24, bs = sCELL * 0.09;
+          ctx.strokeStyle = 'rgba(138,186,138,' + (0.3 + breath * 0.5).toFixed(2) + ')';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x - bs, bp); ctx.lineTo(x + bs, bp);
+          ctx.moveTo(x, bp - bs); ctx.lineTo(x, bp + bs);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#8aba8a'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('檐下', x, y + sCELL*0.3);
+      }
       if (t === 'road' || t === 'crossroad') {
         const rw = sCELL * 0.5, rh = rw * 0.04;
         ctx.fillStyle = 'rgba(180,160,120,0.15)';
@@ -1641,7 +1661,12 @@ const P = (() => {
     window.addEventListener('compositionend', e => { composing = false; if (FG.getEavesPanel && FG.getEavesPanel() && FG.getEavesPanel().mode === 'place_note' && e.data) FG.eavesType(e.data); });
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        if (FG.getEavesPanel && FG.getEavesPanel()) { FG.eavesSetMode('view'); return; }
+        const ep = FG.getEavesPanel && FG.getEavesPanel();
+        if (ep) {
+          if (ep.mode === 'view') FG.closeEavesPanel();  // 预览态：直接关闭
+          else FG.eavesSetMode('view');                  // 编辑态：退回预览
+          return;
+        }
         if (FG.overlayMode) { FG.overlayMode = null; FG.overlayCells = []; FG.overlayScale = 1; FG.render(); }
         return;
       }
