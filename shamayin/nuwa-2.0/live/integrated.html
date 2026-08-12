@@ -1724,6 +1724,9 @@ const BR = (() => {
     // 信（失信扫描）：持有他人信物超过 24 游戏小时未安置
     try { scanBreach(); } catch(e) {}
 
+    // 檐下·物候：种子信物（NPC 痕迹，只有无记录的格才生成）
+    try { seedRelics(); } catch(e) {}
+
     // 热量自然衰减：每 30 现实分钟衰减 20%（测试用 30 分钟，正式为 30 游戏天）
     const now = Date.now();
     if (!playerData._lastDecay) playerData._lastDecay = now;
@@ -1891,6 +1894,41 @@ const BR = (() => {
     }
     saveGameData();
   }
+  // 种子信物（世界本来就有人住过）：段 0/1 的第一个檐下格放 NPC 痕迹，
+  // 与丹元 isEavesCell 同一算法（seed = segIdx*31 + seasonNum），无记录才生成
+  function seedRelics() {
+    if (!playerData) return;
+    const now = CL.getTick();
+    const seasonNum = ['春', '夏', '秋', '冬'].indexOf(CL.now().season);
+    const seeds = [
+      { name: '一把旧钥匙', note: '不知道是哪扇门的。放在这里，等它自己找到锁。', from: '一个过路人' },
+      { name: '一张字条', note: '谢谢那天帮我扶住梯子的人。', from: '补伞的' }
+    ];
+    let changed = false;
+    for (let seg = 0; seg < 2; seg++) {
+      const seedBase = seg * 31 + seasonNum;
+      const col = seg * 108 + ((seedBase * 7) % 108);
+      const row = ((seedBase * 11) % 36) - 18;
+      const key = col + '_' + row;
+      if (!playerData.eaves[key]) {
+        playerData.eaves[key] = {
+          state: 'occupied', cooldownUntil: null,
+          relic: {
+            id: 'relic_seed_' + seg + '_' + seasonNum,
+            name: seeds[seg].name, note: seeds[seg].note,
+            from: seeds[seg].from,
+            placedAt: '萤火巷·第' + (seg + 1) + '段·檐下',
+            placedTime: now - 3000, takenBy: null, takenTime: null,
+            season: CL.now().season, heatAtPlace: 60,
+            lastViewer: null, viewedAt: null
+          }
+        };
+        changed = true;
+      }
+    }
+    if (changed) saveGameData();
+  }
+
   // 冷却到期扫描（每 tick）：cooling 且 cooldownUntil 已过 → 空
   function tickEavesCooldown() {
     if (!playerData || !playerData.eaves) return false;
@@ -1927,7 +1965,7 @@ const BR = (() => {
     try { T.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
     return playerData.heat;
   }
-  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown };
+  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown, seedRelics };
 })();
 
 // ═══════════════════════════════════════════
