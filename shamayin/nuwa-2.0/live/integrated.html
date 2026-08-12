@@ -482,7 +482,20 @@ const D = (() => {
   }
 
   function init() {
-    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse', 'echo.observe'], p => {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse', 'echo.observe', 'eaves.interact'], p => {
+      // 檐下格交互：查询状态（空/冷却/有信物）
+      if (p.channel === 'eaves.interact') {
+        const cell = p.payload?.cell;
+        if (!cell) return;
+        const key = cell.space.col + '_' + cell.space.row;
+        const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+        // 冷却检查：游戏 tick 数（CL 提供）
+        if (e.state === 'cooling' && e.cooldownUntil && CL.now && CL.getTick) {
+          // 占位：冷却状态简化处理，后续用游戏时间
+        }
+        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic }, replyTo: p.id });
+        return;
+      }
       // 回响观测：接收行为上报，调整热量（不存罪名，只存热量变动）
       if (p.channel === 'echo.observe') {
         const ev = p.payload || {};
@@ -822,6 +835,8 @@ const FG = (() => {
   const INTERIOR_ITEMS = ['门口', '柜台', '货架', '窗户', '工作台', '桌子', '椅子', '角落', '灯'];
   // Canvas 对话气泡（取代 DOM #popup）
   let bubble = null;  // { npc, quote, tag, text, isRumor, timer, alpha }
+  // 檐下格面板：{ key, state, relic }
+  let eavesPanel = null;
   // 滤镜层栈：任意模块通过 filter.add/remove 添加/移除全局氛围层（昼夜/季节/天气/贴图后处理）
   // 每层：{ id, color, scene: 'street'|'balcony'|'all' }——color 为半透明色，render 末尾统一叠加
   const filterLayers = [];
@@ -887,8 +902,12 @@ const FG = (() => {
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
-    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove'], p => {
-      if (p.channel === 'filter.add') {
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact'], p => {
+      if (p.channel === 'eaves.interact' && p.type === 'response') {
+        eavesPanel = p.payload;  // { key, state, relic }
+        render();
+        return;
+      }
         // 添加滤镜层：{ id, color, scene }——重复 id 覆盖，不重复添加
         const f = p.payload || {};
         if (!f.id || !f.color) return;
@@ -1316,6 +1335,30 @@ const FG = (() => {
         ctx.globalAlpha = 1;
       }
     }
+    // 檐下格面板：点击檐下格后显示
+    if (eavesPanel) {
+      const pw = Math.min(vw*0.7, 420), ph = 140, px = vw/2 - pw/2, py = vh*0.3;
+      ctx.fillStyle = 'rgba(18,22,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
+      ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#8aba8a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('檐下 · 物候', px+16, py+12);
+      if (eavesPanel.state === 'occupied' && eavesPanel.relic) {
+        const r = eavesPanel.relic;
+        ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
+        ctx.fillText(r.name || '一件信物', px+16, py+42, pw-32);
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+        ctx.fillText('来自 ' + (r.from || '？') + ' · ' + (r.placedAt || ''), px+16, py+64, pw-32);
+        if (r.note) { ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.fillText('「' + r.note + '」', px+16, py+86, pw-32); }
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
+        ctx.fillText('点击此处可查看 · 再次点击关闭', px+16, py+116);
+      } else if (eavesPanel.state === 'cooling') {
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif';
+        ctx.fillText('檐下还在歇息（冷却中）……', px+16, py+52);
+      } else {
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif';
+        ctx.fillText('此处空着。可以放下一件信物。', px+16, py+52);
+      }
+    }
 updateSidebar();
   }
 
@@ -1340,7 +1383,8 @@ updateSidebar();
   // 房间环视矩阵：横向 32 列循环（沿墙走），纵向 4 行 clamp（四面墙）
   const BALCONY_COLS = 64, BALCONY_ROWS = 24;  // 16 + 8 呼吸边
 
-  return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, STEP: () => STEP,
+  return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, closeEavesPanel: () => { eavesPanel = null; render(); },
+    STEP: () => STEP,
     get overlayMode() { return overlayMode; },  // ESC 键读取
     set overlayMode(v) { overlayMode = v; },
     get overlayCells() { return overlayCells; }, set overlayCells(v) { overlayCells = v; },
@@ -1425,6 +1469,13 @@ const P = (() => {
       const rect = cv.getBoundingClientRect();
       const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
       if (cell) {
+        // 檐下格：进入物候交互（再次点击刷新/关闭）
+        if (cell.attached && cell.attached.terrain === 'eaves') {
+          T.send({ type: 'query', from: '皮肤', to: '丹元', channel: 'eaves.interact', payload: { cell } });
+          return;
+        }
+        // 非檐下格：关闭面板后正常交互
+        if (FG.closeEavesPanel) FG.closeEavesPanel();
         // 冬藏：点击反馈涩滞 50ms（世界对你变迟钝）
         const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
         if (heatNow < 40) { setTimeout(() => { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } }); }, 50); return; }
@@ -1484,6 +1535,7 @@ const BR = (() => {
       echoLog: [],          // 回响事件簿：[{ t, delta, reason }] 只存热量变动，不存罪名
       bufferCount: 0,       // 遗忘缓冲计数（前 3 次只提示私密日记）
       lastCoolAt: null,     // 上次降温时间（24h 生效窗口）
+      eaves: {},            // 檐下格状态：{ 'col_row': { state:'empty'|'cooling'|'occupied', relic:null|{...}, cooldownUntil:null|tick } }
       conductScore: 100,    // 操行分：满分 100，低于阈值限制功能
       conductLog: [],       // 操行变更记录
       diary: [],            // 阳台日记：[{ id, content, createdAt }]
@@ -1619,6 +1671,10 @@ const BR = (() => {
   function getPlayerData() { return playerData; }
   // 回响热量：读/调/衰减
   function getHeat() { return playerData ? playerData.heat : 60; }
+  // 檐下格：读/写信物（key = 'col_row'）
+  function getEaves(key) { return playerData ? (playerData.eaves[key] || null) : null; }
+  function setEaves(key, data) { if (!playerData) return; playerData.eaves[key] = data; saveGameData(); }
+  function getRelic(key) { const e = getEaves(key); return e ? (e.relic || null) : null; }
   function adjustHeat(delta, reason) {
     if (!playerData) return;
     // 遗忘缓冲：降温前三次不生效，只写私密日记提示（知耻而退的空间）
@@ -1639,7 +1695,7 @@ const BR = (() => {
     try { T.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
     return playerData.heat;
   }
-  return { init, getMemories, getPlayerData, getHeat, adjustHeat };
+  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic };
 })();
 
 // ═══════════════════════════════════════════
