@@ -1490,6 +1490,11 @@ const FG = (() => {
       viewX = 8 * STEP; viewY = (24-1)*STEP/2;
       viewInitialized = true;
     }
+    // 从时间海退回房间：视线对准阳台面（窗台）——与契约壁设定一致的"每个入口对应一面墙"
+    if (sceneMode === 'balcony' && prev === 'planet') {
+      viewX = 40 * STEP; viewY = (24-1)*STEP/2;  // 墙 2 阳台面中心（32+8）
+      viewInitialized = true;
+    }
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
