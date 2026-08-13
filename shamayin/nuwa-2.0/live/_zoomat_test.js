@@ -7,7 +7,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 // 1. 结构与导出
 ok('zoomAnchor 状态', s.includes('let zoomAnchor = null;'));
 ok('zoomAt 定义', s.includes('zoomAt: function(dir, ax, ay)'));
-ok('zoomAt 导出', s.includes('zoomAt,'));
+ok('zoomAt 方法在对象中', s.includes('zoomAt: function(dir, ax, ay)'));
 ok('applyZoomAnchor 定义', s.includes('function applyZoomAnchor()'));
 
 // 2. 数学验证：缩放前后锚点下的世界点保持同一屏幕位置

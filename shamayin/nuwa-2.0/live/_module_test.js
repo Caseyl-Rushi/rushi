@@ -19,7 +19,8 @@ for (const [name, marker] of mods) {
   if (start < 0) { ok(name + ' 定义', false); continue; }
   // 找到下一个模块起点
   const nexts = mods.map(([_, mk]) => { const i = s.indexOf(mk, start + marker.length); return i < 0 ? s.length : i; });
-  const end = Math.min(...nexts);
+  const htmlEnd = s.indexOf('</script>', start);
+  const end = Math.min(...nexts, htmlEnd);
   const code = s.substring(start, end);
   try {
     new Function(code);
