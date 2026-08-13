@@ -678,6 +678,8 @@ const D = (() => {
           // 新天/新季/新年 → 刷新一次地形注入（地貌外观随季节微变）
           if (tp.isDawn) {
             T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+            // 檐下·物候：每日补种子（幂等）——跨季后当季种子格自动出现新信物（物候：东西有自己的时令）
+            try { if (BR.seedRelics) BR.seedRelics(); } catch(e) {}
           }
         }
         return;
@@ -1680,6 +1682,13 @@ const FG = (() => {
           ctx.moveTo(x - bs, bp); ctx.lineTo(x + bs, bp);
           ctx.moveTo(x, bp - bs); ctx.lineTo(x, bp + bs);
           ctx.stroke();
+        } else if (ee.state === 'occupied') {
+          // 占用：檐下有东西——暖色小亮点呼吸（信物的存在感）
+          const ob = (Math.sin(Date.now() / 700) + 1) / 2;
+          ctx.fillStyle = 'rgba(240,220,150,' + (0.55 + ob * 0.35).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(x, y - sCELL * 0.12, Math.max(2.5, sCELL * 0.08), 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(240,220,150,0.2)';
+          ctx.beginPath(); ctx.arc(x, y - sCELL * 0.12, Math.max(5, sCELL * 0.17), 0, Math.PI * 2); ctx.fill();
         }
         ctx.fillStyle = '#8aba8a'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('檐下', x, y + sCELL*0.3);
       }
