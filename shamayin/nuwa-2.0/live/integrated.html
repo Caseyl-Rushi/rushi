@@ -439,6 +439,11 @@ const D = (() => {
       closeIn: it.state === 'voting' ? Math.max(0, it.closeAt - CL.getTick()) : 0
     }));
   }
+  // 檐下格面板数据：带 viewed 标记（当前玩家是否已看过——「查看」按钮据此变灰）
+  function eavesPayload(key) {
+    const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+    return { key, state: e.state, relic: e.relic, viewed: !!(e.relic && e.relic.lastViewer === BR.getPlayerName()) };
+  }
   let pendingConnection = null;  // 模块级：等待连接度响应
   let pendingBuildings = [];  // 待生成NPC的建筑格位
   let currentCells = [];   // 最近一次展开的格位缓存（time.tick 微调用，不重新展开）
@@ -598,7 +603,7 @@ const D = (() => {
         if (relic) {
           T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '信·檐下放下一件信物', delta: +2 } });
           const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
-          T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+          T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key) });
         }
         return;
       }
@@ -652,7 +657,7 @@ const D = (() => {
         if (e.state === 'cooling' && e.cooldownUntil && CL.now && CL.getTick) {
           // 占位：冷却状态简化处理，后续用游戏时间
         }
-        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic }, replyTo: p.id });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key), replyTo: p.id });
         return;
       }
       // 回响观测：接收行为上报，调整热量（不存罪名，只存热量变动）
@@ -1878,8 +1883,21 @@ const FG = (() => {
         ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
         ctx.fillText('来自 ' + (r.from || '？') + ' · ' + (r.placedAt || ''), px+16, py+64, pw-32);
         if (r.note) { ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.fillText('「' + r.note + '」', px+16, py+86, pw-32); }
+        if (eavesPanel.viewed && eavesPanel.mode === 'view') {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
+          ctx.fillText('你驻足看了看。', px+16, py+108);
+        }
         if (eavesPanel.mode === 'view') {
-          btn(px+16, py+130, 92, 34, '查看', false);
+          if (eavesPanel.viewed) {
+            // 已看过：灰色不可再点（只看一次，礼只在第一次）
+            ctx.fillStyle = 'rgba(50,50,44,0.9)'; round(ctx, px+16, py+130, 92, 34, 8); ctx.fill();
+            ctx.strokeStyle = '#4a4a3a'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#6a6a5a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('已看过', px+62, py+147);
+            ctx.textBaseline = 'top';
+          } else {
+            btn(px+16, py+130, 92, 34, '查看', false);
+          }
           btn(px+122, py+130, 92, 34, '取走', true);
         } else if (eavesPanel.mode === 'place_note') {
           ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
@@ -2174,7 +2192,7 @@ updateSidebar();
     if (ex < px || ex > px + pw || ey < py || ey > py + ph) return 'outside';
     const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
     if (eavesPanel.state === 'occupied') {
-      if (eavesPanel.mode === 'view' && hit(px+16, py+130, 92, 34)) return 'view';
+      if (eavesPanel.mode === 'view' && !eavesPanel.viewed && hit(px+16, py+130, 92, 34)) return 'view';
       if (eavesPanel.mode === 'view' && hit(px+122, py+130, 92, 34)) return 'take';
       return null;
     }
