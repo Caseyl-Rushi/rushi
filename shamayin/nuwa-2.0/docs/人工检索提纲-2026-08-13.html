@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 人工检索提纲</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--text:#c4c0b2;--dim:#5a5a4a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;padding:32px 20px;max-width:880px;margin:0 auto}
+h1{font-size:22px;color:var(--accent);margin-bottom:6px}
+h2{font-size:16px;color:var(--accent);margin:30px 0 10px;border-left:3px solid var(--green);padding-left:10px}
+h3{font-size:14px;color:#d4c8a8;margin:16px 0 6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:10px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th{background:#242218;color:var(--accent);text-align:left;padding:8px 10px;border:1px solid var(--border)}
+td{padding:7px 10px;border:1px solid var(--border);vertical-align:top}
+code{background:#242218;color:#c8b48a;padding:1px 6px;border-radius:4px;font-size:12px}
+.check{list-style:none;padding:0;margin:8px 0}
+.check li{padding:4px 0 4px 30px;position:relative;border-bottom:1px solid rgba(42,40,32,.6)}
+.check li::before{content:"";position:absolute;left:4px;top:11px;width:14px;height:14px;border:1.5px solid var(--dim);border-radius:3px}
+.flag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin-right:4px}
+.flag-red{background:rgba(155,74,74,.25);color:#d8a0a0;border:1px solid rgba(155,74,74,.5)}
+.flag-yellow{background:rgba(160,130,60,.25);color:#d0b080;border:1px solid rgba(160,130,60,.5)}
+.flag-green{background:rgba(90,138,58,.25);color:#8aba8a;border:1px solid rgba(90,138,58,.5)}
+.footer{margin-top:36px;padding-top:12px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+
+<h1>如是 · 人工检索提纲</h1>
+<div class="sub">2026-08-13 · 你来逛世界，发现机器测不出来的问题——手感、质感、节奏、细节</div>
+
+<h2>〇、开始前准备</h2>
+<div class="card">
+1. 浏览器打开 <code>shamayin\nuwa-2.0\live\integrated.html</code><br>
+2. URL 加 <code>?debug=1</code>（顶栏显示热量/氛围层级）<br>
+3. 控制台（F12）常用命令：
+</div>
+<table>
+<tr><th>命令</th><th>作用</th></tr>
+<tr><td><code>BR.getPlayerData()</code></td><td>查看全部玩家数据</td></tr>
+<tr><td><code>BR.adjustHeat(-30,'test')</code></td><td>压到冬藏 / -50 寂灭 / +30 春生</td></tr>
+<tr><td><code>BR.getPlayerData().issues.sakura.closeAt = CL.getTick()</code></td><td>提前结束投票（看结果纸条）</td></tr>
+<tr><td><code>localStorage.clear(); location.reload()</code></td><td>完全重置</td></tr>
+</table>
+
+<h2>一、测试路线</h2>
+
+<h3>A. 阳台 · 初始场景</h3>
+<ul class="check">
+<li>初始视角对着工作面？终端（发微光计算机）在墙上？</li>
+<li>四面墙滑动顺畅？顺序：工作面→契约壁→阳台面→留白角落</li>
+<li>契约壁：泛微光的墙，空态"——墙还空着——"（暗字）</li>
+<li>展示位：留白角落 6 个虚线框＋、桌面 3 个（终端旁）</li>
+<li>点击终端→二级展开；ESC 关闭；点窗口外关闭</li>
+</ul>
+
+<h3>B. 终端 · 日记</h3>
+<ul class="check">
+<li>空态"还没有日记。"</li>
+<li>写一篇（中文输入）→ 回车保存 → 列表出现</li>
+<li>私密提示：<code>BR.adjustHeat(-10,'test')</code> ×3 → 日记出现"你感到巷子里的风有点凉"</li>
+<li>写一半 ESC → 取消编辑；再 ESC → 关终端</li>
+</ul>
+
+<h3>C. 终端 · 檐下 tab</h3>
+<ul class="check">
+<li>空态引导文案（先去街道取信物再回看）</li>
+<li>取回信物后的详情视图（名字/来源/原位置/附言/安置引导）</li>
+</ul>
+
+<h3>D. 终端 · 契约</h3>
+<ul class="check">
+<li>写一条承诺 → 回车上墙</li>
+<li>去契约壁看：暗光文字按行显示（每行一条，最多 16 条）</li>
+</ul>
+
+<h3>E. 街道 · 檐下·物候</h3>
+<ul class="check">
+<li>每段 3 个檐下格（虚线绿框），段 0/1 有种子信物</li>
+<li>空檐下格有呼吸"＋"暗示</li>
+<li>放置三步：选物品→写一句话→回车</li>
+<li>查看（首次礼+1）/ 取走（义+2，进持有）</li>
+<li>取走种子 → 格子冷却（"檐下还在歇息"）</li>
+<li>取回自己的信物（= 收回，不算义）</li>
+<li>冷却 12 游戏小时后变空</li>
+</ul>
+
+<h3>F. 街道 · 拾光板</h3>
+<ul class="check">
+<li>段 0 地标右边找拾光板（木色板+纸条亮=投票中）</li>
+<li>议题列表→详情→无记名投票</li>
+<li>投完显示"你投了……"+"投票还有 X 游戏天"</li>
+<li>提前闭卷看结果纸条（一句话，无数字）</li>
+<li>环境暗示小字"它停在这里三个月了"（(2,-1) 附近）</li>
+<li>NPC 低声提醒（相关 NPC 后 1/3 期概率说一句）</li>
+</ul>
+
+<h3>G. 回响氛围（温度体验）</h3>
+<ul class="check">
+<li>春生（80+）：暖滤镜、NPC 话多、善意事件频繁</li>
+<li>冬藏（20-39）：冷蓝滤镜、点击涩滞、发言延迟、NPC 半句</li>
+<li>寂灭（&lt;20）：世界沉默，"……"，AI 不覆盖</li>
+<li>热量恢复：<code>BR.adjustHeat(+60,'test')</code></li>
+</ul>
+
+<h3>H. 数据持久化</h3>
+<ul class="check">
+<li>写日记/契约/投票/摆展示位后刷新页面 → 数据都在？</li>
+<li>关浏览器重开 → 都在？</li>
+<li><code>localStorage.clear()</code> → 全新开局无报错</li>
+</ul>
+
+<h2>二、通用手感检查</h2>
+<ul class="check">
+<li>触控：单指拖拽、双指缩放、点击无穿透</li>
+<li>快拖：街道快速滑动，有无露底/空白/闪烁</li>
+<li>缩放：放大进街道、缩小回阳台，切换顺滑？</li>
+<li>面板互斥：终端开着点街道格无穿透；面板间正确切换</li>
+<li>文字溢出：超长内容截断不乱版</li>
+<li>窄窗口：手机宽度面板不超出屏幕</li>
+</ul>
+
+<h2>三、问题记录模板</h2>
+<div class="card">
+<code>
+【现象】：（你看到了什么）<br>
+【期望】：（你本来以为会怎样）<br>
+【复现步骤】：1. … 2. … 3. …<br>
+【严重度】：<span class="flag flag-red">🔴 必须修</span><span class="flag flag-yellow">🟡 值得修</span><span class="flag flag-green">🟢 建议</span><br>
+【类别】：功能 / 手感 / 视觉 / 文案 / 性能 / 音效<br>
+【备注】：（可选）
+</code>
+</div>
+
+<h2>四、已知设计特性（不用报）</h2>
+<table>
+<tr><th>现象</th><th>原因</th></tr>
+<tr><td>冬藏点击 50ms 停顿 / 发言延迟 1.5-2.5s</td><td>设计：世界对你变迟钝、空气凝固</td></tr>
+<tr><td>寂灭 NPC 只说"……"</td><td>设计：世界沉默</td></tr>
+<tr><td>房间滑动到边界轻微跳变</td><td>已知技术债（环形滚动未做）</td></tr>
+<tr><td>种子信物只有段 0/1</td><td>设计：NPC 痕迹，其他段等你放</td></tr>
+<tr><td>拾光板每段一块</td><td>设计：萤火巷随玩家向右延伸</td></tr>
+<tr><td>契约壁点击无反应</td><td>设计：只输出，无输入</td></tr>
+<tr><td>投票不显示票数 / 檐下 12 小时冷却 / 名字 48 后复用</td><td>设计：无数字 / 物候空窗 / 原型规模</td></tr>
+</table>
+
+<h2>五、特别留意</h2>
+<div class="card">
+<b>1. 节奏</b>：一整圈逛下来（阳台→街道→檐下→拾光板→回阳台），哪个环节让你觉得"烦"或"卡"？<br><br>
+<b>2. 文案质感</b>：有没有哪句提示像"系统通知"而不像"世界在说话"？如是的标准：没有任何一句像 UI。<br><br>
+<b>3. 第一次打开</b>：假装第一次玩（不看提纲），先做哪个动作？有没有找不到入口的迷茫？（入口应该自己"被发现"）
+</div>
+
+<div class="footer">如是 · 人工检索提纲 · 2026-08-13</div>
+</body>
+</html>
