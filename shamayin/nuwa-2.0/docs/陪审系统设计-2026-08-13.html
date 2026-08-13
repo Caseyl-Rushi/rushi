@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>萤火巷陪审 · 系统设计定稿</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--text:#c4c0b2;--dim:#5a5a4a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;padding:32px 20px;max-width:880px;margin:0 auto}
+h1{font-size:22px;color:var(--accent);margin-bottom:6px}
+h2{font-size:16px;color:var(--accent);margin:30px 0 10px;border-left:3px solid var(--green);padding-left:10px}
+h3{font-size:14px;color:#d4c8a8;margin:16px 0 6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:22px}
+.quote{border-left:3px solid var(--accent);background:var(--card);padding:12px 16px;margin:12px 0;color:#d4c8a8;font-size:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:10px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th{background:#242218;color:var(--accent);text-align:left;padding:8px 10px;border:1px solid var(--border)}
+td{padding:7px 10px;border:1px solid var(--border);vertical-align:top}
+code{background:#242218;color:#c8b48a;padding:1px 6px;border-radius:4px;font-size:12px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+.steps li{position:relative;padding:8px 0 8px 38px;border-bottom:1px solid var(--border)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:8px;width:24px;height:24px;border-radius:50%;background:rgba(90,138,58,.25);color:#8aba8a;text-align:center;line-height:24px;font-size:12px;font-weight:bold}
+.flag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;margin-right:4px;background:rgba(74,122,155,.2);color:#7aa8c8;border:1px solid rgba(74,122,155,.5)}
+.footer{margin-top:36px;padding-top:12px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+
+<h1>萤火巷陪审 · 系统设计定稿</h1>
+<div class="sub">2026-08-13 · 如是 · 投票不是"民主决策"，是"世界问你一个问题"</div>
+
+<div class="quote">玩家选的不是对错，是"我想让世界变成什么样子"。</div>
+
+<h2>一、定位与铁律</h2>
+<div class="card">
+1. <b>价值选择，不是功能决策</b>：题目永远落在"你用什么目光看世界"。<br>
+2. <b>不设正确答案</b>：每种选择世界都会回应，没有一种选择是错的。<br>
+3. <b>无数字</b>：投票无记名；结果不显示票数、比例、参与人数。<br>
+4. <b>不广播</b>：结果不被宣布，被看见。NPC 最多一句带过。<br>
+5. <b>不被推送，自己看见</b>：必须走到告示栏才能看到完整议题。
+</div>
+
+<h2>二、三层结构</h2>
+
+<h3>1. 议题池（骨架）</h3>
+<div class="card">
+先写 6 条（每季 1-2 条），跑完一整年（4 季）再扩充。投票期 7 游戏天 = 672 ticks。<br>
+每季首投义 +1（参与公共事务），之后参与不加不减——防刷分感。
+</div>
+
+<h3>2. NPC 低声提醒（脉搏）</h3>
+<div class="card">
+<b>相关者原则</b>：议题绑定 1-2 个相关 NPC，只有相关者会提（茶馆议题由茶馆老板提）。<br>
+<b>时机</b>：活跃期后 1/3 时间（后 2-3 天）——临近截止，巷子里有人惦记了。<br>
+<b>频率</b>：概率触发 ~30%，每玩家每议题限 1 次。<br>
+<b>形态</b>：仅一句"听说巷口要投票了"，不解释、不拉票、不站队。<br>
+<b>来源多样性</b>：npc 议题由人提；env 议题由环境暗示（路过相关格位画一笔）；season 议题由告示栏的纸自己说。
+</div>
+
+<h3>3. 告示栏（被发现）</h3>
+<div class="card">
+新 terrain 'notice'，地标 (0,0) 旁固定格位。暖木色板 + 纸条形态，有活跃议题时纸条亮。<br>
+点击 → Canvas 面板 → 议题列表 → 两选项 → 无记名投票。结果不实时显示。
+</div>
+
+<h2>三、数据结构</h2>
+<div class="card">
+<b>世界的（议题状态）</b><br>
+<code>issues: { 'sakura_2026': { id, season, source, relatedNPCs, prompt, issueText, options:{A,B}, respond:{A,B}, state:'voting'|'closed', result:null|'A'|'B', closeAt:tick } }</code><br><br>
+<b>玩家的（投票记录）</b><br>
+<code>votes: { 'sakura_2026': { selected:'A'|'B', votedAt:tick } }</code>
+</div>
+
+<h2>四、第一年 6 议题草案</h2>
+<table>
+<tr><th>季</th><th>议题</th><th>A</th><th>B</th><th>来源</th><th>世界回应</th></tr>
+<tr><td>春</td><td>巷口的樱花树该不该修剪？</td><td>修剪，让路更宽</td><td>不修剪，让花继续长</td><td>env</td><td>无对错；首投义+1</td></tr>
+<tr><td>春</td><td>茶馆那把缺口的旧茶壶</td><td>换新的</td><td>留着，补一补继续用</td><td>npc·茶馆老板</td><td>A 微凉；B 微暖</td></tr>
+<tr><td>夏</td><td>茶馆门口的竹椅该不该撤掉？</td><td>撤掉，行人方便</td><td>留下，有人爱坐</td><td>env</td><td>首投悌+1</td></tr>
+<tr><td>夏</td><td>井边要不要立"节约用水"的木牌？</td><td>立一块</td><td>不立，大家心里有数</td><td>season·入夏</td><td>A 廉+1；B 信+1</td></tr>
+<tr><td>秋</td><td>无人认领的旧外套</td><td>挂出去，等人来拿</td><td>留在店里，等主人回来</td><td>npc·杂货铺老板娘</td><td>A 廉+1；B 信+1</td></tr>
+<tr><td>冬</td><td>街角的灯笼该不该点亮？</td><td>点亮，照亮冬夜</td><td>留着，让夜更静</td><td>season·冬至</td><td>A 回温+1；B 降温-1（自然回应）</td></tr>
+</table>
+<div class="card" style="font-size:12px;color:var(--dim)">
+议题措辞质检线：写完每条问一句——"这是功能决策还是价值选择？"夏·井牌一度滑向功能决策，改成"你信不信大家不需要提醒"才过关。
+</div>
+
+<h2>五、技术落地要点</h2>
+<div class="card">
+1. 告示栏格位：terrain 'notice'，复用丹元 terrainFor 注入，渲染区别于檐下（木色实框 vs 绿色虚框）<br>
+2. 投票面板：复用 FG Canvas 面板体系（同款几何 + 命中模式）<br>
+3. 投票期计时：CL.getTick() 游戏时间，丹元 time.tick 检查 closeAt<br>
+4. 结果公布：纸条换一句话（无数字）+ 浮光 filter.add 同 id 覆盖 + 相关 NPC 一句带过<br>
+5. 低声提醒：相关 NPC 台词混入 + 概率 + 每玩家每议题 1 次<br>
+6. 八端联动：复用 echo.observe；每季首投义+1<br>
+7. 降温自然回应：走既有 adjustHeat（含遗忘缓冲），不是惩罚是温度
+</div>
+
+<h2>六、实现顺序</h2>
+<ol class="steps">
+<li>数据结构 + 告示栏格位生成与渲染</li>
+<li>告示栏面板 + 投票 + 投票期计时 672 ticks</li>
+<li>结果公布（纸条换内容 + 滤镜微调 + NPC 一句）</li>
+<li>NPC 低声提醒（相关者 + 后 1/3 期 + 限 1 次）</li>
+<li>议题池 6 条 + 跑一整年观察节奏，再扩充</li>
+</ol>
+
+<h2>七、开放问题</h2>
+<div class="card">
+1. 告示栏位置：地标 (0,0) 旁哪个方向？<span class="flag">待拍板</span><br>
+2. 正式名：告示栏 / 巷口的木板 / 布告墙？<span class="flag">待拍板</span><br>
+3. env 来源的"环境暗示"第一期做不做（可先只做 NPC 提醒 + 告示栏）<span class="flag">待拍板</span>
+</div>
+
+<div class="footer">如是 · 萤火巷陪审 · 2026-08-13 定稿</div>
+</body>
+</html>
