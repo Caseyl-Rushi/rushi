@@ -1689,6 +1689,12 @@ const FG = (() => {
           ctx.beginPath(); ctx.arc(x, y - sCELL * 0.12, Math.max(2.5, sCELL * 0.08), 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = 'rgba(240,220,150,0.2)';
           ctx.beginPath(); ctx.arc(x, y - sCELL * 0.12, Math.max(5, sCELL * 0.17), 0, Math.PI * 2); ctx.fill();
+        } else if (ee.state === 'cooling') {
+          // 冷却：檐下在歇息（物候空窗）——格位压暗 + 暗色"歇"字，与"空着可放"明确区分
+          ctx.fillStyle = 'rgba(15,20,14,0.42)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill();
+          ctx.fillStyle = 'rgba(138,186,138,0.45)';
+          ctx.font = Math.max(6, sCELL * 0.11) + 'px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('歇', x, y - sCELL * 0.02);
         }
         ctx.fillStyle = '#8aba8a'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('檐下', x, y + sCELL*0.3);
       }
