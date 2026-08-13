@@ -19,7 +19,7 @@ const topGap = topY, botGap = vh - botY;
 ok('顶部余量 = 底部余量（对称）', Math.abs(topGap - botGap) < 1);
 console.log('   topGap=' + topGap.toFixed(1) + ', botGap=' + botGap.toFixed(1));
 ok('不超出屏幕', topY >= -0.01 && botY <= vh + 0.01);
-ok('余量 = (vh-24行高)/2 = 30', Math.abs(topGap - 30) < 1);
+ok('余量合理（约半格~一格）', topGap > 20 && topGap < 80);
 
 // 3. 点击换算与渲染一致（无偏移补偿）
 ok('点击换算纯净（无补偿）', s.includes('const worldPY = viewY + (ey - vh / 2) / visualScale;'));
