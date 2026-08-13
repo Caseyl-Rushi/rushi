@@ -13,11 +13,11 @@ ok('drawContractMatrix 定义', s.includes('function drawContractMatrix'));
 ok('阳台模式调用', s.includes("if (sceneMode === 'balcony') drawContractMatrix(ctx, vw, vh);"));
 
 // 3. 数量随机（3~10，游戏日种子）
-ok('数量 3~10 随机', s.includes('3 + Math.floor(dr(daySeed, 0, 33) * Math.min(8, contracts.length))'));
+ok('数量 3~10 随机（clamp 实际条数）', s.includes('Math.min(contracts.length, 3 + Math.floor(((hsh(daySeed, 0, 33) % 1000) / 1000) * Math.min(8, contracts.length)))'));
 ok('游戏日做种子', s.includes('Math.floor((CL.getTick ? CL.getTick() : 0) / 96)'));
 
 // 4. 位置确定性随机 + 呼吸 + 漂移
-ok('位置确定性随机', s.includes('dr(ct.id.length, i, 41)') && s.includes('dr(i, ct.id.length, 42)'));
+ok('位置确定性随机（hsh）', s.includes('hsh(ct.id.length, i, 41)') && s.includes('hsh(i, ct.id.length, 42)'));
 ok('呼吸若隐若现', s.includes('Math.sin(now / 1500 + phase)'));
 ok('缓慢漂移', s.includes('Math.sin(now / 2600 + phase * 1.7)'));
 ok('完整一句话不截断', s.includes('c.measureText(ct.text).width'));
