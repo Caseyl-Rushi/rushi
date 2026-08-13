@@ -312,6 +312,7 @@ const D = (() => {
 
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
   function terrainFor(col, row) {
+    if (row < -18 || row >= 18) return 'edge';  // 呼吸边：街道带外是暗色边缘，不生成世界（防飞出/世界外NPC）
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标
     if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
     if (isEavesCell(col, row)) return 'eaves';  // 檐下格（交换·物候）
@@ -1514,6 +1515,13 @@ const FG = (() => {
       return;
     }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
+    // 街道呼吸边锁：视口中心永远落在街道带+呼吸边内（36 行 + 上下各 4 行 = 40 行）
+    if (sceneMode === 'street') {
+      const sGridH = 40 * STEP;
+      const sVisH = (vh / visualScale);
+      if (sGridH <= sVisH) viewY = sGridH / 2;  // 全可见 → 居中
+      else viewY = Math.max(sVisH / 2, Math.min(sGridH - sVisH / 2, viewY));
+    }
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
@@ -1674,6 +1682,12 @@ const FG = (() => {
         ctx.fillRect(x - sCELL*0.24, y - sCELL*0.13, sCELL*0.54, sCELL*0.15);
         ctx.fillStyle = '#c8a878'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('拾光板', x, y + sCELL*0.38);
+      }
+      if (t === 'edge') {
+        // 呼吸边：街道带外的暗色边缘（上下两侧），任何缩放都不露底
+        ctx.fillStyle = 'rgba(32,30,26,0.92)'; round(ctx, x - sCELL/2 + 2, y - sCELL/2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(20,18,14,0.55)'; ctx.lineWidth = 0.8; ctx.stroke();
+        return;
       }
       if (t === 'eaves') {
         ctx.fillStyle = 'rgba(138,186,138,0.12)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(138,186,138,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
