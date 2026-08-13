@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阳台系统设计 · 终端与契约壁</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--text:#c4c0b2;--dim:#5a5a4a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.8;padding:32px 20px;max-width:860px;margin:0 auto}
+h1{font-size:22px;color:var(--accent);margin-bottom:6px}
+h2{font-size:16px;color:var(--accent);margin:30px 0 10px;border-left:3px solid var(--green);padding-left:10px}
+h3{font-size:14px;color:#d4c8a8;margin:16px 0 6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:22px}
+.quote{border-left:3px solid var(--accent);background:var(--card);padding:12px 16px;margin:12px 0;color:#d4c8a8;font-size:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin:10px 0}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th{background:#242218;color:var(--accent);text-align:left;padding:8px 10px;border:1px solid var(--border)}
+td{padding:7px 10px;border:1px solid var(--border);vertical-align:top}
+code{background:#242218;color:#c8b48a;padding:1px 6px;border-radius:4px;font-size:12px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+.steps li{position:relative;padding:8px 0 8px 38px;border-bottom:1px solid var(--border)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:8px;width:24px;height:24px;border-radius:50%;background:rgba(90,138,58,.25);color:#8aba8a;text-align:center;line-height:24px;font-size:12px;font-weight:bold}
+.footer{margin-top:36px;padding-top:12px;border-top:1px solid var(--border);color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+
+<h1>阳台系统设计 · 终端与契约壁</h1>
+<div class="sub">2026-08-13 定稿 · 如是 · 阳台是"你"的房间。终端是桌上的计算机，契约壁是一面只输出的墙。</div>
+
+<div class="quote">契约壁泛着微光，显示的内容发暗光。它只输出，不接受任何输入。</div>
+
+<h2>一、阳台结构（既有，24×64）</h2>
+<div class="card">
+四面墙 × 16 列，玩家初始面对契约壁：
+</div>
+<table>
+<tr><th>墙</th><th>列</th><th>内容</th></tr>
+<tr><td>契约壁</td><td>0-15</td><td>泛微光的墙，只读暗光大屏</td></tr>
+<tr><td>工作面</td><td>16-31</td><td>桌上放一台全息终端（计算机）</td></tr>
+<tr><td>阳台面</td><td>32-47</td><td>视野 / 天气</td></tr>
+<tr><td>留白角落</td><td>48-63</td><td>空</td></tr>
+</table>
+
+<h2>二、全息终端（工作面 · 计算机）</h2>
+<div class="card">
+<b>形态</b>：工作面墙上的一个物件（计算机），不是独立场景。<br>
+<b>交互</b>：点击终端 → <b>二级展开</b>出终端界面（覆盖层 UI）。<br>
+<b>本质</b>：tab 容器。日记是第一个标签，未来内容模块都以 tab 接入。
+</div>
+
+<h3>Tab 注册表（预留接口）</h3>
+<div class="card">
+<code>{ id, label, render(ctx, rect), onClick?(ex,ey) }</code><br><br>
+每个 tab 自包含：渲染函数 + 可选点击命中。终端只负责 tab 头切换 + 内容区转发。<br>
+第一批：<b>日记</b>（写/回看/私密提示落点）· <b>檐下</b>（持有信物汇总）· <b>契约</b>（写承诺/贴经历——输入在这里）。
+</div>
+
+<h2>三、契约壁（只读暗光大屏）</h2>
+<div class="card">
+<b>形态</b>：泛微光的墙面，显示内容发暗光。<br>
+<b>铁律</b>：只输出，无输入接口——墙面不接受任何点击输入。<br>
+<b>内容</b>：玩家写过的承诺、贴过的经历，暗光文字显示在墙上（滚动/翻页）。<br>
+<b>输入位置</b>：统一走终端"契约"tab。<br>
+<b>呼应</b>：契约壁留痕——有历史，可回溯。多人时代，墙上的字是所有来过的人的痕迹。
+</div>
+
+<h2>四、实现顺序</h2>
+<ol class="steps">
+<li>工作面终端物件（墙面装饰 + 点击命中 + 二级展开框架）</li>
+<li>终端 tab 注册表 + tab 头渲染/切换（预留接口先行）</li>
+<li>日记 tab（写/回看/私密提示落点）</li>
+<li>契约 tab（写承诺/贴经历）+ 契约壁墙面暗光大字渲染</li>
+<li>檐下 tab（持有信物汇总）</li>
+<li>后续：时间海 tab</li>
+</ol>
+
+<h2>五、数据（既有字段，无新存储）</h2>
+<div class="card">
+日记：<code>playerData.diary</code>（已有）· 契约：<code>playerData.contracts</code>（已有）· 檐下持有：<code>playerData.heldRelics</code>（已有）
+</div>
+
+<div class="footer">如是 · 阳台系统 · 2026-08-13 定稿</div>
+</body>
+</html>
