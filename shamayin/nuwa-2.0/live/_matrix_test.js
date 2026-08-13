@@ -14,12 +14,12 @@ ok('阳台模式调用', s.includes("if (sceneMode === 'balcony') drawContractMa
 
 // 3. 数量随机（3~10，游戏日种子）
 ok('最多显示 3 条', s.includes('contracts.slice(0, Math.min(3, contracts.length))'));
-ok('游戏日做种子', s.includes('Math.floor((CL.getTick ? CL.getTick() : 0) / 96)'));
+ok('场景进入时生成（进入时间记录）', s.includes('contractEnter = Date.now()'));
 
 // 4. 位置确定性随机 + 呼吸 + 漂移
 ok('显示区位置场景内固定', s.includes('if (contractZones) return;'));
-ok('呼吸若隐若现', s.includes('Math.sin(now / 1500 + phase)'));
-ok('缓慢漂移', s.includes('Math.sin(now / 2600 + phase * 1.7)'));
+ok('呼吸若隐若现（显示区）', s.includes('Math.sin(now / 1600 + phase)'));
+ok('掉落落定动画', s.includes('1 - Math.pow(1 - prog, 3)'));
 ok('完整一句话不截断', s.includes('c.measureText(ct.text).width'));
 ok('超宽自动缩小字号', s.includes('fsize -= 0.5'));
 
