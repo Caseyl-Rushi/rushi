@@ -29,7 +29,7 @@ for (let t = 0; t < 500; t++) {
   const zs = genCheck();
   for (const z of zs) {
     if (z.x < 1 || z.x + z.w > 15) allOk = false;   // 不贴左右边
-    if (z.y < 5 || z.y >= 15) allOk = false;          // 不贴上下边（行 4-19 墙面内）
+    if (z.y < 5 || z.y > 14) allOk = false;          // 不贴上下边（行 4-19 墙面内）
   }
 }
 ok('500 次生成全部不贴边', allOk);
