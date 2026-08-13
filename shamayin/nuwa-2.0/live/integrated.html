@@ -2232,7 +2232,6 @@ updateSidebar();
   // 契约壁矩阵文字：整面墙整体绘制（跨格），承诺以字块漂浮
   // 位置/数量确定性随机（同一天内稳定，跨天变化——墙上的字每天都在呼吸）
   function drawContractMatrix(c, vw, vh) {
-    try {
     // 墙 0（契约壁）屏幕矩形：col 0-15, row 4-19
     const wx0 = (0 - viewX) * visualScale + vw / 2;
     const wx1 = (16 * STEP - viewX) * visualScale + vw / 2;
@@ -2252,7 +2251,7 @@ updateSidebar();
     } else {
       // 数量随机（3~10，游戏日做种子：同一天稳定，跨天变化）
       const daySeed = Math.floor((CL.getTick ? CL.getTick() : 0) / 96);
-      const count = Math.min(contracts.length, 3 + Math.floor(dr(daySeed, 0, 33) * Math.min(8, contracts.length)));  // clamp：不超过实际条数
+      const count = 3 + Math.floor(dr(daySeed, 0, 33) * Math.min(8, contracts.length));
       const wallW = wx1 - wx0, wallH = wy1 - wy0;
       const now = Date.now();
       for (let i = 0; i < count; i++) {
@@ -2282,7 +2281,6 @@ updateSidebar();
       }
     }
     c.restore();
-    } catch(e) { try { c.restore(); } catch(e2) {} if (window.location.search.includes('debug=1')) console.error('[契约壁矩阵]', e && e.message ? e.message : e); }
   }
 
   function getCell(ex, ey) {
