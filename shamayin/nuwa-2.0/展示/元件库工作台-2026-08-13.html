@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 元件库工作台：萤火巷（低多边形元件 + 组合）</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--text:#c4c0b2;--dim:#5a5a4a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+h1{font-size:20px;color:var(--accent);margin-bottom:6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:18px;text-align:center}
+.section{width:100%;max-width:1240px;margin-bottom:20px}
+.section h2{font-size:15px;color:#d4c8a8;margin-bottom:10px;border-left:3px solid var(--green);padding-left:10px}
+canvas{max-width:100%;height:auto;border-radius:12px;border:1px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.5);background:#2a2438;display:block;margin:0 auto}
+#gallery{width:100%;max-width:1240px;border-radius:12px;border:1px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.5);display:block;margin:0 auto}
+.note{max-width:1240px;margin-top:16px;font-size:12px;color:var(--dim);line-height:1.9;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px}
+.note b{color:#d4c8a8}
+</style>
+</head>
+<body>
+
+<h1>如是 · 元件库工作台：萤火巷</h1>
+<div class="sub">元件单独打磨 → 组合成街 · 低多边形明暗面 · 比例修正版</div>
+
+<div class="section">
+<h2>① 元件陈列（每个元件独立绘制，可复用可替换）</h2>
+<canvas id="gallery" width="1240" height="760"></canvas>
+</div>
+
+<div class="section">
+<h2>② 组合场景：一条完整的街（街道=背景层，元件覆盖其上）</h2>
+<canvas id="cv" width="1240" height="640"></canvas>
+</div>
+
+<div class="note">
+<b>这张页面的意义：</b>上半部分是"元件库"——每个元件是独立函数（drawHouseA / drawTreeA / drawPerson……），单独打磨、单独调色；下半部分是"组合层"——街道画在背景层，房子/树/人按坐标覆盖上去。<br>
+<b>低多边形质感的核心是明暗面：</b>每个多边形分亮面/暗面（屋顶向阳亮、背阳暗；树冠左亮右暗；墙基有阴影），形状再简单也有体积感。<br>
+<b>比例基准：</b>人 ≈ 1 格高，民居 ≈ 2.2 格高（含屋顶），树 ≈ 1.8 格。房子不再扁，人不再小。
+</div>
+
+<script>
+(function(){
+  // ── 元件库（STYLE_TABLE 模板库雏形：每个元件独立、可复用、可替换）──
+  function dr(a, b, s) { const h = ((a * 0x45d9f3b + b * 0x9e3779b9 + s) >>> 0); return (h % 1000) / 1000; }
+  function poly(c, pts, fill, stroke, lw) {
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.closePath(); c.fillStyle = fill; c.fill();
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1.5; c.stroke(); }
+  }
+
+  // ═══════ 背景层 ═══════
+  const BG = {
+    // 黄昏天空（可调色相）
+    sky: function(c, W, H) {
+      const g = c.createLinearGradient(0, 0, 0, H * 0.62);
+      g.addColorStop(0, '#332a48'); g.addColorStop(0.4, '#7a5f7a'); g.addColorStop(0.7, '#d98f66'); g.addColorStop(1, '#f0b878');
+      c.fillStyle = g; c.fillRect(0, 0, W, H * 0.62);
+      c.fillStyle = 'rgba(255,240,220,0.65)';
+      for (let i = 0; i < 16; i++) { const sx = dr(i,0,5)*W, sy = dr(0,i,6)*H*0.28; c.beginPath(); c.arc(sx, sy, 1+dr(i,i,7)*1.1, 0, 7); c.fill(); }
+      poly(c, [[W*0.80,70],[W*0.85,52],[W*0.89,70],[W*0.87,94],[W*0.82,102],[W*0.78,90]], '#f2e4c2', '#d4c49a', 1);
+    },
+    mountains: function(c, W, H) {
+      poly(c, [[0,H*0.55],[W*0.13,H*0.38],[W*0.27,H*0.52],[W*0.42,H*0.36],[W*0.57,H*0.54],[W*0.74,H*0.40],[W*0.9,H*0.52],[W,H*0.44],[W,H*0.64],[0,H*0.64]], '#54436a', '#443456', 1);
+      poly(c, [[0,H*0.62],[W*0.11,H*0.48],[W*0.24,H*0.60],[W*0.38,H*0.47],[W*0.53,H*0.62],[W*0.68,H*0.50],[W*0.84,H*0.61],[W,H*0.53],[W,H*0.70],[0,H*0.70]], '#453a56', '#382e48', 1);
+    },
+    ground: function(c, W, H) {
+      const g = c.createLinearGradient(0, H*0.55, 0, H);
+      g.addColorStop(0, '#57503e'); g.addColorStop(0.3, '#4c4638'); g.addColorStop(1, '#3c372e');
+      c.fillStyle = g; c.fillRect(0, H*0.55, W, H*0.45);
+      // 草点
+      c.fillStyle = 'rgba(110,120,70,0.5)';
+      for (let i = 0; i < 90; i++) {
+        const gx = dr(i,1,9)*W, gy = H*0.56+dr(1,i,10)*H*0.42, gh = 3+dr(i,i,11)*6;
+        c.beginPath(); c.moveTo(gx,gy); c.lineTo(gx+1.5,gy-gh); c.lineTo(gx+3,gy); c.fill();
+      }
+    },
+    road: function(c, W, H, cx, topY, baseY) {
+      const rows = 8;
+      for (let r = 0; r < rows; r++) {
+        const k = r/(rows-1);
+        const y = topY + (baseY-topY)*k;
+        const hw = 46 + k*W*0.36;
+        const even = r%2===0;
+        poly(c, [[cx-hw, y+8],[cx, y-16],[cx+hw, y+8],[cx, y+32]], even ? '#c2a070' : '#b09060', '#8a6a44', 1.2);
+      }
+      c.strokeStyle = 'rgba(110,80,50,0.5)'; c.lineWidth = 1;
+      for (let r = 0; r < rows; r++) {
+        const k = r/(rows-1), y = topY + (baseY-topY)*k, hw = 46 + k*W*0.36;
+        c.beginPath(); c.moveTo(cx-hw, y+8); c.lineTo(cx+hw, y+8); c.stroke();
+      }
+      // 磨损水渍
+      c.fillStyle = 'rgba(90,70,50,0.25)';
+      for (let i = 0; i < 12; i++) {
+        const k = dr(i,2,15), y = topY + (baseY-topY)*k, hw = 46+k*W*0.36;
+        const px = cx + (dr(2,i,16)-0.5)*hw*1.4, py = y + dr(i,i,17)*20;
+        c.beginPath(); c.ellipse(px, py, 8+dr(i,3,18)*14, 3+dr(3,i,19)*4, 0, 0, 7); c.fill();
+      }
+    }
+  };
+
+  // ═══════ 元件：房子 ═══════（宽 w 高 h，锚点 = 底部中心）
+  const HOUSE = {
+    // A 茶馆/店铺：木墙 + 坡屋顶 + 招牌 + 灯笼
+    A: function(c, x, y, w, h, variant) {
+      const roofH = h*0.34, wallH = h - roofH, wallY = y - wallH;
+      // 墙（明暗：左亮右暗）
+      poly(c, [[x-w/2, wallY],[x, wallY],[x, y],[x-w/2, y]], '#d8b290', '#5a3e28', 1.6);
+      poly(c, [[x, wallY],[x+w/2, wallY],[x+w/2, y],[x, y]], '#c8a280', '#5a3e28', 1.6);
+      // 墙板缝
+      c.strokeStyle = 'rgba(110,80,55,0.35)'; c.lineWidth = 1;
+      for (let i = 1; i < 4; i++) { const yy = wallY + wallH*i/4; c.beginPath(); c.moveTo(x-w/2, yy); c.lineTo(x+w/2, yy); c.stroke(); }
+      // 基座
+      poly(c, [[x-w/2-6, y],[x+w/2+6, y],[x+w/2+3, y+12],[x-w/2-3, y+12]], '#9a7a58', '#6a4a30', 1.4);
+      // 屋顶（左右坡面，明暗）
+      const ov = variant||0;
+      const roofCol = [['#8a5a38','#7a4e30'],['#7a4e3a','#6a4230'],['#5a5040','#4e4636']][ov%3];
+      poly(c, [[x-w/2-10, wallY],[x, wallY],[x, wallY-roofH+14],[x-w/2-10+16, wallY-roofH]], roofCol[0], '#42281a', 1.8);
+      poly(c, [[x, wallY],[x+w/2+10, wallY],[x+w/2+10-16, wallY-roofH],[x, wallY-roofH+14]], roofCol[1], '#42281a', 1.8);
+      // 屋脊亮线
+      c.strokeStyle = 'rgba(255,220,170,0.25)'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(x-w/2-10+16, wallY-roofH); c.lineTo(x, wallY-roofH+14); c.lineTo(x+w/2+10-16, wallY-roofH); c.stroke();
+      // 瓦纹
+      c.strokeStyle = 'rgba(50,30,18,0.35)'; c.lineWidth = 1;
+      for (let i = 1; i < 3; i++) { const yy = wallY-roofH+14 + (roofH-14)*i/3; c.beginPath(); c.moveTo(x-w/2+4+i*3, yy); c.lineTo(x+w/2-4-i*3, yy); c.stroke(); }
+      // 烟囱（屋顶左）
+      const cx0 = x - w*0.22;
+      poly(c, [[cx0-6, wallY-roofH+8],[cx0+6, wallY-roofH+8],[cx0+6, wallY-roofH-14],[cx0-6, wallY-roofH-14]], '#8a6a4a', '#4a2e1c', 1.3);
+      // 窗（暖光 + 窗棂 + 窗台）
+      const winW = w*0.16, winH = wallH*0.38, winY = wallY + wallH*0.18;
+      for (const wx of [x - w*0.22, x + w*0.08]) {
+        poly(c, [[wx-winW/2, winY],[wx+winW/2, winY],[wx+winW/2, winY+winH],[wx-winW/2, winY+winH]], '#ffd88a', '#5a3e28', 1.4);
+        c.fillStyle = 'rgba(255,190,110,0.3)'; c.beginPath(); c.arc(wx, winY+winH/2, winW*1.3, 0, 7); c.fill();
+        c.strokeStyle = '#8a6a48'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(wx, winY); c.lineTo(wx, winY+winH); c.stroke();
+        c.beginPath(); c.moveTo(wx-winW/2, winY+winH/2); c.lineTo(wx+winW/2, winY+winH/2); c.stroke();
+        poly(c, [[wx-winW/2-3, winY+winH],[wx+winW/2+3, winY+winH],[wx+winW/2+3, winY+winH+4],[wx-winW/2-3, winY+winH+4]], '#6a4a30', null, 0);
+      }
+      // 门（左，半开）
+      const dx = x - w*0.38, dw = w*0.16, dh = wallH*0.5;
+      poly(c, [[dx, wallY+wallH-dh],[dx+dw, wallY+wallH-dh],[dx+dw, y],[dx, y]], '#5a3e28', '#42281a', 1.3);
+      c.fillStyle = 'rgba(255,200,130,0.5)';
+      poly(c, [[dx+dw, wallY+wallH-dh+2],[dx+dw+10, wallY+wallH-dh+6],[dx+dw+10, y-2],[dx+dw, y-2]], 'rgba(255,200,130,0.5)', null, 0);
+      // 招牌（挂杆）
+      const sx = x + w*0.30;
+      c.strokeStyle = '#4a2e1c'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(sx, wallY-2); c.lineTo(sx+52, wallY-2); c.stroke();
+      c.strokeStyle = 'rgba(50,30,18,0.5)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(sx, wallY-2); c.lineTo(sx, wallY-16); c.stroke();
+      poly(c, [[sx+8, wallY-16],[sx+44, wallY-16],[sx+44, wallY-2],[sx+8, wallY-2]], '#3a2a1c', '#241810', 1.2);
+      c.fillStyle = '#e8c88a'; c.font = 'bold 12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = 'center';
+      c.fillText(variant%2 ? '面馆' : '茶馆', sx+26, wallY-13);
+    },
+    // B 民居：高坡顶 + 烟囱冒烟 + 窗台花
+    B: function(c, x, y, w, h, variant, t) {
+      const roofH = h*0.40, wallH = h - roofH, wallY = y - wallH;
+      const ov = variant||0;
+      poly(c, [[x-w/2, wallY],[x, wallY],[x, y],[x-w/2, y]], '#d0b090', '#543a26', 1.6);
+      poly(c, [[x, wallY],[x+w/2, wallY],[x+w/2, y],[x, y]], '#c0a080', '#543a26', 1.6);
+      c.strokeStyle = 'rgba(100,75,50,0.3)'; c.lineWidth = 1;
+      for (let i = 1; i < 3; i++) { const yy = wallY + wallH*i/3; c.beginPath(); c.moveTo(x-w/2, yy); c.lineTo(x+w/2, yy); c.stroke(); }
+      // 高坡屋顶（更陡）
+      const cols = [['#6a5a48','#5e4e3e'],['#7a5438','#6a462e'],['#5a5244','#4e4838']][ov%3];
+      poly(c, [[x-w/2-12, wallY],[x, wallY],[x, wallY-roofH],[x-w/2-12+10, wallY-roofH]], cols[0], '#3a2818', 1.8);
+      poly(c, [[x, wallY],[x+w/2+12, wallY],[x+w/2+12-10, wallY-roofH],[x, wallY-roofH]], cols[1], '#3a2818', 1.8);
+      c.strokeStyle = 'rgba(255,220,180,0.22)'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(x-w/2-12+10, wallY-roofH); c.lineTo(x, wallY-roofH); c.lineTo(x+w/2+12-10, wallY-roofH); c.stroke();
+      // 烟囱 + 烟（动画）
+      const cx0 = x + w*0.18;
+      poly(c, [[cx0-5, wallY-roofH+6],[cx0+5, wallY-roofH+6],[cx0+5, wallY-roofH-12],[cx0-5, wallY-roofH-12]], '#8a6a4a', '#4a2e1c', 1.2);
+      c.fillStyle = 'rgba(220,210,200,0.4)';
+      for (let i = 0; i < 3; i++) {
+        const sy = wallY-roofH-16 - i*10 - ((t*0.03 + i*0.35)%1)*8;
+        const sr = 4 + i*2.5;
+        c.beginPath(); c.arc(cx0 + Math.sin(t*0.01+i)*3, sy, sr, 0, 7); c.fill();
+      }
+      // 窗（两扇小窗 + 花台）
+      const winW = w*0.13, winH = wallH*0.3, winY = wallY + wallH*0.22;
+      for (const wx of [x - w*0.24, x + w*0.08]) {
+        poly(c, [[wx-winW/2, winY],[wx+winW/2, winY],[wx+winW/2, winY+winH],[wx-winW/2, winY+winH]], '#e8c088', '#543a26', 1.3);
+        c.strokeStyle = '#8a6a48'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(wx, winY); c.lineTo(wx, winY+winH); c.stroke();
+        // 窗台花（红点）
+        c.fillStyle = '#c85a4a';
+        for (let fi = 0; fi < 4; fi++) { c.beginPath(); c.arc(wx-winW/2+3+fi*winW/3.5, winY+winH+3, 2.2, 0, 7); c.fill(); }
+        c.fillStyle = '#6a8a3e';
+        for (let fi = 0; fi < 3; fi++) { c.beginPath(); c.arc(wx-winW/2+5+fi*winW/2.8, winY+winH+6, 1.6, 0, 7); c.fill(); }
+      }
+      // 门
+      const dx = x - w*0.05, dw = w*0.14, dh = wallH*0.48;
+      poly(c, [[dx, wallY+wallH-dh],[dx+dw, wallY+wallH-dh],[dx+dw, y],[dx, y]], '#543a26', '#3a2818', 1.2);
+    },
+    // C 杂货铺：半开面 + 遮阳布 + 货架暗示
+    C: function(c, x, y, w, h, variant) {
+      const roofH = h*0.30, wallH = h - roofH, wallY = y - wallH;
+      const ov = variant||0;
+      poly(c, [[x-w/2, wallY],[x, wallY],[x, y],[x-w/2, y]], '#c8a888', '#4e3624', 1.6);
+      poly(c, [[x, wallY],[x+w/2, wallY],[x+w/2, y],[x, y]], '#b89878', '#4e3624', 1.6);
+      // 遮阳布（条纹）
+      const aw = w*0.92, ah = wallH*0.20, ay = wallY + 4;
+      for (let i = 0; i < 8; i++) {
+        const s0 = x-aw/2 + aw*i/8, s1 = x-aw/2 + aw*(i+1)/8;
+        poly(c, [[s0, ay],[s1, ay],[s1, ay+ah],[s0, ay+ah]], i%2 ? '#b0483a' : '#e8d8b8', null, 0);
+      }
+      poly(c, [[x-aw/2, ay],[x+aw/2, ay],[x+aw/2-4, ay-6],[x-aw/2+4, ay-6]], '#8a382e', '#5a241c', 1.2);
+      // 半开面：柜台 + 货品
+      poly(c, [[x-w*0.34, wallY+wallH*0.42],[x+w*0.30, wallY+wallH*0.42],[x+w*0.30, wallY+wallH*0.42+16],[x-w*0.34, wallY+wallH*0.42+16]], '#7a5a3e', '#4e3624', 1.2);
+      c.fillStyle = '#d8a060';
+      for (let i = 0; i < 5; i++) { c.fillRect(x-w*0.30+i*13, wallY+wallH*0.42-6, 8, 6); }
+      c.fillStyle = '#8a7a4a';
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x-w*0.30+i*14, wallY+wallH*0.42-9, 3, 0, 7); c.fill(); }
+      // 屋顶（平缓）
+      const cols = [['#8a5a3a','#7a4e30'],['#7a6a4a','#6a5a3e'],['#6a5a52','#5a4c46']][ov%3];
+      poly(c, [[x-w/2-8, wallY],[x, wallY],[x, wallY-roofH+10],[x-w/2-8+14, wallY-roofH]], cols[0], '#42281a', 1.8);
+      poly(c, [[x, wallY],[x+w/2+8, wallY],[x+w/2+8-14, wallY-roofH],[x, wallY-roofH+10]], cols[1], '#42281a', 1.8);
+      // 屋檐灯串
+      c.strokeStyle = 'rgba(60,40,25,0.7)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x-w/2+8, wallY); c.quadraticCurveTo(x, wallY+10, x+w/2-8, wallY); c.stroke();
+      for (let i = 0; i < 5; i++) {
+        const lx = x-w/2+12+i*(w-24)/4, ly = wallY + 6 + Math.sin(i*1.3)*3;
+        c.fillStyle = i%2 ? '#e8d8a8' : '#d86a4a';
+        c.beginPath(); c.arc(lx, ly, 2.6, 0, 7); c.fill();
+        c.fillStyle = 'rgba(255,200,130,0.2)'; c.beginPath(); c.arc(lx, ly, 5.5, 0, 7); c.fill();
+      }
+    }
+  };
+
+  // ═══════ 元件：树 ═══════
+  const TREES = {
+    A: function(c, x, y, s) {  // 圆冠树（多层）
+      const trunkW = 7*s, trunkH = 34*s;
+      poly(c, [[x-trunkW/2, y],[x+trunkW/2, y],[x+trunkW*0.4, y-trunkH],[x-trunkW*0.4, y-trunkH]], '#6a4a32', '#462c1a', 1.4);
+      c.strokeStyle = 'rgba(60,38,22,0.4)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(x-trunkW*0.2, y-8); c.lineTo(x+trunkW*0.25, y-18); c.stroke();
+      const layers = [[0, -trunkH-8, 30*s], [-22*s, -trunkH+16, 22*s], [22*s, -trunkH+16, 22*s]];
+      layers.forEach((L, i) => {
+        const [ox, oy, r] = L;
+        poly(c, [[x+ox, oy-r],[x+ox-r, oy],[x+ox, oy+r*0.5],[x+ox+r, oy]], ['#6a8a4a','#5a7a3e','#4e6e34'][i], '#385028', 1.2);
+      });
+      poly(c, [[x-8*s, -trunkH-10],[x+10*s, -trunkH-6],[x+2*s, -trunkH+6],[x-8*s, -trunkH+2]], 'rgba(255,240,200,0.15)', null, 0);
+    },
+    B: function(c, x, y, s) {  // 松/锥形树（密层）
+      const trunkH = 20*s;
+      poly(c, [[x-3*s, y],[x+3*s, y],[x+2*s, y-trunkH],[x-2*s, y-trunkH]], '#5a3e28', '#3c2816', 1.2);
+      const tiers = 4;
+      for (let i = 0; i < tiers; i++) {
+        const ty = y - trunkH - i*16*s;
+        const tw = (26 - i*4) * s;
+        poly(c, [[x, ty-14*s],[x-tw, ty],[x, ty+6*s],[x+tw, ty]], i%2 ? '#4e6e34' : '#44602c', '#2e4620', 1.1);
+        poly(c, [[x, ty-10*s],[x+tw*0.4, ty-2],[x, ty+2],[x-tw*0.4, ty-2]], 'rgba(255,240,200,0.12)', null, 0);
+      }
+    },
+    C: function(c, x, y, s) {  // 老树（歪干 + 稀疏）
+      poly(c, [[x-4*s, y],[x+5*s, y],[x+8*s, y-40*s],[x+2*s, y-44*s]], '#5a422c', '#3c2816', 1.4);
+      c.beginPath(); c.moveTo(x+3*s, y-26*s); c.lineTo(x+18*s, y-34*s); c.lineWidth = 3*s; c.strokeStyle = '#5a422c'; c.stroke();
+      const cl = [[x+2*s, -46*s, 20*s], [x+16*s, -38*s, 14*s]];
+      cl.forEach((L, i) => {
+        const [ox, oy, r] = L;
+        poly(c, [[x+ox, oy-r],[x+ox-r, oy],[x+ox, oy+r*0.5],[x+ox+r, oy]], ['#5e7a42','#54703a'][i], '#3a5226', 1.1);
+      });
+    }
+  };
+
+  // ═══════ 元件：人（皮影剪影）═══════
+  function person(c, x, y, s, sitting, t) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.fillStyle = '#262636'; c.strokeStyle = '#181826'; c.lineWidth = 2;
+    // 头（微圆 + 发髻点）
+    c.beginPath(); c.arc(0, -50, 12, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, -60, 4, 0, 7); c.fill();
+    // 身
+    poly(c, [[-13, -40],[13, -40],[10, 4],[-10, 4]], '#262636', '#181826', 2);
+    // 衣纹切面（低多边形折线）
+    c.strokeStyle = 'rgba(120,110,140,0.35)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(-7, -32); c.lineTo(4, -20); c.lineTo(-2, -8); c.stroke();
+    // 臂（关节）
+    const as = sitting ? 2 : Math.sin(t*1.1)*3;
+    c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = '#181826';
+    c.beginPath(); c.moveTo(10, -34); c.lineTo(18+as, -20); c.lineTo(13+as, -3); c.stroke();
+    c.beginPath(); c.moveTo(-10, -34); c.lineTo(-17-as, -18); c.lineTo(-13-as, -1); c.stroke();
+    if (sitting) {
+      c.beginPath(); c.moveTo(-2, 2); c.lineTo(-16, 26); c.lineTo(-7, 36); c.stroke();
+      c.beginPath(); c.moveTo(2, 2); c.lineTo(17, 24); c.lineTo(25, 30); c.stroke();
+    } else {
+      const step = Math.sin(t*2.2)*5;
+      c.beginPath(); c.moveTo(-4, 2); c.lineTo(-8+step*0.4, 30); c.lineTo(-4+step, 42); c.stroke();
+      c.beginPath(); c.moveTo(4, 2); c.lineTo(9-step*0.4, 30); c.lineTo(14-step, 42); c.stroke();
+    }
+    // 皮影边缘光
+    c.lineWidth = 1; c.strokeStyle = 'rgba(255,220,180,0.16)';
+    c.beginPath(); c.arc(0, -50, 13, 0, 7); c.stroke();
+    c.restore();
+  }
+
+  // ═══════ 元件：小品 ═══════
+  const PROPS = {
+    bench: function(c, x, y) {
+      poly(c, [[x-30, y-16],[x+30, y-16],[x+30, y-10],[x-30, y-10]], '#8a6a48', '#5a3e28', 1.4);
+      poly(c, [[x-30, y-10],[x+30, y-10],[x+28, y],[x-28, y]], '#6a4e34', '#462e1c', 1.2);
+      c.fillStyle = '#5a422c';
+      c.fillRect(x-26, y-4, 4, 16); c.fillRect(x+22, y-4, 4, 16);
+    },
+    well: function(c, x, y) {
+      poly(c, [[x-16, y-22],[x+16, y-22],[x+20, y],[x-20, y]], '#9a8a6a', '#6a5a3e', 1.5);
+      poly(c, [[x-16, y-22],[x+16, y-22],[x+16, y-30],[x-16, y-30]], '#7a6a4e', '#54462e', 1.2);
+      c.fillStyle = 'rgba(60,50,40,0.8)'; c.beginPath(); c.ellipse(x, y-22, 12, 5, 0, 0, 7); c.fill();
+      c.strokeStyle = '#4a3a26'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x-14, y-26); c.lineTo(x+14, y-26); c.stroke();
+      c.beginPath(); c.moveTo(x, y-30); c.lineTo(x, y-44); c.stroke();
+      c.beginPath(); c.arc(x, y-46, 5, 0, 7); c.strokeStyle = '#6a4e34'; c.stroke();
+    },
+    lantern: function(c, x, y, t) {
+      const sway = Math.sin(t*0.8)*2;
+      c.strokeStyle = '#4a2e1c'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(x, y-20); c.lineTo(x, y-6); c.stroke();
+      poly(c, [[x-5, y-6],[x+5, y-6],[x+5, y+16+sway],[x-5, y+16+sway]], '#d85a3a', '#8a2a1a', 1.1);
+      c.fillStyle = 'rgba(240,140,80,0.22)'; c.beginPath(); c.arc(x, y+5, 24, 0, 7); c.fill();
+    },
+    streetlamp: function(c, x, y) {
+      c.fillStyle = '#4a3a2a'; c.fillRect(x-3, y, 6, 44);
+      poly(c, [[x-13, y-2],[x+13, y-2],[x+8, y+12],[x-8, y+12]], '#e8b878', '#8a5a30', 1.2);
+      c.fillStyle = 'rgba(255,200,130,0.10)';
+      c.beginPath(); c.moveTo(x-38, y+56); c.lineTo(x, y-6); c.lineTo(x+38, y+56); c.closePath(); c.fill();
+    },
+    flowers: function(c, x, y) {
+      c.fillStyle = '#5a7a3e';
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x-16+i*6, y-3+Math.sin(i)*2, 2.5, 0, 7); c.fill(); }
+      c.fillStyle = '#c85a4a';
+      for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x-12+i*7, y-6, 2, 0, 7); c.fill(); }
+      c.fillStyle = '#e8c88a';
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x-9+i*9, y-8, 1.6, 0, 7); c.fill(); }
+    },
+    sign: function(c, x, y, text) {
+      c.strokeStyle = '#4a2e1c'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x-20, y); c.lineTo(x+20, y); c.stroke();
+      c.beginPath(); c.moveTo(x-20, y); c.lineTo(x-24, y-12); c.stroke();
+      poly(c, [[x-20, y-26],[x+20, y-26],[x+18, y],[x-18, y]], '#3a2a1c', '#241810', 1.2);
+      c.fillStyle = '#e8c88a'; c.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = 'center';
+      c.fillText(text, x, y-14);
+    }
+  };
+
+  // ═══════ 组合场景 ═══════
+  function renderScene(c, W, H, t) {
+    BG.sky(c, W, H);
+    BG.mountains(c, W, H);
+    BG.ground(c, W, H);
+    BG.road(c, W, H, W*0.5, H*0.34, H*1.0);
+    // 背景树（路远端）
+    TREES.B(c, W*0.16, H*0.40, 0.75);
+    TREES.B(c, W*0.84, H*0.42, 0.68);
+    TREES.A(c, W*0.30, H*0.47, 0.85);
+    // 路灯
+    PROPS.streetlamp(c, W*0.40, H*0.475);
+    PROPS.streetlamp(c, W*0.62, H*0.52);
+    // 前景元件（覆盖街道）：房子排开
+    HOUSE.A(c, W*0.68, H*0.55, 150, 168, 0);
+    HOUSE.B(c, W*0.46, H*0.50, 130, 158, 1, t);
+    HOUSE.C(c, W*0.24, H*0.52, 150, 150, 2);
+    // 树穿插
+    TREES.C(c, W*0.575, H*0.60, 0.95);
+    TREES.A(c, W*0.155, H*0.60, 0.9);
+    // 小品
+    PROPS.bench(c, W*0.355, H*0.585);
+    PROPS.well(c, W*0.80, H*0.60);
+    PROPS.flowers(c, W*0.10, H*0.645);
+    PROPS.sign(c, W*0.895, H*0.585, '萤火巷');
+    // 灯笼（屋檐下）
+    PROPS.lantern(c, W*0.545, H*0.545, t);
+    // 人（近景走动/站立）
+    person(c, W*0.50, H*0.66, 1.0, false, t);
+    person(c, W*0.615, H*0.645, 0.92, false, t+1.3);
+    person(c, W*0.30, H*0.60, 0.85, true, t);
+    // 萤火虫
+    for (let i = 0; i < 16; i++) {
+      const fx = dr(i,0,21)*W, fy = H*0.35+dr(0,i,22)*H*0.55;
+      const tw = (Math.sin(t*1.5+i*1.7)+1)/2;
+      const yy = fy + Math.sin(t*0.45+i*2.3)*7;
+      const al = 0.2+tw*0.55;
+      c.fillStyle = 'rgba(240,220,120,'+al.toFixed(2)+')';
+      c.beginPath(); c.arc(fx, yy, 2+tw*1.5, 0, 7); c.fill();
+      c.fillStyle = 'rgba(240,220,120,'+(al*0.3).toFixed(2)+')';
+      c.beginPath(); c.arc(fx, yy, 5.5+tw*3.5, 0, 7); c.fill();
+    }
+  }
+
+  // ═══════ 元件陈列 ═══════
+  function renderGallery(c, W, H, t) {
+    c.fillStyle = '#2a2438'; c.fillRect(0, 0, W, H);
+    const items = [];
+    const gw = 196, gh = 158, gx0 = 24, gy0 = 20, cols = 6;
+    function add(name, fn) { items.push({ name, fn }); }
+    add('茶馆 A', function(c, x, y) { HOUSE.A(c, x+98, y+118, 116, 126, 0); });
+    add('民居 B', function(c, x, y) { HOUSE.B(c, x+98, y+118, 108, 124, 1, t); });
+    add('杂货铺 C', function(c, x, y) { HOUSE.C(c, x+98, y+118, 116, 120, 2); });
+    add('圆冠树', function(c, x, y) { TREES.A(c, x+98, y+126, 1.05); });
+    add('松树', function(c, x, y) { TREES.B(c, x+98, y+128, 1.0); });
+    add('老树', function(c, x, y) { TREES.C(c, x+98, y+128, 1.0); });
+    add('皮影人·站', function(c, x, y) { person(c, x+98, y+128, 1.15, false, t); });
+    add('皮影人·坐', function(c, x, y) { person(c, x+98, y+130, 1.05, true, t); });
+    add('长椅', function(c, x, y) { PROPS.bench(c, x+98, y+120); });
+    add('井', function(c, x, y) { PROPS.well(c, x+98, y+122); });
+    add('灯笼', function(c, x, y) { PROPS.lantern(c, x+98, y+120, t); });
+    add('路灯', function(c, x, y) { PROPS.streetlamp(c, x+98, y+110); });
+    add('花丛', function(c, x, y) { PROPS.flowers(c, x+98, y+120); });
+    add('木牌', function(c, x, y) { PROPS.sign(c, x+98, y+118, '萤火巷'); });
+    add('石板路(背景)', function(c, x, y) {
+      c.fillStyle = '#4c4638'; c.fillRect(x, y, gw, gh);
+      BG.road(c, x+gw/2, y+gh, 30, y+30, y+gh+10);
+    });
+    add('黄昏天(背景)', function(c, x, y) {
+      const g = c.createLinearGradient(x, y, x, y+gh);
+      g.addColorStop(0, '#332a48'); g.addColorStop(0.5, '#8a6a7a'); g.addColorStop(1, '#e8a878');
+      c.fillStyle = g; c.fillRect(x, y, gw, gh);
+      poly(c, [[x, y+gh*0.72],[x+gw*0.3, y+gh*0.45],[x+gw*0.5, y+gh*0.7],[x+gw*0.75, y+gh*0.5],[x+gw, y+gh*0.72],[x+gw, y+gh],[x, y+gh]], '#54436a', null, 0);
+    });
+    items.forEach((it, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = gx0 + col * (gw + 10), y = gy0 + row * (gh + 14);
+      c.fillStyle = '#1e1c16'; c.fillRect(x, y, gw, gh);
+      c.strokeStyle = '#3a3628'; c.lineWidth = 1; c.strokeRect(x, y, gw, gh);
+      it.fn(c, x, y);
+      c.fillStyle = '#8a7a5a'; c.font = '12px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = 'center';
+      c.fillText(it.name, x + gw / 2, y + gh - 8);
+    });
+  }
+
+  const cv = document.getElementById('cv'), gc = document.getElementById('gallery');
+  const c1 = cv.getContext('2d'), c2 = gc.getContext('2d');
+  let t = 0;
+  function loop() {
+    renderScene(c1, cv.width, cv.height, t);
+    renderGallery(c2, gc.width, gc.height, t);
+    t += 0.016;
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
