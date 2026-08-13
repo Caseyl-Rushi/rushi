@@ -685,6 +685,8 @@ const D = (() => {
             T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
             // 檐下·物候：每日补种子（幂等）——跨季后当季种子格自动出现新信物（物候：东西有自己的时令）
             try { if (BR.seedRelics) BR.seedRelics(); } catch(e) {}
+            // 拾光板：每日补激活议题（幂等）——跨季后新季议题自动开卷（世界按时令问问题）
+            try { activateSeasonIssues(); } catch(e) {}
           }
         }
         return;
