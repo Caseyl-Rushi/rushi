@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 视觉样张：萤火巷黄昏（低多边形）</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--text:#c4c0b2;--dim:#5a5a4a}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+h1{font-size:20px;color:var(--accent);margin-bottom:6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:18px;text-align:center}
+canvas{max-width:100%;height:auto;border-radius:12px;border:1px solid var(--border);box-shadow:0 8px 32px rgba(0,0,0,.5);background:#2a2438}
+.note{max-width:900px;margin-top:18px;font-size:12px;color:var(--dim);line-height:1.9;text-align:left;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px}
+.note b{color:#d4c8a8}
+</style>
+</head>
+<body>
+
+<h1>如是 · 视觉样张：萤火巷 · 黄昏</h1>
+<div class="sub">低多边形风格（程序化几何 · Canvas 2D）· 为将来 STYLE_TABLE 视觉翻译层预演</div>
+<canvas id="cv" width="1200" height="675"></canvas>
+<div class="note">
+<b>这一张里有什么：</b>低多边形茶馆（坡屋顶/窗暖光/招牌/灯笼）、门口一棵树、等距石板路、两个皮影人（一站一坐，剪影关节感）、远处低多边形山影、萤火虫缓缓浮动。<br>
+<b>它是怎么画的：</b>每个元素是一个"模板函数"（drawTeahouse / drawTree / drawPerson……），由风格表分发——这正是将来"阵元说这里有茶馆，浮光查表画茶馆"的连接预演。变体用确定性种子，同格永远同画法。<br>
+<b>调色板：</b>黄昏暖橙 → 蓝紫夜空，米木色建筑，深棕描边（纸模型感），暖黄窗光。无飞檐斗拱、无古装——温暖的中国笔触，不是历史复刻。
+</div>
+
+<script>
+(function(){
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  let t = 0;  // 动画时间
+
+  // ── 风格表（STYLE_TABLE 预演：世界名词 → 画法）──
+  const STYLE = {
+    sky: drawSky, mountains: drawMountains, road: drawRoad,
+    teahouse: drawTeahouse, tree: drawTree, person: drawPerson, firefly: drawFirefly
+  };
+
+  // 确定性随机（同格永远同画法）
+  function dr(a, b, s) { const h = ((a * 0x45d9f3b + b * 0x9e3779b9 + s) >>> 0); return (h % 1000) / 1000; }
+
+  function poly(pts, fill, stroke, lw) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+  }
+
+  function drawSky() {
+    const g = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+    g.addColorStop(0, '#3a3050');
+    g.addColorStop(0.45, '#8a6a8a');
+    g.addColorStop(0.75, '#e8a878');
+    g.addColorStop(1, '#f5c88a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.72);
+    // 星星（天际线之上几点）
+    ctx.fillStyle = 'rgba(255,240,220,0.7)';
+    for (let i = 0; i < 14; i++) {
+      const sx = dr(i, 0, 5) * W, sy = dr(0, i, 6) * H * 0.3;
+      ctx.beginPath(); ctx.arc(sx, sy, 1 + dr(i, i, 7) * 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // 月亮（低多边形半月）
+    poly([[W * 0.78, 82], [W * 0.83, 62], [W * 0.87, 82], [W * 0.85, 108], [W * 0.80, 116], [W * 0.76, 102]], '#f5e8c8', '#d8c8a0', 1);
+  }
+
+  function drawMountains() {
+    // 远山两层（低多边形剪影）
+    poly([[0, H * 0.62], [W * 0.12, H * 0.44], [W * 0.26, H * 0.58], [W * 0.40, H * 0.42], [W * 0.55, H * 0.60], [W * 0.72, H * 0.46], [W * 0.88, H * 0.58], [W, H * 0.50], [W, H * 0.70], [0, H * 0.70]], '#5a4a6a', '#4a3a5a', 1);
+    poly([[0, H * 0.70], [W * 0.10, H * 0.56], [W * 0.22, H * 0.68], [W * 0.35, H * 0.54], [W * 0.50, H * 0.70], [W * 0.66, H * 0.58], [W * 0.82, H * 0.68], [W, H * 0.60], [W, H * 0.78], [0, H * 0.78]], '#463a58', '#3a3048', 1);
+  }
+
+  function drawRoad() {
+    // 等距石板路：菱形网格（从下往上的透视）
+    const baseY = H * 0.86, topY = H * 0.62;
+    const rows = 7;
+    for (let r = 0; r < rows; r++) {
+      const k = r / (rows - 1);
+      const yTop = topY + (baseY - topY) * k;
+      const halfW = 40 + k * (W * 0.55);
+      const cx = W / 2;
+      const shade = r % 2 === 0 ? '#c8a878' : '#b89868';
+      poly([[cx - halfW, yTop + 10], [cx, yTop - 14], [cx + halfW, yTop + 10], [cx, yTop + 34]], shade, '#8a6a48', 1.2);
+    }
+    // 路缝
+    ctx.strokeStyle = 'rgba(120,90,60,0.5)'; ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      const k = r / (rows - 1);
+      const yTop = topY + (baseY - topY) * k;
+      const halfW = 40 + k * (W * 0.55);
+      const cx = W / 2;
+      ctx.beginPath(); ctx.moveTo(cx - halfW, yTop + 10); ctx.lineTo(cx + halfW, yTop + 10); ctx.stroke();
+    }
+    // 路缘草
+    ctx.fillStyle = 'rgba(90,110,60,0.8)';
+    for (let i = 0; i < 40; i++) {
+      const gx = dr(i, 1, 9) * W, gy = H * 0.63 + dr(1, i, 10) * H * 0.22;
+      const gh = 4 + dr(i, i, 11) * 7;
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 2, gy - gh); ctx.lineTo(gx + 4, gy); ctx.fill();
+    }
+  }
+
+  function drawTeahouse() {
+    // 位置：中右，立在路旁
+    const bx = W * 0.62, by = H * 0.55, bw = 210, bh = 130;
+    // 墙体（米木色）
+    poly([[bx - bw / 2, by], [bx + bw / 2, by], [bx + bw / 2, by + bh], [bx - bw / 2, by + bh]], '#d8b898', '#5a4028', 2);
+    // 墙板缝
+    ctx.strokeStyle = 'rgba(120,90,60,0.35)'; ctx.lineWidth = 1;
+    for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(bx - bw / 2, by + bh * i / 5); ctx.lineTo(bx + bw / 2, by + bh * i / 5); ctx.stroke(); }
+    // 坡屋顶（两个梯形 + 山墙）
+    const rw = bw + 34, rh = 62;
+    poly([[bx - rw / 2, by], [bx + rw / 2, by], [bx + rw / 2 - 12, by - rh / 2], [bx - rw / 2 + 12, by - rh / 2]], '#7a5038', '#4a2e1c', 2);
+    poly([[bx - rw / 2, by], [bx - rw / 2 + 12, by - rh / 2], [bx - rw / 2 + 30, by], ], '#6a4228', '#4a2e1c', 2);  // 左山墙
+    // 屋顶瓦纹
+    ctx.strokeStyle = 'rgba(60,35,20,0.4)'; ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const yy = by - rh / 2 + rh / 2 * i / 4;
+      ctx.beginPath(); ctx.moveTo(bx - rw / 2 + 12 + i * 3, yy); ctx.lineTo(bx + rw / 2 - 12 - i * 3, yy); ctx.stroke();
+    }
+    // 烟囱
+    poly([[bx + bw * 0.16, by - rh / 2 - 6], [bx + bw * 0.16 + 14, by - rh / 2 - 6], [bx + bw * 0.16 + 14, by - rh / 2 + 10], [bx + bw * 0.16, by - rh / 2 + 10]], '#8a6a4a', '#4a2e1c', 1.5);
+    // 窗（两扇，暖光）
+    const winY = by + bh * 0.28, winW = 34, winH = 40;
+    for (const wx of [bx - bw * 0.24, bx + bw * 0.06]) {
+      poly([[wx - winW / 2, winY], [wx + winW / 2, winY], [wx + winW / 2, winY + winH], [wx - winW / 2, winY + winH]], '#ffd88a', '#5a4028', 1.5);
+      ctx.fillStyle = 'rgba(255,190,110,0.35)';
+      ctx.beginPath(); ctx.arc(wx, winY + winH / 2, winW * 1.2, 0, Math.PI * 2); ctx.fill();  // 窗光晕
+      ctx.strokeStyle = '#8a6a48'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(wx, winY); ctx.lineTo(wx, winY + winH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(wx - winW / 2, winY + winH / 2); ctx.lineTo(wx + winW / 2, winY + winH / 2); ctx.stroke();
+    }
+    // 门（左）
+    poly([[bx - bw * 0.40, by + bh - 52], [bx - bw * 0.40 + 36, by + bh - 52], [bx - bw * 0.40 + 36, by + bh], [bx - bw * 0.40, by + bh]], '#6a4a32', '#4a2e1c', 1.5);
+    // 招牌（挂杆 + 小匾）
+    ctx.strokeStyle = '#4a2e1c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.30, by - 8); ctx.lineTo(bx + bw * 0.30 + 46, by - 8); ctx.stroke();
+    poly([[bx + bw * 0.30 + 6, by - 16], [bx + bw * 0.30 + 40, by - 16], [bx + bw * 0.30 + 40, by - 2], [bx + bw * 0.30 + 6, by - 2]], '#3a2a1c', '#2a1c10', 1.2);
+    ctx.fillStyle = '#e8c88a'; ctx.font = 'bold 13px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('茶馆', bx + bw * 0.30 + 23, by - 13);
+    // 门口灯笼（暖光，微微摆动）
+    const lx = bx - bw * 0.40 + 18, ly = by + bh - 66;
+    const sway = Math.sin(t * 0.8) * 2;
+    poly([[lx - 5, ly], [lx + 5, ly], [lx + 5, ly + 22 + sway], [lx - 5, ly + 22 + sway]], '#e85a3a', '#8a2a1a', 1.2);
+    ctx.fillStyle = 'rgba(240,140,80,0.25)';
+    ctx.beginPath(); ctx.arc(lx, ly + 12, 26, 0, Math.PI * 2); ctx.fill();
+    // 地基石
+    poly([[bx - bw / 2 - 10, by + bh], [bx + bw / 2 + 10, by + bh], [bx + bw / 2 + 6, by + bh + 14], [bx - bw / 2 - 6, by + bh + 14]], '#9a7a5a', '#6a4a30', 1.5);
+  }
+
+  function drawTree() {
+    // 位置：茶馆左侧路旁
+    const tx = W * 0.36, ty = H * 0.56;
+    // 树干
+    poly([[tx - 7, ty], [tx + 7, ty], [tx + 5, ty + 52], [tx - 5, ty + 52]], '#6a4a32', '#4a2e1c', 1.5);
+    // 树冠三层锥形（不同绿）
+    const greens = ['#6a8a4a', '#5a7a3e', '#4a6a32'];
+    const layers = [[0, -58, 74], [-30, -26, 56], [30, -26, 56]];
+    layers.forEach((L, i) => {
+      const [ox, oy, r] = L;
+      poly([[tx + ox, ty + oy - r], [tx + ox - r * 0.86, ty + oy], [tx + ox, ty + oy + r * 0.34], [tx + ox + r * 0.86, ty + oy]], greens[i], '#3a5226', 1.2);
+    });
+    // 树冠高光（低多边形亮面）
+    poly([[tx - 6, ty - 58], [tx + 12, ty - 50], [tx + 2, ty - 38], [tx - 8, ty - 46]], 'rgba(255,240,200,0.14)', null, 0);
+  }
+
+  function drawPerson(px, py, scale, sitting) {
+    // 皮影人：剪影关节感（头圆 + 身体 + 四肢）
+    ctx.save();
+    ctx.translate(px, py); ctx.scale(scale, scale);
+    ctx.fillStyle = '#2a2a3a';
+    ctx.strokeStyle = '#1a1a28'; ctx.lineWidth = 2;
+    // 头
+    ctx.beginPath(); ctx.arc(0, -56, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // 身体（简化袍形）
+    poly([[-14, -44], [14, -44], [11, 6], [-11, 6]], '#2a2a3a', '#1a1a28', 2);
+    // 手臂（关节：上臂+前臂，微微动作）
+    const armSway = sitting ? 0 : Math.sin(t * 1.2) * 4;
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(11, -38); ctx.lineTo(20 + armSway, -22); ctx.lineTo(14 + armSway, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-11, -38); ctx.lineTo(-20 - armSway, -20); ctx.lineTo(-15 - armSway, 2); ctx.stroke();
+    if (sitting) {
+      // 坐姿：腿向前伸
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(-16, 30); ctx.lineTo(-8, 40); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(18, 26); ctx.lineTo(26, 32); ctx.stroke();
+    } else {
+      // 站姿：两条腿
+      ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(-8, 34); ctx.lineTo(-4, 46); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(9, 33); ctx.lineTo(14, 44); ctx.stroke();
+    }
+    // 边缘微光（皮影薄纸感）
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,220,180,0.18)';
+    ctx.beginPath(); ctx.arc(0, -56, 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFirefly() {
+    for (let i = 0; i < 12; i++) {
+      const fx = dr(i, 0, 21) * W;
+      const fy = H * 0.40 + dr(0, i, 22) * H * 0.45;
+      const tw = (Math.sin(t * 1.6 + i * 1.7) + 1) / 2;  // 闪烁
+      const yy = fy + Math.sin(t * 0.5 + i * 2.3) * 8;   // 浮动
+      const alpha = 0.25 + tw * 0.55;
+      ctx.fillStyle = 'rgba(240,220,120,' + alpha.toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(fx, yy, 2.2 + tw * 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(240,220,120,' + (alpha * 0.3).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(fx, yy, 6 + tw * 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    STYLE.sky();
+    STYLE.mountains();
+    // 地面（傍晚大地色）
+    ctx.fillStyle = '#4a4438'; ctx.fillRect(0, H * 0.60, W, H * 0.40);
+    STYLE.road();
+    STYLE.teahouse();
+    STYLE.tree();
+    // 皮影人：一人站在茶馆门口（微微侧身），一人坐在路旁长椅
+    drawPerson(W * 0.545, H * 0.795, 0.8, false);
+    drawPerson(W * 0.465, H * 0.83, 0.74, true);
+    // 路灯（暖光柱 + 顶灯）
+    const lx2 = W * 0.47, ly2 = H * 0.60;
+    ctx.fillStyle = '#4a3a2a'; ctx.fillRect(lx2 - 3, ly2, 6, 46);
+    poly([[lx2 - 14, ly2 - 2], [lx2 + 14, ly2 - 2], [lx2 + 9, ly2 + 14], [lx2 - 9, ly2 + 14]], '#e8b878', '#8a5a30', 1.2);
+    ctx.fillStyle = 'rgba(255,200,130,0.12)';
+    ctx.beginPath(); ctx.moveTo(lx2 - 40, ly2 + 60); ctx.lineTo(lx2, ly2 - 6); ctx.lineTo(lx2 + 40, ly2 + 60); ctx.closePath(); ctx.fill();
+    STYLE.firefly();
+    // 底部淡出（和夜色融合）
+    const g2 = ctx.createLinearGradient(0, H * 0.86, 0, H);
+    g2.addColorStop(0, 'rgba(26,22,18,0)'); g2.addColorStop(1, 'rgba(26,22,18,0.55)');
+    ctx.fillStyle = g2; ctx.fillRect(0, H * 0.86, W, H * 0.14);
+    t += 0.016;
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
