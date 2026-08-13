@@ -2721,7 +2721,8 @@ const BR = (() => {
     try { localStorage.setItem(MK, JSON.stringify({ version: VERSION, memories })); } catch(e) {}
   }
   function saveGameData() {
-    try { localStorage.setItem(DK, JSON.stringify({ version: VERSION, data: playerData })); } catch(e) {}
+    try { localStorage.setItem(DK, JSON.stringify({ version: VERSION, data: playerData })); }
+    catch(e) { console.error('[持久化] 保存失败:', e && e.message ? e.message : e); }
   }
   function getMemories() { return memories; }
   function getPlayerData() { return playerData; }
