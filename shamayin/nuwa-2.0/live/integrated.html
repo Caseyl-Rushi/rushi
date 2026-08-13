@@ -1107,8 +1107,34 @@ const FG = (() => {
   // 日记 tab：写/回看
   let diaryMode = 'list', diaryDraft = '';
   // IME 中转：写模式激活时聚焦隐藏输入框（否则浏览器不启动中文输入法）
-  function focusIme() { const el = document.getElementById('ime-helper'); if (el) { el.value = ''; try { el.focus(); } catch(e) {} } }
-  function blurIme() { const el = document.getElementById('ime-helper'); if (el) { try { el.blur(); } catch(e) {} } }
+  // 焦点守护：切换系统输入法会丢焦点/刷新 IME 绑定，定期补回聚焦
+  let imeGuardId = null;
+  function inWriteMode() {
+    const ts = getTerminalState();
+    if (ts.open) {
+      if (ts.tab === 'diary' && isDiaryWriting()) return true;
+      if (ts.tab === 'contract' && isContractWriting()) return true;
+    }
+    if (eavesPanel && eavesPanel.mode === 'place_note') return true;
+    return false;
+  }
+  function focusIme() {
+    const el = document.getElementById('ime-helper');
+    if (el) { el.value = ''; try { el.focus(); } catch(e) {} }
+    if (!imeGuardId) {
+      imeGuardId = setInterval(() => {
+        const h = document.getElementById('ime-helper');
+        if (!inWriteMode()) { clearInterval(imeGuardId); imeGuardId = null; return; }
+        // 失焦（输入法切换/系统抢焦点）→ 补回聚焦，让 IME 重新绑定当前输入法
+        if (h && document.activeElement !== h) { try { h.focus(); } catch(e) {} }
+      }, 800);
+    }
+  }
+  function blurIme() {
+    const el = document.getElementById('ime-helper');
+    if (el) { try { el.blur(); } catch(e) {} }
+    if (imeGuardId) { clearInterval(imeGuardId); imeGuardId = null; }
+  }
   function diaryStart() { diaryMode = 'write'; diaryDraft = ''; focusIme(); render(); }
   function diaryCancel() { diaryMode = 'list'; diaryDraft = ''; blurIme(); render(); }
   function diarySave() {
@@ -2462,6 +2488,8 @@ const P = (() => {
       }
       const tsK = FG.getTerminalState && FG.getTerminalState();
       if (tsK && tsK.open && tsK.tab === 'diary' && FG.isDiaryWriting && FG.isDiaryWriting()) {
+        const imeEl = document.getElementById('ime-helper');
+        if (imeEl && document.activeElement !== imeEl) { try { imeEl.focus(); } catch(e) {} }
         e.preventDefault();
         if (e.key === 'Enter') FG.diarySave();
         else if (e.key === 'Backspace') FG.diaryBackspace();
@@ -2469,6 +2497,8 @@ const P = (() => {
         return;
       }
       if (tsK && tsK.open && tsK.tab === 'contract' && FG.isContractWriting && FG.isContractWriting()) {
+        const imeEl2 = document.getElementById('ime-helper');
+        if (imeEl2 && document.activeElement !== imeEl2) { try { imeEl2.focus(); } catch(e) {} }
         e.preventDefault();
         if (e.key === 'Enter') FG.contractSave();
         else if (e.key === 'Backspace') FG.contractBackspace();
