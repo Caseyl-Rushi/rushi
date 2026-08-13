@@ -1991,7 +1991,7 @@ const FG = (() => {
         if (diaryMode === 'list') {
           if (!list.length) {
             ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText('还没有日记。写第一篇？', R.px + R.pw / 2, contentY + 30);
+            ctx.fillText('还没有日记。', R.px + R.pw / 2, contentY + 30);
           } else {
             list.forEach((d, i) => {
               const iy = contentY + 8 + i * 34;
@@ -2657,7 +2657,8 @@ const BR = (() => {
     if (!playerData || !playerData.displaySlots || !playerData.displaySlots[slotId]) return null;
     const d = playerData.displaySlots[slotId];
     if (!playerData.heldRelics) playerData.heldRelics = [];
-    playerData.heldRelics.push({ id: d.relicId, name: d.name, from: d.from, placedAt: d.placedAt, takenTime: d.placedTime });
+    // 取回 = 重新持有：失信时钟从取回时刻重新计时（不能用摆进房间的旧时间，否则摆久的物品取回即触发失信）
+    playerData.heldRelics.push({ id: d.relicId, name: d.name, from: d.from, placedAt: d.placedAt, takenTime: CL.getTick() });
     delete playerData.displaySlots[slotId];
     saveGameData();
     return d;

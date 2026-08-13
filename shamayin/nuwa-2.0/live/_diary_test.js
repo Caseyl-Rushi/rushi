@@ -31,7 +31,7 @@ ok('IME 中文支持', s.includes('FG.diaryType(e.data)'));
 ok('ESC 先取消编辑', s.includes('FG.isDiaryWriting && FG.isDiaryWriting()) { FG.diaryCancel(); return; }'));
 ok('写一篇按钮命中', s.includes("return 'diary:new';"));
 ok('取消/保存按钮命中', s.includes("return 'diary:cancel';") && s.includes("return 'diary:save';"));
-ok('列表空态可读', s.includes('还没有日记。写第一篇？'));
+ok('列表空态可读（陈述·不催促）', s.includes('还没有日记。') && !s.includes('写第一篇？'));
 ok('檐下 tab 空态可读', s.includes('檐下没有你接住的东西。'));
 ok('契约 tab 真实渲染（空态）', s.includes('还没有承诺。写下的字会出现在契约壁的微光墙上。'));
 ok('私密提示落点（遗忘缓冲写入 diary）', s.includes("playerData.diary.push({ id: 'e_'"));
