@@ -2721,6 +2721,8 @@ const BR = (() => {
     try { localStorage.setItem(MK, JSON.stringify({ version: VERSION, memories })); } catch(e) {}
   }
   function saveGameData() {
+    // 空保护：playerData 未初始化时不写（防止早期模块误调覆盖存档）
+    if (!playerData) return;
     try { localStorage.setItem(DK, JSON.stringify({ version: VERSION, data: playerData })); }
     catch(e) { console.error('[持久化] 保存失败:', e && e.message ? e.message : e); }
   }
@@ -3041,7 +3043,7 @@ function renderLogPanel() {
 // ═══════════════════════════════════════════
 // 启动前：通衢自己也需要在注册表中（心跳信号需要）
 T.register('通衢', ['system.default'], () => {});
-CL.init(); S.init(); D.init(); N.init(); FG.init(); P.init(); BR.init();
+CL.init(); S.init(); BR.init(); D.init(); N.init(); FG.init(); P.init();  // BR 提前：丹元 init 依赖 BR（议题激活）
 T.startHb(3000);  // 每 3 秒 = 15 游戏分钟（1 游戏天 = 4.8 现实分钟）
 
 console.log('╔══════════════════════════════╗');
