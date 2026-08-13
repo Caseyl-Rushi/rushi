@@ -2252,16 +2252,16 @@ updateSidebar();
     } else {
       // 数量随机（3~10，游戏日做种子：同一天稳定，跨天变化）
       const daySeed = Math.floor((CL.getTick ? CL.getTick() : 0) / 96);
-      const count = Math.min(contracts.length, 3 + Math.floor(dr(daySeed, 0, 33) * Math.min(8, contracts.length)));  // clamp：不超过实际条数
+      const count = Math.min(contracts.length, 3 + Math.floor(((hsh(daySeed, 0, 33) % 1000) / 1000) * Math.min(8, contracts.length)));  // clamp：不超过实际条数
       const wallW = wx1 - wx0, wallH = wy1 - wy0;
       const now = Date.now();
       for (let i = 0; i < count; i++) {
         const ct = contracts[i];
         // 确定性随机位置（同一条承诺永远同一片区域）
-        const px = dr(ct.id.length, i, 41);           // 0~1 横向
-        const py = dr(i, ct.id.length, 42);           // 0~1 纵向
-        const phase = dr(ct.id.length, i, 43) * Math.PI * 2;
-        const size = 7 + dr(i, 5, 44) * 5;            // 字号 7~12px
+        const px = ((hsh(ct.id.length, i, 41) % 1000) / 1000);           // 0~1 横向
+        const py = ((hsh(i, ct.id.length, 42) % 1000) / 1000);           // 0~1 纵向
+        const phase = ((hsh(ct.id.length, i, 43) % 1000) / 1000) * Math.PI * 2;
+        const size = 7 + ((hsh(i, 5, 44) % 1000) / 1000) * 5;            // 字号 7~12px
         // 呼吸：若隐若现（0.22 ~ 0.75）
         const alpha = 0.22 + 0.53 * (Math.sin(now / 1500 + phase) + 1) / 2;
         // 漂移：缓慢上下浮动（字块在呼吸，不是横幅）
