@@ -399,7 +399,8 @@ const D = (() => {
       const it = iss[id];
       if (it.state === 'voting' && it.closeAt && now >= it.closeAt) {
         const v = BR.getVotes()[id];
-        const result = v ? v.selected : (((it.closeAt * 0x45d9f3b) >>> 0) % 2 === 0 ? 'A' : 'B');
+        // 世界模拟票：确定性（同一时刻同一议题，所有玩家看到同一结果）
+        const result = v ? v.selected : (dr(it.id.length, Math.floor(it.closeAt / 96), 42) < 0.5 ? 'A' : 'B');
         it.state = 'closed'; it.result = result;
         const fc = it.filterColor ? it.filterColor[result] : null;
         if (fc) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'filter.add', payload: { id: 'issue_' + id, color: fc, scene: 'street' } });
@@ -419,7 +420,8 @@ const D = (() => {
       if (!it.relatedNPCs || !it.relatedNPCs.length) continue;
       if (now < it.closeAt - ISSUE_VOTE_TICKS / 3) continue;
       if (BR.issueHinted(it.id)) continue;
-      if (Math.random() > 0.3) continue;
+      // 确定性概率（同一游戏天同一议题，世界对所有人一致，不偏心）
+      if (dr(Math.floor(now / 96), it.id.length, 77) >= 0.3) continue;
       const npc = (cells || []).map(c => c.attached && c.attached.npc).find(n => n && it.relatedNPCs.includes(n.role));
       if (!npc) continue;
       BR.markIssueHinted(it.id);
@@ -779,6 +781,7 @@ const D = (() => {
         }
       }
     });
+    activateSeasonIssues();  // 拾光板：季初/首次运行激活当季议题（定义在本模块，闭包内可直接调用）
   }
   return { terrainFor, init, getKindnessFor: (cellId) => activeKindness.find(k => k.cellId === cellId) || null };
 })();
@@ -1007,7 +1010,6 @@ const N = (() => {
         T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote, style }, replyTo: p.id });
       }
     });
-    activateSeasonIssues();  // 拾光板：季初/首次运行激活当季议题
   }
   return { init };
 })();
