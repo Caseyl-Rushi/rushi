@@ -613,7 +613,7 @@ const D = (() => {
         const r = BR.markViewed(key);
         if (r === 'new') T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '礼·驻足看了一件信物', delta: +1 } });
         const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
-        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key) });
         return;
       }
       // 檐下·物候：取走信物（义 +2；拿回自己的东西不算）
@@ -622,7 +622,7 @@ const D = (() => {
         const res = BR.takeRelic(key);
         if (res && !res.self) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '义·接住一件信物', delta: +2 } });
         const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
-        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key) });
         return;
       }
       // 拾光板（陪审）：投票（无记名，每议题一次）
