@@ -2221,6 +2221,7 @@ updateSidebar();
     const worldPY = viewY + (ey - vh / 2 + liftY) / visualScale;
     const col = Math.floor(worldPX / STEP);
     const row = Math.floor(worldPY / STEP);
+    if (window.location.search.includes('debug=1')) console.log('[点击] getCell', ex, ey, '→', col + ',' + row, '场景', sceneMode);
     return cells.find(c => c.space.col === col && c.space.row === row) || null;
   }
 
@@ -2417,6 +2418,7 @@ const P = (() => {
         // 房间展示位：摆一件 / 查看取回
         const dSlot = FG.isDisplaySlot && FG.isDisplaySlot(cell.space.col, cell.space.row);
         if (dSlot) {
+          if (window.location.search.includes('debug=1')) console.log('[点击] 展示位命中', cell.space.col + ',' + cell.space.row, '→', dSlot.id);
           FG.openDisplayPanel(dSlot.id);
           return;
         }
@@ -2428,6 +2430,7 @@ const P = (() => {
         }
         // 檐下格：进入物候交互（再次点击刷新/关闭）
         if (cell.attached && cell.attached.terrain === 'eaves') {
+          if (window.location.search.includes('debug=1')) console.log('[点击] 檐下格命中', cell.space.col + ',' + cell.space.row);
           T.send({ type: 'query', from: '皮肤', to: '丹元', channel: 'eaves.interact', payload: { cell } });
           return;
         }
