@@ -2282,7 +2282,6 @@ updateSidebar();
     set overlayMode(v) { overlayMode = v; },
     get overlayCells() { return overlayCells; }, set overlayCells(v) { overlayCells = v; },
     get overlayScale() { return overlayScale; }, set overlayScale(v) { overlayScale = v; },
-    zoomAt,
     pan: function(dx, dy) {
       if (overlayMode) return;  // 覆盖层激活时不响应拖拽
       if (sceneMode === 'planet') return;
