@@ -32,7 +32,7 @@ ok('墙面无输入接口（无 onClick 挂载到墙格）', !s.includes("terrai
 ok('写一条按钮', s.includes("return 'contract:new';"));
 ok('取消/上墙按钮', s.includes("return 'contract:cancel';") && s.includes("return 'contract:save';"));
 ok('Enter 上墙', s.includes("if (e.key === 'Enter') FG.contractSave();"));
-ok('IME 中文', s.includes('FG.contractType(e.data)'));
+ok('IME 中文（中转框转发）', s.includes('FG.contractType(txt)'));
 ok('ESC 先取消契约编辑', s.includes('FG.isContractWriting && FG.isContractWriting()) { FG.contractCancel(); return; }'));
 ok('列表空态可读', s.includes('还没有承诺。写下的字会出现在契约壁的微光墙上。'));
 

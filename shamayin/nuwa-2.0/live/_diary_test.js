@@ -27,7 +27,7 @@ ok('保留最新的', pd2.diary[0].content === 'd104');
 // 3. 键盘/交互链路
 ok('Enter 保存', s.includes("if (e.key === 'Enter') FG.diarySave();"));
 ok('Backspace 删除', s.includes("else if (e.key === 'Backspace') FG.diaryBackspace();"));
-ok('IME 中文支持', s.includes('FG.diaryType(e.data)'));
+ok('IME 中文支持（中转框转发）', s.includes('FG.diaryType(txt)'));
 ok('ESC 先取消编辑', s.includes('FG.isDiaryWriting && FG.isDiaryWriting()) { FG.diaryCancel(); return; }'));
 ok('写一篇按钮命中', s.includes("return 'diary:new';"));
 ok('取消/保存按钮命中', s.includes("return 'diary:cancel';") && s.includes("return 'diary:save';"));

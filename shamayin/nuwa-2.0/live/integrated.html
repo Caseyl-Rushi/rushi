@@ -76,7 +76,7 @@ body.phone-mode #sidebar{display:none}
 </div>
 <div id="loading"><div style="font-size:28px;color:var(--accent);margin-bottom:10px">如是</div><div style="font-size:13px;color:var(--dim)">萤火巷 · 正在连接世界</div></div>
 <div id="center">
-  <div id="view"><canvas id="c"></canvas><div id="popup"></div></div>
+  <div id="view"><canvas id="c"></canvas><div id="popup"></div><input id="ime-helper" style="position:fixed;opacity:0;width:1px;height:1px;left:0;top:0;border:0;padding:0;pointer-events:none" autocomplete="off"></div>
   <div id="sidebar">
     <div id="sp">
       <h3>▸ 世界状态</h3>
@@ -1106,22 +1106,25 @@ const FG = (() => {
   }
   // 日记 tab：写/回看
   let diaryMode = 'list', diaryDraft = '';
-  function diaryStart() { diaryMode = 'write'; diaryDraft = ''; render(); }
-  function diaryCancel() { diaryMode = 'list'; diaryDraft = ''; render(); }
+  // IME 中转：写模式激活时聚焦隐藏输入框（否则浏览器不启动中文输入法）
+  function focusIme() { const el = document.getElementById('ime-helper'); if (el) { el.value = ''; try { el.focus(); } catch(e) {} } }
+  function blurIme() { const el = document.getElementById('ime-helper'); if (el) { try { el.blur(); } catch(e) {} } }
+  function diaryStart() { diaryMode = 'write'; diaryDraft = ''; focusIme(); render(); }
+  function diaryCancel() { diaryMode = 'list'; diaryDraft = ''; blurIme(); render(); }
   function diarySave() {
     if (BR.addDiary) BR.addDiary(diaryDraft);
-    diaryMode = 'list'; diaryDraft = ''; render();
+    diaryMode = 'list'; diaryDraft = ''; blurIme(); render();
   }
   function diaryType(ch) { if (diaryDraft.length < 60) { diaryDraft += ch; render(); } }
   function diaryBackspace() { diaryDraft = diaryDraft.slice(0, -1); render(); }
   function isDiaryWriting() { return diaryMode === 'write'; }
   // 契约 tab：写承诺（输入走终端，墙面只读展示）
   let contractMode = 'list', contractDraft = '';
-  function contractStart() { contractMode = 'write'; contractDraft = ''; render(); }
-  function contractCancel() { contractMode = 'list'; contractDraft = ''; render(); }
+  function contractStart() { contractMode = 'write'; contractDraft = ''; focusIme(); render(); }
+  function contractCancel() { contractMode = 'list'; contractDraft = ''; blurIme(); render(); }
   function contractSave() {
     if (BR.addContract) BR.addContract(contractDraft);
-    contractMode = 'list'; contractDraft = ''; render();
+    contractMode = 'list'; contractDraft = ''; blurIme(); render();
   }
   function contractType(ch) { if (contractDraft.length < 60) { contractDraft += ch; render(); } }
   function contractBackspace() { contractDraft = contractDraft.slice(0, -1); render(); }
@@ -2140,7 +2143,15 @@ updateSidebar();
     }
     return null;
   }
-  function eavesSetMode(mode, selItem) { if (!eavesPanel) return; eavesPanel.mode = mode; if (selItem) eavesSelItem = selItem; if (mode === 'view') { eavesSelItem = null; eavesNote = ''; } render(); }
+  function eavesSetMode(mode, selItem) {
+    if (!eavesPanel) return;
+    eavesPanel.mode = mode;
+    if (selItem) eavesSelItem = selItem;
+    if (mode === 'place_note') focusIme();
+    else blurIme();
+    if (mode === 'view') { eavesSelItem = null; eavesNote = ''; }
+    render();
+  }
   function eavesType(ch) { if (eavesNote.length < 40) { eavesNote += ch; render(); } }
   function eavesBackspace() { eavesNote = eavesNote.slice(0, -1); render(); }
   function getEavesPanel() { return eavesPanel; }
@@ -2179,6 +2190,7 @@ updateSidebar();
     eavesClick, eavesSetMode, eavesType, eavesBackspace, getEavesPanel, getEavesNote, getEavesSel,
     issueOpen, issueSetMode, closeIssuePanel, getIssuePanel, issueClick,
     openTerminal, closeTerminal, setTerminalTab, isTerminalCell, getTerminalState, terminalClick,
+    focusIme, blurIme,
     diaryStart, diaryCancel, diarySave, diaryType, diaryBackspace, isDiaryWriting,
     contractStart, contractCancel, contractSave, contractType, contractBackspace, isContractWriting,
     exchangeOpen, exchangeBack, getExchangeSel,
@@ -2411,10 +2423,14 @@ const P = (() => {
     window.addEventListener('compositionstart', () => { composing = true; });
     window.addEventListener('compositionend', e => {
       composing = false;
+      // IME 组合文本从中转框读取（比 e.data 可靠，兼容各输入法/浏览器）
+      const helper = document.getElementById('ime-helper');
+      const txt = helper && helper.value ? helper.value : (e.data || '');
+      if (helper) helper.value = '';
       const tsI = FG.getTerminalState && FG.getTerminalState();
-      if (tsI && tsI.open && tsI.tab === 'diary' && FG.isDiaryWriting && FG.isDiaryWriting() && e.data) { FG.diaryType(e.data); return; }
-      if (tsI && tsI.open && tsI.tab === 'contract' && FG.isContractWriting && FG.isContractWriting() && e.data) { FG.contractType(e.data); return; }
-      if (FG.getEavesPanel && FG.getEavesPanel() && FG.getEavesPanel().mode === 'place_note' && e.data) FG.eavesType(e.data);
+      if (tsI && tsI.open && tsI.tab === 'diary' && FG.isDiaryWriting && FG.isDiaryWriting() && txt) { FG.diaryType(txt); return; }
+      if (tsI && tsI.open && tsI.tab === 'contract' && FG.isContractWriting && FG.isContractWriting() && txt) { FG.contractType(txt); return; }
+      if (FG.getEavesPanel && FG.getEavesPanel() && FG.getEavesPanel().mode === 'place_note' && txt) FG.eavesType(txt);
     });
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
@@ -2422,11 +2438,11 @@ const P = (() => {
         if (FG.getTerminalState && FG.getTerminalState().open) {
           if (FG.isDiaryWriting && FG.isDiaryWriting()) { FG.diaryCancel(); return; }
           if (FG.isContractWriting && FG.isContractWriting()) { FG.contractCancel(); return; }
-          FG.closeTerminal(); return;
+          FG.closeTerminal(); FG.blurIme(); return;
         }
         const ep = FG.getEavesPanel && FG.getEavesPanel();
         if (ep) {
-          if (ep.mode === 'view') FG.closeEavesPanel();  // 预览态：直接关闭
+          if (ep.mode === 'view') { FG.closeEavesPanel(); FG.blurIme(); }  // 预览态：直接关闭
           else FG.eavesSetMode('view');                  // 编辑态：退回预览
           return;
         }
