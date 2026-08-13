@@ -1048,6 +1048,35 @@ const FG = (() => {
   let eavesPanel = null, eavesSelItem = null, eavesNote = '';
   // 拾光板面板：{ issues, mode:'list'|'detail', current }
   let issuePanel = null;
+  // 全息终端：工作面计算机 · 二级展开（tab 容器，注册表预留接口）
+  let terminalOpen = false, terminalTab = 'diary';
+  const TERMINAL_TABS = [
+    { id: 'diary', label: '日记', render: null },    // 下一步接入：写/回看 + 私密提示落点
+    { id: 'exchange', label: '檐下', render: null },  // 下一步接入：持有信物汇总/安置引导
+    { id: 'contract', label: '契约', render: null }   // 下一步接入：写承诺/贴经历（输入侧）
+  ];
+  function terminalRect() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    const pw = Math.min(vw * 0.8, 520), ph = Math.min(vh * 0.72, 420);
+    return { pw, ph, px: vw / 2 - pw / 2, py: vh / 2 - ph / 2 };
+  }
+  function isTerminalCell(col, row) { return col === 26 && row === 11; }  // 工作面墙上（避开窗/门/角）
+  function openTerminal() { terminalOpen = true; terminalTab = 'diary'; if (eavesPanel) closeEavesPanel(); if (issuePanel) closeIssuePanel(); render(); }
+  function closeTerminal() { terminalOpen = false; render(); }
+  function setTerminalTab(id) { if (TERMINAL_TABS.some(t => t.id === id)) { terminalTab = id; render(); } }
+  function getTerminalState() { return { open: terminalOpen, tab: terminalTab }; }
+  function terminalClick(ex, ey) {
+    if (!terminalOpen) return null;
+    const R = terminalRect();
+    if (ex < R.px || ex > R.px + R.pw || ey < R.py || ey > R.py + R.ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (hit(R.px + R.pw - 34, R.py + 6, 26, 26)) return 'close';
+    const tabW = 76, tabH = 30, tabY = R.py + 38;
+    for (let i = 0; i < TERMINAL_TABS.length; i++) {
+      if (hit(R.px + 16 + i * (tabW + 8), tabY, tabW, tabH)) return 'tab:' + TERMINAL_TABS[i].id;
+    }
+    return null;  // 内容区：转发当前 tab（预留 onClick 接口）
+  }
   function issueRect() {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     const pw = Math.min(vw * 0.72, 440);
@@ -1406,6 +1435,20 @@ const FG = (() => {
           const wx = x - sCELL / 3 + wi * sCELL / 3;
           ctx.beginPath(); ctx.moveTo(wx, y - sCELL / 3); ctx.lineTo(wx, y + sCELL / 3); ctx.stroke();
         }
+        // 全息终端：工作面墙上的计算机（点击 → 二级展开）
+        if (isTerminalCell(cell.space.col, cell.space.row)) {
+          ctx.globalAlpha = 1;
+          const tw = sCELL * 0.64, th = sCELL * 0.58;
+          ctx.fillStyle = '#2a2a28'; round(ctx, x - tw / 2, y - th / 2, tw, th, 4); ctx.fill();
+          ctx.strokeStyle = '#5a5a50'; ctx.lineWidth = 1; ctx.stroke();
+          const sw = tw * 0.8, sh = th * 0.58;
+          ctx.fillStyle = 'rgba(120,200,190,0.22)'; round(ctx, x - sw / 2, y - th / 2 + 3, sw, sh, 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(120,200,190,0.5)'; ctx.lineWidth = 0.8; ctx.stroke();
+          ctx.fillStyle = 'rgba(180,240,230,0.85)'; ctx.font = Math.max(6, sCELL * 0.11) + 'px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('终端', x, y - th / 2 + sh * 0.42);
+          ctx.fillStyle = '#3a3a34'; ctx.fillRect(x - tw * 0.3, y + th / 2 - 2, tw * 0.6, 3);
+          ctx.globalAlpha = 0.8;
+        }
         // 角格标注文字
         if (cell.attached.label) {
           ctx.globalAlpha = 1;
@@ -1738,6 +1781,34 @@ const FG = (() => {
         }
       }
     }
+    // 全息终端：二级展开覆盖层（tab 容器）
+    if (terminalOpen) {
+      const R = terminalRect();
+      ctx.fillStyle = 'rgba(10,12,10,0.55)'; ctx.fillRect(0, 0, vw, vh);
+      ctx.fillStyle = 'rgba(20,22,16,0.97)'; round(ctx, R.px, R.py, R.pw, R.ph, 12); ctx.fill();
+      ctx.strokeStyle = '#5a8a6a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#8aba8a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('全息终端', R.px + 16, R.py + 12);
+      ctx.fillStyle = '#8a8a6a'; ctx.font = '16px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('✕', R.px + R.pw - 20, R.py + 8);
+      const tabW = 76, tabH = 30, tabY = R.py + 38;
+      TERMINAL_TABS.forEach((tb, i) => {
+        const bx = R.px + 16 + i * (tabW + 8);
+        const active = tb.id === terminalTab;
+        ctx.fillStyle = active ? 'rgba(138,186,138,0.18)' : 'rgba(60,60,44,0.8)';
+        round(ctx, bx, tabY, tabW, tabH, 6); ctx.fill();
+        ctx.strokeStyle = active ? '#8aba8a' : '#4a4a3a'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = active ? '#b8dcb8' : '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tb.label, bx + tabW / 2, tabY + tabH / 2);
+      });
+      const contentY = tabY + tabH + 10;
+      ctx.strokeStyle = '#2a2a20'; ctx.lineWidth = 1;
+      ctx.strokeRect(R.px + 12, contentY, R.pw - 24, R.py + R.ph - contentY - 12);
+      const cur = TERMINAL_TABS.find(t => t.id === terminalTab);
+      ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('「' + (cur ? cur.label : '') + '」内容接入中——下一步挂进来。', R.px + R.pw / 2, contentY + (R.py + R.ph - contentY - 12) / 2);
+      ctx.textBaseline = 'top';
+    }
 updateSidebar();
   }
 
@@ -1805,6 +1876,7 @@ updateSidebar();
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, closeEavesPanel: () => { eavesPanel = null; render(); },
     eavesClick, eavesSetMode, eavesType, eavesBackspace, getEavesPanel, getEavesNote, getEavesSel,
     issueOpen, issueSetMode, closeIssuePanel, getIssuePanel, issueClick,
+    openTerminal, closeTerminal, setTerminalTab, isTerminalCell, getTerminalState, terminalClick,
     STEP: () => STEP,
     get overlayMode() { return overlayMode; },  // ESC 键读取
     set overlayMode(v) { overlayMode = v; },
@@ -1888,6 +1960,14 @@ const P = (() => {
     cv.addEventListener('click', e => {
       if (isDragging) return;  // 拖拽后不触发点击
       const rect = cv.getBoundingClientRect();
+      // 全息终端打开时：窗口内命中（关闭/tab），窗口外点击关闭
+      if (FG.getTerminalState && FG.getTerminalState().open) {
+        const act = FG.terminalClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act === 'close') { FG.closeTerminal(); return; }
+        if (act && act.startsWith('tab:')) { FG.setTerminalTab(act.substring(4)); return; }
+        if (act === 'outside') { FG.closeTerminal(); return; }
+        return;  // 窗口内其他点击不穿透
+      }
       // 拾光板面板打开时：面板内点击命中，面板外关闭
       if (FG.getIssuePanel && FG.getIssuePanel()) {
         const act = FG.issueClick(e.clientX - rect.left, e.clientY - rect.top);
@@ -1923,6 +2003,11 @@ const P = (() => {
       }
       const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
       if (cell) {
+        // 全息终端：工作面计算机（二级展开入口）
+        if (FG.isTerminalCell && FG.isTerminalCell(cell.space.col, cell.space.row)) {
+          FG.openTerminal();
+          return;
+        }
         // 拾光板：进入陪审交互（世界问你一个问题）
         if (cell.attached && cell.attached.terrain === 'notice') {
           if (FG.closeEavesPanel) FG.closeEavesPanel();
@@ -1973,6 +2058,7 @@ const P = (() => {
     window.addEventListener('compositionend', e => { composing = false; if (FG.getEavesPanel && FG.getEavesPanel() && FG.getEavesPanel().mode === 'place_note' && e.data) FG.eavesType(e.data); });
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        if (FG.getTerminalState && FG.getTerminalState().open) { FG.closeTerminal(); return; }
         const ep = FG.getEavesPanel && FG.getEavesPanel();
         if (ep) {
           if (ep.mode === 'view') FG.closeEavesPanel();  // 预览态：直接关闭
