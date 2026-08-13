@@ -1529,7 +1529,11 @@ const FG = (() => {
     // 最小视觉比例：无论缩到多小，格子在屏幕上始终撑满（街道36行/房间16行塞满屏幕高度）
     // 逻辑缩放 currentScale 不受影响——钻层检测继续走真实值
     const gridRows = sceneMode === 'street' ? 36 : 24;  // 阳台 24 行（含呼吸边）
-    const minVisual = Math.max(0.15, (vh - 60) / (gridRows * STEP));
+    // 呼吸边宁可溢出不能留白：房间最小缩放 = 网格高度 ≥ 视口 + 2 格（上下各溢出 1 格），
+    // 贴图期画面才能牢牢锁在屏幕内；溢出部分由暗色呼吸边承接，无白边
+    const minVisual = Math.max(0.15, sceneMode === 'balcony'
+      ? (vh + 2 * STEP) / (24 * STEP)
+      : (vh - 60) / (gridRows * STEP));
     visualScale = Math.max(currentScale, minVisual);
     // 统一坐标：世界像素以 scale=1 为基础
     // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
