@@ -1134,6 +1134,47 @@ const FG = (() => {
     const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
     return held[exchangeSel] || null;
   }
+  // 房间展示位：留白角落 6 + 桌面 3（终端旁一排）
+  const DISPLAY_SLOTS = [
+    { id: 'corner_0', col: 51, row: 11 }, { id: 'corner_1', col: 53, row: 11 },
+    { id: 'corner_2', col: 55, row: 11 }, { id: 'corner_3', col: 57, row: 11 },
+    { id: 'corner_4', col: 59, row: 11 }, { id: 'corner_5', col: 61, row: 11 },
+    { id: 'desk_0', col: 18, row: 14 }, { id: 'desk_1', col: 22, row: 14 }, { id: 'desk_2', col: 27, row: 14 }
+  ];
+  function isDisplaySlot(col, row) { return DISPLAY_SLOTS.find(sl => sl.col === col && sl.row === row) || null; }
+  let displayPanel = null;  // { slotId, mode:'list'|'detail', item }
+  function displayRect() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    const pw = Math.min(vw * 0.72, 420);
+    let ph = 120;
+    if (displayPanel) ph = displayPanel.mode === 'list' ? 70 + Math.min(10, (BR.getHeldRelics ? BR.getHeldRelics().length : 0) || 1) * 40 : 170;
+    return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.3 };
+  }
+  function openDisplayPanel(slotId) {
+    const slots = (BR.getDisplaySlots ? BR.getDisplaySlots() : {});
+    const item = slots[slotId] || null;
+    if (eavesPanel) closeEavesPanel();
+    if (issuePanel) closeIssuePanel();
+    displayPanel = item ? { slotId, mode: 'detail', item } : { slotId, mode: 'list', item: null };
+    render();
+  }
+  function closeDisplayPanel() { displayPanel = null; render(); }
+  function getDisplayPanel() { return displayPanel; }
+  function displayClick(ex, ey) {
+    if (!displayPanel) return null;
+    const R = displayRect();
+    if (ex < R.px || ex > R.px + R.pw || ey < R.py || ey > R.py + R.ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (displayPanel.mode === 'list') {
+      const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+      for (let i = 0; i < Math.min(10, held.length); i++) {
+        if (hit(R.px + 12, R.py + 44 + i * 40, R.pw - 24, 36)) return 'display:place:' + i;
+      }
+      return null;
+    }
+    if (hit(R.px + 16, R.py + R.ph - 52, 90, 36)) return 'display:take';
+    return null;
+  }
   function issueRect() {
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     const pw = Math.min(vw * 0.72, 440);
@@ -1505,6 +1546,22 @@ const FG = (() => {
         const WALL_COLORS = ['#b08968', '#9a8a6a', '#7a9a8a', '#8a8a8a'];
         ctx.fillStyle = WALL_COLORS[wallIdx]; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
         ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+        // 房间展示位：留白角落 6 + 桌面 3（物品装饰，不改变结构）
+        const slot = isDisplaySlot(cell.space.col, cell.space.row);
+        if (slot) {
+          const d = (BR.getDisplaySlots ? BR.getDisplaySlots()[slot.id] : null);
+          if (d) {
+            ctx.fillStyle = 'rgba(200,180,140,0.35)'; round(ctx, x - sCELL * 0.32, y - sCELL * 0.32, sCELL * 0.64, sCELL * 0.64, 6); ctx.fill();
+            ctx.strokeStyle = 'rgba(200,180,140,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#e8dcc0'; ctx.font = Math.max(6, sCELL * 0.1) + 'px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(d.name.length > 3 ? d.name.substring(0, 3) : d.name, x, y - sCELL * 0.05);
+          } else {
+            ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(200,180,140,0.35)'; ctx.lineWidth = 1;
+            round(ctx, x - sCELL * 0.3, y - sCELL * 0.3, sCELL * 0.6, sCELL * 0.6, 6); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(200,180,140,0.3)'; ctx.font = Math.max(6, sCELL * 0.1) + 'px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('+', x, y + sCELL * 0.02);
+          }
+        }
         return;
       }
       // 阳台墙壁：高矩形（比 floor 更扁），深色竖条暗示立面
@@ -1864,6 +1921,47 @@ const FG = (() => {
         }
       }
     }
+    // 房间展示位面板：摆一件 / 查看取回
+    if (displayPanel) {
+      const R = displayRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+      ctx.fillStyle = 'rgba(18,22,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
+      ctx.strokeStyle = '#c8a878'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#c8a878'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('房间展示位', px + 16, py + 12);
+      if (displayPanel.mode === 'list') {
+        const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+        if (!held.length) {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('没有可摆的东西。', px + pw / 2, py + 52);
+          ctx.fillStyle = '#5a5a4a'; ctx.font = '11px sans-serif';
+          ctx.fillText('先去街道的檐下接住一件信物。', px + pw / 2, py + 76);
+        } else {
+          held.slice(0, 10).forEach((h, i) => {
+            const iy = py + 44 + i * 40;
+            ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, px + 12, iy, pw - 24, 36, 8); ctx.fill();
+            ctx.strokeStyle = '#4a4a3a'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#c4c0b2'; ctx.font = '12px sans-serif';
+            ctx.fillText(h.name, px + 22, iy + 8);
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
+            ctx.fillText('来自 ' + (h.from || '？'), px + 22, iy + 24);
+          });
+        }
+      } else {
+        const it = displayPanel.item;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#d4c8a8'; ctx.font = '14px sans-serif';
+        ctx.fillText(it.name, px + 16, py + 44);
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+        ctx.fillText('来自 ' + (it.from || '？'), px + 16, py + 66);
+        if (it.placedAt) ctx.fillText('原在 ' + it.placedAt, px + 16, py + 84);
+        ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, px + 16, py + ph - 52, 90, 36, 8); ctx.fill();
+        ctx.strokeStyle = '#5a5a44'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#b8a878'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('取回', px + 61, py + ph - 34);
+        ctx.textBaseline = 'top';
+      }
+    }
     // 全息终端：二级展开覆盖层（tab 容器）
     if (terminalOpen) {
       const R = terminalRect();
@@ -2082,6 +2180,7 @@ updateSidebar();
     diaryStart, diaryCancel, diarySave, diaryType, diaryBackspace, isDiaryWriting,
     contractStart, contractCancel, contractSave, contractType, contractBackspace, isContractWriting,
     exchangeOpen, exchangeBack, getExchangeSel,
+    isDisplaySlot, openDisplayPanel, closeDisplayPanel, getDisplayPanel, displayClick,
     STEP: () => STEP,
     get overlayMode() { return overlayMode; },  // ESC 键读取
     set overlayMode(v) { overlayMode = v; },
@@ -2165,6 +2264,28 @@ const P = (() => {
     cv.addEventListener('click', e => {
       if (isDragging) return;  // 拖拽后不触发点击
       const rect = cv.getBoundingClientRect();
+      // 展示位面板打开时：面板内命中，面板外关闭
+      if (FG.getDisplayPanel && FG.getDisplayPanel()) {
+        const act = FG.displayClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act && act !== 'outside') {
+          if (act.startsWith('display:place:')) {
+            const idx = parseInt(act.substring(14), 10);
+            const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+            const h = held[idx];
+            if (h) { BR.placeDisplay(FG.getDisplayPanel().slotId, h); FG.closeDisplayPanel(); }
+            return;
+          }
+          if (act === 'display:take') {
+            const panel = FG.getDisplayPanel();
+            BR.takeDisplay(panel.slotId);
+            FG.closeDisplayPanel();
+            return;
+          }
+          return;
+        }
+        FG.closeDisplayPanel();
+        return;
+      }
       // 全息终端打开时：窗口内命中（关闭/tab），窗口外点击关闭
       if (FG.getTerminalState && FG.getTerminalState().open) {
         const act = FG.terminalClick(e.clientX - rect.left, e.clientY - rect.top);
@@ -2233,6 +2354,12 @@ const P = (() => {
           FG.openTerminal();
           return;
         }
+        // 房间展示位：摆一件 / 查看取回
+        const dSlot = FG.isDisplaySlot && FG.isDisplaySlot(cell.space.col, cell.space.row);
+        if (dSlot) {
+          FG.openDisplayPanel(dSlot.id);
+          return;
+        }
         // 拾光板：进入陪审交互（世界问你一个问题）
         if (cell.attached && cell.attached.terrain === 'notice') {
           if (FG.closeEavesPanel) FG.closeEavesPanel();
@@ -2289,6 +2416,7 @@ const P = (() => {
     });
     window.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        if (FG.getDisplayPanel && FG.getDisplayPanel()) { FG.closeDisplayPanel(); return; }
         if (FG.getTerminalState && FG.getTerminalState().open) {
           if (FG.isDiaryWriting && FG.isDiaryWriting()) { FG.diaryCancel(); return; }
           if (FG.isContractWriting && FG.isContractWriting()) { FG.contractCancel(); return; }
@@ -2359,6 +2487,7 @@ const BR = (() => {
       eaves: {},            // 檐下格状态：{ 'col_row': { state:'empty'|'cooling'|'occupied', relic:null|{...}, cooldownUntil:null|tick } }
       heldRelics: [],       // 持有的信物（取走但未安置）：失信时钟在跑
       name: '旅人',          // 玩家名（原型占位）
+      displaySlots: {},      // 房间展示位：{ slotId: { relicId, name, from, placedAt, placedTime } }
       issues: {},            // 拾光板·世界议题：{ id: { ...pool, state:'voting'|'closed', result, closeAt } }
       votes: {},             // 拾光板·玩家投票：{ id: { selected, votedAt } }
       issueHints: {},        // 拾光板·提醒记录：{ id: tick }（每玩家每议题限 1 次）
@@ -2510,6 +2639,29 @@ const BR = (() => {
   function getPlayerName() { return (playerData && playerData.name) || '旅人'; }
   function getHeldRelics() { return (playerData && playerData.heldRelics) || []; }
   function save() { saveGameData(); }
+  // 房间展示位：查询
+  function getDisplaySlots() { return playerData ? (playerData.displaySlots || {}) : {}; }
+  // 摆上：从持有列表移入房间（摆进房间 = 安置，失信时钟解除）
+  function placeDisplay(slotId, relic) {
+    if (!playerData || !relic) return null;
+    if (!playerData.displaySlots) playerData.displaySlots = {};
+    if (playerData.displaySlots[slotId]) return null;  // 已占用
+    playerData.displaySlots[slotId] = { relicId: relic.id, name: relic.name, from: relic.from, placedAt: relic.placedAt || '', placedTime: CL.getTick() };
+    const i = (playerData.heldRelics || []).findIndex(h => h.id === relic.id);
+    if (i >= 0) playerData.heldRelics.splice(i, 1);
+    saveGameData();
+    return playerData.displaySlots[slotId];
+  }
+  // 取回：从房间回到持有列表（可继续流转回檐下）
+  function takeDisplay(slotId) {
+    if (!playerData || !playerData.displaySlots || !playerData.displaySlots[slotId]) return null;
+    const d = playerData.displaySlots[slotId];
+    if (!playerData.heldRelics) playerData.heldRelics = [];
+    playerData.heldRelics.push({ id: d.relicId, name: d.name, from: d.from, placedAt: d.placedAt, takenTime: d.placedTime });
+    delete playerData.displaySlots[slotId];
+    saveGameData();
+    return d;
+  }
   // 契约：写承诺/贴经历（新的在前，上限 50 条，全部上墙显示）
   function addContract(text) {
     if (!playerData) return null;
@@ -2695,7 +2847,7 @@ const BR = (() => {
     return playerData.heat;
   }
   return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown, seedRelics,
-  save, getIssues, getVotes, hasVoted, recordVote, issueHinted, markIssueHinted, getActiveIssues, addDiary, addContract };
+  save, getIssues, getVotes, hasVoted, recordVote, issueHinted, markIssueHinted, getActiveIssues, addDiary, addContract, getDisplaySlots, placeDisplay, takeDisplay };
 })();
 
 // ═══════════════════════════════════════════

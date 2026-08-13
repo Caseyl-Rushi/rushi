@@ -35,7 +35,7 @@ ok('列表空态可读', s.includes('还没有日记。写第一篇？'));
 ok('檐下 tab 空态可读', s.includes('檐下没有你接住的东西。'));
 ok('契约 tab 真实渲染（空态）', s.includes('还没有承诺。写下的字会出现在契约壁的微光墙上。'));
 ok('私密提示落点（遗忘缓冲写入 diary）', s.includes("playerData.diary.push({ id: 'e_'"));
-ok('BR 导出 addDiary/addContract', s.includes('addDiary, addContract };'));
+ok('BR 导出 addDiary/addContract', s.includes('addDiary, addContract, getDisplaySlots'));
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
