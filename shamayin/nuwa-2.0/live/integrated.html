@@ -2315,8 +2315,13 @@ updateSidebar();
         else if (overlayScale > 2) overlayScale = 2;
         render(); return;
       }
+      const dprA = window.devicePixelRatio || 1;
+      const vw2 = cv.width / dprA, vh2 = cv.height / dprA;
       targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
-      zoomAnchor = (sceneMode === 'street' && ax !== null && ax !== undefined) ? { x: ax, y: ay } : null;
+      // 记录指向点下的世界点（固定目标）：缩放期间视口被拉向它，收敛到屏幕中心
+      zoomAnchor = (sceneMode === 'street' && ax !== null && ax !== undefined)
+        ? { x: viewX + (ax - vw2 / 2) / visualScale, y: viewY + (ay - vh2 / 2) / visualScale }
+        : null;
       if (!scaleAnimId) smoothZoom();
     },
   };
@@ -2325,13 +2330,9 @@ updateSidebar();
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
   function pullAnchor() {
     if (!zoomAnchor || sceneMode !== 'street') return;
-    const dpr = window.devicePixelRatio || 1;
-    const vw2 = cv.width / dpr, vh2 = cv.height / dpr;
-    const wx = viewX + (zoomAnchor.x - vw2 / 2) / visualScale;  // 指向点下的世界点
-    const wy = viewY + (zoomAnchor.y - vh2 / 2) / visualScale;
     const pull = Math.min(0.3, Math.abs(targetScale - currentScale) * 0.6 + 0.06);  // 与缩放速度同步
-    viewX += (wx - viewX) * pull;
-    viewY += (wy - viewY) * pull;
+    viewX += (zoomAnchor.x - viewX) * pull;  // 视口拉向指向点世界点（收敛到屏幕中心）
+    viewY += (zoomAnchor.y - viewY) * pull;
   }
 
   // 平滑缩放（闭包函数，非导出）——每帧插值 currentScale 逼近 targetScale
