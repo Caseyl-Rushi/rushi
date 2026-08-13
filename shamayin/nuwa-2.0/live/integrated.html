@@ -2770,7 +2770,6 @@ const BR = (() => {
       if (h.takenTime && (now - h.takenTime) > 96 && !h.breachNotified) {
         h.breachNotified = true;
         adjustHeat(-3, '信·失信：接住的东西没有安置（超过一天）');
-        T.send({ type: 'event', from: '呼吸', to: '丹元', channel: 'echo.broadcast', payload: { action: '信·失信', delta: -3 } });
       }
     }
     saveGameData();
