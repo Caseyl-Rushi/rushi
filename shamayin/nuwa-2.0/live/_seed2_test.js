@@ -50,7 +50,7 @@ const pd = {};
 ok('春种子生成', simSeed(pd, 0) === true);
 ok('春重复调用幂等', simSeed(pd, 0) === false);
 ok('夏种子生成（位置不同·物候）', simSeed(pd, 1) === true);
-ok('四季累计 8 条（每季 2 段）', Object.keys(pd.eaves).length === 8);
+ok('春夏累计 4 条（两季各 2 段）', Object.keys(pd.eaves).length === 4);
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
