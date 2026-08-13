@@ -2816,7 +2816,8 @@ const BR = (() => {
       takenBy: null, takenTime: null,
       season: CL.now().season,
       heatAtPlace: getHeat(),
-      lastViewer: null, viewedAt: null
+      lastViewer: null, viewedAt: null,
+      image: null  // 预留：物品贴图（将来「查看」可放大显示，image 非空时启用放大视图）
     };
     // 若放置的是持有的信物（安置）：从持有列表销账，失信时钟解除
     if (playerData.heldRelics) {
@@ -2894,7 +2895,7 @@ const BR = (() => {
             placedAt: '萤火巷·第' + (seg + 1) + '段·檐下',
             placedTime: now - 3000, takenBy: null, takenTime: null,
             season: CL.now().season, heatAtPlace: 60,
-            lastViewer: null, viewedAt: null
+            lastViewer: null, viewedAt: null, image: null  // 预留：种子信物贴图
           }
         };
         changed = true;
