@@ -34,7 +34,7 @@ ok('锚点世界点守恒', Math.abs(wx0 - 730) < 0.01);
 
 // 3. wheel/pinch 传锚
 ok('wheel 传鼠标位置', s.includes('FG.zoomAt(e.deltaY < 0 ? 1 : -1, e.clientX - rect.left, e.clientY - rect.top)'));
-ok('pinch 传两指中点', s.includes('(e.touches[0].clientX + e.touches[1].clientX) / 2 - rc.left'));
+ok('pinch 传两指中点', s.includes('(e.touches[0].clientX+e.touches[1].clientX)/2-rc.left'));
 ok('房间保持中心缩放（zoom 无锚）', s.includes('this.zoomAt(dir, null, null)'));
 
 // 4. 完成帧清锚
