@@ -598,7 +598,7 @@ const D = (() => {
         if (relic) {
           T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '信·檐下放下一件信物', delta: +2 } });
           const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
-          T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+          T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
         }
         return;
       }
@@ -608,7 +608,7 @@ const D = (() => {
         const r = BR.markViewed(key);
         if (r === 'new') T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '礼·驻足看了一件信物', delta: +1 } });
         const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
-        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
         return;
       }
       // 檐下·物候：取走信物（义 +2；拿回自己的东西不算）
@@ -617,7 +617,7 @@ const D = (() => {
         const res = BR.takeRelic(key);
         if (res && !res.self) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '义·接住一件信物', delta: +2 } });
         const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
-        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
         return;
       }
       // 拾光板（陪审）：投票（无记名，每议题一次）
@@ -634,12 +634,12 @@ const D = (() => {
         // 选项回应：世界如何回应你的选择
         const rp = it.respond ? it.respond[opt] : null;
         if (rp && rp.delta) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: rp.action || '议·' + it.issueText, delta: rp.delta } });
-        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'issue.interact', payload: { issues: issueList() } });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'issue.interact', payload: { issues: issueList() } });
         return;
       }
       // 拾光板（陪审）：查询议题列表
       if (p.channel === 'issue.interact') {
-        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'issue.interact', payload: { issues: issueList() }, replyTo: p.id });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'issue.interact', payload: { issues: issueList() }, replyTo: p.id });
         return;
       }
       // 檐下格交互：查询状态（空/冷却/有信物）
@@ -652,7 +652,7 @@ const D = (() => {
         if (e.state === 'cooling' && e.cooldownUntil && CL.now && CL.getTick) {
           // 占位：冷却状态简化处理，后续用游戏时间
         }
-        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic }, replyTo: p.id });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic }, replyTo: p.id });
         return;
       }
       // 回响观测：接收行为上报，调整热量（不存罪名，只存热量变动）
@@ -1308,7 +1308,7 @@ const FG = (() => {
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
-    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact'], p => {
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact', 'issue.interact'], p => {
       if (p.channel === 'issue.interact' && p.type === 'response') {
         const keepDetail = issuePanel && issuePanel.mode === 'detail' && issuePanel.current;
         issuePanel = { issues: p.payload.issues || [], mode: 'list', current: null };
