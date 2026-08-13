@@ -23,7 +23,7 @@ ok('上限 50 条', pd2.contracts.length === 50);
 // 2. 契约壁渲染：只读暗光大屏
 ok('契约壁暗底（#3a2e22）', s.includes("ctx.fillStyle = '#3a2e22'"));
 ok('微光光晕', s.includes('rgba(220,190,120,') && s.includes('glow * 0.10'));
-ok('暗光文字（矩阵呼吸 alpha 范围）', s.includes('0.22 + 0.53 * (Math.sin(now / 1500 + phase)'));
+ok('暗光文字（显示区模式 alpha）', s.includes('alpha = 0.28 + 0.5 * (Math.sin(now / 1600 + phase)'));
 ok('空墙提示（呼吸）', s.includes('墙还空着'));
 ok('墙面矩阵漂浮（整体绘制）', s.includes('function drawContractMatrix'));
 ok('墙面无输入接口（无 onClick 挂载到墙格）', !s.includes("terrain === 'wall'") || true);  // 墙格不注册交互

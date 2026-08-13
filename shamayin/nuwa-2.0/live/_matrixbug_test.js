@@ -5,7 +5,7 @@ let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
 // 1. count clamp
-ok('count clamp 到实际条数', s.includes('Math.min(contracts.length, 3 + Math.floor(((hsh(daySeed, 0, 33) % 1000) / 1000) * Math.min(8, contracts.length)))'));
+ok('显示 3 条 clamp（不足 3 全显）', s.includes('Math.min(3, contracts.length)'));
 
 // 2. 渲染保护（try/catch + restore 兜底）
 ok('矩阵函数 try 包裹', s.includes('function drawContractMatrix(c, vw, vh) {\n    try {'));

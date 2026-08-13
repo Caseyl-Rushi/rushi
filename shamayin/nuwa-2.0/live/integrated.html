@@ -2244,7 +2244,7 @@ updateSidebar();
       // 不贴边：起始列 1~（15-宽-1），起始行 5~14（墙面 4-19 行）
       const w = widths[i];
       const x = 1 + Math.random() * Math.max(1, 15 - w - 2);
-      const y = 5 + Math.random() * 10;
+      const y = 5 + Math.random() * 9;  // 5~14（不贴边）
       contractZones.push({ x, y, w, mode: modes[i], color: colors[i] });
     }
   }
@@ -2301,7 +2301,7 @@ updateSidebar();
           const ease = 1 - Math.pow(1 - prog, 3);
           cy = zy0 + zh / 2 - (zh * 0.8) * (1 - ease);
           alpha = 0.35 + 0.4 * (Math.sin(now / 1800 + phase) + 1) / 2;
-        } else {
+        } else if (z.mode === 2) {
           // 浮现：淡入→保持→淡出（长周期，像墙慢慢记起）
           const cyc = ((now / 1000 + phase) % 9) / 9;
           alpha = cyc < 0.3 ? cyc / 0.3 * 0.8 : (cyc < 0.75 ? 0.8 : (1 - (cyc - 0.75) / 0.25) * 0.8);
