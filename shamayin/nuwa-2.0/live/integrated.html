@@ -2612,8 +2612,10 @@ const BR = (() => {
       const gameData = JSON.parse(localStorage.getItem(DK));
       if (gameData?.version === VERSION && gameData?.data) {
         playerData = { ...initEmpty(), ...gameData.data };
+        if (window.location.search.includes('debug=1')) console.log('[加载] 恢复存档成功: heat=' + playerData.heat + ', diary=' + (playerData.diary || []).length + '条, issues=' + Object.keys(playerData.issues || {}).length + '个');
       } else {
         playerData = initEmpty();
+        if (window.location.search.includes('debug=1')) console.log('[加载] 无有效存档（null 或版本不符）, 新开局');
       }
     } catch(e) { playerData = initEmpty(); }
 
