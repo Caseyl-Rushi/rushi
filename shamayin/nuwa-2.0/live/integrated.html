@@ -1482,7 +1482,13 @@ const FG = (() => {
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
     calcCellSize();
     if (sceneMode === 'street') { viewX = streetLastViewX !== null ? streetLastViewX : 0.5 * STEP; viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP; }
-    if (sceneMode === 'balcony' && prev === 'street') { viewX = 8 * STEP; viewY = (24-1)*STEP/2; }  // 24 行全高
+    if (sceneMode === 'balcony' && prev === 'street') {
+      // 离开街道前保存位置（再进萤火巷时视线停留原地，不回中心）
+      streetLastViewX = viewX; streetLastViewY = viewY;
+      // 退回房间：视线对准契约壁（跳过 render 的工作面覆盖）
+      viewX = 8 * STEP; viewY = (24-1)*STEP/2;
+      viewInitialized = true;
+    }
     document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
     T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
     updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
