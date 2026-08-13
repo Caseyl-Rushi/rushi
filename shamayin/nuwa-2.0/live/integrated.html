@@ -2215,8 +2215,10 @@ updateSidebar();
   if (overlayMode) return null;
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     // 屏幕坐标 → 世界像素坐标 → 世界格坐标
+    // 阳台渲染时画面整体上移 40px（视觉居中），点击换算必须同步补偿，否则整墙点击错位
+    const liftY = sceneMode === 'balcony' ? Math.min(40, vh * 0.05) : 0;
     const worldPX = viewX + (ex - vw / 2) / visualScale;
-    const worldPY = viewY + (ey - vh / 2) / visualScale;
+    const worldPY = viewY + (ey - vh / 2 + liftY) / visualScale;
     const col = Math.floor(worldPX / STEP);
     const row = Math.floor(worldPY / STEP);
     return cells.find(c => c.space.col === col && c.space.row === row) || null;
