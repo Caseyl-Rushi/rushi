@@ -1539,9 +1539,8 @@ const FG = (() => {
       const worldPY = cell.space.row * STEP + STEP / 2;
       const x = (worldPX - viewX) * visualScale + vw / 2;
       // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
-      // 视觉上移 = 未撑满空间的一半（封顶 40px）：最小缩放时剩余空间小 → 上移趋 0，上下对称不飞出
-      const liftY = sceneMode === 'balcony' ? Math.max(0, Math.min(40, (vh - 24 * STEP * visualScale) * 0.5)) : 0;
-      const y = (worldPY - viewY) * visualScale + vh / 2 - liftY;
+      // 垂直位置完全由 viewY 决定（最小缩放时 viewY=gridH/2 已居中，上下对称）
+      const y = (worldPY - viewY) * visualScale + vh / 2;
       const sSTEP = STEP * visualScale;   // 屏幕上的格距
       const sCELL = CELL * visualScale;   // 屏幕上的格宽
       // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
@@ -2241,10 +2240,8 @@ updateSidebar();
   if (overlayMode) return null;
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     // 屏幕坐标 → 世界像素坐标 → 世界格坐标
-    // 阳台渲染的画面上移 = 未撑满空间的一半（与渲染同一公式），点击换算同步补偿
-    const liftY = sceneMode === 'balcony' ? Math.max(0, Math.min(40, (vh - 24 * STEP * visualScale) * 0.5)) : 0;
     const worldPX = viewX + (ex - vw / 2) / visualScale;
-    const worldPY = viewY + (ey - vh / 2 + liftY) / visualScale;
+    const worldPY = viewY + (ey - vh / 2) / visualScale;
     const col = Math.floor(worldPX / STEP);
     const row = Math.floor(worldPY / STEP);
     if (window.location.search.includes('debug=1')) console.log('[点击] getCell', ex, ey, '→', col + ',' + row, '场景', sceneMode);
