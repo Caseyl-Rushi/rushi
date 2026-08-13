@@ -313,6 +313,7 @@ const D = (() => {
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
   function terrainFor(col, row) {
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标
+    if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
     if (isEavesCell(col, row)) return 'eaves';  // 檐下格（交换·物候）
     const t = baseTerrain(col, row);
     const left = baseTerrain(col - 1, row);
@@ -333,6 +334,108 @@ const D = (() => {
     if (isRoad(t)) return t;
 
     return t;
+  }
+  // ── 拾光板（陪审）· 议题池：第一年 6 条，跑完一整年再扩充 ──
+  const ISSUE_VOTE_TICKS = 672;  // 投票期：7 游戏天
+  const ISSUE_POOL = [
+    { id: 'sakura', season: '春', source: 'env', relatedNPCs: ['花匠'], prompt: '巷口那棵树，要投票了……你听说了吗？',
+      hintAt: { col: 2, row: -1 }, hintText: '它停在这里三个月了',
+      issueText: '巷口的樱花树该不该修剪？',
+      options: { A: '修剪，让路更宽', B: '不修剪，让花继续长' },
+      respond: { A: null, B: null },
+      filterColor: { A: null, B: 'rgba(210,150,160,0.05)' },
+      resultText: { A: '巷口的樱花树，今年修了。', B: '巷口的樱花树，今年不修了。' } },
+    { id: 'teapot', season: '春', source: 'npc', relatedNPCs: ['茶馆老板'], prompt: '那把茶壶……你说，要不要换？',
+      issueText: '茶馆那把缺口的旧茶壶，该不该换新的？',
+      options: { A: '换新的', B: '留着，补一补继续用' },
+      respond: { A: { action: '春·茶馆换了新茶壶', delta: -1 }, B: { action: '春·旧茶壶补了继续用', delta: 1 } },
+      filterColor: { A: 'rgba(130,150,170,0.04)', B: 'rgba(200,170,110,0.04)' },
+      resultText: { A: '茶馆换了一把新茶壶。', B: '那把旧茶壶，补了补，还在用。' } },
+    { id: 'bench', season: '夏', source: 'env', relatedNPCs: ['麻将馆老板'], prompt: '门口那几把竹椅……有人说起呢。',
+      hintAt: { col: 4, row: 1 }, hintText: '傍晚总有人坐在这里',
+      issueText: '茶馆门口的竹椅，该不该撤掉？',
+      options: { A: '撤掉，行人方便', B: '留下，有人爱坐' },
+      respond: { A: null, B: null },
+      filterColor: { A: null, B: 'rgba(200,180,120,0.04)' },
+      resultText: { A: '茶馆门口的竹椅，撤了。', B: '茶馆门口的竹椅，还在。' } },
+    { id: 'well', season: '夏', source: 'season', relatedNPCs: ['修理工'], prompt: '井边的事，听说了吗？',
+      issueText: '井边要不要立一块"节约用水"的木牌？',
+      options: { A: '立一块', B: '不立，大家心里有数' },
+      respond: { A: { action: '夏·井边立了木牌', delta: 1 }, B: { action: '夏·井边没有木牌', delta: 1 } },
+      filterColor: { A: null, B: null },
+      resultText: { A: '井边立了一块小木牌。', B: '井边空着，没有人提醒。' } },
+    { id: 'coat', season: '秋', source: 'npc', relatedNPCs: ['杂货铺老板娘'], prompt: '那件外套……挂出去，还是留着？',
+      issueText: '店里那件无人认领的旧外套，该怎么办？',
+      options: { A: '挂出去，等人来拿', B: '留在店里，等主人回来' },
+      respond: { A: { action: '秋·旧外套挂了出去', delta: 1 }, B: { action: '秋·旧外套还在店里', delta: 1 } },
+      filterColor: { A: null, B: null },
+      resultText: { A: '那件旧外套，挂在了门口。', B: '那件旧外套，还在店里。' } },
+    { id: 'lantern', season: '冬', source: 'season', relatedNPCs: ['退休老人'], prompt: '街角的灯……今年，点不点？',
+      issueText: '街角的灯笼，该不该点亮？',
+      options: { A: '点亮，照亮冬夜', B: '留着，让夜更静' },
+      respond: { A: { action: '冬·街角的灯亮了', delta: 1 }, B: { action: '冬·街角的灯没有亮', delta: -1 } },
+      filterColor: { A: 'rgba(255,180,90,0.07)', B: 'rgba(140,160,210,0.05)' },
+      resultText: { A: '街角的灯笼，亮了。', B: '街角的灯笼，没有亮。' } }
+  ];
+  // 季初（或首次运行）激活当季议题
+  function activateSeasonIssues() {
+    const iss = BR.getIssues() || {};
+    const now = CL.getTick();
+    let changed = false;
+    for (const p of ISSUE_POOL) {
+      if (p.season === CL.now().season && !iss[p.id]) {
+        iss[p.id] = { ...p, state: 'voting', result: null, closeAt: now + ISSUE_VOTE_TICKS };
+        changed = true;
+      }
+    }
+    if (changed) BR.save();
+  }
+  // 闭卷结算：玩家票优先；没投 → 世界模拟巷子其他人的选择（确定性，无数字公布）
+  function settleIssues() {
+    const iss = BR.getIssues() || {};
+    const now = CL.getTick();
+    let changed = false;
+    for (const id in iss) {
+      const it = iss[id];
+      if (it.state === 'voting' && it.closeAt && now >= it.closeAt) {
+        const v = BR.getVotes()[id];
+        const result = v ? v.selected : (((it.closeAt * 0x45d9f3b) >>> 0) % 2 === 0 ? 'A' : 'B');
+        it.state = 'closed'; it.result = result;
+        const fc = it.filterColor ? it.filterColor[result] : null;
+        if (fc) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'filter.add', payload: { id: 'issue_' + id, color: fc, scene: 'street' } });
+        changed = true;
+      }
+    }
+    if (changed) BR.save();
+    return changed;
+  }
+  // NPC 低声提醒：相关 NPC 在视口内 + 后 1/3 期 + 未提醒过 + 概率 30%
+  function tryIssueHints(cells) {
+    const iss = BR.getIssues() || {};
+    const acts = Object.values(iss).filter(i => i.state === 'voting');
+    if (!acts.length) return;
+    const now = CL.getTick();
+    for (const it of acts) {
+      if (!it.relatedNPCs || !it.relatedNPCs.length) continue;
+      if (now < it.closeAt - ISSUE_VOTE_TICKS / 3) continue;
+      if (BR.issueHinted(it.id)) continue;
+      if (Math.random() > 0.3) continue;
+      const npc = (cells || []).map(c => c.attached && c.attached.npc).find(n => n && it.relatedNPCs.includes(n.role));
+      if (!npc) continue;
+      BR.markIssueHinted(it.id);
+      T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.bubble', payload: { text: it.prompt, isRumor: true } });
+    }
+  }
+  // 议题列表（给面板）
+  function issueList() {
+    const iss = BR.getIssues() || {};
+    return Object.values(iss).map(it => ({
+      id: it.id, season: it.season, state: it.state,
+      issueText: it.issueText, options: it.options,
+      result: it.result, resultText: it.resultText || null,
+      voted: BR.hasVoted(it.id) ? BR.getVotes()[it.id].selected : null,
+      closeIn: it.state === 'voting' ? Math.max(0, it.closeAt - CL.getTick()) : 0
+    }));
   }
   let pendingConnection = null;  // 模块级：等待连接度响应
   let pendingBuildings = [];  // 待生成NPC的建筑格位
@@ -515,6 +618,28 @@ const D = (() => {
         T.send({ type: 'response', from: '丹元', to: p.from, channel: 'eaves.interact', payload: { key, state: e.state, relic: e.relic } });
         return;
       }
+      // 拾光板（陪审）：投票（无记名，每议题一次）
+      if (p.channel === 'issue.vote') {
+        const id = p.payload?.id, opt = p.payload?.option;
+        const iss = BR.getIssues() || {};
+        const it = iss[id];
+        if (!it || it.state !== 'voting' || (opt !== 'A' && opt !== 'B')) return;
+        if (BR.hasVoted(id)) return;
+        // 首投义+1（本季第一次参与公共事务，之后不加不减）
+        const seasonVoted = Object.keys(BR.getVotes()).some(vid => iss[vid] && iss[vid].season === it.season);
+        if (!seasonVoted) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '义·参与巷中议事', delta: +1 } });
+        BR.recordVote(id, opt);
+        // 选项回应：世界如何回应你的选择
+        const rp = it.respond ? it.respond[opt] : null;
+        if (rp && rp.delta) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: rp.action || '议·' + it.issueText, delta: rp.delta } });
+        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'issue.interact', payload: { issues: issueList() } });
+        return;
+      }
+      // 拾光板（陪审）：查询议题列表
+      if (p.channel === 'issue.interact') {
+        T.send({ type: 'response', from: '丹元', to: p.from, channel: 'issue.interact', payload: { issues: issueList() }, replyTo: p.id });
+        return;
+      }
       // 檐下格交互：查询状态（空/冷却/有信物）
       if (p.channel === 'eaves.interact') {
         const cell = p.payload?.cell;
@@ -547,6 +672,7 @@ const D = (() => {
           scheduleNPCs(tp.hh);  // 每次时间变化都调度一次
           trySpawnKindness(tp.hh, currentCells);  // 偶发善意事件：世界的无心之举
           trySpreadRumor(tp.hh, currentCells);  // 传言系统：NPC 之间提到你
+          tryIssueHints(currentCells);  // 拾光板：相关 NPC 低声提醒（后 1/3 期·限 1 次）
           // 新天/新季/新年 → 刷新一次地形注入（地貌外观随季节微变）
           if (tp.isDawn) {
             T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
@@ -565,6 +691,8 @@ const D = (() => {
         breathe(currentCells);
         // 檐下·物候：冷却到期 → 格子变空（12 游戏小时空窗期结束）
         try { if (BR.tickEavesCooldown()) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
+        // 拾光板：投票期到 → 闭卷结算（纸条换内容 + 滤镜微调）
+        try { if (settleIssues()) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
         return;
       }
       if (p.channel === 'grid.expand' && p.type === 'response') {
@@ -879,6 +1007,7 @@ const N = (() => {
         T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote, style }, replyTo: p.id });
       }
     });
+    activateSeasonIssues();  // 拾光板：季初/首次运行激活当季议题
   }
   return { init };
 })();
@@ -915,6 +1044,42 @@ const FG = (() => {
   // 檐下格面板：{ key, state, relic }
   // 檐下格面板：{ key, state, relic, mode } mode: 'view'|'place_select'|'place_note'
   let eavesPanel = null, eavesSelItem = null, eavesNote = '';
+  // 拾光板面板：{ issues, mode:'list'|'detail', current }
+  let issuePanel = null;
+  function issueRect() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    const pw = Math.min(vw * 0.72, 440);
+    let ph = 90;
+    if (issuePanel) ph = issuePanel.mode === 'list' ? 70 + issuePanel.issues.length * 38 : 196;
+    return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.26 };
+  }
+  function issueOpen(id) {
+    if (!issuePanel) return;
+    const it = issuePanel.issues.find(i => i.id === id);
+    if (!it) return;
+    issuePanel.mode = 'detail'; issuePanel.current = it; render();
+  }
+  function issueSetMode(m) { if (!issuePanel) return; issuePanel.mode = m; if (m === 'list') issuePanel.current = null; render(); }
+  function closeIssuePanel() { issuePanel = null; render(); }
+  function getIssuePanel() { return issuePanel; }
+  function issueClick(ex, ey) {
+    if (!issuePanel) return null;
+    const R = issueRect();
+    if (ex < R.px || ex > R.px + R.pw || ey < R.py || ey > R.py + R.ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (issuePanel.mode === 'list') {
+      for (let i = 0; i < issuePanel.issues.length; i++) {
+        if (hit(R.px + 12, R.py + 44 + i * 38, R.pw - 24, 34)) return 'open:' + issuePanel.issues[i].id;
+      }
+      return null;
+    }
+    const it = issuePanel.current;
+    if (!it) return 'back';
+    if (hit(R.px + 16, R.py + 96, R.pw - 32, 36)) return 'vote:' + it.id + ':A';
+    if (hit(R.px + 16, R.py + 140, R.pw - 32, 36)) return 'vote:' + it.id + ':B';
+    if (hit(R.px + 16, R.py + 46, 72, 26)) return 'back';
+    return null;
+  }
   const EAVES_ITEMS = ['一把旧钥匙', '一个布包', '一把纸伞', '一把木梳', '一只陶碗', '一盏小灯笼'];
   // 面板几何（与渲染共用，点击命中同一套坐标）
   function eavesRect() { const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr; const pw = Math.min(vw * 0.7, 420); let ph = 140; const m = eavesPanel ? eavesPanel.mode : 'view'; if (m === 'place_select') ph = 200; else if (m === 'place_note') ph = 160; else if (eavesPanel && eavesPanel.state === 'occupied') ph = 176; return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.3 }; }
@@ -984,6 +1149,16 @@ const FG = (() => {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
     resize(); window.addEventListener('resize', resize);
     T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact'], p => {
+      if (p.channel === 'issue.interact' && p.type === 'response') {
+        const keepDetail = issuePanel && issuePanel.mode === 'detail' && issuePanel.current;
+        issuePanel = { issues: p.payload.issues || [], mode: 'list', current: null };
+        if (keepDetail) {
+          const cur = issuePanel.issues.find(i => i.id === keepDetail.id);
+          if (cur) { issuePanel.mode = 'detail'; issuePanel.current = cur; }
+        }
+        render();
+        return;
+      }
       if (p.channel === 'eaves.interact' && p.type === 'response') {
         const wasNote = eavesPanel && eavesPanel.mode === 'place_note';
         eavesPanel = { ...p.payload, mode: wasNote ? 'view' : (eavesPanel ? eavesPanel.mode : 'view') };
@@ -1262,6 +1437,19 @@ const FG = (() => {
       ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke();
       // 道路的斑驳纹：半透明短线（模拟石板路质感）
       if (t === 'landmark') { ctx.fillStyle = 'rgba(250,220,140,0.3)'; ctx.beginPath(); ctx.moveTo(x, y - sCELL*0.35); ctx.lineTo(x + sCELL*0.25, y); ctx.lineTo(x, y + sCELL*0.35); ctx.lineTo(x - sCELL*0.25, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = accentClrs['landmark']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#d4a574'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('萤火巷', x, y - sCELL*0.45); }
+      if (t === 'notice') {
+        // 拾光板：暖木色板 + 纸条。有活跃议题时纸条亮（世界在问问题），无议题时空板
+        ctx.fillStyle = 'rgba(150,110,70,0.28)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,150,95,0.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+        const activeCnt = (BR.getActiveIssues ? BR.getActiveIssues().length : 0);
+        const paperOn = activeCnt > 0;
+        ctx.fillStyle = paperOn ? 'rgba(240,230,200,0.92)' : 'rgba(120,110,90,0.35)';
+        ctx.fillRect(x - sCELL*0.30, y - sCELL*0.30, sCELL*0.60, sCELL*0.15);
+        ctx.fillStyle = paperOn ? 'rgba(235,220,190,0.85)' : 'rgba(110,100,80,0.3)';
+        ctx.fillRect(x - sCELL*0.24, y - sCELL*0.13, sCELL*0.54, sCELL*0.15);
+        ctx.fillStyle = '#c8a878'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('拾光板', x, y + sCELL*0.38);
+      }
       if (t === 'eaves') {
         ctx.fillStyle = 'rgba(138,186,138,0.12)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(138,186,138,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
         // 空态：呼吸"＋"暗示可交互（淡入淡出，占用/冷却时不显示）
@@ -1278,6 +1466,15 @@ const FG = (() => {
           ctx.stroke();
         }
         ctx.fillStyle = '#8aba8a'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('檐下', x, y + sCELL*0.3);
+      }
+      // env 议题环境暗示：相关格位一行小字
+      {
+        const hintTxt = envHintAt(cell.space.col, cell.space.row);
+        if (hintTxt) {
+          ctx.fillStyle = 'rgba(210,200,170,0.55)';
+          ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(hintTxt, x, y + sCELL * 0.48);
+        }
       }
       if (t === 'road' || t === 'crossroad') {
         const rw = sCELL * 0.5, rh = rw * 0.04;
@@ -1490,6 +1687,55 @@ const FG = (() => {
         }
       }
     }
+    // 拾光板面板：点击拾光板后显示（议题列表 → 详情投票 → 已决纸条）
+    if (issuePanel) {
+      const R = issueRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+      ctx.fillStyle = 'rgba(22,20,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
+      ctx.strokeStyle = '#c8a878'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#c8a878'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('拾光板 · 巷中议事', px + 16, py + 12);
+      if (issuePanel.mode === 'list') {
+        if (!issuePanel.issues.length) {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif';
+          ctx.fillText('木板上还没有纸。', px + 16, py + 52);
+        }
+        issuePanel.issues.forEach((it, i) => {
+          const iy = py + 44 + i * 38;
+          ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, px + 12, iy, pw - 24, 34, 8); ctx.fill();
+          ctx.strokeStyle = '#5a5a44'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = it.state === 'voting' ? '#b8dcb8' : '#8a8a6a';
+          ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText((it.state === 'voting' ? '投票中' : '已决') + ' · ' + it.season, px + 22, iy + 12);
+          ctx.fillStyle = '#c4c0b2'; ctx.font = '12px sans-serif';
+          ctx.fillText(it.issueText.length > 14 ? it.issueText.substring(0, 14) + '…' : it.issueText, px + 22, iy + 26, pw - 44);
+          if (it.voted) { ctx.fillStyle = '#8aba8a'; ctx.font = '10px sans-serif'; ctx.fillText('已投', px + pw - 48, iy + 17); }
+        });
+      } else {
+        const it = issuePanel.current;
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('← 返回', px + 16, py + 46);
+        ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
+        ctx.fillText(it ? it.issueText : '', px + 16, py + 74, pw - 32);
+        if (it && it.state === 'voting' && !it.voted) {
+          const btn = (by, label) => {
+            ctx.fillStyle = 'rgba(138,186,138,0.14)'; round(ctx, px + 16, by, pw - 32, 36, 8); ctx.fill();
+            ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#b8dcb8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(label, px + 16 + (pw - 32) / 2, by + 18);
+          };
+          btn(py + 96, 'A · ' + (it.options.A || ''));
+          btn(py + 140, 'B · ' + (it.options.B || ''));
+        } else if (it && it.state === 'voting' && it.voted) {
+          ctx.fillStyle = '#8aba8a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('你投了：' + (it.options[it.voted] || ''), px + 16, py + 104);
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+          ctx.fillText('投票还有 ' + Math.ceil(it.closeIn / 96) + ' 游戏天结束。', px + 16, py + 128);
+        } else if (it && it.state === 'closed') {
+          ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(it.resultText ? (it.resultText[it.result] || '……') : '……', px + 16, py + 104);
+        }
+      }
+    }
 updateSidebar();
   }
 
@@ -1526,6 +1772,15 @@ updateSidebar();
   function getEavesNote() { return eavesNote; }
   function getEavesSel() { return eavesSelItem; }
 
+  // env 议题环境暗示：路过相关格位时的一行小字（世界自己会说话）
+  function envHintAt(col, row) {
+    const acts = (BR.getActiveIssues ? BR.getActiveIssues() : []);
+    for (const it of acts) {
+      if (it.source === 'env' && it.hintAt && it.hintAt.col === col && it.hintAt.row === row) return it.hintText;
+    }
+    return null;
+  }
+
   function getCell(ex, ey) {
   if (overlayMode) return null;
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
@@ -1547,6 +1802,7 @@ updateSidebar();
 
   return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, closeEavesPanel: () => { eavesPanel = null; render(); },
     eavesClick, eavesSetMode, eavesType, eavesBackspace, getEavesPanel, getEavesNote, getEavesSel,
+    issueOpen, issueSetMode, closeIssuePanel, getIssuePanel, issueClick,
     STEP: () => STEP,
     get overlayMode() { return overlayMode; },  // ESC 键读取
     set overlayMode(v) { overlayMode = v; },
@@ -1630,6 +1886,22 @@ const P = (() => {
     cv.addEventListener('click', e => {
       if (isDragging) return;  // 拖拽后不触发点击
       const rect = cv.getBoundingClientRect();
+      // 拾光板面板打开时：面板内点击命中，面板外关闭
+      if (FG.getIssuePanel && FG.getIssuePanel()) {
+        const act = FG.issueClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act && act !== 'outside') {
+          if (act === 'back') { FG.issueSetMode('list'); return; }
+          if (act.startsWith('open:')) { FG.issueOpen(act.substring(5)); return; }
+          if (act.startsWith('vote:')) {
+            const rest = act.substring(5); const ci = rest.lastIndexOf(':');
+            T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'issue.vote', payload: { id: rest.substring(0, ci), option: rest.substring(ci + 1) } });
+            return;
+          }
+          return;
+        }
+        FG.closeIssuePanel();
+        return;
+      }
       // 檐下面板打开时：面板内点击命中按钮，面板外点击关闭
       if (FG.getEavesPanel && FG.getEavesPanel()) {
         const act = FG.eavesClick(e.clientX - rect.left, e.clientY - rect.top);
@@ -1649,6 +1921,12 @@ const P = (() => {
       }
       const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
       if (cell) {
+        // 拾光板：进入陪审交互（世界问你一个问题）
+        if (cell.attached && cell.attached.terrain === 'notice') {
+          if (FG.closeEavesPanel) FG.closeEavesPanel();
+          T.send({ type: 'query', from: '皮肤', to: '丹元', channel: 'issue.interact', payload: { cell } });
+          return;
+        }
         // 檐下格：进入物候交互（再次点击刷新/关闭）
         if (cell.attached && cell.attached.terrain === 'eaves') {
           T.send({ type: 'query', from: '皮肤', to: '丹元', channel: 'eaves.interact', payload: { cell } });
@@ -1742,6 +2020,9 @@ const BR = (() => {
       eaves: {},            // 檐下格状态：{ 'col_row': { state:'empty'|'cooling'|'occupied', relic:null|{...}, cooldownUntil:null|tick } }
       heldRelics: [],       // 持有的信物（取走但未安置）：失信时钟在跑
       name: '旅人',          // 玩家名（原型占位）
+      issues: {},            // 拾光板·世界议题：{ id: { ...pool, state:'voting'|'closed', result, closeAt } }
+      votes: {},             // 拾光板·玩家投票：{ id: { selected, votedAt } }
+      issueHints: {},        // 拾光板·提醒记录：{ id: tick }（每玩家每议题限 1 次）
       conductScore: 100,    // 操行分：满分 100，低于阈值限制功能
       conductLog: [],       // 操行变更记录
       diary: [],            // 阳台日记：[{ id, content, createdAt }]
@@ -1889,6 +2170,29 @@ const BR = (() => {
   function getRelic(key) { const e = getEaves(key); return e ? (e.relic || null) : null; }
   function getPlayerName() { return (playerData && playerData.name) || '旅人'; }
   function getHeldRelics() { return (playerData && playerData.heldRelics) || []; }
+  function save() { saveGameData(); }
+  function getIssues() { return playerData ? (playerData.issues || {}) : {}; }
+  function getVotes() { return playerData ? (playerData.votes || {}) : {}; }
+  function hasVoted(issueId) { return !!(playerData && playerData.votes && playerData.votes[issueId]); }
+  function recordVote(issueId, opt) {
+    if (!playerData) return null;
+    if (!playerData.votes) playerData.votes = {};
+    playerData.votes[issueId] = { selected: opt, votedAt: CL.getTick() };
+    saveGameData();
+    return playerData.votes[issueId];
+  }
+  function issueHinted(issueId) { return !!(playerData && playerData.issueHints && playerData.issueHints[issueId]); }
+  function markIssueHinted(issueId) {
+    if (!playerData) return;
+    if (!playerData.issueHints) playerData.issueHints = {};
+    playerData.issueHints[issueId] = CL.getTick();
+    saveGameData();
+  }
+  // 活跃议题（投票中）——浮光渲染纸条亮度用
+  function getActiveIssues() {
+    const iss = getIssues();
+    return Object.values(iss).filter(i => i.state === 'voting');
+  }
   // 放置信物：占用格 → occupied；season/heatAtPlace 记录放置时世界状态
   function placeRelic(key, { name, note }) {
     const e = getEaves(key);
@@ -2029,7 +2333,8 @@ const BR = (() => {
     try { T.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
     return playerData.heat;
   }
-  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown, seedRelics };
+  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown, seedRelics,
+  save, getIssues, getVotes, hasVoted, recordVote, issueHinted, markIssueHinted, getActiveIssues };
 })();
 
 // ═══════════════════════════════════════════
