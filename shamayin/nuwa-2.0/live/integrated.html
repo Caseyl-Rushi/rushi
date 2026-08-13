@@ -2341,7 +2341,7 @@ updateSidebar();
     const diff = targetScale - currentScale;
     if (Math.abs(diff) < 0.005) {
       currentScale = targetScale;
-      if (zoomAnchor) { pullAnchor(); zoomAnchor = null; }
+      if (zoomAnchor) { viewX = zoomAnchor.x; viewY = zoomAnchor.y; zoomAnchor = null; }  // 完成帧精确归位：指向点内容在屏幕中心
       scaleAnimId = null;
       checkSceneSwitch();
       render();  // 最后一帧用到达目标后的 scale 重绘，覆盖层检测在此触发

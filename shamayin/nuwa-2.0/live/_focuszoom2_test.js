@@ -20,7 +20,7 @@ function sim() {
   const trace = [];
   for (let f = 0; f < 60; f++) {
     const diff = targetScale - currentScale;
-    if (Math.abs(diff) < 0.005) { currentScale = targetScale; break; }
+    if (Math.abs(diff) < 0.005) { currentScale = targetScale; viewX = anchor.x; viewY = anchor.y; break; }
     currentScale += diff * 0.25;
     const pull = Math.min(0.3, Math.abs(targetScale - currentScale) * 0.6 + 0.06);
     viewX += (anchor.x - viewX) * pull;
