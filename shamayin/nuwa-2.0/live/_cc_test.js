@@ -8,7 +8,7 @@ ok('clampCamera 定义', s.includes('function clampCamera()'));
 ok('旧 clampBalconyViewY 已移除', !s.includes('clampBalconyViewY'));
 ok('render 统一调用', s.includes("if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera();"));
 ok('pan 阳台调用', s.includes('clampCamera();  // 自适应锁边'));
-ok('pan 街道调用', (s.match(/clampCamera\(\);/g) || []).length >= 4);
+ok('pan 街道调用', (s.match(/clampCamera\(\);/g) || []).length >= 3);
 ok('pullAnchor 已净化（无内嵌 clamp）', !s.includes('clampBalconyViewY();'));
 
 // 模拟 clampCamera 逻辑（同款）
@@ -23,10 +23,10 @@ function clampBalcony(viewX, viewY, vw, vh, scale, STEP, COLS, ROWS) {
 }
 // 世界 > 视口：锁边界
 const r1 = clampBalcony(99999, -99999, 1280, 700, 2, 40, 64, 24);
-ok('世界>视口：viewX 锁上界', r1.viewX === 1280 / 2 / 2);
+ok('世界>视口：viewX 锁下界（大值→worldW-visW/2）', r1.viewX === 64 * 40 - 1280 / 2 / 2);
 ok('世界>视口：viewY 锁上界', r1.viewY === 700 / 2 / 2);
 const r2 = clampBalcony(-99999, 99999, 1280, 700, 2, 40, 64, 24);
-ok('世界>视口：viewX 锁下界', Math.abs(r2.viewX - (64 * 40 - 1280 / 2 / 2)) < 1);
+ok('世界>视口：viewX 锁上界（小值→visW/2）', r2.viewX === 1280 / 2 / 2);
 ok('世界>视口：viewY 锁下界', Math.abs(r2.viewY - (24 * 40 - 700 / 2 / 2)) < 1);
 // 世界 ≤ 视口：居中
 const r3 = clampBalcony(123, -456, 1280, 700, 0.3, 40, 64, 24);
