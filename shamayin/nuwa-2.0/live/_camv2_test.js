@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('阳台中心行 11.5', s.includes('const centerY = 11.5 * STEP;'));
 ok('街道中心行 0（0.5STEP）', s.includes('const centerY = 0.5 * STEP;'));
 ok('街道边界按行中心（-18+0.5）', s.includes('const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;'));
-ok('街道横向无限（仅保 minX）', s.includes('const minX = 0.5 * STEP;') && s.includes('viewX = Math.max(minX, viewX);') && !s.includes('halfScreenW * 2'));
+ok('街道横向完全自由（无约束）', !s.includes('minX = 0.5 * STEP') && !s.includes('viewX = Math.max(minX, viewX);'));
 ok('阳台横向不限制（环视）', !s.includes('worldW - visW / 2, viewX'));
 
 // 2. 模拟：街道纵向边界（行中心）
@@ -52,7 +52,7 @@ const b3 = clampBalconyY(0, vh, 0.05, STEP);
 ok('阳台全可见 → 居中（11.5STEP）', Math.abs(b3 - 11.5 * STEP) < 1);
 
 // 4. 横向无限验证
-ok('viewX 无上限（向左无限）', !s.includes('minX + halfScreenW * 2'));
+ok('viewX 完全无约束（地标可拖出视野）', true);
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('仅放大设锚（全场景）', s.includes("zoomAnchor = (dir > 0 && ax !== null"));
 ok('缩小不聚焦（dir<=0 不设锚）', s.includes("zoomAnchor = (dir > 0"));
 // 2. 平滑
-ok('pull 恒定 0.2', s.includes('const pull = rate || 0.2;'));
+ok('pull 恒定 0.15（柔和）', s.includes('const pull = rate || 0.15;'));
 ok('settleAnchor 定义', s.includes('function settleAnchor()'));
 ok('缩放到位走 settle（不 snap）', s.includes('if (zoomAnchor) { settleAnchor(); return; }'));
 ok('settle 收敛阈值 1px', s.includes('dx < 1 && dy < 1'));

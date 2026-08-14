@@ -1491,7 +1491,7 @@ const FG = (() => {
       const tempMin = vhS / (36 * STEP);
       const tempScale = Math.max(currentScale, tempMin);
       const halfW = (vwS / 2) / tempScale;
-      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.25);  // 地标在屏幕右 1/4 处
+      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.0);  // 地标居中（更平衡的初始视角）
       viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP;
     }
     // 离开阳台：停止契约壁持续渲染循环（防空转）+ 清通道（下次进入重新生成）
@@ -2504,22 +2504,20 @@ updateSidebar();
         const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
         viewY = Math.max(minY, Math.min(maxY, viewY));
       }
-      // 横向：地标（col 0）不能超出屏幕右侧（viewX ≥ 地标中心），向左无限
-      const minX = 0.5 * STEP;
-      viewX = Math.max(minX, viewX);
+      // 横向：完全自由（街道无限延伸，地标只是参考点不是边界——用户有权拖出视野探索左侧）
     }
   }
   function pullAnchor(rate) {
     if (!zoomAnchor) return;
-    const pull = rate || 0.2;  // 恒定速度：每帧拉近 20% 剩余距离（均匀平滑，无衰减跳变）
+    const pull = rate || 0.15;  // 恒定速度：每帧拉近 15%（更柔和，无突兀感）
     viewX += (zoomAnchor.x - viewX) * pull;  // 视口拉向指向点世界点（收敛到屏幕中心）
     viewY += (zoomAnchor.y - viewY) * pull;
-    // 边界限制交给 render 每帧的 clampCamera（缩放动画与边界约束解耦）
+    clampCamera();  // 立即应用边界约束（防中间帧越界；横向自由不受影响）
   }
   // 归位续拉：缩放动画结束后，视口继续平滑滑向指向点（收敛到中心，无跳变）
   function settleAnchor() {
     if (!zoomAnchor) { checkSceneSwitch(); render(); return; }
-    pullAnchor(0.3);  // 归位阶段更快，几帧内收敛
+    pullAnchor(0.2);  // 归位更柔和，不突兀
     const dx = Math.abs(zoomAnchor.x - viewX), dy = Math.abs(zoomAnchor.y - viewY);
     if (dx < 1 && dy < 1) { zoomAnchor = null; checkSceneSwitch(); render(); return; }
     render();
