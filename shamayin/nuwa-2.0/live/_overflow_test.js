@@ -6,7 +6,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 // 1. 源码公式
 ok('房间 minVisual = (vh + 2*STEP)/(24*STEP)', s.includes('(vh + 2 * STEP) / (24 * STEP)'));
-ok('街道保持原公式', s.includes('(vh - 60) / (gridRows * STEP)'));
+ok('街道 44 行 + 溢出（与房间同原则）', s.includes('(vh + 2 * STEP) / (44 * STEP)'));
 
 // 2. 覆盖模拟（同款公式 + viewY clamp）
 const STEP = 40, vh = 940;
@@ -30,8 +30,9 @@ for (const v of [0, 100, 460, 900, 9999]) {
   const c = clamp(v);
   ok('clamp(' + v + ') 视口不越界', c - visH / 2 >= -0.01 && c + visH / 2 <= gridH + 0.01);
 }
-// 街道不变
-ok('街道网格 = vh-60（原样）', Math.abs(36 * STEP * minVisual('street') - (vh - 60)) < 1);
+// 街道：44 行 + 溢出 2 格
+function minVisualStreet(vh2, STEP2) { return (vh2 + 2 * STEP2) / (44 * STEP2); }
+ok('街道网格 = vh + 2 格（溢出）', Math.abs(44 * STEP * minVisualStreet(vh, STEP) - (vh + 2 * STEP)) < 1);
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
