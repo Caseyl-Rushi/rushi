@@ -5,7 +5,7 @@ let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
 // 1. 仅放大聚焦
-ok('仅放大设锚（全场景）', s.includes("zoomAnchor = (dir > 0 && ax !== null"));
+ok('仅放大设锚', s.includes("(dir > 0 && sceneMode === 'street' && ax !== null"));
 ok('缩小不聚焦（dir<=0 不设锚）', s.includes("zoomAnchor = (dir > 0"));
 // 2. 平滑
 ok('pull 恒定 0.2', s.includes('const pull = rate || 0.2;'));
