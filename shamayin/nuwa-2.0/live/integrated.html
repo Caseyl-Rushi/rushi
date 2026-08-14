@@ -2324,9 +2324,15 @@ updateSidebar();
       const vw2 = cv.width / dprA, vh2 = cv.height / dprA;
       targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       // 仅放大聚焦（缩小 = 屏幕中心缩放，画面不动——退远看全景不需要跟手）
-      zoomAnchor = (dir > 0 && sceneMode === 'street' && ax !== null && ax !== undefined)
-        ? { x: viewX + (ax - vw2 / 2) / visualScale, y: viewY + (ay - vh2 / 2) / visualScale }
-        : null;
+      zoomAnchor = (dir > 0 && ax !== null && ax !== undefined) ? (() => {
+        let wx = viewX + (ax - vw2 / 2) / visualScale;
+        const wy = viewY + (ay - vh2 / 2) / visualScale;
+        if (sceneMode === 'balcony') {  // 房间环视：锚点回绕到有效范围（防拉出世界）
+          const totalPX = BALCONY_COLS * STEP;
+          wx = ((wx % totalPX) + totalPX) % totalPX;
+        }
+        return { x: wx, y: wy };
+      })() : null;
       if (scaleAnimId) { cancelAnimationFrame(scaleAnimId); scaleAnimId = null; }  // 新操作打断旧动画
       smoothZoom();
     },
@@ -2335,10 +2341,14 @@ updateSidebar();
   // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
   function pullAnchor(rate) {
-    if (!zoomAnchor || sceneMode !== 'street') return;
+    if (!zoomAnchor) return;
     const pull = rate || 0.2;  // 恒定速度：每帧拉近 20% 剩余距离（均匀平滑，无衰减跳变）
     viewX += (zoomAnchor.x - viewX) * pull;  // 视口拉向指向点世界点（收敛到屏幕中心）
     viewY += (zoomAnchor.y - viewY) * pull;
+    if (sceneMode === 'balcony') {  // 房间环视：拉近后回绕到有效范围（防飞出空白）
+      const totalPX = BALCONY_COLS * STEP;
+      viewX = ((viewX % totalPX) + totalPX) % totalPX;
+    }
   }
   // 归位续拉：缩放动画结束后，视口继续平滑滑向指向点（收敛到中心，无跳变）
   function settleAnchor() {
@@ -2364,18 +2374,6 @@ updateSidebar();
     }
     currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
     if (zoomAnchor) pullAnchor();  // 聚焦：指向点内容向屏幕中心匀速移动
-    // 门面吸附：只在缩放过程中缓慢辅助——拖拽可以轻易克服，不会困住
-    if (sceneMode === 'balcony') {
-      const colWidth = BALCONY_COLS / 4;
-      const wallIdx = Math.floor(viewX / (colWidth * STEP));
-      if (wallIdx === 0 || wallIdx === 2) {
-        const wallCenterX = (wallIdx * colWidth + colWidth / 2) * STEP;
-        const wallCenterY = (BALCONY_ROWS / 2) * STEP;
-        const pull = Math.abs(diff) * 0.5;  // 缩放速度越快吸力越强，停止时吸力为 0
-        viewX += (wallCenterX - viewX) * Math.min(pull, 0.08);  // 封顶 8%/帧
-        viewY += (wallCenterY - viewY) * Math.min(pull, 0.08);
-      }
-    }
     render();
     scaleAnimId = requestAnimationFrame(smoothZoom);
   }
