@@ -2264,7 +2264,7 @@ updateSidebar();
       contractZones.push({
         type: Math.random() < 0.5 ? 'h' : 'v',  // 横/竖随机
         pos: 0.12 + Math.random() * 0.76,       // 通道位置（不贴边 0.12~0.88）
-        speed: 14 + Math.random() * 18,         // 流动速度（像素/秒，肉眼可读）
+        speed: 40 + Math.random() * 40,         // 流动速度（像素/秒，流畅可见）
         color: colors[i],
         offset: Math.random() * 100             // 初始相位（三通道不同步）
       });
