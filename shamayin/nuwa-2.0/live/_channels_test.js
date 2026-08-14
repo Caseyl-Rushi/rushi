@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('横幅逐行已移除', !s.includes('const ci = cell.space.row - 4;'));
 ok('通道状态生成', s.includes("type: Math.random() < 0.5"));
 ok('场景内固定（生成一次）', s.includes('if (contractZones) return;'));
-ok('离开场景清空', s.includes("if (sceneMode !== 'balcony') { contractZones = null; return; }"));
+ok('离开场景清空+停循环', s.includes("if (sceneMode !== 'balcony') {") && s.includes('cancelAnimationFrame(contractAnimId)'));
 ok('render 调用', s.includes('if (sceneMode === ' + String.fromCharCode(39) + 'balcony' + String.fromCharCode(39) + ') drawContractMatrix(ctx, vw, vh);'));
 ok('小字号（8~13px）', s.includes('Math.max(8, Math.min(13, wallH * 0.045))'));
 ok('横向流动（左进右出回绕）', s.includes("z.type === 'h'") && s.includes('travel % span'));
