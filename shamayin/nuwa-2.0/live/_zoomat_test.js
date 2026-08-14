@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('zoomAnchor 状态', s.includes('let zoomAnchor = null;'));
 ok('zoomAt 定义', s.includes('zoomAt: function(dir, ax, ay)'));
 ok('zoomAt 方法在对象中', s.includes('zoomAt: function(dir, ax, ay)'));
-ok('applyZoomAnchor 定义', s.includes('function applyZoomAnchor()'));
+ok('pullAnchor 定义（原 applyZoomAnchor）', s.includes('function pullAnchor(rate)'));
 
 // 2. 数学验证：缩放前后锚点下的世界点保持同一屏幕位置
 function sim(vw, viewX, ax, curScale, visualScale, targetScale, minV) {
@@ -38,7 +38,7 @@ ok('pinch 传两指中点', s.includes('(e.touches[0].clientX+e.touches[1].clien
 ok('房间保持中心缩放（zoom 无锚）', s.includes('this.zoomAt(dir, null, null)'));
 
 // 4. 完成帧清锚
-ok('完成时清锚', s.includes('if (zoomAnchor) { applyZoomAnchor(); zoomAnchor = null; }'));
+ok('缩放到位走 settle 归位', s.includes('if (zoomAnchor) { settleAnchor(); return; }'));
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

@@ -6,8 +6,8 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 ok('zoomAt 存世界点', s.includes('{ x: viewX + (ax - vw2 / 2) / visualScale, y: viewY + (ay - vh2 / 2) / visualScale }'));
 ok('pullAnchor 拉向固定世界点', s.includes('viewX += (zoomAnchor.x - viewX) * pull;'));
-ok('仅街道设锚', s.includes("sceneMode === 'street' && ax !== null"));
-ok('房间不锚定', s.includes("if (!zoomAnchor || sceneMode !== 'street') return;"));
+ok('仅放大设锚（全场景）', s.includes("zoomAnchor = (dir > 0 && ax !== null"));
+ok('pullAnchor 无守卫（全场景）', s.includes('if (!zoomAnchor) return;'));
 
 // 收敛模拟（同款逻辑）
 function sim() {
