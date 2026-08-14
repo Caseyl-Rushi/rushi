@@ -9,7 +9,7 @@ ok('terrainFor col<0 → edge', s.includes("if (col < 0) return 'edge';"));
 ok('地标仍在 col 0（卷轴第一列）', s.includes("if (col === 0 && row === 0) return 'landmark'"));
 ok('edge 暗色渲染', s.includes("if (t === 'edge')") && s.includes('rgba(32,30,26,0.92)'));
 ok('首进地标（tempScale 世界坐标）', s.includes('const halfW = (vwS / 2) / tempScale;'));
-ok('横向范围 clamp（clampCamera）', s.includes('Math.min(minX + halfScreenW * 2, viewX)'));
+ok('街道横向无限（clampCamera）', s.includes('viewX = Math.max(minX, viewX);'));
 
 // 2. 模拟：terrainFor 边界
 function terrainFor(col, row) {
