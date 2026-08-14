@@ -12,7 +12,7 @@ ok('离开场景清空', s.includes("if (sceneMode !== 'balcony') { contractZone
 ok('render 调用', s.includes('if (sceneMode === ' + String.fromCharCode(39) + 'balcony' + String.fromCharCode(39) + ') drawContractMatrix(ctx, vw, vh);'));
 ok('小字号（8~13px）', s.includes('Math.max(8, Math.min(13, wallH * 0.045))'));
 ok('横向流动（左进右出回绕）', s.includes("z.type === 'h'") && s.includes('travel % span'));
-ok('纵向流动（竖排回绕）', s.includes("z.type === 'v'") && s.includes('ty + k * charH'));
+ok('纵向流动（竖排回绕）', s.includes('ty + k * charH') && s.includes('c.fillText(ct.text[k], cx, ty + k * charH)'));
 ok('空墙呼吸提示', s.includes('墙还空着'));
 ok('渲染保护（try/catch）', s.includes("catch(e) { try { c.restore(); } catch(e2) {}"));
 
