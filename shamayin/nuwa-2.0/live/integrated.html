@@ -1485,7 +1485,7 @@ const FG = (() => {
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
     calcCellSize();
     if (sceneMode === 'street') {
-      // 首次进入：地标在屏幕右 2/3 处（世界坐标，先算 tempScale 再换算）
+      // 首次进入：地标居中（世界坐标，先算 tempScale 再换算）
       const dprS = window.devicePixelRatio || 1;
       const vwS = cv.width / dprS, vhS = cv.height / dprS;
       const tempMin = vhS / (36 * STEP);
