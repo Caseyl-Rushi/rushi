@@ -19,7 +19,7 @@ ok('wall 分支不再含终端渲染', !wallSeg.includes('isTerminalCell'));
 ok('契约壁渲染仍在（暗底）', s.includes("ctx.fillStyle = '#3a2e22'"));
 
 // 2. 契约壁暗字随缩放
-ok('契约壁暗字用 sCELL 比例', s.includes('const fsz = Math.max(6, sCELL * 0.13);') && s.includes("ctx.font = fsz + 'px sans-serif'"));
+ok('契约壁暗字用 sCELL 比例（内联）', s.includes("ctx.font = Math.max(7, sCELL * 0.13) + 'px sans-serif'"));
 ok('不再用固定 8px 暗字', !s.includes("ctx.font = '8px sans-serif'; ctx.textAlign = 'center';\n            ctx.fillText(c.text"));
 
 // 3. 展示位对比度

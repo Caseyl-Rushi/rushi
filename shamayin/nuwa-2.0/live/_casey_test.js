@@ -11,11 +11,11 @@ ok('不再有 +2*STEP 偏移', !s.includes('(vw + 2 * STEP) / worldW') && !s.inc
 
 // 2. clampCamera 街道
 ok('街道 worldH = 36*STEP', s.includes('const worldH = 36 * STEP;'));
-ok('横向范围 [minX, minX+一屏]', s.includes('viewX = Math.max(minX, Math.min(minX + halfScreenW * 2, viewX));'));
+ok('街道横向完全自由', !s.includes('viewX = Math.max(minX, viewX);'));
 
 // 3. 初始 viewX 世界坐标
 ok('tempScale 计算', s.includes('const tempMin = vhS / (36 * STEP);') && s.includes('const halfW = (vwS / 2) / tempScale;'));
-ok('初始 viewX = 0.5STEP + halfW*0.3', s.includes('viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.3);'));
+ok('初始 viewX = 0.5STEP + halfW*0.0（居中）', s.includes('0.5 * STEP + halfW * 0.0'));
 
 // 4. 模拟：初始地标在屏幕右 2/3
 const STEP = 120, vw = 1280, vh = 700;  // 假设 CELL≈110 → STEP≈120

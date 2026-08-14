@@ -1295,7 +1295,7 @@ const FG = (() => {
   // 确定性哈希：与丹元同算法，确保同一格位每次渲染的装饰纹理一致
   const H_WS = 0x72757368;
   function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
-  const COLS = 5, ROWS = 4;
+  const COLS = 10, ROWS = 8;  // 近观密度 10×8（CELL 只管近观密度，全景填满由 minVisual 精确控制——两者解耦）
   const STREET_SEGMENT = 108;  // 每 108 列 = 一段
   // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
   let CELL = 110, GAP = 10;
@@ -1305,7 +1305,7 @@ const FG = (() => {
     const dpr = window.devicePixelRatio || 1;
     const vw = cv.width / dpr, vh = cv.height / dpr;
     // 阳台小卷：格子高度按屏幕高度 1 行大格（卷轴感），宽度同比例
-    // 街道：保持 5×4 格视觉密度
+    // 街道：近观 10×8 格（内容展开感），全景 36 行精确填满不受 CELL 影响
     if (sceneMode === 'balcony') {
       CELL = Math.min((vw - 60) / 5, (vh - 80) / 10);  // 16×64：横≈5-8列 纵≈10行
     } else {

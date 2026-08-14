@@ -6,11 +6,11 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 // 1. 结构
 ok('zoomAt 方法', s.includes('zoomAt: function(dir, ax, ay)'));
-ok('仅街道设锚', s.includes("sceneMode === 'street' && ax !== null"));
-ok('pullAnchor 定义', s.includes('function pullAnchor()'));
-ok('pullAnchor 增量拉近', s.includes('viewX += (wx - viewX) * pull'));
-ok('pull 与缩放速度同步', s.includes('Math.abs(targetScale - currentScale) * 0.6 + 0.06'));
-ok('房间不锚定（pull 里 sceneMode 检查）', s.includes("if (!zoomAnchor || sceneMode !== 'street') return;"));
+ok('仅放大设锚（全场景）', s.includes('zoomAnchor = (dir > 0 && ax !== null && ax !== undefined)'));
+ok('pullAnchor 定义', s.includes('function pullAnchor(rate)'));
+ok('pullAnchor 增量拉近', s.includes('viewX += (zoomAnchor.x - viewX) * pull'));
+ok('pull 恒定 0.15 柔和', s.includes('const pull = rate || 0.15;'));
+ok('房间也锚定（阳台环视锚点回绕）', s.includes("if (sceneMode === 'balcony') {  // 房间环视：锚点回绕到有效范围"));
 ok('wheel/pinch 传锚', s.includes('FG.zoomAt(e.deltaY < 0 ? 1 : -1, e.clientX - rect.left, e.clientY - rect.top)') && s.includes('FG.zoomAt(d>pinchStart?1:-1,mx,my)'));
 
 // 2. 模拟：指向点内容向中心收敛（多帧）
@@ -18,17 +18,16 @@ function simFrames() {
   const vw = 940, vh = 700;
   let viewX = 500, viewY = 350;
   let visualScale = 1, currentScale = 1, targetScale = 1.5;
-  const anchor = { x: 700, y: 450 };  // 指向点（右下）
+  // 锚点：缩放开始时固定计算一次（指向点世界坐标）
+  const zoomAnchor = { x: viewX + (700 - vw / 2) / visualScale, y: viewY + (450 - vh / 2) / visualScale };
   const trace = [];
   for (let f = 0; f < 40; f++) {
     const diff = targetScale - currentScale;
     if (Math.abs(diff) < 0.005) { currentScale = targetScale; break; }
     currentScale += diff * 0.25;
-    const wx = viewX + (anchor.x - vw / 2) / visualScale;
-    const wy = viewY + (anchor.y - vh / 2) / visualScale;
-    const pull = Math.min(0.3, Math.abs(targetScale - currentScale) * 0.6 + 0.06);
-    viewX += (wx - viewX) * pull;
-    viewY += (wy - viewY) * pull;
+    const pull = 0.15;  // 恒定柔和（与 pullAnchor 一致）
+    viewX += (zoomAnchor.x - viewX) * pull;
+    viewY += (zoomAnchor.y - viewY) * pull;
     visualScale = currentScale;
     trace.push({ f, viewX, viewY });
   }
