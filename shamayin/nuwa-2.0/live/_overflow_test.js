@@ -6,7 +6,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 // 1. 源码公式
 ok('房间 minVisual 三态（全覆盖 max）', s.includes('Math.max((vw + 2 * STEP) / worldW, (vh + 2 * STEP) / worldH)'));
-ok('街道 44 行 + 溢出（与房间同原则）', s.includes('(vh + 2 * STEP) / (44 * STEP)'));
+ok('街道 36 行精确填满', s.includes('return vh / (36 * STEP);'));
 
 // 2. 覆盖模拟（同款公式 + viewY clamp）
 const STEP = 40, vh = 940;
@@ -30,9 +30,9 @@ for (const v of [0, 100, 460, 900, 9999]) {
   const c = clamp(v);
   ok('clamp(' + v + ') 视口不越界', c - visH / 2 >= -0.01 && c + visH / 2 <= gridH + 0.01);
 }
-// 街道：44 行 + 溢出 2 格
-function minVisualStreet(vh2, STEP2) { return (vh2 + 2 * STEP2) / (44 * STEP2); }
-ok('街道网格 = vh + 2 格（溢出）', Math.abs(44 * STEP * minVisualStreet(vh, STEP) - (vh + 2 * STEP)) < 1);
+// 街道：36 行精确填满
+function minVisualStreet(vh2, STEP2) { return vh2 / (36 * STEP2); }
+ok('街道网格 = vh（恰好填满）', Math.abs(36 * STEP * minVisualStreet(vh, STEP) - vh) < 1);
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
