@@ -2266,6 +2266,12 @@ updateSidebar();
       contractAnimId = requestAnimationFrame(loop);
     }
     const colors = ['rgba(210,190,140,', 'rgba(225,205,160,', 'rgba(200,178,128,'];
+    // 内容选择：第 1 通道固定最新（索引 0）；第 2/3 通道从其余契约随机选（每次进入阳台重选）
+    const contracts = (BR.getPlayerData && BR.getPlayerData().contracts) || [];
+    const others = [];
+    for (let k = 1; k < contracts.length; k++) others.push(k);
+    const picks = [];
+    while (picks.length < 2 && others.length) picks.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
     contractZones = [];
     for (let i = 0; i < 3; i++) {
       contractZones.push({
@@ -2273,7 +2279,8 @@ updateSidebar();
         pos: 0.12 + Math.random() * 0.76,       // 通道位置（不贴边 0.12~0.88）
         speed: 40 + Math.random() * 40,         // 流动速度（像素/秒，流畅可见）
         color: colors[i],
-        offset: Math.random() * 100             // 初始相位（三通道不同步）
+        offset: Math.random() * 100,            // 初始相位（三通道不同步）
+        textIdx: i === 0 ? 0 : picks[i - 1]     // 通道绑定的契约索引（undefined = 空通道）
       });
     }
   }
@@ -2291,8 +2298,7 @@ updateSidebar();
       c.beginPath(); c.rect(wx0, wy0, wx1 - wx0, wy1 - wy0); c.clip();
       const wallW = wx1 - wx0, wallH = wy1 - wy0;
       const elapsed = (Date.now() - contractEnter) / 1000;
-      const shown = contracts.slice(0, Math.min(3, contracts.length));
-      if (!shown.length) {
+      if (!contracts.length) {
         // 空墙：极暗呼吸提示
         const a = 0.18 + 0.10 * (Math.sin(Date.now() / 1800) + 1) / 2;
         c.fillStyle = 'rgba(180,160,120,' + a.toFixed(2) + ')';
@@ -2300,8 +2306,8 @@ updateSidebar();
         c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText('—— 墙还空着 ——', wx0 + wallW / 2, wy0 + wallH / 2);
       } else {
-        shown.forEach((ct, i) => {
-          const z = contractZones[i];
+        contractZones.forEach((z, i) => {
+          const ct = z.textIdx !== undefined ? contracts[z.textIdx] : null;
           if (!z || !ct) return;
           // 小字号：肉眼可见即可，不大
           const fsize = Math.max(8, Math.min(13, wallH * 0.045));
