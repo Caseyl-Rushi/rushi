@@ -313,6 +313,7 @@ const D = (() => {
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
   function terrainFor(col, row) {
     if (col < 0) return 'edge';  // 卷轴右端呼吸边：地标（col 0）右侧 4 格起
+    if (row < -18 || row >= 18) return 'edge';  // 上下呼吸边：街道带外 4 行（暗色，不生成随机地形）
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标（卷轴第一列·最右）
     if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
     if (isEavesCell(col, row)) return 'eaves';  // 檐下格（交换·物候）
@@ -1538,13 +1539,16 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     // 房间 viewY 每帧 clamp（缩放/缩小后任何路径不越界——防上下留白飞出）
     if (sceneMode === 'balcony') clampBalconyViewY();
-    // 萤火巷卷轴锚：地标（col 0）始终在屏幕右 0.6~0.9 区间（轴在右，纸往左拉，地标永不丢）
+    // 萤火巷：右端回卷锚定（地标在屏幕右 0.7 处停住），左端无限自由（卷轴往左展开）
     if (sceneMode === 'street') {
       const c0 = 0.5 * STEP;  // 地标中心世界坐标
-      const lo = c0 + (vw * 0.6 - vw / 2) / visualScale;
-      const hi = c0 + (vw * 0.9 - vw / 2) / visualScale;
+      const lo = c0 + (vw * 0.7 - vw / 2) / visualScale;  // 回卷最右：地标在右 0.7
       if (viewX < lo) viewX = lo;
-      if (viewX > hi) viewX = hi;
+      // 无上限：向左自由拖动
+      // viewY 呼吸边带（-22~21 行，40 行）：任何缩放不露白
+      const visRows = vh / visualScale / STEP;
+      if (visRows >= 40) viewY = 0;  // 全带可见 → 居中
+      else viewY = Math.max((-22 * STEP) + (vh / (2 * visualScale)) - STEP / 2, Math.min((21 * STEP) - (vh / (2 * visualScale)) + STEP / 2, viewY));
     }
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
@@ -2417,7 +2421,7 @@ updateSidebar();
       // 街道卷轴：方向翻转后 pan 反号（向左拖 → 内容左移 → 卷轴往左展开）
       viewX += dx / visualScale;
       viewY -= dy / visualScale;
-      viewY = Math.max((-18 * STEP), Math.min(17 * STEP, viewY));  // 萤火巷 -18~+17
+      viewY = Math.max((-22 * STEP), Math.min(21 * STEP, viewY));  // 街道带 + 上下 4 行呼吸边
       requestViewport();
       render();
     },
