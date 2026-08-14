@@ -8,8 +8,8 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('terrainFor col<0 → edge', s.includes("if (col < 0) return 'edge';"));
 ok('地标仍在 col 0（卷轴第一列）', s.includes("if (col === 0 && row === 0) return 'landmark'"));
 ok('edge 暗色渲染', s.includes("if (t === 'edge')") && s.includes('rgba(32,30,26,0.92)'));
-ok('首进地标在屏幕右 1/4', s.includes('0.5 * STEP - (cv.width / (window.devicePixelRatio || 1)) * 0.25'));
-ok('右端 clamp', s.includes('const rightLimit = -3 * STEP + (vw / (2 * visualScale));'));
+ok('首进地标在屏幕右 1/4（翻转后 +）', s.includes('0.5 * STEP + (cv.width / (window.devicePixelRatio || 1)) * 0.25'));
+ok('右端 clamp（翻转后下限）', s.includes('const rightLimit = -4 * STEP + (vw / (2 * visualScale));') && s.includes('if (viewX < rightLimit)'));
 
 // 2. 模拟：terrainFor 边界
 function terrainFor(col, row) {
