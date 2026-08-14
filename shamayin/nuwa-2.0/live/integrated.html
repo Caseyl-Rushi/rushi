@@ -2253,11 +2253,20 @@ updateSidebar();
   // ── 契约壁 · 三通道信息流 ──
   // 3 条贯通通道（横贯左右 / 纵贯上下）·进入阳台时随机生成·场景内固定不变
   // 随机 3 条契约文字各占一条通道，沿通道流动（跑马灯回绕）；小字号暗光
-  let contractZones = null, contractEnter = 0;
+  let contractZones = null, contractEnter = 0, contractAnimId = null;
   function ensureContractZones() {
-    if (sceneMode !== 'balcony') { contractZones = null; return; }
+    if (sceneMode !== 'balcony') {
+      contractZones = null;
+      if (contractAnimId) { cancelAnimationFrame(contractAnimId); contractAnimId = null; }  // 离开场景停循环
+      return;
+    }
     if (contractZones) return;
     contractEnter = Date.now();
+    // 持续渲染循环：停止交互后契约壁流动仍流畅（以及檐下亮点等呼吸动画）
+    if (!contractAnimId) {
+      const loop = () => { render(); contractAnimId = requestAnimationFrame(loop); };
+      contractAnimId = requestAnimationFrame(loop);
+    }
     const colors = ['rgba(210,190,140,', 'rgba(225,205,160,', 'rgba(200,178,128,'];
     contractZones = [];
     for (let i = 0; i < 3; i++) {
