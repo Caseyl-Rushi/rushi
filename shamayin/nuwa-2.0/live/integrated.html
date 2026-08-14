@@ -76,7 +76,7 @@ body.phone-mode #sidebar{display:none}
 </div>
 <div id="loading"><div style="font-size:28px;color:var(--accent);margin-bottom:10px">如是</div><div style="font-size:13px;color:var(--dim)">阳台 · 萤火巷 · 时间海</div><div style="font-size:11px;color:var(--dim);margin-top:4px;opacity:.7">正在连接世界</div></div>
 <div id="center">
-  <div id="view"><canvas id="c"></canvas><div id="popup"></div><input id="ime-helper" style="position:fixed;opacity:0;width:1px;height:1px;left:0;top:0;border:0;padding:0;pointer-events:none" autocomplete="off"></div>
+  <div id="view"><canvas id="c" style="touch-action:none"></canvas><div id="popup"></div><input id="ime-helper" style="position:fixed;opacity:0;width:1px;height:1px;left:0;top:0;border:0;padding:0;pointer-events:none" autocomplete="off"></div>
   <div id="sidebar">
     <div id="sp">
       <h3>▸ 世界状态</h3>
@@ -1558,11 +1558,16 @@ const FG = (() => {
     const gridRows = sceneMode === 'street' ? 36 : 24;  // 阳台 24 行（含呼吸边）
     // 呼吸边宁可溢出不能留白：房间最小缩放 = 网格高度 ≥ 视口 + 2 格（上下各溢出 1 格），
     // 贴图期画面才能牢牢锁在屏幕内；溢出部分由暗色呼吸边承接，无白边
-    // 呼吸边宁可溢出不能留白：任何缩放屏幕都被格子覆盖
-    // 街道：44 行（36 带 + 上下 8 呼吸边）+ 溢出 2 格；房间：24 行 + 溢出 2 格
-    const minVisual = Math.max(0.15, sceneMode === 'balcony'
-      ? (vh + 2 * STEP) / (24 * STEP)
-      : (vh + 2 * STEP) / (44 * STEP));
+    // 三态尺寸适配：任何屏幕比例下世界都不露白（细长屏全可见·常规全覆盖）
+    const minVisual = Math.max(0.15, (() => {
+      if (sceneMode === 'balcony') {
+        const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
+        const ultra = vw / vh > 2 || vw / vh < 0.5;  // 极端比例：超宽横屏（21:9）或超窄竖屏（手机竖持）→ 全可见
+        if (ultra) return Math.min(vw / worldW, vh / worldH);  // 全可见：四面墙完整（留艺术窄边）
+        return Math.max((vw + 2 * STEP) / worldW, (vh + 2 * STEP) / worldH);  // 全覆盖：呼吸边承接裁剪
+      }
+      return (vh + 2 * STEP) / (44 * STEP);  // 街道：纵向填满（36 带 + 8 呼吸边 + 溢出）
+    })());
     visualScale = Math.max(currentScale, minVisual);
     // 运行时诊断（debug=1）：每秒输出缩放关键参数——定位白边/漂移
     if (window.location.search.includes('debug=1')) {
@@ -2750,7 +2755,7 @@ const P = (() => {
       FG.zoomAt(e.deltaY < 0 ? 1 : -1, e.clientX - rect.left, e.clientY - rect.top);
     }, { passive: false });
   }
-  function startInertia(){if(Math.abs(velX)<1&&Math.abs(velY)<1)return;function step(){FG.pan(velX,velY);velX*=0.95;velY*=0.95;if(Math.abs(velX)<0.3&&Math.abs(velY)<0.3){FG.pan(-velX*0.3,-velY*0.3);inertiaId=null;return}inertiaId=requestAnimationFrame(step)}inertiaId=requestAnimationFrame(step)}
+  function startInertia(){if(Math.abs(velX)<1&&Math.abs(velY)<1)return;const damp=('ontouchstart'in window)?0.92:0.97;function step(){FG.pan(velX,velY);velX*=damp;velY*=damp;if(Math.abs(velX)<0.3&&Math.abs(velY)<0.3){FG.pan(-velX*0.3,-velY*0.3);inertiaId=null;return}inertiaId=requestAnimationFrame(step)}inertiaId=requestAnimationFrame(step)}
   return { init };
 })();
 
