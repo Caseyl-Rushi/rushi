@@ -1539,19 +1539,8 @@ const FG = (() => {
       return;
     }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
-    // 房间 viewY 每帧 clamp（缩放/缩小后任何路径不越界——防上下留白飞出）
-    if (sceneMode === 'balcony') clampBalconyViewY();
-    // 萤火巷：右端回卷锚定（地标在屏幕右 0.7 处停住），左端无限自由（卷轴往左展开）
-    if (sceneMode === 'street') {
-      const c0 = 0.5 * STEP;  // 地标中心世界坐标
-      const lo = c0 + (vw * 0.7 - vw / 2) / visualScale;  // 回卷最右：地标在右 0.7
-      if (viewX < lo) viewX = lo;
-      // 无上限：向左自由拖动
-      // viewY 呼吸边带（-22~21 行，40 行）：任何缩放不露白
-      const visRows = vh / visualScale / STEP;
-      if (visRows >= 40) viewY = 0;  // 全带可见 → 居中
-      else viewY = Math.max((-22 * STEP) + (vh / (2 * visualScale)) - STEP / 2, Math.min((21 * STEP) - (vh / (2 * visualScale)) + STEP / 2, viewY));
-    }
+    // 相机自适应锁边（每帧兜底：世界≤视口居中，>视口锁边界——白边与漂移的根治）
+    if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera();
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
@@ -2433,15 +2422,14 @@ updateSidebar();
         viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        // 呼吸边动态锁：网格够大→贴边；网格全屏可见→居中
-        clampBalconyViewY();
+        clampCamera();  // 自适应锁边（世界>视口可环视，≤视口居中）
         render();
         return;
       }
       // 街道卷轴：方向翻转后 pan 反号（向左拖 → 内容左移 → 卷轴往左展开）
       viewX += dx / visualScale;
       viewY -= dy / visualScale;
-      viewY = Math.max((-22 * STEP), Math.min(21 * STEP, viewY));  // 街道带 + 上下 4 行呼吸边
+      clampCamera();
       requestViewport();
       render();
     },
@@ -2477,24 +2465,35 @@ updateSidebar();
   // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
   // 房间 viewY clamp（单一实现：pan / pullAnchor / render 共用，防未来改两处）
-  function clampBalconyViewY() {
-    const dprB = window.devicePixelRatio || 1;
-    const vhB = cv.height / dprB;
-    const visHB = vhB / visualScale;
-    const gridHB = BALCONY_ROWS * STEP;
-    if (gridHB <= visHB) viewY = gridHB / 2;  // 全可见 → 居中
-    else viewY = Math.max(visHB / 2, Math.min(gridHB - visHB / 2, viewY));  // 贴边
+  // 相机自适应锁边：世界 ≤ 视口 → 居中（全景，拖拽无效）；世界 > 视口 → 锁边界（防漂移）
+  // 统一在 render/pan/pullAnchor 调用——缩放动画只管拉近拉远，边界限制全部收口在此
+  function clampCamera() {
+    const dprC = window.devicePixelRatio || 1;
+    const vwC = cv.width / dprC, vhC = cv.height / dprC;
+    if (sceneMode === 'balcony') {
+      const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
+      const visW = vwC / visualScale, visH = vhC / visualScale;
+      if (worldW <= visW) viewX = worldW / 2;  // 全景可见 → 水平居中
+      else viewX = Math.max(visW / 2, Math.min(worldW - visW / 2, viewX));  // 锁边界
+      if (worldH <= visH) viewY = worldH / 2;  // 全可见 → 垂直居中
+      else viewY = Math.max(visH / 2, Math.min(worldH - visH / 2, viewY));  // 锁边界
+    } else if (sceneMode === 'street') {
+      const worldH = 44 * STEP;  // 36 带 + 8 呼吸边
+      const visH = vhC / visualScale;
+      if (worldH <= visH) viewY = worldH / 2;  // 全带可见 → 居中
+      else viewY = Math.max(visH / 2, Math.min(worldH - visH / 2, viewY));  // 锁边界
+      // 横向：右端回卷锚定（地标不丢），左端无限（卷轴往左展开）
+      const c0 = 0.5 * STEP;
+      const lo = c0 + (vwC * 0.7 - vwC / 2) / visualScale;
+      if (viewX < lo) viewX = lo;
+    }
   }
   function pullAnchor(rate) {
     if (!zoomAnchor) return;
     const pull = rate || 0.2;  // 恒定速度：每帧拉近 20% 剩余距离（均匀平滑，无衰减跳变）
     viewX += (zoomAnchor.x - viewX) * pull;  // 视口拉向指向点世界点（收敛到屏幕中心）
     viewY += (zoomAnchor.y - viewY) * pull;
-    if (sceneMode === 'balcony') {  // 房间：横向回绕 + 纵向 clamp（防上下飞出空白）
-      const totalPX = BALCONY_COLS * STEP;
-      viewX = ((viewX % totalPX) + totalPX) % totalPX;
-      clampBalconyViewY();
-    }
+    // 边界限制交给 render 每帧的 clampCamera（缩放动画与边界约束解耦）
   }
   // 归位续拉：缩放动画结束后，视口继续平滑滑向指向点（收敛到中心，无跳变）
   function settleAnchor() {
