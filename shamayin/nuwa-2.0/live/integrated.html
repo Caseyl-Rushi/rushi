@@ -1538,10 +1538,13 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     // 房间 viewY 每帧 clamp（缩放/缩小后任何路径不越界——防上下留白飞出）
     if (sceneMode === 'balcony') clampBalconyViewY();
-    // 萤火巷卷轴锁：右端不越过呼吸边右端（col -4 右边缘在屏幕最右）；左端无限（卷轴往左拉开）
+    // 萤火巷卷轴锚：地标（col 0）始终在屏幕右 0.6~0.9 区间（轴在右，纸往左拉，地标永不丢）
     if (sceneMode === 'street') {
-      const rightLimit = -4 * STEP + (vw / (2 * visualScale));  // 翻转后：viewX 越大 col 0 越靠右，限制下限
-      if (viewX < rightLimit) viewX = rightLimit;
+      const c0 = 0.5 * STEP;  // 地标中心世界坐标
+      const lo = c0 + (vw * 0.6 - vw / 2) / visualScale;
+      const hi = c0 + (vw * 0.9 - vw / 2) / visualScale;
+      if (viewX < lo) viewX = lo;
+      if (viewX > hi) viewX = hi;
     }
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
@@ -2411,7 +2414,8 @@ updateSidebar();
         render();
         return;
       }
-      viewX -= dx / visualScale;
+      // 街道卷轴：方向翻转后 pan 反号（向左拖 → 内容左移 → 卷轴往左展开）
+      viewX += dx / visualScale;
       viewY -= dy / visualScale;
       viewY = Math.max((-18 * STEP), Math.min(17 * STEP, viewY));  // 萤火巷 -18~+17
       requestViewport();

@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('渲染翻转（完整三元）', s.includes("const x = sceneMode === 'street'\n        ? (viewX - worldPX) * visualScale + vw / 2\n        : (worldPX - viewX) * visualScale + vw / 2;"));
 ok('getCell 翻转', s.includes('viewX - (ex - vw / 2) / visualScale'));
 ok('首进公式翻转（+vw*0.25）', s.includes('0.5 * STEP + (cv.width / (window.devicePixelRatio || 1)) * 0.25'));
-ok('clamp 翻转（下限）', s.includes('const rightLimit = -4 * STEP + (vw / (2 * visualScale));') && s.includes('if (viewX < rightLimit)'));
+ok('地标锚定 clamp（右 0.6~0.9）', s.includes('const lo = c0 + (vw * 0.6 - vw / 2) / visualScale;') && s.includes('const hi = c0 + (vw * 0.9 - vw / 2) / visualScale;'));
 
 // 2. 模拟：翻转后屏幕布局
 const STEP = 40, vw = 1280;
