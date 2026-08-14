@@ -1491,7 +1491,7 @@ const FG = (() => {
       const tempMin = vhS / (36 * STEP);
       const tempScale = Math.max(currentScale, tempMin);
       const halfW = (vwS / 2) / tempScale;
-      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.3);
+      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.25);  // 地标在屏幕右 1/4 处
       viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP;
     }
     // 离开阳台：停止契约壁持续渲染循环（防空转）+ 清通道（下次进入重新生成）
@@ -2476,27 +2476,37 @@ updateSidebar();
   // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
   // 房间 viewY clamp（单一实现：pan / pullAnchor / render 共用，防未来改两处）
-  // 相机自适应锁边：世界 ≤ 视口 → 居中（全景，拖拽无效）；世界 > 视口 → 锁边界（防漂移）
-  // 统一在 render/pan/pullAnchor 调用——缩放动画只管拉近拉远，边界限制全部收口在此
+  // 相机自适应锁边：中心行偏移正确（行中心 = row×STEP + 0.5×STEP）
+  // 世界 ≤ 视口 → 居中；世界 > 视口 → 锁边界（按行中心计算）
   function clampCamera() {
     const dprC = window.devicePixelRatio || 1;
     const vwC = cv.width / dprC, vhC = cv.height / dprC;
     if (sceneMode === 'balcony') {
-      const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
-      const visW = vwC / visualScale, visH = vhC / visualScale;
-      if (worldW <= visW) viewX = worldW / 2;  // 全景可见 → 水平居中
-      else viewX = Math.max(visW / 2, Math.min(worldW - visW / 2, viewX));  // 锁边界
-      if (worldH <= visH) viewY = worldH / 2;  // 全可见 → 垂直居中
-      else viewY = Math.max(visH / 2, Math.min(worldH - visH / 2, viewY));  // 锁边界
-    } else if (sceneMode === 'street') {
-      const worldH = 36 * STEP;  // 仅实际街道行数（呼吸边是视觉延伸，不参与世界边界）
+      // 阳台：行 0~23，中心行 = 11.5（中心 Y = 11.5×STEP）
+      const centerY = 11.5 * STEP;
+      const worldH = 24 * STEP;
       const visH = vhC / visualScale;
-      if (worldH <= visH) viewY = worldH / 2;  // 全可见 → 居中
-      else viewY = Math.max(visH / 2, Math.min(worldH - visH / 2, viewY));  // 锁边界
-      // 横向：地标（col 0）不消失，滑动范围 = 一屏世界宽
-      const minX = 0.5 * STEP;  // 地标中心
-      const halfScreenW = (vwC / 2) / visualScale;
-      viewX = Math.max(minX, Math.min(minX + halfScreenW * 2, viewX));
+      if (worldH <= visH) viewY = centerY;
+      else {
+        const minY = 0.5 * STEP + visH / 2;    // 首行中心 + 半视口
+        const maxY = 23.5 * STEP - visH / 2;   // 末行中心 - 半视口
+        viewY = Math.max(minY, Math.min(maxY, viewY));
+      }
+      // 阳台横向由环视（wrap）处理，无需额外限制
+    } else if (sceneMode === 'street') {
+      // 街道：行 -18~17，中心行 = 0（中心 Y = 0.5×STEP）
+      const centerY = 0.5 * STEP;
+      const worldH = 36 * STEP;
+      const visH = vhC / visualScale;
+      if (worldH <= visH) viewY = centerY;
+      else {
+        const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;
+        const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
+        viewY = Math.max(minY, Math.min(maxY, viewY));
+      }
+      // 横向：地标（col 0）不能超出屏幕右侧（viewX ≥ 地标中心），向左无限
+      const minX = 0.5 * STEP;
+      viewX = Math.max(minX, viewX);
     }
   }
   function pullAnchor(rate) {
