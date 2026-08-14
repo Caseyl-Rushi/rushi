@@ -7,8 +7,8 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 // 1. 结构
 ok('渲染翻转（完整三元）', s.includes("const x = sceneMode === 'street'\n        ? (viewX - worldPX) * visualScale + vw / 2\n        : (worldPX - viewX) * visualScale + vw / 2;"));
 ok('getCell 翻转', s.includes('viewX - (ex - vw / 2) / visualScale'));
-ok('首进公式（tempScale·右 1/4）', s.includes('const halfW = (vwS / 2) / tempScale;') && s.includes('0.5 * STEP + halfW * 0.25'));
-ok('街道横向无限（仅保地标）', s.includes('viewX = Math.max(minX, viewX);'));
+ok('首进公式（tempScale·地标居中）', s.includes('const halfW = (vwS / 2) / tempScale;') && s.includes('0.5 * STEP + halfW * 0.0'));
+ok('街道横向完全自由', !s.includes('viewX = Math.max(minX, viewX);'));
 
 // 2. 模拟：翻转后屏幕布局
 const STEP = 40, vw = 1280;
