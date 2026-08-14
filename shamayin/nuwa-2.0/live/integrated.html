@@ -1484,8 +1484,8 @@ const FG = (() => {
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
     calcCellSize();
     if (sceneMode === 'street') {
-      // 首次进入：地标（卷轴第一列）在屏幕右 1/4 处——从右往左拉开的第一幕
-      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP - (cv.width / (window.devicePixelRatio || 1)) * 0.25);
+      // 首次进入：地标（卷轴第一列·最右）在屏幕右 1/4 处——从右往左拉开的第一幕
+      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + (cv.width / (window.devicePixelRatio || 1)) * 0.25);
       viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP;
     }
     // 离开阳台：停止契约壁持续渲染循环（防空转）+ 清通道（下次进入重新生成）
@@ -1538,10 +1538,10 @@ const FG = (() => {
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     // 房间 viewY 每帧 clamp（缩放/缩小后任何路径不越界——防上下留白飞出）
     if (sceneMode === 'balcony') clampBalconyViewY();
-    // 萤火巷卷轴锁：视口右边缘不越过呼吸边右端（col -4）；左端无限（卷轴往左拉开）
+    // 萤火巷卷轴锁：右端不越过呼吸边右端（col -4 右边缘在屏幕最右）；左端无限（卷轴往左拉开）
     if (sceneMode === 'street') {
-      const rightLimit = -3 * STEP + (vw / (2 * visualScale));
-      if (viewX > rightLimit) viewX = rightLimit;
+      const rightLimit = -4 * STEP + (vw / (2 * visualScale));  // 翻转后：viewX 越大 col 0 越靠右，限制下限
+      if (viewX < rightLimit) viewX = rightLimit;
     }
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
@@ -1570,7 +1570,10 @@ const FG = (() => {
       ctx.globalAlpha = 1;  // 每轮循环先复位透明度：任何分支提前 return 都不影响下一格
       const worldPX = cell.space.col * STEP + STEP / 2;
       const worldPY = cell.space.row * STEP + STEP / 2;
-      const x = (worldPX - viewX) * visualScale + vw / 2;
+      // 街道卷轴：col 大 → 屏幕左（地标 col 0 在右，呼吸边更右，街道往左无限展开）
+      const x = sceneMode === 'street'
+        ? (viewX - worldPX) * visualScale + vw / 2
+        : (worldPX - viewX) * visualScale + vw / 2;
       // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
       // 垂直位置完全由 viewY 决定（最小缩放时 viewY=gridH/2 已居中，上下对称）
       const y = (worldPY - viewY) * visualScale + vh / 2;
@@ -2361,7 +2364,10 @@ updateSidebar();
   if (overlayMode) return null;
     const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
     // 屏幕坐标 → 世界像素坐标 → 世界格坐标
-    const worldPX = viewX + (ex - vw / 2) / visualScale;
+    // 街道卷轴翻转：col 大 → 屏幕左
+    const worldPX = sceneMode === 'street'
+      ? viewX - (ex - vw / 2) / visualScale
+      : viewX + (ex - vw / 2) / visualScale;
     const worldPY = viewY + (ey - vh / 2) / visualScale;
     const col = Math.floor(worldPX / STEP);
     const row = Math.floor(worldPY / STEP);
