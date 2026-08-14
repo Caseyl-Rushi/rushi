@@ -5,7 +5,7 @@ let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
 // 1. 源码公式
-ok('房间 minVisual = (vh + 2*STEP)/(24*STEP)', s.includes('(vh + 2 * STEP) / (24 * STEP)'));
+ok('房间 minVisual 三态（全覆盖 max）', s.includes('Math.max((vw + 2 * STEP) / worldW, (vh + 2 * STEP) / worldH)'));
 ok('街道 44 行 + 溢出（与房间同原则）', s.includes('(vh + 2 * STEP) / (44 * STEP)'));
 
 // 2. 覆盖模拟（同款公式 + viewY clamp）
