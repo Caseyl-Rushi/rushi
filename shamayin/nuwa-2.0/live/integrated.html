@@ -1483,6 +1483,11 @@ const FG = (() => {
     // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
     calcCellSize();
     if (sceneMode === 'street') { viewX = streetLastViewX !== null ? streetLastViewX : 0.5 * STEP; viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP; }
+    // 离开阳台：停止契约壁持续渲染循环（防空转）+ 清通道（下次进入重新生成）
+    if (sceneMode !== 'balcony' && prev === 'balcony') {
+      if (contractAnimId) { cancelAnimationFrame(contractAnimId); contractAnimId = null; }
+      contractZones = null;
+    }
     if (sceneMode === 'balcony' && prev === 'street') {
       // 离开街道前保存位置（再进萤火巷时视线停留原地，不回中心）
       streetLastViewX = viewX; streetLastViewY = viewY;
@@ -1527,14 +1532,7 @@ const FG = (() => {
     }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     // 房间 viewY 每帧 clamp（缩放/缩小后任何路径不越界——防上下留白飞出）
-    if (sceneMode === 'balcony') {
-      const dprB = window.devicePixelRatio || 1;
-      const vhB = cv.height / dprB;
-      const visHB = vhB / visualScale;
-      const gridHB = BALCONY_ROWS * STEP;
-      if (gridHB <= visHB) viewY = gridHB / 2;  // 全可见 → 居中
-      else viewY = Math.max(visHB / 2, Math.min(gridHB - visHB / 2, viewY));  // 贴边
-    }
+    if (sceneMode === 'balcony') clampBalconyViewY();
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
@@ -2381,9 +2379,7 @@ updateSidebar();
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
         // 呼吸边动态锁：网格够大→贴边；网格全屏可见→居中
-        const gridH = 24 * STEP, visH = (cv.height / (window.devicePixelRatio||1)) / visualScale;
-        if (gridH < visH) { viewY = gridH / 2; }
-        else { viewY = Math.max(visH/2, Math.min(gridH - visH/2, viewY)); }
+        clampBalconyViewY();
         render();
         return;
       }
@@ -2424,6 +2420,15 @@ updateSidebar();
 
   // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
+  // 房间 viewY clamp（单一实现：pan / pullAnchor / render 共用，防未来改两处）
+  function clampBalconyViewY() {
+    const dprB = window.devicePixelRatio || 1;
+    const vhB = cv.height / dprB;
+    const visHB = vhB / visualScale;
+    const gridHB = BALCONY_ROWS * STEP;
+    if (gridHB <= visHB) viewY = gridHB / 2;  // 全可见 → 居中
+    else viewY = Math.max(visHB / 2, Math.min(gridHB - visHB / 2, viewY));  // 贴边
+  }
   function pullAnchor(rate) {
     if (!zoomAnchor) return;
     const pull = rate || 0.2;  // 恒定速度：每帧拉近 20% 剩余距离（均匀平滑，无衰减跳变）
@@ -2432,12 +2437,7 @@ updateSidebar();
     if (sceneMode === 'balcony') {  // 房间：横向回绕 + 纵向 clamp（防上下飞出空白）
       const totalPX = BALCONY_COLS * STEP;
       viewX = ((viewX % totalPX) + totalPX) % totalPX;
-      const dprB = window.devicePixelRatio || 1;
-      const vhB = cv.height / dprB;
-      const visHB = vhB / visualScale;
-      const gridHB = BALCONY_ROWS * STEP;
-      if (gridHB <= visHB) viewY = gridHB / 2;  // 全可见 → 居中
-      else viewY = Math.max(visHB / 2, Math.min(gridHB - visHB / 2, viewY));  // 贴边
+      clampBalconyViewY();
     }
   }
   // 归位续拉：缩放动画结束后，视口继续平滑滑向指向点（收敛到中心，无跳变）
