@@ -1564,7 +1564,8 @@ const FG = (() => {
     // 呼吸边宁可溢出不能留白：房间最小缩放 = 网格高度 ≥ 视口 + 2 格（上下各溢出 1 格），
     // 贴图期画面才能牢牢锁在屏幕内；溢出部分由暗色呼吸边承接，无白边
     // 三态尺寸适配：精确填满（不加额外偏移——呼吸边只是视觉延伸，不参与世界边界）
-    const minVisual = Math.max(0.15, (() => {
+    // 下限 0.05（防极端）：minVisual 必须能精确填满（街道 CELL 大时 vh/(36*STEP) 可能 < 0.15）
+    const minVisual = Math.max(0.05, (() => {
       if (sceneMode === 'balcony') {
         const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
         const ultra = vw / vh > 2 || vw / vh < 0.5;  // 极端比例：超宽横屏或超窄竖屏 → 全可见
