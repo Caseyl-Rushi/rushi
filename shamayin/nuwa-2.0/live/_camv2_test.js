@@ -6,19 +6,18 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 // 1. 结构
 ok('阳台中心行 11.5', s.includes('const centerY = 11.5 * STEP;'));
-ok('街道中心行 0（0.5STEP）', s.includes('const centerY = 0.5 * STEP;'));
+ok('街道全可见 → 世界中心 0', s.includes('if (worldH <= visH) viewY = 0;'));
 ok('街道边界按行中心（-10+0.5·20行）', s.includes('const minY = (-STREET_ROWS / 2 * STEP) + 0.5 * STEP + visH / 2;'));
 ok('街道横向：回看 clamp（留白常量）+ 展开无限', s.includes('const minX = 0.5 * STEP - STREET_LEADING_MARGIN * STEP;'));
 ok('阳台横向不限制（环视）', !s.includes('worldW - visW / 2, viewX'));
 
 // 2. 模拟：街道纵向边界（行中心）
 function clampStreetY(viewY, vh, scale, STEP) {
-  const centerY = 0.5 * STEP;
-  const worldH = 36 * STEP;
+  const worldH = 20 * STEP;
   const visH = vh / scale;
-  if (worldH <= visH) return centerY;
-  const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;
-  const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
+  if (worldH <= visH) return 0;  // 全可见：世界中心（20 格完全对称）
+  const minY = (-20 / 2 * STEP) + 0.5 * STEP + visH / 2;
+  const maxY = (20 / 2 - 1) * STEP + 0.5 * STEP - visH / 2;
   return Math.max(minY, Math.min(maxY, viewY));
 }
 const STEP = 226.4, vh = 1030;
