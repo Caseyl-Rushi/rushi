@@ -231,8 +231,9 @@ const S = (() => {
     const scale = space.scale || 1, x = space.x || 0, y = space.y || 0;
     const width = vp.width || 6, height = vp.height || 4;
     const grain = Math.max(1, Math.floor(scale));
-    const startCol = Math.floor(x / grain) - Math.floor(width / 2);
-    const startRow = Math.floor(y / grain) - Math.floor(height / 2);  // -18 行起，地标列居中
+    // 展开中心按世界格计算（grain 不再压缩中心——否则放大 4 倍时中心格落在展开范围外，覆盖层/getCellAtView 找不到）
+    const startCol = Math.floor(x) - Math.floor(width / 2);
+    const startRow = Math.floor(y) - Math.floor(height / 2);  // -18 行起，地标列居中
     const cells = [];
     for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
       const col = startCol + dc, row = startRow + dr;
