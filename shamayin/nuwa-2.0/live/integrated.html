@@ -2489,7 +2489,14 @@ updateSidebar();
   const BALCONY_COLS = 64, BALCONY_ROWS = 24;  // 16 + 8 呼吸边
 
   // 打断缩放/归位动画（用户拖动时调用——防"拖动撞墙"：归位动画每帧拉回视口）
-  function cancelScaleAnim() { if (scaleAnimId) { cancelAnimationFrame(scaleAnimId); scaleAnimId = null; } zoomAnchor = null; }
+  // 只打断"归位阶段"（currentScale === targetScale：缩放已到位，在拉视口）
+  // 进行中的缩放动画不打断——否则契约壁放大一半被点鼠标打断 → 卡在中间倍率 → 无法进入萤火巷
+  function cancelScaleAnim() {
+    if (scaleAnimId && currentScale === targetScale) {
+      cancelAnimationFrame(scaleAnimId); scaleAnimId = null; zoomAnchor = null;
+      checkSceneSwitch(); render();  // 缩放已到位：立即执行场景切换（防卡在 4 倍阳台）
+    }
+  }
   return { init, render, getCell, requestViewport, cancelScaleAnim, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, closeEavesPanel: () => { eavesPanel = null; render(); },
     eavesClick, eavesSetMode, eavesType, eavesBackspace, getEavesPanel, getEavesNote, getEavesSel,
     issueOpen, issueSetMode, closeIssuePanel, getIssuePanel, issueClick,
