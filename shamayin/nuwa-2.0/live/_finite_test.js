@@ -8,7 +8,7 @@ ok('STREET_END_COL 顶层常量（216）', s.includes('const STREET_END_COL = 21
 ok('卷终 clamp（双向）', s.includes('const maxX = (STREET_END_COL + 0.5) * STEP + STREET_LEADING_MARGIN * STEP;'));
 ok('卷终弹性 clamp', s.includes('if (viewX > maxX) viewX = elasticClamp(viewX, -Infinity, maxX);'));
 ok('卷终硬锁', s.includes('if (viewX > maxX) viewX = maxX;'));
-ok('terrainFor 卷终呼吸边', s.includes('if (col > STREET_END_COL + STREET_LEADING_MARGIN) return \'edge\';'));
+ok('terrainFor 卷终呼吸边（217 起）', s.includes('if (col > STREET_END_COL) return \'edge\';'));
 ok('卷终提示（落 笔）', s.includes("ctx.fillText(isEndCol ? '落 笔' : '卷 首'"));
 
 // 模拟：边界值

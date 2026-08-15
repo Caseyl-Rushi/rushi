@@ -315,7 +315,7 @@ const D = (() => {
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
   function terrainFor(col, row) {
     if (col < 0) return 'edge';  // 卷首呼吸边：地标（col 0）右侧 4 格起
-    if (col > STREET_END_COL + STREET_LEADING_MARGIN) return 'edge';  // 卷终呼吸边：第二段结束（col 216）后 4 格止——画卷有边界
+    if (col > STREET_END_COL) return 'edge';  // 卷终呼吸边：第二段结束（col 216）后立即留白 4 格（217-220 全 edge）——画卷有边界
     if (row < -18 || row >= 18) return 'edge';  // 上下呼吸边：街道带外 4 行（暗色，不生成随机地形）
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标（卷轴第一列·最右）
     if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
