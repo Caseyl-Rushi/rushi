@@ -6,6 +6,6 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('mousedown 打断归位', s.includes('FG.cancelScaleAnim();  // 用户拖动 = 放弃归位'));
 ok('touchstart 打断归位', (s.match(/FG\.cancelScaleAnim\(\);/g) || []).length >= 2);
 ok('cancelScaleAnim 导出', s.includes('function cancelScaleAnim()') && s.includes('cancelScaleAnim,'));
-ok('settle 超时保护', s.includes('++settleFrames > 300'));
+ok('settle 超时保护（函数属性 5s）', s.includes('Date.now() - settleAnchor._t0 > 5000'));
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);
