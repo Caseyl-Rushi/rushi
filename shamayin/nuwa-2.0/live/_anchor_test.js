@@ -22,7 +22,7 @@ for (let i = 0; i < 50; i++) {
 ok('锚点与渲染互逆（随机 50 组）', allInv);
 // 卷尾附近：指向内容区（屏幕左侧=内容）→ 锚点在画卷内
 const wx = s2wX(200);  // 屏幕左侧 = col 大（内容方向）
-ok('指向内容 → 锚点在画卷内', wx > viewX - 400 && wx < viewX);
+ok('指向内容（屏幕左）→ 锚点向卷尾方向（wx 增大）', wx > viewX);
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

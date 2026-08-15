@@ -4,7 +4,7 @@ const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
-ok('zoomAt 存世界点（含房间 wrap）', s.includes('let wx = viewX + (ax - vw2 / 2) / visualScale'));
+ok('zoomAt 存世界点（统一函数·含街道翻转）', s.includes('let wx = screenToWorldX(ax);'));
 ok('pullAnchor 拉向固定世界点', s.includes('viewX += (zoomAnchor.x - viewX) * pull;'));
 ok('仅放大设锚（全场景）', s.includes("zoomAnchor = (dir > 0 && ax !== null"));
 ok('pullAnchor 无守卫（全场景）', s.includes('if (!zoomAnchor) return;'));
