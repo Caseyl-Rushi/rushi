@@ -24,10 +24,10 @@ const STEP = 226.4, vh = 1030;
 // 世界 > 视口（scale=0.3）：锁边界
 const y1 = clampStreetY(-99999, vh, 0.3, STEP);
 const visH = vh / 0.3;
-const expectMin = (-18 * STEP) + 0.5 * STEP + visH / 2;
+const expectMin = (-20 / 2 * STEP) + 0.5 * STEP + visH / 2;
 ok('街道锁上界（首行中心+半视口·20行）', Math.abs(y1 - expectMin) < 1);
 const y2 = clampStreetY(99999, vh, 0.3, STEP);
-const expectMax = (17 * STEP) + 0.5 * STEP - visH / 2;
+const expectMax = (20 / 2 - 1) * STEP + 0.5 * STEP - visH / 2;
 ok('街道锁下界（末行中心-半视口）', Math.abs(y2 - expectMax) < 1);
 // 世界 ≤ 视口：居中（行 0 中心）
 const y3 = clampStreetY(12345, vh, 0.05, STEP);
