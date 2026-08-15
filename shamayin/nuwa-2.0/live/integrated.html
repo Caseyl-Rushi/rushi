@@ -123,7 +123,7 @@ const T = (() => {
   function register(n, c, h) { reg.set(n, { channels: new Set(c), handler: h }); addLog({ type: 'reg', from: n, to: '通衢', channel: 'sys' }); }
   function addFilter(src, fn) { if (!filters.has(src)) filters.set(src, []); filters.get(src).push(fn); }
   function send(raw) {
-    if (!reg.has(raw.from) && raw.from !== '通衢') { addLog({ type: 'blocked', from: raw.from, to: raw.to, channel: raw.channel, reason: '未注册' }); return null; }
+    if (!reg.has(raw.from) && raw.from !== '通衢') { addLog({ type: 'blocked', from: raw.from, to: raw.to, channel: raw.channel, reason: '未注册:' + raw.from + '→' + raw.channel }); return null; }
     const sfs = filters.get(raw.from); if (sfs) { for (const fn of sfs) { const r = fn(raw); if (!r.pass) { addLog({ type: 'blocked', from: raw.from, to: raw.to, channel: raw.channel, reason: r.reason }); return null; } } }
     seq++;
     const p = { id: 'm_' + Date.now() + '_' + seq.toString(36), type: raw.type || 'event', from: raw.from, to: raw.to, channel: raw.channel || 'sys', payload: raw.payload, ts: Date.now(), replyTo: raw.replyTo || null };
