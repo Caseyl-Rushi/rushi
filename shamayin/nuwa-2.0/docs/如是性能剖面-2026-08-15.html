@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 性能剖面与边界</title>
+<style>
+  :root { --bg:#12100e; --card:#1c1917; --line:#2e2a26; --ink:#e8e0d0; --sub:#a89e8e; --accent:#c9a86a; --ok:#7fb069; --warn:#d8a24a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei",system-ui,sans-serif; line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1 { font-size:26px; margin-bottom:6px; }
+  .sub { color:var(--sub); font-size:14px; margin-bottom:26px; }
+  h2 { font-size:19px; margin:32px 0 14px; color:var(--accent); border-left:4px solid var(--accent); padding-left:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
+  .card-title { font-weight:bold; margin-bottom:8px; color:var(--accent); }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin:14px 0; }
+  .metric { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .metric .num { font-size:22px; color:var(--accent); }
+  .metric .lbl { font-size:12px; color:var(--sub); margin-top:2px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#221e1a; color:var(--accent); }
+  .ok { color:var(--ok); } .warn { color:var(--warn); }
+  .note { border-left:3px solid var(--warn); background:#1f1a14; padding:10px 14px; margin:12px 0; font-size:14px; }
+  code { background:#221e1a; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:13px; }
+</style>
+</head>
+<body><div class="wrap">
+<h1>如是 · 性能剖面与边界</h1>
+<div class="sub">2026-08-15 · 基于当前原型实际架构（单文件 Canvas 2D + 模块化 IIFE）</div>
+
+<div class="metrics">
+  <div class="metric"><div class="num">CPU 主导</div><div class="lbl">Canvas 2D 光栅化 + JS 逻辑——不吃显卡</div></div>
+  <div class="metric"><div class="num">世界无限免费</div><div class="lbl">程序化生成 + 按需展开——性能与地图大小无关</div></div>
+  <div class="metric"><div class="num">2 个当前边界</div><div class="lbl">每帧绘制调用数 / canvas 像素面积</div></div>
+  <div class="metric"><div class="num">2 个将来边界</div><div class="lbl">AI 对话延迟 / NPC 模拟量（O(N) tick）</div></div>
+</div>
+
+<h2>核心结论</h2>
+<div class="card">
+<div class="card-title">如是几乎不吃显卡</div>
+<p>Canvas 2D 是 CPU 光栅化（浏览器仅在画布合成时用 GPU）。当前原型不吃显存、不吃着色器、不加载贴图——<strong>单核 CPU + 内存 + 将来的网络（AI）</strong>就是全部。</p>
+</div>
+
+<h2>性能剖面（当前原型）</h2>
+<table>
+<tr><th>层</th><th>受什么影响</th><th>当前边界</th><th>已做的优化</th></tr>
+<tr><td>渲染（CPU 光栅化）</td><td>每帧绘制调用数</td><td>全景 2000+ 格/帧（简化绘制可 60fps）</td><td>视口裁剪、细节降级（&lt;40px 不画装饰）、渐隐</td></tr>
+<tr><td>Canvas 面积</td><td>屏幕尺寸 × devicePixelRatio</td><td>2130×1296 逻辑像素；dpr=2 时 ~1100 万像素/帧</td><td>—（贴图期可降 dpr 上限）</td></tr>
+<tr><td>逻辑（时序 tick）</td><td>NPC 数量 × 每 tick 工作量</td><td>当前几十个 NPC，轻</td><td>—（将来时间切片）</td></tr>
+<tr><td>内存</td><td>展开格数 + 存档</td><td>cells 视口+缓冲（有界）；存档 KB 级</td><td>按需展开、不缓存全地图</td></tr>
+<tr><td>存档（localStorage）</td><td>日记/信物/契约/议题积累</td><td class="warn">5MB 上限（当前 ~KB）</td><td>将来：IndexedDB 或服务器</td></tr>
+<tr><td>网络（将来 AI）</td><td>女娲对话 = 外部 API</td><td class="warn">秒级响应 + 调用成本</td><td>将来：排队/缓存</td></tr>
+</table>
+
+<h2>与传统游戏对比</h2>
+<table>
+<tr><th></th><th>3D 游戏</th><th>2D 精灵游戏</th><th>如是（当前）</th></tr>
+<tr><td>主要瓶颈</td><td>GPU（多边形/着色器）</td><td>GPU 纹理带宽 + CPU</td><td>纯 CPU（JS + 光栅化）</td></tr>
+<tr><td>地图大小</td><td>受显存/流送限制</td><td>受内存限制</td><td>不受限制（程序化按需）</td></tr>
+<tr><td>显卡要求</td><td>高</td><td>中</td><td>几乎无（核显即可）</td></tr>
+<tr><td>加载时间</td><td>资源流送</td><td>贴图加载</td><td>无资源（纯代码生成）</td></tr>
+</table>
+
+<h2>将来的三个真实边界</h2>
+<div class="card">
+<div class="card-title">1. 女娲 AI 化（最大的变量）</div>
+<p>NPC 对话全部走外部 API——每次交互一次网络调用：秒级延迟 + 成本。这是"游戏是活的"的性能代价，需要排队/缓存/本地兜底（口头禅池已在做占位）。</p>
+</div>
+<div class="card">
+<div class="card-title">2. NPC 模拟量（五百罗汉）</div>
+<p>每 tick 全量推进所有 NPC = O(N) 成本。N=几十没问题；N=几百需要时间切片（每 tick 只推进一部分 NPC，分摊到多帧）。</p>
+</div>
+<div class="card">
+<div class="card-title">3. 存档膨胀 + 多人在线</div>
+<p>localStorage 5MB 是硬上限（日记/信物/契约会积累）——将来 IndexedDB 或服务器；多人同步（若做）走 Node.js + Socket.IO。</p>
+</div>
+
+<div class="note">
+<strong>一句话</strong>：如是的性能边界不在"画面"（不吃显卡、世界无限免费），而在 <strong>CPU 单线程的每帧预算</strong> 和 <strong>将来 AI 的每一次对话</strong>。前者已收口（视口展开 + 细节降级 + 节流），后者是设计要提前留的口子。
+</div>
+</div></body></html>
