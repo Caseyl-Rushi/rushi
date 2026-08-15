@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 三个月诞生计划 · 进度更新（2026-08-15）</title>
+<style>
+  :root { --bg:#12100e; --card:#1c1917; --line:#2e2a26; --ink:#e8e0d0; --sub:#a89e8e; --accent:#c9a86a; --ok:#7fb069; --warn:#d8a24a; --bad:#c05b4d; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei",system-ui,sans-serif; line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { font-size:26px; margin-bottom:6px; }
+  .sub { color:var(--sub); font-size:14px; margin-bottom:26px; }
+  h2 { font-size:19px; margin:32px 0 14px; color:var(--accent); border-left:4px solid var(--accent); padding-left:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
+  .card-title { font-weight:bold; margin-bottom:8px; color:var(--accent); }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin:14px 0; }
+  .metric { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .metric .num { font-size:22px; color:var(--accent); }
+  .metric .lbl { font-size:12px; color:var(--sub); margin-top:2px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#221e1a; color:var(--accent); }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  ul, ol { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  code { background:#221e1a; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:13px; }
+</style>
+</head>
+<body><div class="wrap">
+<h1>如是 · 三个月诞生计划 · 进度更新</h1>
+<div class="sub">2026-08-15 · 街道原型重构完成 + 世界架构定调 · 10/31 目标不变</div>
+
+<div class="metrics">
+  <div class="metric"><div class="num">508</div><div class="lbl">断言全绿（0 失败）</div></div>
+  <div class="metric"><div class="num">34 图</div><div class="lbl">正式版地图（省级街道抽象）</div></div>
+  <div class="metric"><div class="num">108×20</div><div class="lbl">每图尺寸（适配 20:9）</div></div>
+  <div class="metric"><div class="num">10/31</div><div class="lbl">首次邀请试玩（不变）</div></div>
+</div>
+
+<h2>一、8/14-8/15 街道重构成果</h2>
+<div class="card">
+<div class="card-title">操控与性能体系（全部验证通过）</div>
+<ul>
+<li><strong>统一坐标公式</strong>：worldToScreenX/Y + screenToWorldX/Y 唯一来源（渲染/点击/平移/缩放/展开共用）</li>
+<li><strong>白边根治</strong>：展开范围动态化 + minVisual 精确填满</li>
+<li><strong>卡顿根治</strong>：渲染裁剪 + 细节降级 + <strong>兜底地形</strong>（画面永不空白）+ <strong>展开异步化</strong>（滑动帧不阻塞）</li>
+<li><strong>卷轴意象</strong>：限长 225 列 · 卷首"卷 首"/卷终"落 笔" · 往右滑=展开</li>
+<li><strong>交互</strong>：clamp 三态 · 惯性优化 · 拖动打断归位 · 覆盖层<strong>属性驱动</strong>（建筑可进）</li>
+<li><strong>免疫与热量</strong>：未注册拦截定位 · 热量衰减温和化 · 新开局 61 修正</li>
+</ul>
+</div>
+
+<h2>二、世界架构部署（正式版定调）</h2>
+<table>
+<tr><th>项</th><th>定义</th></tr>
+<tr><td>萤火巷</td><td>如是世界的<strong>街道原型</strong>（验证机制）</td></tr>
+<tr><td>正式版</td><td>玩家<strong>可选择进入的街</strong>——34 图（省级代表街抽象），逐步开放</td></tr>
+<tr><td>每图</td><td>固定玩家数量 + 相当 NPC（待定）· 地标=当地代表性建筑</td></tr>
+<tr><td>NPC</td><td>模拟某些人性特质（五百罗汉）</td></tr>
+<tr><td>尺寸</td><td><strong>108×20</strong>——纵向 20 = 街道最高（适配手机 20:9）</td></tr>
+</table>
+
+<h2>三、更新后排期</h2>
+<table>
+<tr><th>阶段</th><th>内容</th></tr>
+<tr><td><strong>下一轮 · 布局规划</strong></td><td>街道布局规范草案（道路/建筑/段落节奏/<strong>格子属性表</strong>）· 34 图骨架抽象 · 108×20 参数对齐</td></tr>
+<tr><td>8/17-8/23</td><td>时间海 + 循环闭环 + 记忆五级</td></tr>
+<tr><td>8/24-8/31</td><td>回响 P2 · 议题池扩充 · 善意事件库</td></tr>
+<tr><td>9 月</td><td>roster 结构 · 对话全量 · 视觉管线</td></tr>
+<tr><td>10 月</td><td>内容全量 · 视觉替换 · <strong>10/31 邀请 10-20 人</strong></td></tr>
+</table>
+
+<h2>四、里程碑</h2>
+<table>
+<tr><th>时间</th><th>里程碑</th><th>状态</th></tr>
+<tr><td>8/10</td><td>世界基座</td><td class="ok">✅</td></tr>
+<tr><td>8/13</td><td>规则完整 + 阳台完整</td><td class="ok">✅</td></tr>
+<tr><td><strong>8/15</strong></td><td><strong>街道原型重构 + 世界架构定调</strong></td><td class="ok">✅</td></tr>
+<tr><td>8/31</td><td>布局规划 + 时间海 + 循环闭环</td><td class="warn">新目标</td></tr>
+<tr><td>10/31</td><td><strong>如是诞生：可运行可邀请人</strong></td><td>不变</td></tr>
+</table>
+
+<h2>五、风险</h2>
+<ol>
+<li>布局规划是贴图期咽喉（格子属性表定版前贴图框架无法开始）</li>
+<li>108×20 参数对齐（行数 36→20 影响 minVisual/呼吸边/CELL）</li>
+<li>时间海建议先出最小可用版</li>
+<li>roster 9 月前定版（女娲工厂改读真实数据）</li>
+<li>多人化：架构已预留（34 图固定玩家数），实现为 v2 加分项</li>
+</ol>
+</div></body></html>
