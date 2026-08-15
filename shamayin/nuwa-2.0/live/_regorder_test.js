@@ -1,0 +1,11 @@
+const fs = require('fs');
+const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
+const i = s.indexOf('function init() {', s.indexOf('T.register'));
+const seg = s.substring(i, i + 500);
+let pass = 0, fail = 0;
+const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
+ok('注册在 resize 前', seg.indexOf("T.register('浮光'") < seg.indexOf('resize(); window.addEventListener'));
+ok('resize 在 checkSceneSwitch 前', seg.indexOf('resize(); window.addEventListener') < seg.indexOf('checkSceneSwitch();'));
+ok('requestViewport 在最后', seg.indexOf('requestViewport();') > seg.indexOf('checkSceneSwitch();'));
+console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+process.exit(fail ? 1 : 0);
