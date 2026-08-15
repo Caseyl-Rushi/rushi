@@ -237,7 +237,7 @@ const S = (() => {
     const cells = [];
     for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
       const col = startCol + dc, row = startRow + dr;
-      if (row < -18 || row >= 18) continue;  // 萤火巷 36 行（-18~17），地标 (0,0) 居中
+      if (row < -STREET_ROWS / 2 || row >= STREET_ROWS / 2) continue;  // 萤火巷 36 行（-18~17），地标 (0,0) 居中
       const id = cellId(col, row, grain);
       // 注册表没有时：新建默认对象并【写回注册表】——
       // 否则后续 attachBatch 注入更新的是注册表，而 cells 里的 attached 是独立对象，永远看不到注入的地形
@@ -476,13 +476,7 @@ const D = (() => {
   function scheduleNPCs(hh) {
     // 遍历所有已生成的 NPC（从阵元注册表取）
     // 用 NPC 的 id 哈希决定它的作息模板
-    const SHIFTS = [
-      { name: '早班',   hours: [6, 7, 8, 9, 10, 11, 12] },     // 面包店/茶馆
-      { name: '午班',   hours: [10, 11, 12, 13, 14, 15, 16] },  // 商铺/图书馆
-      { name: '晚班',   hours: [14, 15, 16, 17, 18, 19, 20] },  // 麻将馆/修理铺
-      { name: '全天',   hours: [8, 10, 12, 14, 16, 18, 20] },   // 公园散步/护士
-      { name: '深夜',   hours: [20, 22, 0, 2, 4] }               // 路灯下/夜班
-    ];
+    
     const cells = currentCells;
     if (!cells || !cells.length) return;
     // 当前格位中哪些有建筑
@@ -1092,9 +1086,7 @@ const FG = (() => {
       if (hit(R.px + 16 + i * (tabW + 8), tabY, tabW, tabH)) return 'tab:' + TERMINAL_TABS[i].id;
     }
     // 内容区命中：diary tab 按钮（与渲染同款几何）
-    const tabW2 = 76, tabH2 = 30, tabY2 = R.py + 38;
-    const contentY2 = tabY2 + tabH2 + 10;
-    if (terminalTab === 'diary') {
+        if (terminalTab === 'diary') {
       if (diaryMode === 'list' && hit(R.px + 16, R.py + R.ph - 52, 100, 36)) return 'diary:new';
       if (diaryMode === 'write') {
         if (hit(R.px + 16, R.py + R.ph - 52, 80, 36)) return 'diary:cancel';
@@ -1579,7 +1571,6 @@ const FG = (() => {
     }
     // 最小视觉比例：无论缩到多小，格子在屏幕上始终撑满（街道36行/房间16行塞满屏幕高度）
     // 逻辑缩放 currentScale 不受影响——钻层检测继续走真实值
-    const gridRows = sceneMode === 'street' ? 36 : 24;  // 阳台 24 行（含呼吸边）
     // 呼吸边宁可溢出不能留白：房间最小缩放 = 网格高度 ≥ 视口 + 2 格（上下各溢出 1 格），
     // 贴图期画面才能牢牢锁在屏幕内；溢出部分由暗色呼吸边承接，无白边
     // 三态尺寸适配：精确填满（不加额外偏移——呼吸边只是视觉延伸，不参与世界边界）
@@ -1608,13 +1599,9 @@ const FG = (() => {
       ctx.globalAlpha = 1;  // 每轮循环先复位透明度：任何分支提前 return 都不影响下一格
       const worldPX = cell.space.col * STEP + STEP / 2;
       const worldPY = cell.space.row * STEP + STEP / 2;
-      // 街道卷轴：col 大 → 屏幕左（地标 col 0 在右，呼吸边更右，街道往左无限展开）
-      const x = sceneMode === 'street'
-        ? (viewX - worldPX) * visualScale + vw / 2
-        : (worldPX - viewX) * visualScale + vw / 2;
-      // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
-      // 垂直位置完全由 viewY 决定（最小缩放时 viewY=gridH/2 已居中，上下对称）
-      const y = (worldPY - viewY) * visualScale + vh / 2;
+      // 统一变换（唯一公式来源）：街道翻转 / 阳台环视由 worldToScreenX 自动处理
+      const x = worldToScreenX(worldPX);
+      const y = worldToScreenY(worldPY);
       const sSTEP = STEP * visualScale;   // 屏幕上的格距
       const sCELL = CELL * visualScale;   // 屏幕上的格宽
       const detail = sCELL >= 40 ? 1 : 0;  // 细节降级：小格子（全景/缩小）不画装饰——性能关键（全景 2000+ 格 × 装饰 = 卡顿）
@@ -2522,7 +2509,6 @@ updateSidebar();
         render(); return;
       }
       const dprA = window.devicePixelRatio || 1;
-      const vw2 = cv.width / dprA, vh2 = cv.height / dprA;
       targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       // 仅放大聚焦（缩小 = 屏幕中心缩放，画面不动——退远看全景不需要跟手）
       zoomAnchor = (dir > 0 && ax !== null && ax !== undefined) ? (() => {
@@ -2573,7 +2559,6 @@ updateSidebar();
   // xMode：横向三态——'elastic'（拖拽/惯性：留白尽头橡皮筋）/'lock'（松手回正）/'free'（缩放聚焦：横向自由，锚点不失效）
   function clampCamera(elastic, xMode = 'lock') {  // xMode 默认硬锁：漏传也安全（仅显式 'free' 才放开横向）
     const dprC = window.devicePixelRatio || 1;
-    const vwC = cv.width / dprC, vhC = cv.height / dprC;
     if (sceneMode === 'balcony') {
       // 阳台：行 0~23，中心行 = 11.5（中心 Y = 11.5×STEP）
       const centerY = 11.5 * STEP;
