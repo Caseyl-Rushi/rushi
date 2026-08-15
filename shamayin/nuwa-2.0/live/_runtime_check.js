@@ -1,13 +1,13 @@
-// 运行时引用验证：完整沙箱（含 location）
 const vm = require('vm');
 const fs = require('fs');
 const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
 const m = s.match(/<script>([\s\S]*?)<\/script>/);
+const fakeEl = () => ({ textContent: '', style: {}, classList: { add: () => {}, remove: () => {} }, addEventListener: () => {}, appendChild: () => {}, focus: () => {}, blur: () => {}, value: '', clientWidth: 1280, clientHeight: 720, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
 const sandbox = {
   window: { devicePixelRatio: 1, location: { search: '' }, dispatchEvent: () => {}, addEventListener: () => {} },
   location: { search: '' },
-  cv: { width: 1280, height: 720, getContext: () => ({ measureText: () => ({ width: 10 }) }) },
-  document: { getElementById: () => null, addEventListener: () => {}, body: { classList: { add: () => {} } } },
+  cv: { width: 1280, height: 720, getContext: () => ({ measureText: () => ({ width: 10 }), createRadialGradient: () => ({ addColorStop: () => {} }) }) },
+  document: { getElementById: () => fakeEl(), addEventListener: () => {}, body: { classList: { add: () => {} } }, createElement: () => fakeEl() },
   console, Date, Math, JSON, setTimeout, clearTimeout, setInterval, clearInterval,
   localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
   requestAnimationFrame: () => 0, cancelAnimationFrame: () => {},
