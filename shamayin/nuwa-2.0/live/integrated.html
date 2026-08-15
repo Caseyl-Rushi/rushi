@@ -1873,6 +1873,7 @@ const FG = (() => {
     // 建筑内部覆盖层：只对 NPC 所在的建筑格触发（空建筑不出九宫格）
     if (sceneMode === 'street' && !overlayMode && currentScale >= 4 && targetScale >= 4) {
       const cc = getCellAtView();
+      if (window.location.search.includes('debug=1')) console.log('[覆盖层] 触发检查: scale=' + currentScale.toFixed(2) + '/' + targetScale.toFixed(2) + ' 中心格=' + (cc ? cc.space.col + ',' + cc.space.row + ' npc=' + (cc.attached?.npc ? cc.attached.npc.name : '无') : 'null') + ' cells=' + cells.length);
       if (cc && cc.attached?.npc) {
         overlayMode = 'interior'; overlayScale = 1;
         currentScale = 3; targetScale = 3;  // 弹出同时街道回缩到 3（低于触发阈值，退出时不再重复弹）
