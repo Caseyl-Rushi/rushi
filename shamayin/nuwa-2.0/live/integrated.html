@@ -2559,6 +2559,7 @@ updateSidebar();
   // xMode：横向三态——'elastic'（拖拽/惯性：留白尽头橡皮筋）/'lock'（松手回正）/'free'（缩放聚焦：横向自由，锚点不失效）
   function clampCamera(elastic, xMode = 'lock') {  // xMode 默认硬锁：漏传也安全（仅显式 'free' 才放开横向）
     const dprC = window.devicePixelRatio || 1;
+    const vhC = cv.height / dprC;  // 视口高（vwC 已随横向代码删除，只留 vhC）
     if (sceneMode === 'balcony') {
       // 阳台：行 0~23，中心行 = 11.5（中心 Y = 11.5×STEP）
       const centerY = 11.5 * STEP;
