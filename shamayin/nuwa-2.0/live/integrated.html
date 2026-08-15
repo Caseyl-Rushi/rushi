@@ -1313,7 +1313,7 @@ const FG = (() => {
 
   function init() {
     cv = document.getElementById('c'); ctx = cv.getContext('2d');
-    resize(); window.addEventListener('resize', resize);
+    // 注册提前（防 resize→render→requestViewport 在注册前被免疫拦截："未注册:浮光→grid.expand"）
     T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact', 'issue.interact'], p => {
       if (p.channel === 'issue.interact' && p.type === 'response') {
         const keepDetail = issuePanel && issuePanel.mode === 'detail' && issuePanel.current;
@@ -1407,6 +1407,7 @@ const FG = (() => {
         show({ npc: p.payload.npc, quote: p.payload.quote }); render();
       }
     });
+    resize(); window.addEventListener('resize', resize);  // 注册完成后才允许 resize（其 render 会发请求）
     checkSceneSwitch();  // 先确定场景（根据 currentScale）
     requestViewport();   // 再根据已确定的场景请求数据
     requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
