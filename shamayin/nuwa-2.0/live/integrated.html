@@ -2545,7 +2545,6 @@ updateSidebar();
         else if (overlayScale > 2) overlayScale = 2;
         render(); return;
       }
-      const dprA = window.devicePixelRatio || 1;
       targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
       // 仅放大聚焦（缩小 = 屏幕中心缩放，画面不动——退远看全景不需要跟手）
       zoomAnchor = (dir > 0 && ax !== null && ax !== undefined) ? (() => {
