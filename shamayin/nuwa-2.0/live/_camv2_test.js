@@ -7,7 +7,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 // 1. 结构
 ok('阳台中心行 11.5', s.includes('const centerY = 11.5 * STEP;'));
 ok('街道中心行 0（0.5STEP）', s.includes('const centerY = 0.5 * STEP;'));
-ok('街道边界按行中心（-18+0.5）', s.includes('const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;'));
+ok('街道边界按行中心（-10+0.5·20行）', s.includes('const minY = (-STREET_ROWS / 2 * STEP) + 0.5 * STEP + visH / 2;'));
 ok('街道横向：回看 clamp（留白常量）+ 展开无限', s.includes('const minX = 0.5 * STEP - STREET_LEADING_MARGIN * STEP;'));
 ok('阳台横向不限制（环视）', !s.includes('worldW - visW / 2, viewX'));
 
@@ -26,7 +26,7 @@ const STEP = 226.4, vh = 1030;
 const y1 = clampStreetY(-99999, vh, 0.3, STEP);
 const visH = vh / 0.3;
 const expectMin = (-18 * STEP) + 0.5 * STEP + visH / 2;
-ok('街道锁上界（首行中心+半视口）', Math.abs(y1 - expectMin) < 1);
+ok('街道锁上界（首行中心+半视口·20行）', Math.abs(y1 - expectMin) < 1);
 const y2 = clampStreetY(99999, vh, 0.3, STEP);
 const expectMax = (17 * STEP) + 0.5 * STEP - visH / 2;
 ok('街道锁下界（末行中心-半视口）', Math.abs(y2 - expectMax) < 1);

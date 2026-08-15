@@ -301,13 +301,13 @@ const D = (() => {
   // 连续性地形：同场景滚动时地形自然衔接（扭头感）
   // 檐下格：每段 3 个，种子 = 段索引×31 + 季节（同段同季世界一致，跨季位置变化）
   function isEavesCell(col, row) {
-    if (row < -18 || row >= 18) return false;
+    if (row < -STREET_ROWS / 2 || row >= STREET_ROWS / 2) return false;
     const segIdx = Math.floor(col / 108);
     const seasonNum = { '春': 0, '夏': 1, '秋': 2, '冬': 3 }[CL.now().season] || 0;
     const seed = segIdx * 31 + seasonNum;
     for (let i = 0; i < 3; i++) {
       const ecol = segIdx * 108 + ((seed * 7 + i * 13) % 108);
-      const erow = ((seed * 11 + i * 17) % 36) - 18;
+      const erow = ((seed * 11 + i * 17) % STREET_ROWS) - STREET_ROWS / 2;
       if (col === ecol && row === erow) return true;
     }
     return false;
@@ -317,7 +317,7 @@ const D = (() => {
   function terrainFor(col, row) {
     if (col < 0) return 'edge';  // 卷首呼吸边：地标（col 0）右侧 4 格起
     if (col > STREET_END_COL) return 'edge';  // 卷终呼吸边：第二段结束（col 216）后立即留白 4 格（217-220 全 edge）——画卷有边界
-    if (row < -18 || row >= 18) return 'edge';  // 上下呼吸边：街道带外 4 行（暗色，不生成随机地形）
+    if (row < -STREET_ROWS / 2 || row >= STREET_ROWS / 2) return 'edge';  // 上下呼吸边：街道带外（暗色，不生成随机地形）
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标（卷轴第一列·最右）
     if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
     if (isEavesCell(col, row)) return 'eaves';  // 檐下格（交换·物候）
@@ -1498,7 +1498,7 @@ const FG = (() => {
       // 首次进入：地标居中（世界坐标，先算 tempScale 再换算）
       const dprS = window.devicePixelRatio || 1;
       const vwS = cv.width / dprS, vhS = cv.height / dprS;
-      const tempMin = vhS / (36 * STEP);
+      const tempMin = vhS / (STREET_ROWS * STEP);
       const tempScale = Math.max(currentScale, tempMin);
       const halfW = (vwS / 2) / tempScale;
       viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.0);  // 地标居中（更平衡的初始视角）
@@ -2437,7 +2437,7 @@ updateSidebar();
   function fbHash(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + 0x72757368 + salt) >>> 0); }
   function fbTerrainFor(col, row) {
     if (col < 0 || col > STREET_END_COL) return 'edge';  // 卷首/卷终呼吸边
-    if (row < -18 || row >= 18) return 'edge';           // 上下呼吸边
+    if (row < -STREET_ROWS / 2 || row >= STREET_ROWS / 2) return 'edge';  // 上下呼吸边
     if (col === 0 && row === 0) return 'landmark';
     return FB_TERRAINS[Math.abs(fbHash(col, row, 0)) % FB_TERRAINS.length];
   }
@@ -2576,7 +2576,7 @@ updateSidebar();
         if (ultra) return Math.min(vw / worldW, vh / worldH);
         return Math.max(vw / worldW, vh / worldH);
       }
-      return vh / (36 * STEP);
+      return vh / (STREET_ROWS * STEP);  // 20 行恰好纵向填满（适配 20:9·Casey 定调）
     })());
   }
 
@@ -2609,14 +2609,14 @@ updateSidebar();
       }
       // 阳台横向由环视（wrap）处理，无需额外限制
     } else if (sceneMode === 'street') {
-      // 街道：行 -18~17，中心行 = 0（中心 Y = 0.5×STEP）
+      // 街道：行 -10~9（20 行），中心行 = 0（中心 Y = 0.5×STEP）
       const centerY = 0.5 * STEP;
-      const worldH = 36 * STEP;
+      const worldH = STREET_ROWS * STEP;
       const visH = vhC / visualScale;
       if (worldH <= visH) viewY = centerY;
       else {
-        const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;
-        const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
+        const minY = (-STREET_ROWS / 2 * STEP) + 0.5 * STEP + visH / 2;
+        const maxY = (STREET_ROWS / 2 - 1) * STEP + 0.5 * STEP - visH / 2;
         viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
       }
       // 横向：卷首（地标中心 - 留白）到卷终（第二段结束 + 留白）——画卷有边界（限长）
@@ -3238,7 +3238,7 @@ const BR = (() => {
     for (let seg = 0; seg < 2; seg++) {
       const seedBase = seg * 31 + seasonNum;
       const col = seg * 108 + ((seedBase * 7) % 108);
-      const row = ((seedBase * 11) % 36) - 18;
+      const row = ((seedBase * 11) % STREET_ROWS) - STREET_ROWS / 2;
       const key = col + '_' + row;
       if (!playerData.eaves[key]) {
         playerData.eaves[key] = {

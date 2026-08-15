@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('minVisual 三态（细长屏判断）', s.includes('const ultra = vw / vh > 2 || vw / vh < 0.5;'));
 ok('细长屏全可见（min）', s.includes('return Math.min(vw / worldW, vh / worldH);'));
 ok('常规全覆盖（max 精确无溢出）', s.includes('return Math.max(vw / worldW, vh / worldH);'));
-ok('街道纵向填满', s.includes('return vh / (36 * STEP);'));
+ok('街道纵向填满（20行）', s.includes('return vh / (STREET_ROWS * STEP);'));
 ok('touch-action:none', s.includes('touch-action:none'));
 ok('惯性设备阻尼（加快衰减）', s.includes("('ontouchstart'in window)?0.88:0.93"));
 

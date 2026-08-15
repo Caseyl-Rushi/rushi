@@ -6,7 +6,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 // 1. 源码公式
 ok('房间 minVisual 精确全覆盖', s.includes('return Math.max(vw / worldW, vh / worldH);'));
-ok('街道 36 行精确填满', s.includes('return vh / (36 * STEP);'));
+ok('街道 20 行精确填满', s.includes('return vh / (STREET_ROWS * STEP);'));
 
 // 2. 覆盖模拟（同款公式 + viewY clamp）
 const STEP = 40, vh = 940;

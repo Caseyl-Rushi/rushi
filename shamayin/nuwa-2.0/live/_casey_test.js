@@ -6,15 +6,15 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 
 // 1. minVisual 精确（去 +2STEP）
 ok('阳台全覆盖 = max(vw/worldW, vh/worldH) 无偏移', s.includes('return Math.max(vw / worldW, vh / worldH);'));
-ok('街道 = vh/(36*STEP) 无偏移', s.includes('return vh / (36 * STEP);'));
+ok('街道 = vh/(STREET_ROWS*STEP) 无偏移', s.includes('return vh / (STREET_ROWS * STEP);'));
 ok('不再有 +2*STEP 偏移', !s.includes('(vw + 2 * STEP) / worldW') && !s.includes('(vh + 2 * STEP) / (44 * STEP)'));
 
 // 2. clampCamera 街道
-ok('街道 worldH = 36*STEP', s.includes('const worldH = 36 * STEP;'));
+ok('街道 worldH = STREET_ROWS*STEP（20）', s.includes('const worldH = STREET_ROWS * STEP;'));
 ok('街道横向完全自由', !s.includes('viewX = Math.max(minX, viewX);'));
 
 // 3. 初始 viewX 世界坐标
-ok('tempScale 计算', s.includes('const tempMin = vhS / (36 * STEP);') && s.includes('const halfW = (vwS / 2) / tempScale;'));
+ok('tempScale 计算', s.includes('const tempMin = vhS / (STREET_ROWS * STEP);') && s.includes('const halfW = (vwS / 2) / tempScale;'));
 ok('初始 viewX = 0.5STEP + halfW*0.0（居中）', s.includes('0.5 * STEP + halfW * 0.0'));
 
 // 4. 模拟：初始地标在屏幕右 2/3
