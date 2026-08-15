@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('getMinVisual 提取（render 共用）', s.includes('const minVisual = getMinVisual(vw, vh);'));
 ok('getMinVisual 定义', s.includes('function getMinVisual(vw, vh)'));
 ok('requestViewport 动态化', s.includes('const visCols = Math.ceil(vwR / (STEP * visScale));'));
-ok('横向回看 clamp（留白 4 格）', s.includes('const minX = 0.5 * STEP - 4 * STEP;'));
+ok('横向回看 clamp（留白常量）', s.includes('const minX = 0.5 * STEP - STREET_LEADING_MARGIN * STEP;'));
 
 // 模拟：展开范围 vs 可见范围（用 Casey 日志真实窗口 2130×1296）
 const STEP = 165.7;  // CELL 解耦后 ~152+gap

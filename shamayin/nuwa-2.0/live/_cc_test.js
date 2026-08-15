@@ -4,7 +4,7 @@ const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
-ok('clampCamera 三态签名', s.includes('function clampCamera(elastic, xMode) {'));
+ok('clampCamera 三态签名（默认 lock）', s.includes("function clampCamera(elastic, xMode = 'lock')"));
 ok('旧 clampBalconyViewY 已移除', !s.includes('clampBalconyViewY'));
 ok('render 统一调用（横向自由）', s.includes("if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera(false, 'free');"));
 ok('pan 阳台调用（拖拽弹性）', s.includes('clampCamera(dx !== 0 || dy !== 0);'));

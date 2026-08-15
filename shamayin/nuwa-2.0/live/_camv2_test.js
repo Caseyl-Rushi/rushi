@@ -8,7 +8,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 ok('阳台中心行 11.5', s.includes('const centerY = 11.5 * STEP;'));
 ok('街道中心行 0（0.5STEP）', s.includes('const centerY = 0.5 * STEP;'));
 ok('街道边界按行中心（-18+0.5）', s.includes('const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;'));
-ok('街道横向：回看 clamp（留白 4 格）+ 展开无限', s.includes('const minX = 0.5 * STEP - 4 * STEP;'));
+ok('街道横向：回看 clamp（留白常量）+ 展开无限', s.includes('const minX = 0.5 * STEP - STREET_LEADING_MARGIN * STEP;'));
 ok('阳台横向不限制（环视）', !s.includes('worldW - visW / 2, viewX'));
 
 // 2. 模拟：街道纵向边界（行中心）

@@ -58,7 +58,7 @@ ok('弹性：下界压缩', Math.abs(elasticClamp(-100, min, max, 100) - 485) < 
 ok('弹性：界内不动', elasticClamp(1000, min, max, 100) === 1000);
 ok('弹性：允许越界半格', elasticClamp(1550, min, max, 100) === 1515 && elasticClamp(1550, min, max, 100) > max);
 // clampCamera 有 elastic 参数
-ok('clampCamera 三态签名', s.includes('function clampCamera(elastic, xMode) {'));
+ok('clampCamera 三态签名（默认 lock）', s.includes("function clampCamera(elastic, xMode = 'lock')"));
 ok('pan 拖拽中弹性（阳台）', s.includes('clampCamera(dx !== 0 || dy !== 0);'));
 // 松手回正：硬锁路径仍在（render/pullAnchor 调用 clampCamera() 默认硬锁）
 ok('松手回正（pan(0,0) 硬锁）', s.includes('FG.pan(0,0);') || s.includes('FG.pan(0,0)'));
