@@ -22,7 +22,7 @@ ok('不超出屏幕', topY >= -0.01 && botY <= vh + 0.01);
 ok('余量合理（约半格~一格）', topGap > 20 && topGap < 80);
 
 // 3. 点击换算与渲染一致（无偏移补偿）
-ok('点击换算纯净（无补偿）', s.includes('const worldPY = viewY + (ey - vh / 2) / visualScale;'));
+ok('点击换算走统一公式', s.includes('const worldPY = screenToWorldY(ey);'));
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

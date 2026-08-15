@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>相机视口方案：白边·漂移·卡顿的根治</title>
+<style>
+  :root { --bg:#12100e; --card:#1c1917; --line:#2e2a26; --ink:#e8e0d0; --sub:#a89e8e; --accent:#c9a86a; --ok:#7fb069; --bad:#c05b4d; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei",system-ui,sans-serif; line-height:1.7; padding:32px 16px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:26px; margin-bottom:6px; letter-spacing:1px; }
+  .sub { color:var(--sub); font-size:14px; margin-bottom:28px; }
+  h2 { font-size:19px; margin:34px 0 14px; color:var(--accent); border-left:4px solid var(--accent); padding-left:10px; }
+  h3 { font-size:16px; margin:20px 0 8px; }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:12px 0; }
+  .card-title { font-weight:bold; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#221e1a; color:var(--accent); }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin:14px 0; }
+  .metric { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .metric .num { font-size:24px; color:var(--accent); }
+  .metric .lbl { font-size:12px; color:var(--sub); margin-top:2px; }
+  code { background:#221e1a; border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:13px; font-family:Consolas,monospace; color:#d8c9a8; }
+  pre { background:#1a1713; border:1px solid var(--line); border-radius:8px; padding:14px 16px; overflow-x:auto; margin:10px 0; font-size:13px; font-family:Consolas,monospace; color:#d8c9a8; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  ul, ol { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  .note { border-left:3px solid var(--accent); background:#1f1a14; padding:10px 14px; margin:12px 0; font-size:14px; }
+</style>
+</head>
+<body><div class="wrap">
+<h1>相机视口方案：白边·漂移·卡顿的根治</h1>
+<div class="sub">如是 · 2026-08-15 · 两天任务：整理方案 → 实施 → 回归验证</div>
+
+<div class="metrics">
+  <div class="metric"><div class="num">4 类</div><div class="lbl">要根治的问题（白边/漂移/卡顿/初始偏移）</div></div>
+  <div class="metric"><div class="num">1 个</div><div class="lbl">单一相机对象 + 统一变换公式</div></div>
+  <div class="metric"><div class="num">3 种</div><div class="lbl">场景约束（阳台环视/街道无限/星球占位）</div></div>
+  <div class="metric"><div class="num">432 项</div><div class="lbl">现存断言回归基线</div></div>
+</div>
+
+<h2>一、问题回顾</h2>
+<table>
+<tr><th>问题</th><th>现象</th><th>根因</th></tr>
+<tr><td class="bad">白边</td><td>缩到最小有空白</td><td>minVisual 加了 2×STEP 偏移 / 0.15 下限托住缩放</td></tr>
+<tr><td class="bad">漂移</td><td>纵向整体偏离</td><td>中心行用了 worldH/2，实际行中心 = row×STEP + 0.5×STEP</td></tr>
+<tr><td class="bad">卡顿</td><td>缩放时弹跳</td><td>clampCamera 硬性横向限制与 pullAnchor 打架</td></tr>
+<tr><td class="bad">初始偏移</td><td>进入街道位置不对</td><td>初始 viewX 用了屏幕像素没除 scale</td></tr>
+</table>
+<p><strong>共同根因</strong>：渲染、点击、平移、缩放、初始化的坐标公式分散多处，各写各的。业内成熟做法是——<strong>一个 camera 对象 + 一组统一变换函数</strong>，所有逻辑从同一公式推导。</p>
+
+<h2>二、业内成熟方案</h2>
+<div class="card">
+<div class="card-title">cover / contain（CSS object-fit 数学）</div>
+<p><code>cover</code>（填满裁剪）= <code>scale = Math.max(vw/worldW, vh/worldH)</code>——无空白，边缘被裁；<code>contain</code>（全可见留白）= <code>Math.min(...)</code>——全部看到，留 letterbox/pillarbox。</p>
+</div>
+<div class="card">
+<div class="card-title">锚点缩放（zoom at point）</div>
+<p>保持鼠标/触摸点下的世界内容不动：<code>world = camera + (screen - screenCenter) / scale</code>（缩放前算一次）→ <code>camera += (anchorWorld - camera) * pull</code>（逐帧收敛）。</p>
+</div>
+<div class="card">
+<div class="card-title">相机边界 + 平滑（Godot Camera2D limits）</div>
+<p><code>limit_left/right/top/bottom</code>：硬边界（世界 ≤ 视口 → 居中；世界 > 视口 → 锁边界）；<code>position_smoothing</code>：跟随平滑（等价我们的 pullAnchor/settleAnchor）。</p>
+</div>
+<div class="card">
+<div class="card-title">单一事实来源</div>
+<p><code>camera = { x, y, zoom }</code>，所有变换（渲染/点击/平移/缩放/约束）只从它推导。</p>
+</div>
+
+<h2>三、如是方案</h2>
+<h3>统一相机模型</h3>
+<pre>camera = { x: viewX, y: viewY, zoom: visualScale }
+
+worldToScreenX(wx) = (wx - camera.x) * camera.zoom + vw/2
+worldToScreenY(wy) = (wy - camera.y) * camera.zoom + vh/2
+screenToWorldX(sx) = camera.x + (sx - vw/2) / camera.zoom
+screenToWorldY(sy) = camera.y + (sy - vh/2) / camera.zoom</pre>
+
+<h3>每场景约束</h3>
+<table>
+<tr><th>场景</th><th>世界形状</th><th>最小缩放（全屏填充）</th><th>相机约束</th></tr>
+<tr><td>阳台</td><td>64×24 环视（wrap）</td><td>常规 cover：<code>max(vw/64S, vh/24S)</code>；ultra 细长屏 contain：<code>min(...)</code></td><td>Y：行 0~23 中心行 11.5×STEP；X：wrap 环视不约束</td></tr>
+<tr><td>街道</td><td>横向无限 + 36 行</td><td>cover 纵向填满：<code>vh/(36×STEP)</code></td><td>Y：行 -18~17 中心行 0.5×STEP；X：完全自由</td></tr>
+<tr><td>星球</td><td>贴图期</td><td>占位</td><td>占位</td></tr>
+</table>
+
+<h3>呼吸边原则（"如是"特有）</h3>
+<div class="note">业内 cover 裁掉的边缘，我们用<strong>呼吸边</strong>承接：房间网格 = 视口 + 2 格、街道 36 行带 + 8 行呼吸边——<strong>宁可溢出不能留白</strong>（Casey 拍板）。</div>
+
+<h2>四、实施清单</h2>
+<ol>
+<li><strong>集中变换</strong>：worldToScreen / screenToWorld / clampCamera / zoomAt 成为唯一公式来源；渲染、getCell、pan、初始位置全部改为调用它们</li>
+<li><strong>验证矩阵</strong>：现存 432 断言 + 新增"统一公式一致性"断言（渲染/点击/平移互逆）</li>
+<li><strong>debug 面板</strong>：?debug=1 保留，输出 camera 对象完整状态</li>
+<li><strong>回归</strong>：三态适配（桌面/手机/平板）、缩放锚点、场景切换、持久化</li>
+</ol>
+
+<h2>五、验证标准</h2>
+<table>
+<tr><th>操作</th><th>期望</th></tr>
+<tr><td>阳台缩到最小</td><td>全景居中（11.5×STEP），无白边</td></tr>
+<tr><td>街道缩到最小</td><td>36 行恰好填满，行 0 居中，无白边</td></tr>
+<tr><td>放大聚焦</td><td>指向点内容原地放大，无漂移无卡顿</td></tr>
+<tr><td>横向拖动</td><td>街道无限自由，阳台环视</td></tr>
+<tr><td>点击</td><td>与渲染完全一致（互逆公式）</td></tr>
+<tr><td>场景往返</td><td>位置保持，无跳变</td></tr>
+</table>
+
+<p class="sub" style="margin-top:30px">* 方案待 Casey 确认后实施。参考：MDN object-fit / Smashing Magazine / KonvaJS docs / WebGL Fundamentals / Godot Camera2D docs / AntV Infinite Canvas tutorial。</p>
+</div></body></html>

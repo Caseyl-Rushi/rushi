@@ -2387,15 +2387,38 @@ updateSidebar();
     } catch(e) { try { c.restore(); } catch(e2) {} if (window.location.search.includes('debug=1')) console.error('[契约壁]', e && e.message ? e.message : e); }
   }
 
-  function getCell(ex, ey) {
-  if (overlayMode) return null;
-    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
-    // 屏幕坐标 → 世界像素坐标 → 世界格坐标
-    // 街道卷轴翻转：col 大 → 屏幕左
-    const worldPX = sceneMode === 'street'
+  // 统一坐标变换（唯一公式来源）：渲染/点击/平移/缩放全部基于同一组互逆公式
+  // 街道翻转：col 大 → 屏幕左（世界坐标"翻转"后渲染，地标 col 0 在右侧）
+  function worldToScreenX(worldPX) {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr;
+    return sceneMode === 'street'
+      ? (viewX - worldPX) * visualScale + vw / 2
+      : (worldPX - viewX) * visualScale + vw / 2;
+  }
+  function worldToScreenY(worldPY) {
+    const dpr = window.devicePixelRatio || 1;
+    const vh = cv.height / dpr;
+    return (worldPY - viewY) * visualScale + vh / 2;
+  }
+  function screenToWorldX(ex) {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr;
+    return sceneMode === 'street'
       ? viewX - (ex - vw / 2) / visualScale
       : viewX + (ex - vw / 2) / visualScale;
-    const worldPY = viewY + (ey - vh / 2) / visualScale;
+  }
+  function screenToWorldY(ey) {
+    const dpr = window.devicePixelRatio || 1;
+    const vh = cv.height / dpr;
+    return viewY + (ey - vh / 2) / visualScale;
+  }
+
+  function getCell(ex, ey) {
+  if (overlayMode) return null;
+    // 屏幕坐标 → 世界像素坐标 → 世界格坐标（统一公式：与渲染互逆）
+    const worldPX = screenToWorldX(ex);
+    const worldPY = screenToWorldY(ey);
     const col = Math.floor(worldPX / STEP);
     const row = Math.floor(worldPY / STEP);
     if (window.location.search.includes('debug=1')) console.log('[点击] getCell', ex, ey, '→', col + ',' + row, '场景', sceneMode);
@@ -2433,14 +2456,14 @@ updateSidebar();
         viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        clampCamera();  // 自适应锁边（世界>视口可环视，≤视口居中）
+        clampCamera(true);  // 拖拽中：弹性回弹（软）
         render();
         return;
       }
       // 街道卷轴：方向翻转后 pan 反号（向左拖 → 内容左移 → 卷轴往左展开）
       viewX += dx / visualScale;
       viewY -= dy / visualScale;
-      clampCamera();
+      clampCamera(true);  // 拖拽中：弹性回弹（软）
       requestViewport();
       render();
     },
@@ -2476,9 +2499,19 @@ updateSidebar();
   // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
   // 房间 viewY clamp（单一实现：pan / pullAnchor / render 共用，防未来改两处）
+  // 弹性回弹：拖拽中允许越界半格，越界部分压缩（橡皮筋感）；松手后硬锁回正
+  function elasticClamp(v, min, max) {
+    const over = 0.5 * STEP;  // 允许越界半格（视觉上像拉橡皮筋）
+    v = Math.max(min - over, Math.min(max + over, v));
+    if (v < min) return min + (v - min) * 0.3;  // 越界部分压缩
+    if (v > max) return max + (v - max) * 0.3;
+    return v;
+  }
+
   // 相机自适应锁边：中心行偏移正确（行中心 = row×STEP + 0.5×STEP）
   // 世界 ≤ 视口 → 居中；世界 > 视口 → 锁边界（按行中心计算）
-  function clampCamera() {
+  // elastic=true（拖拽中）→ 软回弹；默认（松手/缩放/渲染）→ 硬锁回正
+  function clampCamera(elastic) {
     const dprC = window.devicePixelRatio || 1;
     const vwC = cv.width / dprC, vhC = cv.height / dprC;
     if (sceneMode === 'balcony') {
@@ -2490,7 +2523,7 @@ updateSidebar();
       else {
         const minY = 0.5 * STEP + visH / 2;    // 首行中心 + 半视口
         const maxY = 23.5 * STEP - visH / 2;   // 末行中心 - 半视口
-        viewY = Math.max(minY, Math.min(maxY, viewY));
+        viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
       }
       // 阳台横向由环视（wrap）处理，无需额外限制
     } else if (sceneMode === 'street') {
@@ -2502,7 +2535,7 @@ updateSidebar();
       else {
         const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;
         const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
-        viewY = Math.max(minY, Math.min(maxY, viewY));
+        viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
       }
       // 横向：完全自由（街道无限延伸，地标只是参考点不是边界——用户有权拖出视野探索左侧）
     }
