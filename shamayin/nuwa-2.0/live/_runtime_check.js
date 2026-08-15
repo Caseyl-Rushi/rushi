@@ -2,8 +2,9 @@ const vm = require('vm');
 const fs = require('fs');
 const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
 const m = s.match(/<script>([\s\S]*?)<\/script>/);
-const ctx2d = () => ({ measureText: () => ({ width: 10 }), createRadialGradient: () => ({ addColorStop: () => {} }), save: () => {}, restore: () => {}, beginPath: () => {}, clip: () => {}, rect: () => {}, fill: () => {}, stroke: () => {}, fillRect: () => {}, clearRect: () => {}, arc: () => {}, fillText: () => {}, setLineDash: () => {}, moveTo: () => {}, lineTo: () => {}, closePath: () => {}, translate: () => {}, scale: () => {}, rotate: () => {} });
-const fakeEl = () => ({ textContent: '', style: {}, classList: { add: () => {}, remove: () => {}, contains: () => false }, addEventListener: () => {}, appendChild: () => {}, focus: () => {}, blur: () => {}, value: '', clientWidth: 1280, clientHeight: 720, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), getContext: () => ctx2d() });
+// 兜底：任何 ctx 方法调用都返回 no-op（Proxy）
+const ctx2d = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : (k === 'createRadialGradient' ? () => ({ addColorStop: () => {} }) : () => {})) });
+const fakeEl = () => ({ textContent: '', style: {}, classList: { add: () => {}, remove: () => {}, contains: () => false }, addEventListener: () => {}, appendChild: () => {}, focus: () => {}, blur: () => {}, value: '', clientWidth: 1280, clientHeight: 720, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), getContext: () => ctx2d });
 const sandbox = {
   window: { devicePixelRatio: 1, location: { search: '' }, dispatchEvent: () => {}, addEventListener: () => {} },
   location: { search: '' },
