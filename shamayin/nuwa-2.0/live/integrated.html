@@ -96,6 +96,7 @@ body.phone-mode #sidebar{display:none}
 </div>
 
 <script>
+const STREET_LEADING_MARGIN = 4;  // 画卷右侧留白格数（卷首说明区）——顶层定义：阵元与浮光共用
 var _ldStart=Date.now();
 // 手机视口模拟切换
 function togglePhoneMode() {
@@ -199,7 +200,6 @@ T.addFilter('呼吸', p => {
 // ═══════════════════════════════════════════
 const S = (() => {
   const STREET_ROWS = 36;  // 萤火巷纵向定宽 36 行
-  const STREET_LEADING_MARGIN = 4;  // 画卷右侧留白格数（卷首说明区——将来放说明内容，现在是呼吸边占位）
   const STREET_SEGMENT = 108;  // 每 108 列 = 一段
   // 内容注册表：格位 id → 上层注入的内容
   // 几何计算仍然是纯函数（expand），但格位内容必须持久化——
