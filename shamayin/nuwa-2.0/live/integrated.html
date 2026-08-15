@@ -1428,8 +1428,14 @@ const FG = (() => {
     const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
     if (!force && c === lastReqCol && r === lastReqRow) return;
     lastReqCol = c; lastReqRow = r;
-    // 视口缓冲层：屏可见区外四周各 3 格预加载（解决快拖露底色）
-    const viewW = COLS + 8, viewH = ROWS + 5;
+    // 展开范围动态化（白边根治）：可见格数 = 屏幕 / 当前缩放后的格距（含最小缩放托底）
+    // 全景时展开 ~59 列、近观时展开 ~10 列——展开范围永远 ≥ 可见范围 + 缓冲
+    const dprR = window.devicePixelRatio || 1;
+    const vwR = cv.width / dprR, vhR = cv.height / dprR;
+    const visScale = Math.max(currentScale, getMinVisual(vwR, vhR));
+    const visCols = Math.ceil(vwR / (STEP * visScale));
+    const visRows = Math.ceil(vhR / (STEP * visScale));
+    const viewW = visCols + 8, viewH = visRows + 5;
     const preloadMargin = 3;
     T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 } } });
   }
@@ -1565,15 +1571,7 @@ const FG = (() => {
     // 贴图期画面才能牢牢锁在屏幕内；溢出部分由暗色呼吸边承接，无白边
     // 三态尺寸适配：精确填满（不加额外偏移——呼吸边只是视觉延伸，不参与世界边界）
     // 下限 0.05（防极端）：minVisual 必须能精确填满（街道 CELL 大时 vh/(36*STEP) 可能 < 0.15）
-    const minVisual = Math.max(0.05, (() => {
-      if (sceneMode === 'balcony') {
-        const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
-        const ultra = vw / vh > 2 || vw / vh < 0.5;  // 极端比例：超宽横屏或超窄竖屏 → 全可见
-        if (ultra) return Math.min(vw / worldW, vh / worldH);  // 全可见：四面墙完整（留艺术窄边）
-        return Math.max(vw / worldW, vh / worldH);  // 全覆盖：恰好填满，不裁边缘
-      }
-      return vh / (36 * STEP);  // 街道：36 行恰好纵向填满（呼吸边是视觉延伸，不占世界尺寸）
-    })());
+    const minVisual = getMinVisual(vw, vh);
     visualScale = Math.max(currentScale, minVisual);
     // 运行时诊断（debug=1）：每秒输出缩放关键参数——定位白边/漂移
     if (window.location.search.includes('debug=1')) {
@@ -2499,6 +2497,21 @@ updateSidebar();
   // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
   // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
   // 房间 viewY clamp（单一实现：pan / pullAnchor / render 共用，防未来改两处）
+  // 最小视觉比例（唯一公式来源）：render 与 requestViewport 共用——任何屏幕比例下世界不露白
+  // 阳台：常规全覆盖（cover，恰好填满不裁边缘）；极端比例（超宽/超窄）全可见（contain）
+  // 街道：36 行恰好纵向填满（呼吸边是视觉延伸，不占世界尺寸）
+  function getMinVisual(vw, vh) {
+    return Math.max(0.05, (() => {
+      if (sceneMode === 'balcony') {
+        const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
+        const ultra = vw / vh > 2 || vw / vh < 0.5;
+        if (ultra) return Math.min(vw / worldW, vh / worldH);
+        return Math.max(vw / worldW, vh / worldH);
+      }
+      return vh / (36 * STEP);
+    })());
+  }
+
   // 弹性回弹：拖拽中允许越界半格，越界部分压缩（橡皮筋感）；松手后硬锁回正
   function elasticClamp(v, min, max) {
     const over = 0.5 * STEP;  // 允许越界半格（视觉上像拉橡皮筋）
@@ -2537,7 +2550,10 @@ updateSidebar();
         const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
         viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
       }
-      // 横向：完全自由（街道无限延伸，地标只是参考点不是边界——用户有权拖出视野探索左侧）
+      // 横向：展开方向（向右滑）无限自由；回看方向（向左滑）到留白尽头（地标中心 - 4 格留白）
+      // 卷轴意象：地标右侧是留白（将来放卷首说明）——留白有限，画卷外不能去
+      const minX = 0.5 * STEP - 4 * STEP;
+      if (viewX < minX) viewX = elastic ? elasticClamp(viewX, minX, Infinity) : minX;
     }
   }
   function pullAnchor(rate) {
