@@ -32,7 +32,7 @@ const expectMax = (17 * STEP) + 0.5 * STEP - visH / 2;
 ok('街道锁下界（末行中心-半视口）', Math.abs(y2 - expectMax) < 1);
 // 世界 ≤ 视口：居中（行 0 中心）
 const y3 = clampStreetY(12345, vh, 0.05, STEP);
-ok('街道全可见 → 居中（0.5STEP）', Math.abs(y3 - 0.5 * STEP) < 1);
+ok('街道全可见 → 世界中心 0（20格对称）', Math.abs(y3 - 0) < 1);
 
 // 3. 模拟：阳台纵向
 function clampBalconyY(viewY, vh, scale, STEP) {

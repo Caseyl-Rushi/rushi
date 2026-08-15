@@ -2609,11 +2609,11 @@ updateSidebar();
       }
       // 阳台横向由环视（wrap）处理，无需额外限制
     } else if (sceneMode === 'street') {
-      // 街道：行 -10~9（20 行），中心行 = 0（中心 Y = 0.5×STEP）
-      const centerY = 0.5 * STEP;
+      // 街道：行 -10~9（20 行）
+      // 全可见时视口中心 = 世界中心 0（行 0 中心 0.5×STEP 会整体上偏 0.5 格——顶部内容格被裁、底部露 edge，数出 19 格）
       const worldH = STREET_ROWS * STEP;
       const visH = vhC / visualScale;
-      if (worldH <= visH) viewY = centerY;
+      if (worldH <= visH) viewY = 0;
       else {
         const minY = (-STREET_ROWS / 2 * STEP) + 0.5 * STEP + visH / 2;
         const maxY = (STREET_ROWS / 2 - 1) * STEP + 0.5 * STEP - visH / 2;
