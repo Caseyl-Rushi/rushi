@@ -1475,6 +1475,7 @@ const FG = (() => {
     if (currentScale >= SCENE_ZOOM_STREET && sceneMode === 'balcony') {
       const colWidth = 16;
       const wallIdx = Math.floor(viewX / (colWidth * STEP));
+      if (window.location.search.includes('debug=1') && currentScale >= SCENE_ZOOM_STREET) console.log('[切换] 街道检查: scale=' + currentScale.toFixed(2) + ' wallIdx=' + wallIdx + ' viewX=' + viewX.toFixed(0) + ' 防抖余量=' + (now - lastSceneSwitch) + 'ms');
       if (wallIdx === 0) { sceneMode = 'street'; shouldSwitch = true; }       // 契约壁→萤火巷
       else if (wallIdx === 2) { sceneMode = 'planet'; shouldSwitch = true; }    // 阳台面→时间海
       // 工作面、留白角落：不出
@@ -2538,6 +2539,7 @@ updateSidebar();
     // 仅街道生效；房间传 null → 屏幕中心缩放（原行为，不破坏房间视觉）
     zoomAt: function(dir, ax, ay) {
       if (overlayMode === 'interior') {
+        if (window.location.search.includes('debug=1')) console.log('[缩放] 覆盖层分支(缩放被覆盖层吞掉): overlayScale=' + overlayScale.toFixed(2));
         overlayScale *= (dir > 0 ? 1.2 : 1/1.2);
         if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; }
         else if (overlayScale > 2) overlayScale = 2;
