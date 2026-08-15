@@ -2891,7 +2891,7 @@ const BR = (() => {
       diary: [],            // 阳台日记：[{ id, content, createdAt }]
       contracts: [],        // 契约壁留痕：[{ id, text, createdAt, pinned }]
       inventory: [],        // 交换物品：[{ id, name, source, createdAt }]
-      lastLogin: Date.now(),
+      lastLogin: null,  // 新开局：无登录记录——守约回温（2 天内 +1）不误判新玩家（否则新开局 61 而非 60）
       daysPlayed: 0
     };
   }
