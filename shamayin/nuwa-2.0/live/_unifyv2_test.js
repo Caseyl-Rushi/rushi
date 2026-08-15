@@ -7,7 +7,7 @@ const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++
 // 1. 结构
 ok('门面吸附已删', !s.includes('门面吸附'));
 ok('zoomAt 全场景（含房间 wrap 锚）', s.includes("if (sceneMode === 'balcony') {  // 房间环视：锚点回绕到有效范围"));
-ok('pullAnchor 柔和 + 即时 clamp', s.includes('const pull = rate || 0.15;') && s.includes('clampCamera();'));
+ok('pullAnchor 柔和 + 即时 clamp（横向自由）', s.includes('const pull = rate || 0.15;') && s.includes("clampCamera(false, 'free');"));
 
 // 2. 模拟：房间边界附近聚焦不飞出（wrap 生效）
 function simPull() {

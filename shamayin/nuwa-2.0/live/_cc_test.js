@@ -4,11 +4,11 @@ const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
-ok('clampCamera 定义（elastic 参数）', s.includes('function clampCamera(elastic) {'));
+ok('clampCamera 三态签名', s.includes('function clampCamera(elastic, xMode) {'));
 ok('旧 clampBalconyViewY 已移除', !s.includes('clampBalconyViewY'));
-ok('render 统一调用', s.includes("if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera();"));
-ok('pan 阳台调用（弹性）', s.includes('clampCamera(true);  // 拖拽中：弹性回弹（软）'));
-ok('pan 街道调用（弹性）', s.includes('clampCamera(true);  // 拖拽中：弹性回弹（软）'));
+ok('render 统一调用（横向自由）', s.includes("if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera(false, 'free');"));
+ok('pan 阳台调用（拖拽弹性）', s.includes('clampCamera(dx !== 0 || dy !== 0);'));
+ok('pan 街道调用（弹性/松手硬锁）', s.includes("clampCamera(dx !== 0 || dy !== 0, dx !== 0 || dy !== 0 ? 'elastic' : 'lock');"));
 ok('pullAnchor 已净化（无内嵌 clamp）', !s.includes('clampBalconyViewY();'));
 
 // 模拟 clampCamera 逻辑（同款）

@@ -4,7 +4,7 @@ const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 const ok = (n, c) => { if (c) { pass++; console.log('✅ ' + n); } else { fail++; console.log('❌ ' + n); } };
 
-ok('render 每帧 clampCamera（房间）', s.includes("if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera();"));
+ok('render 每帧 clampCamera（横向自由）', s.includes("if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera(false, 'free');"));
 
 // 模拟：放大到顶部边缘（viewY≈0）→ 缩小（visH 变大）→ clamp 生效
 function clampViewY(viewY, vh, visualScale, STEP, ROWS) {

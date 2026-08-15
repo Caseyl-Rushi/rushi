@@ -1551,7 +1551,7 @@ const FG = (() => {
     }
     // 阳台场景：刷白色宣纸底，和街道同一渲染管线
     // 相机自适应锁边（每帧兜底：世界≤视口居中，>视口锁边界——白边与漂移的根治）
-    if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera();
+    if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera(false, 'free');  // 渲染帧：纵向硬锁，横向自由（缩放聚焦锚点不失效）
     if (sceneMode === 'balcony') {
       ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
       // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
@@ -1604,6 +1604,8 @@ const FG = (() => {
       const y = (worldPY - viewY) * visualScale + vh / 2;
       const sSTEP = STEP * visualScale;   // 屏幕上的格距
       const sCELL = CELL * visualScale;   // 屏幕上的格宽
+      // 视口快速裁剪：屏幕外一格以上直接跳过（省渐隐计算——卡顿优化）
+      if (x < -sSTEP || x > vw + sSTEP || y < -sSTEP || y > vh + sSTEP) return;
       // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
       // 2026-08-13 试调：渐隐距离 1 格 → 0.5 格（划走感更轻，Casey 看效果）
       const edgeDistX = Math.min(x, vw - x);
@@ -2454,14 +2456,15 @@ updateSidebar();
         viewY -= dy / visualScale;
         const totalPX = BALCONY_COLS * STEP;
         viewX = ((viewX % totalPX) + totalPX) % totalPX;
-        clampCamera(true);  // 拖拽中：弹性回弹（软）
+        clampCamera(dx !== 0 || dy !== 0);  // 拖拽中弹性（阳台无横向边界，xMode 不影响）
         render();
         return;
       }
       // 街道卷轴：方向翻转后 pan 反号（向左拖 → 内容左移 → 卷轴往左展开）
       viewX += dx / visualScale;
       viewY -= dy / visualScale;
-      clampCamera(true);  // 拖拽中：弹性回弹（软）
+      // 位移 0（松手回正帧）→ 硬锁；有位移（拖拽/惯性）→ 弹性
+      clampCamera(dx !== 0 || dy !== 0, dx !== 0 || dy !== 0 ? 'elastic' : 'lock');
       requestViewport();
       render();
     },
@@ -2524,7 +2527,8 @@ updateSidebar();
   // 相机自适应锁边：中心行偏移正确（行中心 = row×STEP + 0.5×STEP）
   // 世界 ≤ 视口 → 居中；世界 > 视口 → 锁边界（按行中心计算）
   // elastic=true（拖拽中）→ 软回弹；默认（松手/缩放/渲染）→ 硬锁回正
-  function clampCamera(elastic) {
+  // xMode：横向三态——'elastic'（拖拽/惯性：留白尽头橡皮筋）/'lock'（松手回正）/'free'（缩放聚焦：横向自由，锚点不失效）
+  function clampCamera(elastic, xMode) {
     const dprC = window.devicePixelRatio || 1;
     const vwC = cv.width / dprC, vhC = cv.height / dprC;
     if (sceneMode === 'balcony') {
@@ -2552,8 +2556,14 @@ updateSidebar();
       }
       // 横向：展开方向（向右滑）无限自由；回看方向（向左滑）到留白尽头（地标中心 - 4 格留白）
       // 卷轴意象：地标右侧是留白（将来放卷首说明）——留白有限，画卷外不能去
+      // xMode 三态：拖拽弹性 / 松手硬锁 / 缩放聚焦自由（锚点不失效）
       const minX = 0.5 * STEP - 4 * STEP;
-      if (viewX < minX) viewX = elastic ? elasticClamp(viewX, minX, Infinity) : minX;
+      if (xMode === 'elastic') {
+        if (viewX < minX) viewX = elasticClamp(viewX, minX, Infinity);
+      } else if (xMode === 'lock') {
+        if (viewX < minX) viewX = minX;
+      }
+      // 'free'（默认）：横向不处理
     }
   }
   function pullAnchor(rate) {
@@ -2561,7 +2571,7 @@ updateSidebar();
     const pull = rate || 0.15;  // 恒定速度：每帧拉近 15%（更柔和，无突兀感）
     viewX += (zoomAnchor.x - viewX) * pull;  // 视口拉向指向点世界点（收敛到屏幕中心）
     viewY += (zoomAnchor.y - viewY) * pull;
-    clampCamera();  // 立即应用边界约束（防中间帧越界；横向自由不受影响）
+    clampCamera(false, 'free');  // 立即应用边界约束（防中间帧越界；横向自由——缩放锚点不失效）
   }
   // 归位续拉：缩放动画结束后，视口继续平滑滑向指向点（收敛到中心，无跳变）
   function settleAnchor() {
@@ -2741,7 +2751,7 @@ const P = (() => {
         FG.pan(deltaX, deltaY);
       }
     });
-    cv.addEventListener('mouseup', () => { if(isDragging)startInertia(); isDragging = false; });
+    cv.addEventListener('mouseup', () => { if(isDragging){FG.pan(0,0);startInertia();} isDragging = false; });
     cv.addEventListener('mouseleave', () => { if(isDragging)startInertia(); isDragging = false; });
 
     // 触屏：单指拖拽 + 双指缩放
@@ -2818,7 +2828,7 @@ const P = (() => {
       FG.zoomAt(e.deltaY < 0 ? 1 : -1, e.clientX - rect.left, e.clientY - rect.top);
     }, { passive: false });
   }
-  function startInertia(){if(Math.abs(velX)<1&&Math.abs(velY)<1)return;const damp=('ontouchstart'in window)?0.92:0.97;function step(){FG.pan(velX,velY);velX*=damp;velY*=damp;if(Math.abs(velX)<0.3&&Math.abs(velY)<0.3){FG.pan(-velX*0.3,-velY*0.3);inertiaId=null;return}inertiaId=requestAnimationFrame(step)}inertiaId=requestAnimationFrame(step)}
+  function startInertia(){if(Math.abs(velX)<1&&Math.abs(velY)<1)return;const damp=('ontouchstart'in window)?0.92:0.97;function step(){FG.pan(velX,velY);velX*=damp;velY*=damp;if(Math.abs(velX)<0.3&&Math.abs(velY)<0.3){FG.pan(-velX*0.3,-velY*0.3);FG.pan(0,0);inertiaId=null;return}inertiaId=requestAnimationFrame(step)}inertiaId=requestAnimationFrame(step)}
   return { init };
 })();
 
