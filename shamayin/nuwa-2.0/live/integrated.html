@@ -1417,7 +1417,11 @@ const FG = (() => {
     requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
   }
 
+  let lastReqAt = 0;  // 展开请求节流（缩放动画 60fps 时约每秒 4 次强制请求，防阵元压力）
   function requestViewport(force) {
+    const nowT = Date.now();
+    if (force && nowT - lastReqAt < 250) return;  // 强制请求节流
+    if (force) lastReqAt = nowT;
     // 阳台场景：环视矩阵 16×64
     if (sceneMode === 'balcony') {
       T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 64, height: 24 } } });
@@ -2589,7 +2593,8 @@ updateSidebar();
     if (!zoomAnchor) { checkSceneSwitch(); render(); return; }
     pullAnchor(0.2);  // 归位更柔和，不突兀
     const dx = Math.abs(zoomAnchor.x - viewX), dy = Math.abs(zoomAnchor.y - viewY);
-    if (dx < 1 && dy < 1) { zoomAnchor = null; checkSceneSwitch(); render(); return; }
+    if (dx < 1 && dy < 1) { zoomAnchor = null; checkSceneSwitch(); requestViewport(true); render(); return; }
+    requestViewport(true);  // 归位移动：展开跟随（节流）
     render();
     scaleAnimId = requestAnimationFrame(settleAnchor);
   }
@@ -2603,11 +2608,13 @@ updateSidebar();
       scaleAnimId = null;
       if (zoomAnchor) { settleAnchor(); return; }  // 缩放到位 → 平滑归位（不 snap）
       checkSceneSwitch();
+      requestViewport(true);  // 缩放到位：最终精确展开（白边彻底消失）
       render();  // 最后一帧用到达目标后的 scale 重绘，覆盖层检测在此触发
       return;
     }
     currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
     if (zoomAnchor) pullAnchor();  // 聚焦：指向点内容向屏幕中心匀速移动
+    requestViewport(true);  // 缩放动画中：视野变化 → 展开范围跟随（节流兜底，防缩放过程白边）
     render();
     scaleAnimId = requestAnimationFrame(smoothZoom);
   }
