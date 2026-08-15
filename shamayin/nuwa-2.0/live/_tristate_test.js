@@ -10,7 +10,7 @@ ok('细长屏全可见（min）', s.includes('return Math.min(vw / worldW, vh / 
 ok('常规全覆盖（max 精确无溢出）', s.includes('return Math.max(vw / worldW, vh / worldH);'));
 ok('街道纵向填满', s.includes('return vh / (36 * STEP);'));
 ok('touch-action:none', s.includes('touch-action:none'));
-ok('惯性设备阻尼', s.includes("('ontouchstart'in window)?0.92:0.97"));
+ok('惯性设备阻尼（加快衰减）', s.includes("('ontouchstart'in window)?0.88:0.93"));
 
 // 2. 模拟：常规屏 vs 细长屏
 function getMinVisualBalcony(vw, vh, STEP) {
