@@ -96,7 +96,8 @@ body.phone-mode #sidebar{display:none}
 </div>
 
 <script>
-const STREET_LEADING_MARGIN = 4;  // 画卷右侧留白格数（卷首说明区）——顶层定义：阵元与浮光共用
+const STREET_LEADING_MARGIN = 4;  // 画卷两侧留白格数（卷首/卷终说明区）——顶层定义：阵元与浮光共用
+const STREET_END_COL = 216;  // 萤火巷限长：第二段结束（2 × 108）——卷终收尾（暂时，Casey 决定）
 var _ldStart=Date.now();
 // 手机视口模拟切换
 function togglePhoneMode() {
@@ -313,7 +314,8 @@ const D = (() => {
 
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
   function terrainFor(col, row) {
-    if (col < 0) return 'edge';  // 卷轴右端呼吸边：地标（col 0）右侧 4 格起
+    if (col < 0) return 'edge';  // 卷首呼吸边：地标（col 0）右侧 4 格起
+    if (col > STREET_END_COL + STREET_LEADING_MARGIN) return 'edge';  // 卷终呼吸边：第二段结束（col 216）后 4 格止——画卷有边界
     if (row < -18 || row >= 18) return 'edge';  // 上下呼吸边：街道带外 4 行（暗色，不生成随机地形）
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标（卷轴第一列·最右）
     if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
@@ -1736,14 +1738,15 @@ const FG = (() => {
         // 卷轴右端呼吸边：地标右侧的暗色边缘，任何缩放不露白
         ctx.fillStyle = 'rgba(32,30,26,0.92)'; round(ctx, x - sCELL/2 + 2, y - sCELL/2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
         ctx.strokeStyle = 'rgba(20,18,14,0.55)'; ctx.lineWidth = 0.8; ctx.stroke();
-        // 卷首提示：留白中央列 + 当前中心行——极淡文字（消除"画面没加载出来"的误解）
-        // 将来留白放卷首说明时替换此文字
-        if (cell.space.col === -2 && cell.space.row === Math.round(viewY / STEP)) {
+        // 卷首/卷终提示：留白中央列 + 当前中心行——极淡文字（消除"画面没加载出来"的误解）
+        // 将来留白放说明内容时替换此文字
+        const isEndCol = cell.space.col === STREET_END_COL + 2;
+        if ((cell.space.col === -2 || isEndCol) && cell.space.row === Math.round(viewY / STEP)) {
           ctx.globalAlpha = 0.16;
           ctx.fillStyle = '#c8b898';
           ctx.font = Math.max(12, sCELL * 0.3) + 'px serif';
           ctx.textAlign = 'center';
-          ctx.fillText('卷 首', x, y + sCELL * 0.08);
+          ctx.fillText(isEndCol ? '落 笔' : '卷 首', x, y + sCELL * 0.08);
           ctx.globalAlpha = 1;
         }
         return;
@@ -2570,14 +2573,17 @@ updateSidebar();
         const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
         viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
       }
-      // 横向：展开方向（向右滑）无限自由；回看方向（向左滑）到留白尽头（地标中心 - 4 格留白）
-      // 卷轴意象：地标右侧是留白（将来放卷首说明）——留白有限，画卷外不能去
+      // 横向：卷首（地标中心 - 留白）到卷终（第二段结束 + 留白）——画卷有边界（限长）
+      // 卷轴意象：两侧留白是卷首/卷终说明区（落笔处）——留白有限，画卷外不能去
       // xMode 三态：拖拽弹性 / 松手硬锁 / 缩放聚焦自由（锚点不失效）
       const minX = 0.5 * STEP - STREET_LEADING_MARGIN * STEP;
+      const maxX = (STREET_END_COL + 0.5) * STEP + STREET_LEADING_MARGIN * STEP;
       if (xMode === 'elastic') {
         if (viewX < minX) viewX = elasticClamp(viewX, minX, Infinity);
+        if (viewX > maxX) viewX = elasticClamp(viewX, -Infinity, maxX);
       } else if (xMode === 'lock') {
         if (viewX < minX) viewX = minX;
+        if (viewX > maxX) viewX = maxX;
       }
       // 'free'（默认）：横向不处理
     }
