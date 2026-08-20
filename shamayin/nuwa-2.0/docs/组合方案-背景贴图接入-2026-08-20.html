@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如是·背景图与路网/建筑/NPC 组合方案</title>
+<style>
+  :root{--bg:#f5f2ea;--card:#fffdf7;--ink:#2f2a22;--mut:#8a8378;--line:#e4ddcd;--accent:#c96f3a;--ok:#3a9a5d}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;padding:32px 20px;line-height:1.8}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:6px}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:24px}
+  h2{font-size:17px;margin:34px 0 12px;border-left:4px solid var(--accent);padding-left:10px}
+  .principle{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;font-size:15px}
+  .principle b{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+  th{background:#efe9dc;text-align:left;padding:10px 12px;font-size:12px;color:#6b6355}
+  td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+  .layer-tag{display:inline-block;background:#efe9dc;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:700;color:#6b6355}
+  .layers{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+  .layer{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:12px 16px;font-size:14px}
+  .layer .ln{font-weight:800;color:var(--accent);width:56px;flex-shrink:0}
+  .layer .desc{color:var(--mut);font-size:12px;flex:1}
+  .ok{color:var(--ok);font-weight:700}
+  .note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;font-size:14px;margin-top:14px}
+  .steps{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .step{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px}
+  .step .n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  code{background:#efe9dc;border-radius:4px;padding:1px 6px;font-size:12px;color:#7a5a2e}
+  footer{margin-top:40px;color:var(--mut);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>如是·背景图与路网/建筑/NPC 组合方案</h1>
+  <div class="sub">2026-08-20 定稿 · 代码核验完成（integrated.html 全文件 3315 行，纯 Canvas 2D，零图片机制，单函数 render() 集中绘制）</div>
+
+  <div class="principle">
+    <b>一句话原理：</b>程序化渲染管结构，AI 贴图管皮肤，格子是对接接口。<br>
+    长卷的<b>结构</b>（路网网格、碰撞、缩放锚点、交互判定）永远由代码管；AI 生成的<b>图</b>（背景/建筑/人物/道具）作为贴图锚定到格子上——格子中心世界坐标过 <code>worldToScreenX/Y</code> 变换就是贴图画的位置，现有相机系统原样套用，交互逻辑一行不用改。
+  </div>
+
+  <h2>图层结构（从后到前，6 层）</h2>
+  <div class="layers">
+    <div class="layer"><span class="ln">L6 前景/UI</span><div>点击反馈、浮层、面板<span class="desc">现有代码 · L1932-2301</span></div></div>
+    <div class="layer"><span class="ln">L5 NPC</span><div>大头娃娃（52-57 风格）<span class="desc">AI 单体贴图 · 锚定通道格子 · 呼吸动画 · 现为圆+文字 L1868</span></div></div>
+    <div class="layer"><span class="ln">L4 建筑道具</span><div>斜 45° 建筑、树、灯、信物<span class="desc">AI 单体贴图（组件生产器批量产）· 锚定格子 · 现为几何绘制 L1737-1866</span></div></div>
+    <div class="layer"><span class="ln">L3 地面路网</span><div>108×20 阵元网格（草地/路面/石板）<span class="desc">程序化绘制（结构层铁律）· cells.forEach L1622-1897</span></div></div>
+    <div class="layer"><span class="ln">L2 远景</span><div>远山/远树/草地带<span class="desc">图 64 · 视差 0.5x 横向裁段循环 · 待新建</span></div></div>
+    <div class="layer"><span class="ln">L1 背景</span><div>天空（白天/黄昏/夜晚）<span class="desc">图 61/62/63 · 视差 0.2x 按时间切换 · 现为纯色 L1539/L1563</span></div></div>
+  </div>
+  <div class="note"><b>边界铁律：</b>L3 及以下（结构层）永远程序化——网格要承担缩放锚点、弹出判定、路网语义；L1/L2/L4/L5（皮肤层）用 AI 贴图——视觉质量靠 AI。</div>
+
+  <h2>贴图锚定机制（代码已核验）</h2>
+  <table>
+    <tr><th>机制</th><th>说明</th></tr>
+    <tr><td>一格一贴图</td><td>贴图元数据 = 格子 col/row + 占格宽高 + 底边对齐；格子中心世界坐标 = <code>col*STEP + STEP/2</code></td></tr>
+    <tr><td>变换唯一来源</td><td><code>worldToScreenX()</code>（L2448，街道 X 翻转内置）/ <code>worldToScreenY()</code>（L2455）——不得复制公式（L2447 注释强调）</td></tr>
+    <tr><td>尺寸</td><td><code>sCELL = CELL*visualScale</code> 屏上格边长，贴图按 sCELL 等比缩放（同一贴图任意缩放）</td></tr>
+    <tr><td>确定性变体</td><td><code>hsh(col,row,salt)</code>（L1295）选贴图变体——同一格永远同一张贴图，滚动回来不跳变</td></tr>
+    <tr><td>交互不变</td><td>弹出/点击判定走格子属性（房间可弹、通道不可弹），贴图只是视觉</td></tr>
+    <tr><td>换肤即替换</td><td>同格贴图可换（01 小店换 18 号），结构不动</td></tr>
+  </table>
+
+  <h2>背景图 61-64 具体用法</h2>
+  <table>
+    <tr><th>图</th><th>层</th><th>怎么用</th></tr>
+    <tr><td><b>61 白天天空</b></td><td>L1 白天背景</td><td>clearRect 后、cells 前铺满画布，视差 0.2x 滚动</td></tr>
+    <tr><td><b>62 黄昏天空</b></td><td>L1 黄昏背景</td><td><code>time.pulse</code> 进入黄昏时段淡入切换</td></tr>
+    <tr><td><b>63 夜晚天空</b></td><td>L1 夜晚背景</td><td>夜晚时段淡入，配合现有昼夜滤镜（L1258）染色</td></tr>
+    <tr><td><b>64 远景层</b></td><td>L2 远景带</td><td>横向裁段循环（0.5x），压在地平线位置</td></tr>
+  </table>
+  <div class="note"><b>用法差异：</b>背景是"整卷共享"——铺满画布、视差滚动，不是一格一图；建筑/NPC 才是一格一图。</div>
+
+  <h2>代码接入点（8 条，核验结论）</h2>
+  <table>
+    <tr><th>#</th><th>替换什么</th><th>在哪改</th><th>注意</th></tr>
+    <tr><td>1</td><td>格子地形底纹</td><td>L1737 前插入 drawImage 瓦片</td><td>渐隐 alpha（L1640）作用于每格；瓦片本体无条件画，装饰叠层走 detail 门控</td></tr>
+    <tr><td>2</td><td>建筑窗格/树冠/路灯动态装饰</td><td>L1811-1866</td><td>两选一：烘焙瓦片变体（按 gameHour 昼/夜套）或保留程序叠画（成本最低）</td></tr>
+    <tr><td>3</td><td>兜底地形网格</td><td>L1602-1620</td><td>同款瓦片只画底不画装饰，避免双重绘制</td></tr>
+    <tr><td>4</td><td>NPC 圆+文字</td><td>L1868-1873 换 drawImage</td><td>NPC 对象无形象字段，需新增或按 id 哈希派生；breathe 微动只动 dx/dy，贴图跟随</td></tr>
+    <tr><td>5</td><td>背景纯色</td><td>L1538 后、cells 前</td><td>滤镜栈（L1925）压暗全屏——贴图按"中性明度"制作，接受滤镜染色（注释预留"贴图后处理"L1252）</td></tr>
+    <tr><td>6</td><td><b>图片加载机制（必须新建，当前为 0）</b></td><td>FG 模块 assets 注册表 + loadAssets() 预载，启动序列 L3396；#loading（L81）就绪再隐藏</td><td><b>render() 内禁止异步加载</b>；贴图 2× 分辨率；sprite atlas 合图裁切；变体按 hsh 选种</td></tr>
+    <tr><td>7</td><td>滤镜栈</td><td>现成，直接复用（L1342 filter.add）</td><td>全屏统一色，按格调色走瓦片变体</td></tr>
+    <tr><td>8</td><td>性能</td><td>drawImage 比路径填充更快；全景 ~2000+ 格预渲染 offscreen canvas 缓存</td><td>阳台环视 64 列、建筑内部覆盖层（L1899）均不受贴图影响</td></tr>
+  </table>
+
+  <h2>实施顺序</h2>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><div><b>背景层接入</b>——最简单，验证"贴图+程序化网格共存"，61-64 直接可用</div></div>
+    <div class="step"><span class="n">2</span><div><b>NPC 贴图接入</b>——大头娃娃已定稿，验证人物层</div></div>
+    <div class="step"><span class="n">3</span><div><b>建筑单体贴图接入</b>——等组件生产器产出</div></div>
+    <div class="step"><span class="n">4</span><div><b>道具层接入</b>——树/灯/信物</div></div>
+  </div>
+
+  <h2>与组件生产器 / 触手 LoRA 的关系</h2>
+  <div class="note">训练集 26 张（含 61-64）→ 触手 LoRA = "如是风格"画师 → 组件生产器流水线（LoRA + 模板 → 批量单体贴图 → 自动裁剪透明底 → 元数据命名入库）→ 游戏运行时 assets 预载 + 格子锚定渲染。</div>
+
+  <h2>关键约束备忘</h2>
+  <div class="note">
+    · render() 内禁止异步加载图片（会闪白）<br>
+    · 贴图走 worldToScreenX/Y 唯一公式（L2447）<br>
+    · 变体选择用 hsh(col,row,salt) 确定性哈希<br>
+    · 滤镜染色是特性不是 bug：贴图按中性明度制作<br>
+    · 瓦片 2× 分辨率 + atlas 合图，避免几十个请求
+  </div>
+
+  <footer>如是 · 组合方案 · 2026-08-20 · 代码核验 by 核验 Agent（render 单函数架构，接入集中）</footer>
+</div>
+</body>
+</html>
