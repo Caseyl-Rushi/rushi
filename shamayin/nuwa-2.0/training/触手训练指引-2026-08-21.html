@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如是·触手 AI LoRA 训练指引</title>
+<style>
+  :root{--bg:#f5f2ea;--card:#fffdf7;--ink:#2f2a22;--mut:#8a8378;--line:#e4ddcd;--accent:#c96f3a;--ok:#3a9a5d;--warn:#c98a3a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;padding:32px 20px;line-height:1.8}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:24px}
+  .sub{color:var(--mut);font-size:13px;margin:14px 0 26px}
+  h2{font-size:17px;margin:32px 0 12px;border-left:4px solid var(--accent);padding-left:10px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;margin:10px 0}
+  th{background:#efe9dc;text-align:left;padding:9px 12px;font-size:12px;color:#6b6355}
+  td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+  .note{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;padding:14px 18px;font-size:14px;margin:10px 0}
+  .ok{color:var(--ok);font-weight:700}
+  .warn{color:var(--warn);font-weight:700}
+  code{background:#efe9dc;border-radius:4px;padding:1px 6px;font-size:12px;color:#7a5a2e}
+  .steps{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+  .step{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px}
+  .step .n{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  footer{margin-top:40px;color:var(--mut);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>如是·触手 AI LoRA 训练指引</h1>
+  <div class="sub">2026-08-21 · 26 张训练集 · 目标：低多边形 / 等轴测 / 五颜六色 / 温暖无年代感 · 调研含 2023 官方手册 + 平台实测，2024 后改版以平台为准</div>
+
+  <h2>训练包（已就绪）</h2>
+  <div class="note">
+    <b>zip：</b><code>shamayin/nuwa-2.0/training/如是训练集-26张-2026-08-21.zip</code>（26.6MB）<br>
+    <b>内容：</b>26 张，命名 <code>rushi-编号.png</code> — 场景 1 + 树 5 + 店 2 + 灯 1 + 信物 11 + 人物 6（大头娃娃 v2）<br>
+    <b class="ok">版权：</b>全部自产图（seedream + 筛选），无任何风险——<span class="warn">触手平台已有侵权 LoRA 判例（奥特曼案），用自有图是铁律</span>
+  </div>
+
+  <h2>平台入口</h2>
+  <div class="note">
+    绘画站 <b>acgnai.art</b>（触手 AI）· 网页端首页【训练】→【自制模型】· App 端【文件】→ 模型页 →【去训练】<br>
+    入口若变化：平台内搜"模型训练"；收费为积分制，训练是否耗积分实操看提示
+  </div>
+
+  <h2>上传与打标</h2>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><div>上传 26 张图（zip 或逐张，≥512×512 达标）</div></div>
+    <div class="step"><span class="n">2</span><div>训练类型选 <b>画风</b>（风格 LoRA），不是角色/场景</div></div>
+    <div class="step"><span class="n">3</span><div>打标：批量加前置标签 = 触发词。建议 <code>rushi</code>（英文短词最稳）或 <code>rushi style</code>；不用中文长词</div></div>
+    <div class="step"><span class="n">4</span><div>置顶触发词数量 ≤3（我们只设 1 个：<code>rushi</code>）</div></div>
+  </div>
+
+  <h2>参数建议（26 张）</h2>
+  <table>
+    <tr><th>参数</th><th>建议值</th><th>依据</th></tr>
+    <tr><td>单图学习次数（repeat）</td><td><b>30</b></td><td>官方：迭代 1-2 次时 repeat≥30</td></tr>
+    <tr><td>迭代轮数（epoch）</td><td><b>2-3</b></td><td>风格类 2-3 轮够；4-5 轮 repeat 上限 80</td></tr>
+    <tr><td>预计步数</td><td><b>26×30×2 ≈ 1560</b>（epoch 2）</td><td>官方公式：步数 = 图数 × 单图学习次数 × 迭代轮数</td></tr>
+    <tr><td>基础模型</td><td>原画场景 / CG 综合优先</td><td>我们的图是 CG 场景风格 + 几何人物</td></tr>
+    <tr><td>文本编码学习率</td><td>默认</td><td>管"是不是你想要的"</td></tr>
+    <tr><td>特征提取学习率</td><td>默认</td><td>管"像不像"——不像调高、太像调低</td></tr>
+  </table>
+  <div class="note">经验：高步数 → 错乱/过度相似；低步数 → 没学上。<b>1560-2340 步对 26 张风格图是合理区间，先试 1560</b>。</div>
+
+  <h2>训练与验证</h2>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><div>提交训练（官方口径 3-15 分钟，高峰期可能排队）</div></div>
+    <div class="step"><span class="n">2</span><div>完成后在【模型仓库】/我的模型查看</div></div>
+    <div class="step"><span class="n">3</span><div>用触发词 <code>rushi</code> 生成测试图：几何切面？五颜六色？人物是否保持大头娃娃方向（不崩、不滑向写实/年画）</div></div>
+    <div class="step"><span class="n">4</span><div>不像 → 调高特征学习率或加步数重训；太像/崩 → 调低</div></div>
+  </div>
+
+  <h2>生成时调用</h2>
+  <div class="note">
+    提示词写触发词：<code>rushi, 低多边形风格插画, 等轴测视角, [内容]...</code><br>
+    LoRA 是叠加模型：可调强度（0.6-0.9 常用）、可叠多个；训练成功后所有组件生成走"如是风格"LoRA + 文生图模板（组件生产器）
+  </div>
+
+  <h2>已知坑与规避</h2>
+  <table>
+    <tr><th>坑</th><th>规避</th></tr>
+    <tr><td>风格不统一 → 四不像</td><td>训练集已同风格锚筛选；若混入杂图，剔除重训</td></tr>
+    <tr><td>过拟合 → 崩坏/低创意</td><td>先试 1560 步低值；生成时 LoRA 强度 0.7 左右</td></tr>
+    <tr><td>基础模型选错</td><td>原画场景/CG 综合优先，生成对比后再定</td></tr>
+    <tr><td>崩脸/崩手（人物）</td><td>inpainting 涂抹修复 + 负向词（easynegative 等）</td></tr>
+    <tr><td class="warn">版权</td><td class="ok">全部自产图无风险；绝不混入他人图（有判例）</td></tr>
+  </table>
+
+  <div class="note"><b>不确定性：</b>资料主体为 2023 公测期官方手册，2024 年后界面/功能可能改版——入口、参数名以平台实际为准；训练是否耗积分未查到；模型能否导出本地未查到（平台内生成使用即可，不影响）。</div>
+
+  <footer>如是 · 触手 LoRA 训练 · 2026-08-21</footer>
+</div>
+</body>
+</html>

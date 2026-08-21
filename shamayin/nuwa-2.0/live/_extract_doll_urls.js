@@ -1,0 +1,13 @@
+const fs = require('fs');
+const s = fs.readFileSync('shamayin/nuwa-2.0/docs/大头娃娃图册-编号-2026-08-20.html', 'utf8').replace(/\r\n/g, '\n');
+const re = /<span class="num">(5[2-7])<\/span><span class="badge[^"]*">[^<]*<\/span><img src="([^"]+)"/g;
+let m, out = {};
+while ((m = re.exec(s))) out[m[1]] = m[2];
+console.log('found:', Object.keys(out).join(','));
+const base = JSON.parse(fs.readFileSync('.openclaw/tmp/train_urls_full.json', 'utf8'));
+for (const k in out) base[k] = out[k];
+fs.writeFileSync('.openclaw/tmp/train_urls_full.json', JSON.stringify(base, null, 1));
+let tsv = '';
+for (const k in base) tsv += 'rushi-' + k + '.png\t' + base[k] + '\n';
+fs.writeFileSync('.openclaw/tmp/dl_list_full.tsv', tsv);
+console.log('total now:', Object.keys(base).length);
