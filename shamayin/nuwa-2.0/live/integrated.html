@@ -1067,7 +1067,9 @@ const FG = (() => {
     const vw2 = cv.width / dpr2, vh2 = cv.height / dpr2;
     // ===== 天空渐变兜底：贴图未加载/失败时也有天空（根治"看不到变化"）=====
     const g = ctx.createLinearGradient(0, 0, 0, vh2);
-    const hh = gameHour || 12;
+    // ?hour=NN 调试：强制背景时段（如 ?hour=20 直接看夜晚、?hour=18 看黄昏）
+    const _dbgH = (() => { const m = location.search.match(/[?&]hour=(\d+)/); return m ? parseInt(m[1], 10) : null; })();
+    const hh = _dbgH != null ? _dbgH : (gameHour || 12);
     if (hh >= 6 && hh < 9) { g.addColorStop(0, '#7fb2d9'); g.addColorStop(1, '#cfe0ec'); }   // 清晨
     else if (hh >= 9 && hh < 17) { g.addColorStop(0, '#5aa8d8'); g.addColorStop(1, '#b8dcec'); } // 白天
     else if (hh >= 17 && hh < 20) { g.addColorStop(0, '#e8864a'); g.addColorStop(1, '#f0c8a0'); } // 黄昏
