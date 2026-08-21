@@ -1081,14 +1081,14 @@ const FG = (() => {
       // 天空：等比放大铺满（cover），视差 0.15x——双图循环平铺，绝不露白
       const scale = Math.max(vw2 / bg.width, vh2 / bg.height) * 1.15;  // 1.15 倍余量
       const bw = bg.width * scale, bh = bg.height * scale;
-      const off = ((viewX * 0.15) % bw + bw) % bw;      // 正数模，防露白
+      const off = ((-viewX * 0.15) % bw + bw) % bw;  // 负号修正：与格子同向（远层动得慢的正视差）
       ctx.drawImage(bg, -off, (vh2 - bh) / 2, bw, bh);
       ctx.drawImage(bg, -off + bw, (vh2 - bh) / 2, bw, bh);
     }
     // 远景层 64：压在地平线（纵向 62% 起），视差 0.3x，双图循环平铺
     if (BG_ASSETS.far.img) {
       const fw = vw2 * 1.5, fh = vh2 * 0.36;
-      const foff = ((viewX * 0.3) % fw + fw) % fw;
+      const foff = ((-viewX * 0.3) % fw + fw) % fw;   // 负号修正：与格子同向（远景 0.3x 比天空 0.15x 快、比格子 1x 慢）
       const fy = vh2 * 0.62;
       ctx.drawImage(BG_ASSETS.far.img, -foff, fy, fw, fh);
       ctx.drawImage(BG_ASSETS.far.img, -foff + fw, fy, fw, fh);
