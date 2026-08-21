@@ -1633,7 +1633,7 @@ const FG = (() => {
         viewInitialized = true;
       }
     } else {
-      ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
+      // 街道：底色由背景层提供（渐变天空+61-64贴图，drawStreetBackground 已画），不再铺深色，否则盖住天空
     }
     if (!cells.length) {
       // 兜底自愈：空 cells 自动重试展开（节流防风暴）——场景切换/请求丢失都不会让"阵元展开中"常驻
