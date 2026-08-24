@@ -1054,6 +1054,35 @@ const FG = (() => {
       img.src = a.path;
     }
   }
+  // ===== 组件贴图资产（2026-08-24 接入：组件库→游戏管线，大头娃娃入列） =====
+  // 来源：training/components-t/（透明 PNG），按文件名清单预载；加载失败降级几何绘制
+  const COMPONENT_ASSETS = {
+    dolls: [
+      'doll-glasses-01.png', 'doll-glasses-02.png', 'doll-greenclothes-01.png',
+      'doll-headscarf-01.png', 'doll-scarf-01.png', 'doll-smiling-01.png',
+      'doll-yellowhat-01.png'
+    ]
+  };
+  const dollImgs = {};   // 文件名 -> Image（加载完成才有值）
+  let dollImgsLoaded = 0;
+  function loadComponentAssets() {
+    const base = 'assets/components/doll/';
+    COMPONENT_ASSETS.dolls.forEach((f, i) => {
+      const img = new Image();
+      img.onload = () => { dollImgs[f] = img; dollImgsLoaded++; };
+      img.onerror = () => { dollImgs[f] = null; };
+      img.src = base + f;
+    });
+  }
+  // 确定性选贴图：同一 NPC 永远同一张（按 id 哈希），换 NPC 换形象
+  function dollFor(npc) {
+    const list = COMPONENT_ASSETS.dolls;
+    if (!list.length) return null;
+    let h = 0;
+    const s = String(npc.id || npc.name || 'npc');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return dollImgs[list[h % list.length]] || null;
+  }
   // 按 gameHour 返回当前应显示的背景图（与昼夜滤镜时段一致：0-5夜 / 6-8晨 / 9-16昼 / 17-19黄昏 / 20-23夜）
   function bgForHour(h) {
     if (h >= 6 && h < 17) return BG_ASSETS.day.img;    // 清晨+白天
@@ -1476,6 +1505,7 @@ const FG = (() => {
     requestViewport();   // 再根据已确定的场景请求数据
     requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
     loadBgAssets();  // 预加载背景贴图（61-64），失败降级纯色
+    loadComponentAssets();  // 预加载组件贴图（大头娃娃），失败降级几何绘制
   }
 
   let lastReqAt = 0;  // 展开请求节流（缩放动画 60fps 时约每秒 4 次强制请求，防阵元压力）
@@ -1933,9 +1963,19 @@ const FG = (() => {
       }
       if (cell.attached.npc) {
         const npc = cell.attached.npc, px = x + (npc.dx - 0.5) * sCELL, py = y + (npc.dy - 0.5) * sCELL;
-        ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
-        ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
+        const img = dollFor(npc);
+        if (img) {
+          // 组件贴图版：大头娃娃入列（底边对齐，约 1.7 格高，脚底软投影）
+          const dh = sCELL * 1.7, dw = dh * 0.92;
+          ctx.fillStyle = 'rgba(30,36,20,0.28)';
+          ctx.beginPath(); ctx.ellipse(px, py + dh * 0.06, dw * 0.42, dw * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(img, px - dw / 2, py - dh + dh * 0.08, dw, dh);
+          ctx.fillStyle = 'rgba(224,220,192,0.85)'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + dh * 0.1);
+        } else {
+          ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
+          ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
+        }
       }
       // 偶发善意物件：格位上飘着的无声温暖——🥟🐈☂🍰📖⛵
       const kindness = D.getKindnessFor(cell.id);
