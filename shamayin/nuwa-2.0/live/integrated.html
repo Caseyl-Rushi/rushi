@@ -885,6 +885,8 @@ const N = (() => {
     const qi = Math.floor(dr(col, row, WS + 3) * quotes.length);
     const qt = quotes[qi];
     const ng = pickName(col, row, seq);
+    let art = null;
+    try { art = dollFileFor(col, row); } catch (e) { art = null; }   // 形象容错：异常不阻断 NPC 创建
     return {
       id: 'npc_' + seq, name: ng.name, gender: ng.gender,
       role: OCCUPATIONS[Math.floor(dr(col, row, WS + 2) * OCCUPATIONS.length)],
@@ -892,7 +894,7 @@ const N = (() => {
       mid: qt.mid ? [qt.mid] : [],   // 中层台词（熟人/信任时出现）
       deep: qt.deep ? [qt.deep] : [], // 深层台词（牵挂时出现）
       dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7,
-      art: dollFileFor(col, row)   // 形象按格子坐标哈希固化：同一格永远同一娃娃（重建/缩放不变）
+      art: art   // 形象按格子坐标哈希固化：同一格永远同一娃娃（重建/缩放不变）
     };
   }
   let ns = 0;
