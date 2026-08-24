@@ -1498,10 +1498,14 @@ const FG = (() => {
     // 全景时展开 ~59 列、近观时展开 ~10 列——展开范围永远 ≥ 可见范围 + 缓冲
     const dprR = window.devicePixelRatio || 1;
     const vwR = cv.width / dprR, vhR = cv.height / dprR;
-    const visScale = Math.max(currentScale, getMinVisual(vwR, vhR));
+    const minV = getMinVisual(vwR, vhR);
+    const visScale = Math.max(currentScale, minV);
     const visCols = Math.ceil(vwR / (STEP * visScale));
     const visRows = Math.ceil(vhR / (STEP * visScale));
-    const viewW = visCols + 8, viewH = visRows + 5;
+    // 触底全景（最小缩放）：一次性展开全卷（216 列 × 20 行）——滑动零补格，根治“格子没即时补上”
+    const atMin = visScale <= minV * 1.02;
+    const viewW = atMin ? STREET_END_COL + 4 : visCols + 8;
+    const viewH = atMin ? STREET_ROWS + 4 : visRows + 5;
     const preloadMargin = 3;
     // 异步展开（卡顿根治）：请求延后到空闲执行——滑动帧不被上千 cells 生成阻塞（兜底地形保证画面不空白）
     const _px = { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, _pv = { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 };
