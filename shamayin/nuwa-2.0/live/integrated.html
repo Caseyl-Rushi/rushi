@@ -486,6 +486,11 @@ const D = (() => {
       const hb = hash(b.space.col, b.space.row, seed) % 100;
       return ha - hb;
     }).slice(0, count);
+    // 屏幕诊断（调试期）：视口建筑格数 / 候选数 / 在岗名额 / 已挂NPC数
+    try {
+      const nowNpc = cells.filter(c => c.attached?.npc).length;
+      window.__npcDbg = 'building=' + buildingCells.length + ' candidates=' + candidates.length + ' count=' + count + ' attached=' + nowNpc + ' cells=' + cells.length;
+    } catch (e) { window.__npcDbg = 'dbg-fail'; }
     const keepIds = new Set(candidates.map(c => c.id));
     // 清除不该在场的 NPC
     for (const cell of cells) {
@@ -1983,6 +1988,12 @@ const FG = (() => {
           ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
           ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
         }
+      }
+      // 屏幕诊断（调试期）：NPC 调度状态，显示在左上角
+      if (window.__npcDbg) {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(8, 34, 340, 16);
+        ctx.fillStyle = '#ffd'; ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(window.__npcDbg, 12, 42);
       }
       // 偶发善意物件：格位上飘着的无声温暖——🥟🐈☂🍰📖⛵
       const kindness = D.getKindnessFor(cell.id);
