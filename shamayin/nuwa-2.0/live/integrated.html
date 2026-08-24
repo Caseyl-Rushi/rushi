@@ -3516,5 +3516,21 @@ console.log('║ 皮肤点击 → 通衢 → 丹元    ║');
 console.log('║ → 女娲对话 → 浮光气泡     ║');
 console.log('╚══════════════════════════════╝');
 </script>
+  <!-- 屏幕错误显示器（2026-08-24 诊断用：JS 运行时错误直接画到页面角落，修复后可删） -->
+  <script>
+  (function() {
+    var _box = document.createElement('div');
+    _box.id = 'err-box';
+    _box.style.cssText = 'position:fixed;left:8px;bottom:8px;max-width:70vw;max-height:40vh;overflow:auto;background:rgba(120,20,20,0.92);color:#ffd;font:11px/1.5 monospace;padding:6px 10px;border-radius:6px;z-index:99999;white-space:pre-wrap;display:none';
+    document.body.appendChild(_box);
+    var _n = 0;
+    window.addEventListener('error', function (e) {
+      _n++;
+      var msg = (_n) + '. ' + (e.message || 'unknown') + '\n  @' + (e.filename || '').split('/').pop() + ':' + e.lineno;
+      _box.textContent += (_box.textContent ? '\n' : '') + msg;
+      _box.style.display = 'block';
+    });
+  })();
+  </script>
 </body>
 </html>
