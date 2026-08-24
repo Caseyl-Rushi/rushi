@@ -476,7 +476,10 @@ const D = (() => {
     );
     // 用 hh 和行号做种子，确定这个小时哪几个 NPC 出现
     const seed = hh * 17 + Math.floor((cells[0]?.space?.row || 0) / 3);
-    const count = hh >= 0 && hh < 5 ? 1 : hh >= 6 && hh < 9 ? 2 : hh >= 17 && hh < 23 ? 3 : 4;
+    // ?npch=NN 调试：强制在岗数（默认 20 上限），验证绘制/作息用
+    const _dbgNpcN = (() => { const m = location.search.match(/[?&]npch=(\d+)/); return m ? parseInt(m[1], 10) : null; })();
+    const count = _dbgNpcN != null ? Math.min(Math.max(_dbgNpcN, 0), 20)
+      : (hh >= 0 && hh < 5 ? 1 : hh >= 6 && hh < 9 ? 2 : hh >= 17 && hh < 23 ? 3 : 4);
     // 从建筑格位池中选 count 个，按 (col + row + seed) 的哈希选
     const candidates = [...buildingCells].sort((a, b) => {
       const ha = hash(a.space.col, a.space.row, seed) % 100;
