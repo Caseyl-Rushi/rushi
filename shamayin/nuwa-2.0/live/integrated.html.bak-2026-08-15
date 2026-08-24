@@ -1,0 +1,3303 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 集成闭环</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--blue:#4a7a9b;--text:#c4c0b2;--dim:#5a5a4a}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}
+body{display:flex;flex-direction:column}
+
+#topbar{display:flex;gap:8px;padding:6px 14px;background:#0e0e0a;border-bottom:1px solid var(--border);align-items:center;flex-shrink:0;flex-wrap:wrap}
+#topbar h2{font-size:13px;color:var(--accent);margin-right:auto}
+.top-m{font-size:8px;padding:3px 8px;border-radius:3px;display:flex;align-items:center;gap:4px;border:1px solid #222}
+.top-m .dot{width:5px;height:5px;border-radius:50%}
+.top-m.on{background:#121a0a;border-color:#2a3a1a;color:var(--green)} .top-m.on .dot{background:var(--green);box-shadow:0 0 4px rgba(106,154,58,0.4)}
+.top-sep{width:1px;height:14px;background:var(--border)}
+.top-info{font-size:clamp(9px,1.5vw,12px);padding:3px 8px;background:#1a1a12;border-radius:3px;border:1px solid #2a2a18}
+#topbar h2{font-size:clamp(10px,1.8vw,13px);color:var(--accent);margin-right:auto}
+#view{flex:1;position:relative;background:var(--bg)}
+canvas{display:block}
+/* 玩家模式：隐藏调试面板 */
+body:not(.debug) .top-m,body:not(.debug) .top-sep,body:not(.debug) #t-tick,body:not(.debug) #sidebar{display:none}
+body:not(.debug) #t-phone-btn{font-size:10px;padding:4px 10px}
+body:not(.debug) #topbar{padding:4px 10px}
+body:not(.debug) #topbar h2{font-size:11px}
+#sidebar{width:260px;background:#0c0c08;border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#sp{padding:10px;border-bottom:1px solid var(--border)}
+#sp h3{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.sr{display:flex;justify-content:space-between;padding:3px 0;font-size:9px}
+.sr .l{color:var(--dim)} .sr .v{font-weight:600}
+.sr .v.g{color:var(--green)} .sr .v.p{color:#8a5aaa} .sr .v.b{color:var(--blue)} .sr .v.o{color:#b08050}
+#lp{flex:1;overflow-y:auto;padding:6px}
+#lp h3{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;padding:4px}
+.le{display:flex;align-items:flex-start;gap:5px;padding:3px 5px;font-size:8px;border-bottom:1px solid #14120c}
+.le .arrow{flex-shrink:0;width:10px;text-align:center} .le .content{flex:1;line-height:1.4} .le .ts{color:#3a3828;flex-shrink:0;font-size:7px}
+#lg{padding:6px 10px;border-top:1px solid var(--border);font-size:7px;color:var(--dim);display:flex;gap:10px;flex-wrap:wrap}
+#lg span{display:inline-flex;align-items:center;gap:2px}
+
+#popup{position:absolute;left:50%;bottom:36px;transform:translateX(-50%) translateY(8px);background:#1a1a10;border:1px solid var(--accent);border-radius:10px;padding:12px 18px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;z-index:10;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,0.5)}
+#popup.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#popup .n{font-size:14px;font-weight:700;color:var(--accent)} #popup .r{font-size:10px;color:var(--dim);margin-bottom:6px}
+#popup .q{font-size:13px;color:var(--text);font-style:italic;line-height:1.5}
+#popup .t{margin-top:6px;font-size:9px;color:var(--green);display:inline-block;padding:2px 6px;background:#1a2a10;border-radius:3px}
+/* 手机视口模拟 — iPhone Pro 参数 */
+body.phone-mode #center{justify-content:center;background:#0a0a0a}
+#center{display:flex;flex:1}
+body.phone-mode #view{flex:0 0 auto;width:430px;max-width:95vw;aspect-ratio:430/932;max-height:88vh;border-left:2px solid #2a2a20;border-right:2px solid #2a2a20}
+body.phone-mode #sidebar{display:none}
+#loading{position:fixed;inset:0;z-index:9999;background:#0e0e0a;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+#loading.hide{opacity:0;pointer-events:none}</style>
+</head>
+<body>
+<div id="topbar">
+  <h2>如是 · 集成闭环</h2>
+  <div class="top-m on"><span class="dot"></span>通衢</div><div class="top-sep"></div>
+  <div class="top-m on"><span class="dot"></span>阵元</div><div class="top-m on"><span class="dot"></span>女娲</div><div class="top-m on"><span class="dot"></span>丹元</div><div class="top-m on"><span class="dot"></span>浮光</div><div class="top-m on"><span class="dot"></span>呼吸</div><div class="top-m on"><span class="dot"></span>皮肤</div><div class="top-sep"></div>
+  <span class="top-info" id="t-tick">⏱ 就绪</span>
+  <span class="top-info" id="t-layer">街道</span>
+  <span class="top-info" id="t-time" style="color:var(--green)">新年·春·第一天 00:00</span>
+  <button class="top-info" id="t-memory-btn" onclick="openMemoryPanel()" style="cursor:pointer;color:var(--accent);border-color:var(--accent)">📖 记忆</button>
+  <button class="top-info" id="t-phone-btn" onclick="togglePhoneMode()" style="cursor:pointer;color:var(--blue);border-color:var(--blue)">📱 桌面</button>
+  <span class="top-info" id="t-heat" style="display:none">🔥 60 · 秋敛</span>
+</div>
+
+<!-- 记忆日志面板 -->
+<div id="memory-panel" style="display:none;position:fixed;inset:0;background:rgba(10,10,8,0.95);z-index:200;padding:2rem;overflow-y:auto">
+  <div style="max-width:700px;margin:0 auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+      <h2 style="color:var(--accent);font-size:1.2rem">📖 记忆日志</h2>
+      <button onclick="closeMemoryPanel()" style="background:#1a1a12;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:6px 16px;cursor:pointer;font-family:inherit">✕ 关闭</button>
+    </div>
+    <div id="memory-list"></div>
+  </div>
+</div>
+<div id="loading"><div style="font-size:28px;color:var(--accent);margin-bottom:10px">如是</div><div style="font-size:13px;color:var(--dim)">阳台 · 萤火巷 · 时间海</div><div style="font-size:11px;color:var(--dim);margin-top:4px;opacity:.7">正在连接世界</div></div>
+<div id="center">
+  <div id="view"><canvas id="c" style="touch-action:none"></canvas><div id="popup"></div><input id="ime-helper" style="position:fixed;opacity:0;width:1px;height:1px;left:0;top:0;border:0;padding:0;pointer-events:none" autocomplete="off"></div>
+  <div id="sidebar">
+    <div id="sp">
+      <h3>▸ 世界状态</h3>
+      <div class="sr"><span class="l">格位展开</span><span class="v g" id="s-cells">-</span></div>
+      <div class="sr"><span class="l">NPC 在场</span><span class="v b" id="s-npc">-</span></div>
+      <div class="sr"><span class="l">玩家记忆</span><span class="v o" id="s-mem">-</span></div>
+      <div class="sr"><span class="l">消息总量</span><span class="v p" id="s-msgs">-</span></div>
+      <div class="sr"><span class="l">免疫拦截</span><span class="v" id="s-blk" style="color:#c04040">0</span></div>
+      <div class="sr"><span class="l">自检</span><span class="v" id="s-err" style="color:#ff6040">0</span></div>
+    </div>
+    <div id="lp"><h3>▸ 消息日志</h3><div id="log-list"></div></div>
+    <div id="lg">
+      <span>▶ 命令<span style="color:#b08050">──</span></span><span>? 查询<span style="color:#4a7a9b">--</span></span><span>← 响应<span style="color:#4a9a4a">--</span></span><span>~ 事件<span style="color:#6a6a5a">--</span></span>
+      <span>✕ 拦截<span style="color:#8a3a3a">──</span></span><span>⚠ 自检<span style="color:#ff6040">──</span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+var _ldStart=Date.now();
+// 手机视口模拟切换
+function togglePhoneMode() {
+  const b = document.getElementById('t-phone-btn');
+  document.body.classList.toggle('phone-mode');
+  const isPhone = document.body.classList.contains('phone-mode');
+  b.textContent = isPhone ? '📱 手机' : '📱 桌面';
+  // 等 DOM 布局完成后再触发 resize（避免空白）
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => { window.dispatchEvent(new Event('resize')); });
+  });
+}
+
+// 调试模式：URL 带 ?debug=1 才显示管理面板（页面加载时判断，非按钮触发）
+const isDebug = /[?&]debug=1/.test(location.search);
+if (isDebug) document.body.classList.add("debug");
+
+// ═══════════════════════════════════════════
+// 通衢 · 循环
+// ═══════════════════════════════════════════
+const T = (() => {
+  const reg = new Map(); const log = []; const filters = new Map(); let seq = 0; let hb = 0; let ti = null;
+  function register(n, c, h) { reg.set(n, { channels: new Set(c), handler: h }); addLog({ type: 'reg', from: n, to: '通衢', channel: 'sys' }); }
+  function addFilter(src, fn) { if (!filters.has(src)) filters.set(src, []); filters.get(src).push(fn); }
+  function send(raw) {
+    if (!reg.has(raw.from) && raw.from !== '通衢') { addLog({ type: 'blocked', from: raw.from, to: raw.to, channel: raw.channel, reason: '未注册' }); return null; }
+    const sfs = filters.get(raw.from); if (sfs) { for (const fn of sfs) { const r = fn(raw); if (!r.pass) { addLog({ type: 'blocked', from: raw.from, to: raw.to, channel: raw.channel, reason: r.reason }); return null; } } }
+    seq++;
+    const p = { id: 'm_' + Date.now() + '_' + seq.toString(36), type: raw.type || 'event', from: raw.from, to: raw.to, channel: raw.channel || 'sys', payload: raw.payload, ts: Date.now(), replyTo: raw.replyTo || null };
+    const er = check(p); for (const e of er) addLog({ type: 'error', from: '自检', to: p.to, channel: p.channel, reason: e });
+    addLog(p);
+    const d = h => { setTimeout(() => { try { h(p); } catch (e) {} }, 0); };
+    if (p.to === 'broadcast') { for (const [n, i] of reg) { if (n !== p.from) d(i.handler); } } else { const t = reg.get(p.to); if (t) d(t.handler); }
+    return p.id;
+  }
+  function check(p) { const e = []; if (p.channel === 'render.dialogue' && !p.payload.text && !p.payload.quote) e.push('render.dialogue 缺 text/quote'); if (p.channel === 'npc.spawn' && (!p.payload.cells || !p.payload.cells.length)) e.push('npc.spawn 缺 cells'); if (!['query', 'event', 'command', 'response'].includes(p.type)) e.push('未知类型: ' + p.type); return e; }
+  function addLog(p) { log.push(p); if (log.length > 300) log.shift(); updateSidebar(); renderLogPanel(); }
+  function getLog() { return log; }
+  function startHb(ms) { ti = setInterval(() => { hb++; send({ type: 'event', from: '通衢', to: 'broadcast', channel: 'time.tick', payload: { count: hb } }); document.getElementById('t-tick').textContent = '⏱ #' + hb; }, ms); }
+  function getHb() { return hb; }
+  return { register, send, getLog, addFilter, startHb, getHb };
+})();
+
+// ═══════════════════════════════════════════
+// 时序 · 游戏时钟（W1·世界基座）
+// tick → 15虚拟分钟 → 昼夜更替 → 季节流转
+// 丹元行为调度、浮光光照、皮肤场景切换皆由此时序驱动
+// ═══════════════════════════════════════════
+const CL = (() => {
+  // 起点：立春 00:00（农历新年第一天）
+  let yy = 1, season = 0, dd = 1, hh = 0, mm = 0;
+  const SEASON_NAMES = ['春', '夏', '秋', '冬'];
+  const MINUTES_PER_TICK = 15;  // 每个通衢 tick = 15 游戏分钟
+  const MINUTES_PER_DAY = 24 * 60;  // 1440 分钟
+  const DAYS_PER_SEASON = 28;  // 一季 = 28 天（简化农历）
+  const TICKS_PER_DAY = MINUTES_PER_DAY / MINUTES_PER_TICK;  // 96 ticks
+
+  function init() {
+    T.register('时序', ['time.tick'], p => {
+      if (p.channel !== 'time.tick') return;
+      advance();
+      // 更新顶部游戏时间显示
+      document.getElementById('t-time').textContent = dayStr() + ' ' + timeStr();
+      // 广播结构化游戏时间：丹元调度、浮光光照都消费此信号
+      T.send({ type: 'event', from: '时序', to: 'broadcast', channel: 'time.pulse', payload: { yy, season: SEASON_NAMES[season], dd, hh, mm, isDawn: hh === 6 && mm < MINUTES_PER_TICK, isDusk: hh === 18 && mm < MINUTES_PER_TICK, isNewDay: hh === 0 && mm < MINUTES_PER_TICK, timeStr: timeStr(), dayStr: dayStr() } });
+    });
+  }
+
+  function advance() {
+    mm += MINUTES_PER_TICK;
+    while (mm >= 60) { mm -= 60; hh++; }
+    while (hh >= 24) { hh -= 24; dd++;
+      document.getElementById('t-tick').textContent = '🌅 第' + dd + '天';
+    }
+    while (dd > DAYS_PER_SEASON) { dd -= DAYS_PER_SEASON; season++; }
+    while (season >= 4) { season -= 4; yy++;
+      document.getElementById('t-layer').textContent = '第' + yy + '年';
+    }
+  }
+
+  // 格式化：辰时三刻 / 申时初 等（中式时辰表达，原型期用数字）
+  function timeStr() { return hh.toString().padStart(2,'0') + ':' + mm.toString().padStart(2,'0'); }
+  function dayStr() { return '第' + yy + '年·' + SEASON_NAMES[season] + '·第' + dd + '天'; }
+  // 游戏 tick 总数：一季 28 天 × 96 ticks/天。冷却/失信全部用游戏时间计算
+  function getTick() { return ((yy - 1) * 4 + season) * (DAYS_PER_SEASON * TICKS_PER_DAY) + (dd - 1) * TICKS_PER_DAY + hh * 4 + Math.floor(mm / 15); }
+  return { init, timeStr, dayStr, getTick, now: () => ({ yy, season: SEASON_NAMES[season], dd, hh, mm }) };
+})();
+
+// ═══ 免疫 · 两道出站防火墙 ═══
+// 女娲防火墙：NPC生成时审核被禁品质
+T.addFilter('女娲', p => { const b = ['恶意', '攻击性', '冷嘲热讽', '虚伪', '操控']; for (const w of b) if (JSON.stringify(p.payload).includes(w)) return { pass: false, reason: '含被禁品质"' + w + '"' }; return { pass: true }; });
+// 呼吸防火墙：玩家内容审核（当前为骨架，未来扩展时补齐过滤规则）
+T.addFilter('呼吸', p => {
+  // TODO: 玩家发布内容 → 脏话/广告/攻击性检测
+  // TODO: 操行分阈值 → 低分玩家部分消息拦截
+  return { pass: true };
+});
+
+// ═══════════════════════════════════════════
+// 阵元 · 智子
+// ═══════════════════════════════════════════
+const S = (() => {
+  const STREET_ROWS = 36;  // 萤火巷纵向定宽 36 行
+  const STREET_SEGMENT = 108;  // 每 108 列 = 一段
+  // 内容注册表：格位 id → 上层注入的内容
+  // 几何计算仍然是纯函数（expand），但格位内容必须持久化——
+  // 否则每次 expand 都返回新对象，注入的 terrain/npc 全部丢失
+  const contentRegistry = new Map();
+
+  function cellId(col, row, grain) { return 's' + grain + '_' + col + '_' + row; }
+  function expand(space, vp) {
+    // 阳台：上下各 4 行呼吸边 + 16 行墙面 = 24×64
+    if (space.scene === 'balcony') {
+      const cells = [];
+      const EDGE_TOP = 4, EDGE_BOT = 4, ROWS = 16 + EDGE_TOP + EDGE_BOT, COLS = 64, SEG = 16;
+      const WALL_LABELS = ['契约壁', '工作面', '阳台面', '留白角落'];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const isEdge = r < EDGE_TOP || r >= ROWS - EDGE_BOT;
+          const wallIdx = Math.floor(c / SEG);
+          const label = WALL_LABELS[wallIdx];
+          const id = 'b_' + r + '_' + c;
+          const terrain = isEdge ? 'edge' : 'wall';
+          const subtype = isEdge ? 'edge' : (c % SEG === 0 ? 'door' : c % SEG === 4 ? 'window' : c % SEG === 8 ? 'window' : c % SEG === 15 ? 'corner' : 'wall');
+          cells.push({ id, space: { col: c, row: r, grain: 1, scale: 1 }, attached: { terrain, npc: null, label, subtype } });
+        }
+      }
+      return cells;
+    }
+    // 街道场景：常规展开
+    const scale = space.scale || 1, x = space.x || 0, y = space.y || 0;
+    const width = vp.width || 6, height = vp.height || 4;
+    const grain = Math.max(1, Math.floor(scale));
+    const startCol = Math.floor(x / grain) - Math.floor(width / 2);
+    const startRow = Math.floor(y / grain) - Math.floor(height / 2);  // -18 行起，地标列居中
+    const cells = [];
+    for (let dc = 0; dc < width; dc++) for (let dr = 0; dr < height; dr++) {
+      const col = startCol + dc, row = startRow + dr;
+      if (row < -18 || row >= 18) continue;  // 萤火巷 36 行（-18~17），地标 (0,0) 居中
+      const id = cellId(col, row, grain);
+      // 注册表没有时：新建默认对象并【写回注册表】——
+      // 否则后续 attachBatch 注入更新的是注册表，而 cells 里的 attached 是独立对象，永远看不到注入的地形
+      let attached = contentRegistry.get(id);
+      if (!attached) {
+        attached = { terrain: null, npc: null };
+        contentRegistry.set(id, attached);
+      }
+      cells.push({ id, space: { col, row, grain, scale }, attached });
+    }
+    return cells;
+  }
+  function init() {
+    T.register('阵元', ['grid.expand', 'grid.attach', 'grid.attachBatch'], p => {
+      if (p.channel === 'grid.attachBatch') {
+        // 批量注入地形，完成后确认
+        const terrains = p.payload?.terrains || [];
+        for (const t of terrains) {
+          let content = contentRegistry.get(t.cellId);
+          if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(t.cellId, content); }
+          content.terrain = t.terrain;
+        }
+        // 显式确认：注入完成信号
+        T.send({ type: 'event', from: '阵元', to: '丹元', channel: 'terrain.injected', payload: { count: terrains.length } });
+        return;
+      }
+      if (p.channel === 'grid.expand') {
+        const cells = expand(p.payload.space || {}, p.payload.viewport || {});
+        // 萤火巷段落名：每 108 列 = 一段
+        const segIdx = Math.floor((p.payload.space?.x || 0) / STREET_SEGMENT);
+        const segName = segIdx >= 0 ? '萤火巷·第' + (segIdx + 1) + '段' : '萤火巷';
+        T.send({ type: 'response', from: '阵元', to: p.from, channel: 'grid.expand', payload: { cells, segment: segName }, replyTo: p.id });
+      }
+      if (p.channel === 'grid.attach') {
+        const cellId = p.payload.cellId;
+        if (!cellId) return;
+        let content = contentRegistry.get(cellId);
+        if (!content) { content = { terrain: null, npc: null }; contentRegistry.set(cellId, content); }
+        if (p.payload.terrain !== undefined) content.terrain = p.payload.terrain;
+        // 防重复：NPC 只在格位还没有 NPC 时挂载
+        if (p.payload.npc !== undefined && !content.npc) content.npc = p.payload.npc;
+      }
+    });
+  }
+  return { expand, cellId, init };
+})();
+
+// ═══════════════════════════════════════════
+// 丹元 · 大脑
+// ═══════════════════════════════════════════
+const D = (() => {
+  const TERRAINS = ['road', 'road', 'road', 'building', 'building', 'shop', 'empty', 'crossroad', 'park', 'teahouse', 'library'];
+  const WS = 0x72757368;
+  function hash(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + WS + salt) >>> 0); }
+
+  // 基础地形（确定性哈希）
+  function baseTerrain(col, row) {
+    return TERRAINS[Math.abs(hash(col, row, 0)) % TERRAINS.length];
+  }
+
+  // 连续性地形：同场景滚动时地形自然衔接（扭头感）
+  // 檐下格：每段 3 个，种子 = 段索引×31 + 季节（同段同季世界一致，跨季位置变化）
+  function isEavesCell(col, row) {
+    if (row < -18 || row >= 18) return false;
+    const segIdx = Math.floor(col / 108);
+    const seasonNum = { '春': 0, '夏': 1, '秋': 2, '冬': 3 }[CL.now().season] || 0;
+    const seed = segIdx * 31 + seasonNum;
+    for (let i = 0; i < 3; i++) {
+      const ecol = segIdx * 108 + ((seed * 7 + i * 13) % 108);
+      const erow = ((seed * 11 + i * 17) % 36) - 18;
+      if (col === ecol && row === erow) return true;
+    }
+    return false;
+  }
+
+  // 规则：道路优先连接、建筑块状聚集、孤立格位校正
+  function terrainFor(col, row) {
+    if (col < 0) return 'edge';  // 卷轴右端呼吸边：地标（col 0）右侧 4 格起
+    if (row < -18 || row >= 18) return 'edge';  // 上下呼吸边：街道带外 4 行（暗色，不生成随机地形）
+    if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标（卷轴第一列·最右）
+    if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
+    if (isEavesCell(col, row)) return 'eaves';  // 檐下格（交换·物候）
+    const t = baseTerrain(col, row);
+    const left = baseTerrain(col - 1, row);
+    const right = baseTerrain(col + 1, row);
+    const up = baseTerrain(col, row - 1);
+    const down = baseTerrain(col, row + 1);
+
+    const isRoad = (x) => x === 'road' || x === 'crossroad';
+    const isBuilding = (x) => x === 'building' || x === 'shop' || x === 'teahouse' || x === 'library';
+
+    // 校正1：孤立建筑四面是路 → 变道路（不出现孤岛）
+    if (isBuilding(t) && isRoad(left) && isRoad(right) && isRoad(up) && isRoad(down)) return 'road';
+
+    // 校正2：建筑与任一邻格连片（建筑群成块）
+    if (isBuilding(t) && (isBuilding(left) || isBuilding(right) || isBuilding(up) || isBuilding(down))) return t;
+
+    // 校正3：道路保持（流通骨架不断裂）
+    if (isRoad(t)) return t;
+
+    return t;
+  }
+  // ── 拾光板（陪审）· 议题池：第一年 6 条，跑完一整年再扩充 ──
+  const ISSUE_VOTE_TICKS = 672;  // 投票期：7 游戏天
+  const ISSUE_POOL = [
+    { id: 'sakura', season: '春', source: 'env', relatedNPCs: ['花匠'], prompt: '巷口那棵树，要投票了……你听说了吗？',
+      hintAt: { col: 2, row: -1 }, hintText: '它停在这里三个月了',
+      issueText: '巷口的樱花树该不该修剪？',
+      options: { A: '修剪，让路更宽', B: '不修剪，让花继续长' },
+      respond: { A: null, B: null },
+      filterColor: { A: null, B: 'rgba(210,150,160,0.05)' },
+      resultText: { A: '巷口的樱花树，今年修了。', B: '巷口的樱花树，今年不修了。' } },
+    { id: 'teapot', season: '春', source: 'npc', relatedNPCs: ['茶馆老板'], prompt: '那把茶壶……你说，要不要换？',
+      issueText: '茶馆那把缺口的旧茶壶，该不该换新的？',
+      options: { A: '换新的', B: '留着，补一补继续用' },
+      respond: { A: { action: '春·茶馆换了新茶壶', delta: -1 }, B: { action: '春·旧茶壶补了继续用', delta: 1 } },
+      filterColor: { A: 'rgba(130,150,170,0.04)', B: 'rgba(200,170,110,0.04)' },
+      resultText: { A: '茶馆换了一把新茶壶。', B: '那把旧茶壶，补了补，还在用。' } },
+    { id: 'bench', season: '夏', source: 'env', relatedNPCs: ['麻将馆老板'], prompt: '门口那几把竹椅……有人说起呢。',
+      hintAt: { col: 4, row: 1 }, hintText: '傍晚总有人坐在这里',
+      issueText: '茶馆门口的竹椅，该不该撤掉？',
+      options: { A: '撤掉，行人方便', B: '留下，有人爱坐' },
+      respond: { A: null, B: null },
+      filterColor: { A: null, B: 'rgba(200,180,120,0.04)' },
+      resultText: { A: '茶馆门口的竹椅，撤了。', B: '茶馆门口的竹椅，还在。' } },
+    { id: 'well', season: '夏', source: 'season', relatedNPCs: ['修理工'], prompt: '井边的事，听说了吗？',
+      issueText: '井边要不要立一块"节约用水"的木牌？',
+      options: { A: '立一块', B: '不立，大家心里有数' },
+      respond: { A: { action: '夏·井边立了木牌', delta: 1 }, B: { action: '夏·井边没有木牌', delta: 1 } },
+      filterColor: { A: null, B: null },
+      resultText: { A: '井边立了一块小木牌。', B: '井边空着，没有人提醒。' } },
+    { id: 'coat', season: '秋', source: 'npc', relatedNPCs: ['杂货铺老板娘'], prompt: '那件外套……挂出去，还是留着？',
+      issueText: '店里那件无人认领的旧外套，该怎么办？',
+      options: { A: '挂出去，等人来拿', B: '留在店里，等主人回来' },
+      respond: { A: { action: '秋·旧外套挂了出去', delta: 1 }, B: { action: '秋·旧外套还在店里', delta: 1 } },
+      filterColor: { A: null, B: null },
+      resultText: { A: '那件旧外套，挂在了门口。', B: '那件旧外套，还在店里。' } },
+    { id: 'lantern', season: '冬', source: 'season', relatedNPCs: ['退休老人'], prompt: '街角的灯……今年，点不点？',
+      issueText: '街角的灯笼，该不该点亮？',
+      options: { A: '点亮，照亮冬夜', B: '留着，让夜更静' },
+      respond: { A: { action: '冬·街角的灯亮了', delta: 1 }, B: { action: '冬·街角的灯没有亮', delta: -1 } },
+      filterColor: { A: 'rgba(255,180,90,0.07)', B: 'rgba(140,160,210,0.05)' },
+      resultText: { A: '街角的灯笼，亮了。', B: '街角的灯笼，没有亮。' } }
+  ];
+  // 季初（或首次运行）激活当季议题
+  function activateSeasonIssues() {
+    const iss = BR.getIssues() || {};
+    const now = CL.getTick();
+    let changed = false;
+    for (const p of ISSUE_POOL) {
+      if (p.season === CL.now().season && !iss[p.id]) {
+        iss[p.id] = { ...p, state: 'voting', result: null, closeAt: now + ISSUE_VOTE_TICKS };
+        changed = true;
+      }
+    }
+    if (changed) BR.save();
+  }
+  // 闭卷结算：玩家票优先；没投 → 世界模拟巷子其他人的选择（确定性，无数字公布）
+  function settleIssues() {
+    const iss = BR.getIssues() || {};
+    const now = CL.getTick();
+    let changed = false;
+    for (const id in iss) {
+      const it = iss[id];
+      if (it.state === 'voting' && it.closeAt && now >= it.closeAt) {
+        const v = BR.getVotes()[id];
+        // 世界模拟票：确定性（同一时刻同一议题，所有玩家看到同一结果）
+        const result = v ? v.selected : (dr(it.id.length, Math.floor(it.closeAt / 96), 42) < 0.5 ? 'A' : 'B');
+        it.state = 'closed'; it.result = result;
+        const fc = it.filterColor ? it.filterColor[result] : null;
+        if (fc) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'filter.add', payload: { id: 'issue_' + id, color: fc, scene: 'street' } });
+        changed = true;
+      }
+    }
+    if (changed) BR.save();
+    return changed;
+  }
+  // NPC 低声提醒：相关 NPC 在视口内 + 后 1/3 期 + 未提醒过 + 概率 30%
+  function tryIssueHints(cells) {
+    const iss = BR.getIssues() || {};
+    const acts = Object.values(iss).filter(i => i.state === 'voting');
+    if (!acts.length) return;
+    const now = CL.getTick();
+    for (const it of acts) {
+      if (!it.relatedNPCs || !it.relatedNPCs.length) continue;
+      if (now < it.closeAt - ISSUE_VOTE_TICKS / 3) continue;
+      if (BR.issueHinted(it.id)) continue;
+      // 确定性概率（同一游戏天同一议题，世界对所有人一致，不偏心）
+      if (dr(Math.floor(now / 96), it.id.length, 77) >= 0.3) continue;
+      const npc = (cells || []).map(c => c.attached && c.attached.npc).find(n => n && it.relatedNPCs.includes(n.role));
+      if (!npc) continue;
+      BR.markIssueHinted(it.id);
+      T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.bubble', payload: { text: it.prompt, isRumor: true } });
+    }
+  }
+  // 议题列表（给面板）
+  function issueList() {
+    const iss = BR.getIssues() || {};
+    return Object.values(iss).map(it => ({
+      id: it.id, season: it.season, state: it.state,
+      issueText: it.issueText, options: it.options,
+      result: it.result, resultText: it.resultText || null,
+      voted: BR.hasVoted(it.id) ? BR.getVotes()[it.id].selected : null,
+      closeIn: it.state === 'voting' ? Math.max(0, it.closeAt - CL.getTick()) : 0
+    }));
+  }
+  // 檐下格面板数据：带 viewed 标记（当前玩家是否已看过——「查看」按钮据此变灰）
+  function eavesPayload(key) {
+    const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+    return { key, state: e.state, relic: e.relic, viewed: !!(e.relic && e.relic.lastViewer === BR.getPlayerName()) };
+  }
+  let pendingConnection = null;  // 模块级：等待连接度响应
+  let pendingBuildings = [];  // 待生成NPC的建筑格位
+  let currentCells = [];   // 最近一次展开的格位缓存（time.tick 微调用，不重新展开）
+  let viewCenterX = 0;   // 当前视口中心（浮光通知）
+  let viewCenterY = 0;   // 当前视口中心行
+  let latestTime = null; // 最近一次 time.pulse 数据（W2 行为调度器用）
+
+  // 世界在呼吸：微调 NPC 位置（不重新展开、不碰视口，直接改共享引用）
+  function breathe(cells) {
+    for (const cell of cells) {
+      if (cell.attached?.npc) {
+        const npc = cell.attached.npc;
+        npc.dx += (Math.random() - 0.5) * 0.02;
+        npc.dy += (Math.random() - 0.5) * 0.02;
+        npc.dx = Math.max(0.05, Math.min(0.95, npc.dx));
+        npc.dy = Math.max(0.05, Math.min(0.95, npc.dy));
+      }
+    }
+    T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+  }
+
+  // 行为调度：根据游戏时间决定每个 NPC 是否在当前格位"上班"
+  // 每个 NPC 的活跃时段由女娲生成时的 seed 决定（确定性，不受重载影响）
+  function scheduleNPCs(hh) {
+    // 遍历所有已生成的 NPC（从阵元注册表取）
+    // 用 NPC 的 id 哈希决定它的作息模板
+    const SHIFTS = [
+      { name: '早班',   hours: [6, 7, 8, 9, 10, 11, 12] },     // 面包店/茶馆
+      { name: '午班',   hours: [10, 11, 12, 13, 14, 15, 16] },  // 商铺/图书馆
+      { name: '晚班',   hours: [14, 15, 16, 17, 18, 19, 20] },  // 麻将馆/修理铺
+      { name: '全天',   hours: [8, 10, 12, 14, 16, 18, 20] },   // 公园散步/护士
+      { name: '深夜',   hours: [20, 22, 0, 2, 4] }               // 路灯下/夜班
+    ];
+    const cells = currentCells;
+    if (!cells || !cells.length) return;
+    // 当前格位中哪些有建筑
+    const buildingCells = cells.filter(c =>
+      c.attached?.terrain && ['building','shop','teahouse','library','holo'].includes(c.attached.terrain)
+    );
+    // 用 hh 和行号做种子，确定这个小时哪几个 NPC 出现
+    const seed = hh * 17 + Math.floor((cells[0]?.space?.row || 0) / 3);
+    const count = hh >= 0 && hh < 5 ? 1 : hh >= 6 && hh < 9 ? 2 : hh >= 17 && hh < 23 ? 3 : 4;
+    // 从建筑格位池中选 count 个，按 (col + row + seed) 的哈希选
+    const candidates = [...buildingCells].sort((a, b) => {
+      const ha = hash(a.space.col, a.space.row, seed) % 100;
+      const hb = hash(b.space.col, b.space.row, seed) % 100;
+      return ha - hb;
+    }).slice(0, count);
+    const keepIds = new Set(candidates.map(c => c.id));
+    // 清除不该在场的 NPC
+    for (const cell of cells) {
+      if (cell.attached?.npc && !keepIds.has(cell.id)) {
+        T.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.attach', payload: { cellId: cell.id, npc: null } });
+      }
+    }
+    // 确保该在的 NPC 在场
+    for (const cell of candidates) {
+      if (!cell.attached?.npc) {
+        // 这个格位应该有 NPC，但还没有 → 生成一个
+        T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: [cell] } });
+      }
+    }
+    // 世界人数变动后通知浮光刷新
+    if (candidates.length > 0) {
+      T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+    }
+  }
+
+  // 待生成NPC的建筑格位 → 交女娲造血（成功后清空）
+  function spawnPendingNPCs() {
+    if (pendingBuildings.length > 0) {
+      T.send({ type: 'command', from: '丹元', to: '女娲', channel: 'npc.spawn', payload: { cells: pendingBuildings.slice(0, 5) } });
+      pendingBuildings = [];
+    }
+  }
+
+  // 传言系统：NPC 之间偶尔提到你——不是推送，是你恰好听见
+  const RUMOR_TEMPLATES = [
+    '听说有个新来的，在茶馆坐了很久。',
+    '昨天有人在面包店门口站了半天。',
+    '那个常来的人，话不多，但每次来都会坐下听会儿。',
+    '有个年轻人最近常来这条街。不吵，挺好的。',
+    '街上最近多了个人。我没见过，但老张说见过。'
+  ];
+  let lastRumorHour = -1, rumorPool = [];
+
+  function recordRumorSource(npc) {
+    if (!npc || !npc.id) return;
+    const i = rumorPool.findIndex(r => r.npcId === npc.id);
+    if (i >= 0) rumorPool[i].lastSeen = Date.now();
+    else rumorPool.push({ npcId: npc.id, name: npc.name, lastSeen: Date.now() });
+  }
+
+  function trySpreadRumor(hh, currentCells) {
+    // 确定性种子：用 hh+tick 计数代替 Date.now()——同一游戏时刻世界状态一致
+    const seed = kindnessTicker + Math.floor(hh);
+    if (Math.floor(hh) === lastRumorHour || hash(Math.floor(hh), seed, 88) % 7 !== 0) return;
+    lastRumorHour = Math.floor(hh);
+    if (!currentCells || !currentCells.length || rumorPool.length === 0) return;
+    const source = rumorPool[hash(Math.floor(hh), seed, 89) % rumorPool.length];
+    if (!source) return;
+    const rumor = RUMOR_TEMPLATES[hash(Math.floor(hh), seed, 90) % RUMOR_TEMPLATES.length];
+    const candidates = currentCells.filter(c => c.attached?.npc && c.attached.npc.id !== source.npcId);
+    if (!candidates.length) return;
+    const target = candidates[hash(Math.floor(hh), seed, 91) % candidates.length];
+    const quote = source.name + '说：' + rumor;
+    T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.bubble', payload: { npc: target.attached.npc, text: quote } });
+  }
+
+  // 偶发善意事件：世界的无心之举——梅阿姨多放了一屉包子、公园长椅上有只猫
+  // 不通知、不推送、不喊口号——你走过就看见，走过没看见也没关系
+  const KINDNESS_EVENTS = [
+    { text: '（梅阿姨多放了一屉包子在路边，蒸汽还没散。）', icon: '🥟', where: 'road' },
+    { text: '（一只橘猫趴在长椅上打盹。你走近，它翻了个身。）', icon: '🐈', where: 'park' },
+    { text: '（修理工店门口，一把修好的伞靠在墙上。伞柄上贴了张纸条："不用还"。）', icon: '☂', where: 'building' },
+    { text: '（茶馆门口的小黑板上写了一行粉笔字："今日桂花糕，不用钱，自己拿"。）', icon: '🍰', where: 'teahouse' },
+    { text: '（图书馆门口，一本旧书放在台阶上。翻开的那页夹了一片干叶子。）', icon: '📖', where: 'library' },
+    { text: '（路口的水洼里漂着一只纸船，有人叠的。）', icon: '⛵', where: 'crossroad' }
+  ];
+  let kindnessTicker = 0, activeKindness = [];
+
+  function trySpawnKindness(hh, cells) {
+    // 改用 kindnessTicker 绝对计数做过期判断（替代 hh 循环 0-23 导致跨天不过期）
+    activeKindness = activeKindness.filter(k => k.expiresAt > kindnessTicker);
+    kindnessTicker++;
+    // 回响氛围 → 善意频率：春生 2x / 秋敛默认 / 冬藏 1/3 / 寂灭关闭
+    const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+    let karmaInterval = 20;
+    if (heatNow >= 80) karmaInterval = 10;          // 春生：2x
+    else if (heatNow >= 40) karmaInterval = 20;      // 夏长/秋敛：默认
+    else if (heatNow >= 20) karmaInterval = 60;      // 冬藏：1/3
+    else return;                                     // 寂灭：世界不再给予
+    if (kindnessTicker % karmaInterval !== 0 || (hash(Math.floor(hh), kindnessTicker, 99) % 3 !== 0)) return;
+    if (!cells || !cells.length) return;
+    // 按时间偏好选事件：清晨（包子/桂花糕/旧书）·午后（猫/纸船）·傍晚（伞/猫）·深夜（桂花糕/旧书）
+    let preferred = KINDNESS_EVENTS;
+    if (hh >= 5 && hh < 10) preferred = KINDNESS_EVENTS.filter(e => e.where === 'road' || e.where === 'teahouse' || e.where === 'library');
+    else if (hh >= 10 && hh < 17) preferred = KINDNESS_EVENTS.filter(e => e.where === 'park' || e.where === 'crossroad' || e.where === 'library');
+    else if (hh >= 17 && hh < 22) preferred = KINDNESS_EVENTS.filter(e => e.where === 'building' || e.where === 'park' || e.where === 'crossroad');
+    else preferred = KINDNESS_EVENTS.filter(e => e.where === 'teahouse' || e.where === 'library');
+    // 从匹配当前时段的池中选
+    const pool = cells.filter(c => c.attached?.terrain && preferred.some(e => e.where === c.attached.terrain));
+    if (!pool.length) return;
+    const picked = pool[hash(Math.floor(hh), kindnessTicker, 100) % pool.length];
+    const evt = preferred.find(e => e.where === picked.attached.terrain) || preferred[0];
+    activeKindness.push({ cellId: picked.id, event: evt, expiresAt: kindnessTicker + 16 });  // expiresAt 用 ticks 计数（约 4 游戏小时）
+    T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+  }
+
+  function init() {
+    T.register('丹元', ['grid.inject', 'player.interact', 'npc.dialogue', 'memory.query', 'terrain.injected', 'time.tick', 'viewport.changed', 'time.pulse', 'echo.observe', 'eaves.interact', 'eaves.place', 'eaves.view', 'eaves.take'], p => {
+      // 檐下·物候：放置信物（信 +2；安置持有的信物则销账）
+      if (p.channel === 'eaves.place') {
+        const key = p.payload?.key, name = p.payload?.name, note = p.payload?.note || '';
+        if (!key || !name) return;
+        const relic = BR.placeRelic(key, { name, note });
+        if (relic) {
+          T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '信·檐下放下一件信物', delta: +2 } });
+          const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+          T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key) });
+        }
+        return;
+      }
+      // 檐下·物候：查看信物（礼 +1，只看一次）
+      if (p.channel === 'eaves.view') {
+        const key = p.payload?.key; if (!key) return;
+        const r = BR.markViewed(key);
+        if (r === 'new') T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '礼·驻足看了一件信物', delta: +1 } });
+        const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key) });
+        return;
+      }
+      // 檐下·物候：取走信物（义 +2；拿回自己的东西不算）
+      if (p.channel === 'eaves.take') {
+        const key = p.payload?.key; if (!key) return;
+        const res = BR.takeRelic(key);
+        if (res && !res.self) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '义·接住一件信物', delta: +2 } });
+        const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key) });
+        return;
+      }
+      // 拾光板（陪审）：投票（无记名，每议题一次）
+      if (p.channel === 'issue.vote') {
+        const id = p.payload?.id, opt = p.payload?.option;
+        const iss = BR.getIssues() || {};
+        const it = iss[id];
+        if (!it || it.state !== 'voting' || (opt !== 'A' && opt !== 'B')) return;
+        if (BR.hasVoted(id)) return;
+        // 首投义+1（本季第一次参与公共事务，之后不加不减）
+        const seasonVoted = Object.keys(BR.getVotes()).some(vid => iss[vid] && iss[vid].season === it.season);
+        if (!seasonVoted) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: '义·参与巷中议事', delta: +1 } });
+        BR.recordVote(id, opt);
+        // 选项回应：世界如何回应你的选择
+        const rp = it.respond ? it.respond[opt] : null;
+        if (rp && rp.delta) T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'echo.observe', payload: { action: rp.action || '议·' + it.issueText, delta: rp.delta } });
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'issue.interact', payload: { issues: issueList() } });
+        return;
+      }
+      // 拾光板（陪审）：查询议题列表
+      if (p.channel === 'issue.interact') {
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'issue.interact', payload: { issues: issueList() }, replyTo: p.id });
+        return;
+      }
+      // 檐下格交互：查询状态（空/冷却/有信物）
+      if (p.channel === 'eaves.interact') {
+        const cell = p.payload?.cell;
+        if (!cell) return;
+        const key = cell.space.col + '_' + cell.space.row;
+        const e = BR.getEaves(key) || { state: 'empty', relic: null, cooldownUntil: null };
+        // 冷却检查：游戏 tick 数（CL 提供）
+        if (e.state === 'cooling' && e.cooldownUntil && CL.now && CL.getTick) {
+          // 占位：冷却状态简化处理，后续用游戏时间
+        }
+        T.send({ type: 'response', from: '丹元', to: '浮光', channel: 'eaves.interact', payload: eavesPayload(key), replyTo: p.id });
+        return;
+      }
+      // 回响观测：接收行为上报，调整热量（不存罪名，只存热量变动）
+      if (p.channel === 'echo.observe') {
+        const ev = p.payload || {};
+        const delta = ev.delta || 0;
+        if (delta !== 0 && BR.adjustHeat) {
+          BR.adjustHeat(delta, ev.reason || 'observe');
+          // 通知浮光刷新氛围滤镜
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+        }
+        return;
+      }
+      if (p.channel === 'time.pulse') {
+        // 行为调度器：根据游戏时间决定谁出现、谁消失
+        const tp = p.payload;
+        if (tp) {
+          latestTime = tp;
+          scheduleNPCs(tp.hh);  // 每次时间变化都调度一次
+          trySpawnKindness(tp.hh, currentCells);  // 偶发善意事件：世界的无心之举
+          trySpreadRumor(tp.hh, currentCells);  // 传言系统：NPC 之间提到你
+          tryIssueHints(currentCells);  // 拾光板：相关 NPC 低声提醒（后 1/3 期·限 1 次）
+          // 新天/新季/新年 → 刷新一次地形注入（地貌外观随季节微变）
+          if (tp.isDawn) {
+            T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+            // 檐下·物候：每日补种子（幂等）——跨季后当季种子格自动出现新信物（物候：东西有自己的时令）
+            try { if (BR.seedRelics) BR.seedRelics(); } catch(e) {}
+            // 拾光板：每日补激活议题（幂等）——跨季后新季议题自动开卷（世界按时令问问题）
+            try { activateSeasonIssues(); } catch(e) {}
+          }
+        }
+        return;
+      }
+      if (p.channel === 'viewport.changed') {
+        viewCenterX = p.payload?.viewX || 0;
+        viewCenterY = p.payload?.viewY || 0;
+        return;
+      }
+      if (p.channel === 'time.tick') {
+        // 世界在呼吸：直接微调当前 cells 里的 NPC 位置
+        // 不重新请求 grid.expand——不产生新数组、不干扰视口状态
+        breathe(currentCells);
+        // 檐下·物候：冷却到期 → 格子变空（12 游戏小时空窗期结束）
+        try { if (BR.tickEavesCooldown()) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
+        // 拾光板：投票期到 → 闭卷结算（纸条换内容 + 滤镜微调）
+        try { if (settleIssues()) T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
+        return;
+      }
+      if (p.channel === 'grid.expand' && p.type === 'response') {
+        const cells = p.payload.cells || [];
+        currentCells = cells;  // 缓存当前格位（time.tick 微调用）
+        breathe(cells);   // 展开顺便微调一次，世界有呼吸感
+        return;
+      }
+      if (p.channel === 'terrain.injected') {
+        // 地形注入完成 → 通知浮光刷新 + 请求NPC生成
+        T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+        spawnPendingNPCs();
+        return;
+      }
+      if (p.channel === 'npc.dialogue' && p.type === 'response') {
+        // 女娲已按连接度组装对话 → 转发浮光渲染 + 通知呼吸回填完整对话
+        // 冬藏：发言发布延迟（空气凝固）——热量越低，话越晚到，20-39 区间延迟 1.5~2.5s
+        const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+        let dDelay = 0;
+        if (heatNow >= 20 && heatNow < 40) dDelay = 1500 + (40 - heatNow) * 50;
+        const fwd = () => {
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { quote: p.payload.quote, npc: p.payload.npc, style: p.payload.style, connection: pendingConnection, replace: p.payload.replace || false } });
+          T.send({ type: 'event', from: '丹元', to: '呼吸', channel: 'memory.update', payload: { npcId: p.payload.npc?.id, fullText: p.payload.quote } });
+          pendingConnection = null;
+        };
+        if (dDelay) setTimeout(fwd, dDelay); else fwd();
+        return;
+      }
+      if (p.channel === 'memory.query' && p.type === 'response') {
+        // 连接度响应到了 → 缓存 → 发对话查询（串行，带连接度+上下文）
+        pendingConnection = p.payload?.connection || null;
+        const npc = p.payload?.npc;
+        if (npc) {
+          // AI预留：context 携带场景、时间、记忆线索——供对话组装器做深度选择
+          const now = CL.now();
+          const totalMemories = p.payload?.total || 0;
+          T.send({ type: 'query', from: '丹元', to: '女娲', channel: 'npc.dialogue', payload: { npc, connection: pendingConnection, context: { scene: 'street', hour: now.hh, memories: totalMemories } } });
+        }
+        return;
+      }
+      if (p.channel === 'grid.inject') {
+        const cells = p.payload.cells || [];
+        const terrains = [];
+        const buildings = [];
+        for (const cell of cells) {
+          if (!cell.attached.terrain) {
+            const t = terrainFor(cell.space.col, cell.space.row);
+            terrains.push({ cellId: cell.id, terrain: t });
+            if (t === 'building') buildings.push(cell);  // 直接存整个 cell，不重新构造
+          }
+        }
+        pendingBuildings = pendingBuildings.concat(buildings);  // 累加而非覆盖，连续注入不丢失
+        if (terrains.length > 0) {
+          // 批量注入一次完成（阵元 attach 后会发 terrain.injected 确认）
+          T.send({ type: 'command', from: '丹元', to: '阵元', channel: 'grid.attachBatch', payload: { terrains } });
+        } else {
+          // 纯已知区域：无新地形可注入，terrain.injected 永远不会来
+          // 直接处理待生成 NPC + 通知浮光用已注入的地形重绘（否则画面停在占位色，要滑动才出现）
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
+          spawnPendingNPCs();
+        }
+      }
+      
+      if (p.channel === 'player.interact') {
+        const cell = p.payload?.cell;
+        // 偶发善意物件优先：点击无声的温暖 → 弹出温柔文字
+        const kd = activeKindness.find(k => k.cellId === cell?.id);
+        if (kd) {
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { text: kd.event.text, npc: null } });
+          return;
+        }
+        const npc = cell?.attached?.npc;
+        if (npc) {
+          // 记录为可传言的来源（玩家与 NPC 互动过 → 其他 NPC 可能提起）
+          recordRumorSource(npc);
+          // 1. 先通知呼吸写记忆（记录这次互动）
+          T.send({ type: 'command', from: '丹元', to: '呼吸', channel: 'memory.write', payload: { npcId: npc.id, npcName: npc.name, npc } });
+          // 2. 再查连接度 → 响应后发对话查询
+          T.send({ type: 'query', from: '丹元', to: '呼吸', channel: 'memory.query', payload: { npcId: npc.id, npc } });
+        } else {
+          const t = cell?.attached?.terrain || 'empty';
+          const descs = { 'building': '一座建筑矗立在这里。', 'road': '一条路通向远方。', 'crossroad': '几条路在这里交汇。', 'empty': '一片空白的空间。', 'shop': '一家小店，门半开着。', 'teahouse': '茶馆里飘出淡淡的茶香。', 'library': '书架从地面延伸到天花板。', 'park': '几棵树静静地站在那里。' };
+          T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.dialogue', payload: { text: descs[t] || '一片空白的空间。', npc: null } });
+        }
+      }
+    });
+    activateSeasonIssues();  // 拾光板：季初/首次运行激活当季议题（定义在本模块，闭包内可直接调用）
+  }
+  return { terrainFor, init, getKindnessFor: (cellId) => activeKindness.find(k => k.cellId === cellId) || null };
+})();
+
+// ═══════════════════════════════════════════
+// 女娲 · 造血
+// ═══════════════════════════════════════════
+const N = (() => {
+  // 名字池已由姓名生成器取代（pickName: 150姓×262/255名）
+  // 角色池已由职业模板库取代（OCCUPATIONS）
+  const quotes = [
+    // 浅层（口头禅） / 中层（熟人·生活细节） / 深层（牵挂·人生感悟）
+    { q: '人啊，活着就好。', t: '清醒的', mid: '退休之后没什么事，每天来这儿坐坐，看看人——你看那个孩子，每次放学都要在路口站一会儿。', deep: '活了大半辈子才发现，没什么比活着更重要的事了。你也好好活。' },
+    { q: '今天的花，刚从城外运来。', t: '豁达的', mid: '卖花不赚钱——买花的人心情好，我看着也高兴。昨天有个小姑娘买了六朵，说送给外婆。', deep: '花谢了就谢了，明年还开。人也是一样，不用太纠结。' },
+    { q: '厂子关了，人就散了。', t: '在路上', mid: '以前一起干活的人，现在就剩我和老张还在这条街上了。老张腿脚不好，每天早上我去给他带个馒头。', deep: '我有时候会想，是不是换个地方会好过一点。但走了，这条街就更少人了。' },
+    { q: '今天生意还行。', t: '清醒的', mid: '今天揉了六斤面，手都有点酸了。不过客人说包子馅儿调得好，比上回还香。', deep: '赚不赚钱其实无所谓了——有人喜欢我做的东西，就够了。' },
+    { q: '好的茶叶会说话。', t: '温柔的', mid: '今天泡的是春茶，你闻——有一点青草的味道。新来的，你尝尝。', deep: '你是懂茶的人。坐下来吧，这壶刚泡好。' },
+    { q: '来喝茶的人，不是为了解渴。', t: '话少的', mid: '昨天有个人在这儿坐到半夜。我没催他。有些人就是需要一个不会赶他走的地方。', deep: '你来这儿，也不是为了喝茶吧？' },
+    { q: '钥匙只有一把，丢了就麻烦了。', t: '慢热的', mid: '今天修了四样东西：一把锁、一个收音机、一个风扇、还有——嗯，第四样是什么来着？忘了。', deep: '修东西容易，找人聊天难。修了这么多年，认识了不少人。' },
+    { q: '修不好不收钱——但大部分能修好。', t: '太认真的', mid: '上回有个人的闹钟不走了，我拆开一看——只是发条松了。修了五分钟，他非要给我钱。我没收。', deep: '你真的挺认真的。来这儿几次了，每次都问得仔细。我喜欢认真的人。' },
+    { q: '病房里的人笑一下，比什么药都管用。', t: '清醒的', mid: '三楼有个老爷子，每天早上要吃十几种药。但他每次看到我进来，就坐起来说"小李来了"——好像那些药都不苦了。', deep: '有时候是病人给了我力量。他们那么疼还能笑，我有什么好抱怨的。' }
+  ];
+  const WS = 0x72757368;
+  function dr(col, row, s) { const h = ((col * 0x45d9f3b + row * 0x9e3779b9 + s) >>> 0); return (h % 1000) / 1000; }
+  // 对话库：每个 NPC 按"连接度深度"有不同的核心话语
+  // 浅层（0-1 陌生人/面熟）：寒暄、表面的日常
+  // 中层（2-3 熟人/信任）：真实的生活、偶尔的情绪
+  // 深层（4 牵挂）：掏心窝子的话、彼此的默契
+  function coreQuote(npc, level, hour, memoryCount) { return coreQuoteFallback(npc, level, hour, memoryCount); }
+  // 时间感知：清晨/午后/深夜的对话倾向
+  function timeMood(hour) {
+    if (hour >= 5 && hour < 9) return 'early';    // 清晨：刚醒不久，话少而温和
+    if (hour >= 9 && hour < 17) return 'daytime';  // 白天：正常
+    if (hour >= 17 && hour < 21) return 'evening'; // 傍晚：放松，话多些
+    return 'night';  // 深夜：安静，少说话，或者更有重量
+  }
+  // NPC 记忆线索：根据互动次数，NPC 的反应不同
+  function memoryClue(count) {
+    if (count === 0) return 'first';
+    if (count <= 2) return 'familiar';
+    if (count <= 5) return 'regular';
+    return 'oldfriend';
+  }
+
+  // AI 日志：每条对话都存一份，方便回溯 NPC 说了什么
+  let aiLog = [];  // [{ npc, level, time, prompt, response, ms }]
+
+  // AI 请求（接入外部接口，fallback 到本地台词池）
+  const AI_API = 'https://api.deepseek.com/v1/chat/completions';
+  let aiKey = (() => { try { return localStorage.getItem('rushi_ai_key'); } catch(e) { return null; } })();  // 从浏览器本地存储读取
+  const AI_ENABLED = aiKey && aiKey.length > 10;  // 有 key 且长度合理才启用 AI
+  const AI_TIMEOUT = 1500;  // 1.5s 内没有返回就降级到本地台词
+
+  async function callAI(npc, level, hour, memoryCount) {
+    if (!AI_ENABLED || !npc || !npc.name) return null;
+    const mood = timeMood(hour);
+    const clue = memoryClue(memoryCount);
+    // 组装 prompt
+    const connectionNames = ['陌生人', '面熟', '熟人', '信任', '牵挂'];
+    const moodDesc = { early: '清晨', daytime: '白天', evening: '傍晚', night: '深夜' };
+    const prompt = `你是一个名叫"${npc.name}"的${npc.role}，生活在一条叫"萤火巷"的街上。` +
+      `你的性格标签是"${npc.tag || '温和的'}"。现在是${moodDesc[mood] || '白天'}。` +
+      `你和一个玩家互动，你们的关系是"${connectionNames[Math.min(4, level)]}"。` +
+      `请不要说励志、煽情、教条的话。不要直接回答问题、不要提供建议、不要说教。说一句日常的、真实的、你会说出口的话。不超过30字。`;
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), AI_TIMEOUT);
+      const res = await fetch(AI_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + AI_KEY },
+        body: JSON.stringify({ model: 'deepseek-chat', messages: [{ role: 'user', content: prompt }], max_tokens: 60, temperature: 0.8 }),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const aiText = data.choices?.[0]?.message?.content?.trim();
+      if (aiText && aiText.length > 1) {
+        aiLog.push({ npc: npc.name, level, time: hour, prompt, response: aiText, ms: Date.now() });
+        if (aiLog.length > 500) aiLog.shift();
+        return aiText;
+      }
+    } catch (e) {
+      // fallback 到本地台词池——AI 不可用时 NPC 依然能说话
+      console.log('[女娲·AI] fallback:', e.message);
+    }
+    return null;
+  }
+
+  // 本地台词池（AI 不可用时的 fallback）
+  function coreQuoteFallback(npc, level, hour, memoryCount) {
+    const clue = memoryClue(memoryCount);
+    let base = npc.quote || '……';
+    if (level >= 3 && npc.deep?.length) base = npc.deep[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * npc.deep.length)];
+    else if (level >= 2 && npc.mid?.length) base = npc.mid[Math.floor(dr(npc.id?.charCodeAt(0)||0, level, 6) * npc.mid.length)];
+    if (clue === 'oldfriend' && level >= 2) base = '还记得吗，' + base;
+    else if (clue === 'first') base = '第一次见到你，' + base;
+    return base;
+  }
+  function spawnNPC(col, row, seq) {
+    const qi = Math.floor(dr(col, row, WS + 3) * quotes.length);
+    const qt = quotes[qi];
+    const ng = pickName(col, row, seq);
+    return {
+      id: 'npc_' + seq, name: ng.name, gender: ng.gender,
+      role: OCCUPATIONS[Math.floor(dr(col, row, WS + 2) * OCCUPATIONS.length)],
+      quote: qt.q, tag: qt.t,
+      mid: qt.mid ? [qt.mid] : [],   // 中层台词（熟人/信任时出现）
+      deep: qt.deep ? [qt.deep] : [], // 深层台词（牵挂时出现）
+      dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7
+    };
+  }
+  let ns = 0;
+
+  // ── 姓名生成器（女娲工厂移植）：150 姓 × 262 男名 / 255 女名，确定性种子 ──
+  const SURNAMES = ['王','李','张','刘','陈','杨','赵','黄','周','吴','徐','孙','马','朱','胡','郭','林','何','高','梁','郑','罗','宋','谢','唐','韩','曹','许','邓','冯','彭','曾','肖','田','董','潘','袁','蔡','蒋','余','于','杜','叶','程','苏','魏','吕','丁','任','沈','姚','卢','姜','崔','钟','谭','陆','汪','范','金','石','廖','贾','夏','韦','傅','方','白','邹','孟','熊','秦','邱','江','尹','薛','闫','段','雷','侯','龙','史','陶','贺','顾','万','覃','武','钱','戴','严','莫','孔','向','常','温','康','毛','樊','郝','邵','龚','赖','洪','付','简','游','阮','蓝','齐','汤','乔','易','柳','包','尤','倪','童','项','盛','卫','苗','殷','黎','鲁','岳','焦','关','柴','冉','纪','欧','凌','葛','裴','路','毕','成','谷','辛','管','祝','左','房','祁','符','梅','戚','滕','卜'];
+  const GIVEN_M = ['建国','伟','志强','明','磊','刚','勇','强','军','杰','涛','彬','超','飞','阳','鹏','林','龙','亮','辉','文博','浩然','子轩','宇轩','俊杰','思远','逸飞','云飞','良','安','君','平','诚','信','健','恒','维','晨','海','波','峰','松','新','华','忠','义','仁','德','志','宏','毅','达','通','顺','祥','瑞','福','康','利','胜','凯','成','章','斌','浩','睿','博','哲','坤','宁','清','源','泉','舟','山','水','云','雨','书成','承志','思齐','行健','立德','修远','知非','抱朴','清风','明月','望舟','渡水','行一','守拙','知白','怀谷','长庚','致远','景行','秉文','钟书','望山','听泉','观海','守常','处厚','居正','养和','允中','执中','慎独','知远','问水','寻隐','枕风','揽月','倚松','听雨','踏雪','煮石','怀瑾','握瑜','含章','守真','归真','复命','返朴','见素','藏书','临池','洗砚','磨墨','执笔','展卷','读画','吟风','牧云','耕烟','钓雪','采菊','天佑','子安','子明','子渊','子谦','子敬','子路','子期','伯安','伯温','伯约','仲达','仲谋','叔同','季通','季明','元吉','元亨','元贞','元和','元德','元礼','元亮','元凯','少游','少陵','少伯','少卿','太初','太白','太冲','太岳','正则','正平','正德','正心','守一','守中','守常','守静','守真','守拙','守善','守道','明道','明德','明远','明堂','明诚','明义','知行','知言','知命','知止','知足','知微','知彰','知柔','怀德','怀仁','怀义','怀信','怀忠','怀孝','怀真','道生','道安','道明','道玄','道冲','善行','善信','善能','善继','善述','学古','学谦','学礼','学诗','敬德','敬斋','敬轩','敬亭','乐天','乐山','乐水','乐道','乐群','养心','养志','养德','养正','弘毅','弘道','弘文','弘仁','从周','从道','从善','从谦','从一','仰止','行止','知止','观止','叹止','宗元','宗道','宗白','宗周','乐之','好之','安之','适之','由之','克己','复礼','归仁','求仁','得仁','养吾','存吾','忘吾','无吾'];
+  const GIVEN_F = ['芳','秀英','丽','敏','静','娟','艳','玲','霞','丽华','萍','燕','红','雪','梅','琳','云','雯','慧','宁','琴','兰','凤','珍','春','桂','英','菊','颖','月','玉','蓉','萍','碧','翠','丹','秀','荷','莲','香','娥','珠','美','芝','丽','凤','洁','婉','冰','瑶','佳','慧','怡','欣','悦','晴','蕾','曼','琪','璐','婷','霓','嫦','妙','姣','娴','婵','娇','妩','姿','瑛','瑶','瑜','瑾','璇','瑗','珊','瑚','琅','琳','知秋','望舒','怀瑾','如初','听雨','念安','携月','倚晴','守柔','处静','知白','涵真','见素','抱一','饮冰','归真','行歌','渡风','逢春','遇安','书白','映寒','照影','衔泥','听蝉','逢暖','待月','拾光','枕风','煮雪','问水','寻隐','采薇','涉江','渡水','踏月','拂云','扫花','汲泉','采菱','织素','理弦','调琴','染墨','裁云','剪水','绣花','描金','含英','咀华','佩兰','纫蕙','采芹','撷芳','搴杜','折梅','惜春','留云','驻景','系日','若华','若英','若兰','若蕙','若薇','若梅','若竹','若菊','如雪','如烟','如云','如月','如霞','如虹','如风','如水','素心','素怀','素问','素琴','素月','素雪','清音','清扬','清馨','清婉','清韵','清凉','静好','静姝','静娴','静婉','静容','静言','婉如','婉清','婉容','婉娜','念慈','念恩','念真','念安','梦蝶','梦华','梦恬','梦觉','梦回','晓寒','晓霜','晓露','晓星','晓月','晚晴','晚翠','晚香','晚照','晚虹','初晴','初雪','初月','初蕊','碧落','碧云','碧梧','碧草','嫣然','幽然','陶然','怡然','欣然','悠然','慧心','慧眼','慧质','慧根','妙音','妙真','妙思','妙华','灵犀','灵秀','灵均','灵玉','秋水','秋月','秋声','秋韵','安歌','安雅','安素','安然','采采','夭夭','离离','猗猗','楚楚','忘忧','忘言','忘机','忘归','无邪','无尘','无瑕','无垢','夏木','夏凉','夏雨','冬阳','冬温','阿弥','南无','绿窗','红笺','墨痕','香冷'];
+  const NAME_BLOCK = ['马云','马化腾','李彦宏','刘强东','雷军','周鸿祎','丁磊','张一鸣','王兴','董明珠','任正非','曹德旺','许家印','王健林','张近东','郭台铭','李书福','俞敏洪','张朝阳','段永平','陈天桥','成龙','周星驰','刘德华','周杰伦','张学友','王菲','赵本山','陈奕迅','姚明','刘翔','李连杰','甄子丹','范冰冰','黄渤','吴京','沈腾','习近平','李克强','胡锦涛','温家宝','江泽民','邓小平','马斯克','贝索斯','盖茨','扎克伯格','乔布斯'];
+  const OCCUPATIONS = ['麻将馆老板','青训教练','快递员','记者','退休老人','街头艺人','环卫工人','卖花姑娘','面包店老板','茶馆老板','杂货店老板','裁缝','手机店老板','鲜食店主','理发师','修鞋匠','中医','书店老板','牙医','老师','程序员','修理工','装修工','汽车修理工','武术教练','图书管理员','护士','会计'];
+  // 确定性选名：同格同 NPC 永远同名（缓存保证 re-spawn 不换名）；
+  // 名人完整姓名命中 / 会话内已用 → 名偏移重选（首次分配时避开，所见零重复）
+  const usedNames = new Set();  // 会话内已分配的名字
+  const nameCache = new Map();  // 'col_row' → 已分配姓名（滚动回来保持原名）
+  function pickName(col, row, seq) {
+    const key = col + '_' + row;
+    const cached = nameCache.get(key);
+    if (cached) return cached;
+    const male = dr(col, row, 101) < 0.5;
+    const pool = male ? GIVEN_M : GIVEN_F;
+    let si = Math.floor(dr(col, row, 202) * SURNAMES.length);
+    let gi = Math.floor(dr(col, row + seq * 7, 303) * pool.length);
+    let chosen = null;
+    for (let k = 0; k < 60; k++) {
+      const nm = SURNAMES[si] + pool[gi];
+      if (!NAME_BLOCK.includes(nm) && !usedNames.has(nm)) { chosen = nm; break; }
+      gi = (gi + 1) % pool.length;
+    }
+    if (!chosen) chosen = SURNAMES[si] + pool[gi];  // 极端兜底（空间 7.7 万，几乎不会到这）
+    usedNames.add(chosen);
+    const out = { name: chosen, gender: male ? 'male' : 'female' };
+    nameCache.set(key, out);
+    return out;
+  }
+  function init() {
+    T.register('女娲', ['npc.spawn', 'npc.dialogue'], p => {
+      if (p.channel === 'npc.spawn') {
+        const cells = p.payload.cells || [];
+        for (const cell of cells) {
+          const npc = spawnNPC(cell.space.col, cell.space.row, ++ns);
+          // cell 是完整的格位对象（丹元直接存的），直接用 cell.id
+          T.send({ type: 'command', from: '女娲', to: '阵元', channel: 'grid.attach', payload: { cellId: cell.id, npc } });
+        }
+      }
+      if (p.channel === 'npc.dialogue') {
+        // AI预留接口：npc.dialogue 接收 { npc, connection, context }
+        // W3升级：context 携带时间(hour)、记忆线索(memoryClue)、场景(scene)
+        const npc = p.payload?.npc || {};
+        const connection = p.payload?.connection || { level: 0, name: '陌生人' };
+        const ctx = p.payload?.context || {};
+        const level = Math.min(4, Math.max(0, connection.level || 0));
+        const hour = ctx.hour !== undefined ? ctx.hour : 12;
+        const memCount = ctx.memories || 0;
+
+        // 核心话语：异步 AI（本地 fallback 先行占位，不给空白）——AI 到后替换
+        let core = coreQuote(npc, level, hour, memCount);  // 本地 fallback 立即返回（冬藏分支会截断重赋值，用 let）
+        // AI 异步请求：到了一定时间后自动更新
+        callAI(npc, level, hour, memCount).then(aiText => {
+          if (!aiText) return;
+          // 回响氛围守护：AI 不能覆盖世界的沉默
+          // 寂灭（<20）：放弃替换，保持"……"；冬藏（20-39）：AI 完整的话也要截成半句
+          const heatAi = (BR && BR.getHeat) ? BR.getHeat() : 60;
+          if (heatAi < 20) return;
+          if (heatAi < 40) aiText = aiText.split('，')[0] + '。';
+          // 用 AI 回复替换核心话语（本地 fallback 只是占位）
+          const aiQuote = (greeting ? greeting + ' ' : '') + aiText + closing;
+          // 通知呼吸更新记忆 fullText（AI 版本）
+          T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote: aiQuote, style, replace: true }, replyTo: p.id });
+        }).catch(() => {});
+
+        // 开场 + 收尾：三段式不变（先本地组装，不等 AI）
+        // greeting / closing 在后面算完 quote 统一装进 style
+        const GREETINGS = {
+          0: '(他/她看了你一眼)',
+          1: '(他/她好像认出你)',
+          2: '(他/她笑着招呼你)',
+          3: '(他/她见到你，眼里亮了一下)',
+          4: '(他/她一直在等你)'
+        };
+        const CLOSINGS = {
+          0: '',
+          1: '',
+          2: '——你来了。',
+          3: '——我就知道你还会来。',
+          4: '——这几天没见你，我还在想你去哪了。'
+        };
+        // 时间感知：深夜的收尾更有重量，清晨的开场更温和
+        const mood = timeMood(hour);
+        let greeting = GREETINGS[level] || '';
+        let closing = CLOSINGS[level] || '';
+        if (mood === 'night' && level >= 2) closing = closing + '（夜深了，声音很轻）';
+        if (mood === 'early' && level <= 1) greeting = '(清晨的光打在他/她身上)';
+
+        // 回响氛围：热量 → 对话长度（世界对你的温度，NPC 用话语回应）
+        const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+        if (heatNow >= 80) {
+          // 春生：全段 + 额外问候
+          greeting = (greeting || '(他/她笑着向你走来)') + ' ';
+        } else if (heatNow >= 60) {
+          // 夏长：全段（默认）
+        } else if (heatNow >= 40) {
+          // 秋敛：只核心，开场收尾消失
+          greeting = ''; closing = '';
+        } else if (heatNow >= 20) {
+          // 冬藏：只一句话，不带称呼
+          greeting = ''; closing = '';
+          core = core.split('，')[0] + '。';
+        } else {
+          // 寂灭：NPC 不再和你说话
+          greeting = ''; closing = ''; core = '……';
+        }
+
+        const style = { greeting, closing, level: connection.name, mood, memories: memCount };
+        const quote = (greeting ? greeting + ' ' : '') + core + closing;
+
+        T.send({ type: 'response', from: '女娲', to: '丹元', channel: 'npc.dialogue', payload: { npc, quote, style }, replyTo: p.id });
+      }
+    });
+  }
+  return { init };
+})();
+
+// ═══════════════════════════════════════════
+// 浮光 · 视觉输出
+// ═══════════════════════════════════════════
+const FG = (() => {
+  let cv, ctx, cells = [], dialogue = null, renderRefreshing = false;
+  // 视口 = 世界像素坐标（纯像素驱动，无格位对齐概念）
+  let viewX = 0;      // 视口中心的世界像素X
+  let viewY = 0;      // 视口中心的世界像素Y
+  let currentScale = 1;   // 缩放级别
+  let targetScale = 1;    // 目标缩放（平滑过渡用）
+  let scaleAnimId = null; // 动画帧 ID
+  let zoomAnchor = null;   // 缩放焦点（屏幕坐标，仅街道）——缩放时该点内容被拉向屏幕中心
+  let visualScale = 1;    // 视觉缩放（clamp 到最小撑满屏幕）
+  let lastReqCol = null, lastReqRow = null;   // 上次展开请求的视口中心格坐标（按格去重用）
+  let gameHour = 0;  // 当前游戏时间·时（0-23），由 time.pulse 更新，控制昼夜色调
+  let sceneMode = 'balcony';  // 初始默认场景：房间（scale=1 是默认初始状态）
+  const SCENE_ZOOM_STREET = 4.0;   // 放大到 4 倍 → 穿透进街道（街道从 1 重新开始）
+  const SCENE_ZOOM_BALCONY = 0.125;  // 缩小到 0.125 以下 → 退回房间（房间从 1 重新开始）
+  const ZOOM_MIN = 0.125;  // 最小缩放倍率（演示阶段暂定）
+  const ZOOM_MAX = 4.0;    // 最大缩放倍率（演示阶段暂定）
+  let zoomSettleTimer = null;  // 滚轮停止 500ms 后才检查场景切换
+  let viewInitialized = false;
+  let streetLastViewX = null, streetLastViewY = null;  // 离开街道存位置（首次进入时对准矩阵中心）
+  // 建筑内部覆盖层：街道上放大建筑格 → 半透明遮罩 + 九宫格浮起
+  let overlayMode = null;  // null | 'interior'
+  let overlayCells = [];   // 3×3 内部格位
+  let overlayScale = 1.0;  // 覆盖层独立缩放
+  const INTERIOR_ITEMS = ['门口', '柜台', '货架', '窗户', '工作台', '桌子', '椅子', '角落', '灯'];
+  // Canvas 对话气泡（取代 DOM #popup）
+  let bubble = null;  // { npc, quote, tag, text, isRumor, timer, alpha }
+  // 檐下格面板：{ key, state, relic }
+  // 檐下格面板：{ key, state, relic, mode } mode: 'view'|'place_select'|'place_note'
+  let eavesPanel = null, eavesSelItem = null, eavesNote = '';
+  // 拾光板面板：{ issues, mode:'list'|'detail', current }
+  let issuePanel = null;
+  // 全息终端：工作面计算机 · 二级展开（tab 容器，注册表预留接口）
+  let terminalOpen = false, terminalTab = 'diary';
+  const TERMINAL_TABS = [
+    { id: 'diary', label: '日记', render: null },    // 下一步接入：写/回看 + 私密提示落点
+    { id: 'exchange', label: '檐下', render: null },  // 下一步接入：持有信物汇总/安置引导
+    { id: 'contract', label: '契约', render: null }   // 下一步接入：写承诺/贴经历（输入侧）
+  ];
+  function terminalRect() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    const pw = Math.min(vw * 0.8, 520), ph = Math.min(vh * 0.72, 420);
+    return { pw, ph, px: vw / 2 - pw / 2, py: vh / 2 - ph / 2 };
+  }
+  function isTerminalCell(col, row) { return col === 26 && row === 11; }  // 工作面墙上（避开窗/门/角）
+  function openTerminal() { terminalOpen = true; terminalTab = 'diary'; if (eavesPanel) closeEavesPanel(); if (issuePanel) closeIssuePanel(); render(); }
+  function closeTerminal() { terminalOpen = false; render(); }
+  function setTerminalTab(id) { if (TERMINAL_TABS.some(t => t.id === id)) { terminalTab = id; render(); } }
+  function getTerminalState() { return { open: terminalOpen, tab: terminalTab }; }
+  function terminalClick(ex, ey) {
+    if (!terminalOpen) return null;
+    const R = terminalRect();
+    if (ex < R.px || ex > R.px + R.pw || ey < R.py || ey > R.py + R.ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (hit(R.px + R.pw - 34, R.py + 6, 26, 26)) return 'close';
+    const tabW = 76, tabH = 30, tabY = R.py + 38;
+    for (let i = 0; i < TERMINAL_TABS.length; i++) {
+      if (hit(R.px + 16 + i * (tabW + 8), tabY, tabW, tabH)) return 'tab:' + TERMINAL_TABS[i].id;
+    }
+    // 内容区命中：diary tab 按钮（与渲染同款几何）
+    const tabW2 = 76, tabH2 = 30, tabY2 = R.py + 38;
+    const contentY2 = tabY2 + tabH2 + 10;
+    if (terminalTab === 'diary') {
+      if (diaryMode === 'list' && hit(R.px + 16, R.py + R.ph - 52, 100, 36)) return 'diary:new';
+      if (diaryMode === 'write') {
+        if (hit(R.px + 16, R.py + R.ph - 52, 80, 36)) return 'diary:cancel';
+        if (hit(R.px + R.pw - 96, R.py + R.ph - 52, 80, 36)) return 'diary:save';
+      }
+    }
+    if (terminalTab === 'contract') {
+      if (contractMode === 'list' && hit(R.px + 16, R.py + R.ph - 52, 100, 36)) return 'contract:new';
+      if (contractMode === 'write') {
+        if (hit(R.px + 16, R.py + R.ph - 52, 80, 36)) return 'contract:cancel';
+        if (hit(R.px + R.pw - 96, R.py + R.ph - 52, 80, 36)) return 'contract:save';
+      }
+    }
+    if (terminalTab === 'exchange') {
+      if (exchangeMode === 'list') {
+        const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+        for (let i = 0; i < Math.min(10, held.length); i++) {
+          if (hit(R.px + 12, contentY + 8 + i * 40, R.pw - 24, 36)) return 'exchange:open:' + i;
+        }
+      } else if (hit(R.px + 16, contentY + 14, 70, 24)) {
+        return 'exchange:back';
+      }
+    }
+    return null;  // 内容区：转发当前 tab（预留 onClick 接口）
+  }
+  // 日记 tab：写/回看
+  let diaryMode = 'list', diaryDraft = '';
+  // IME 中转：写模式激活时聚焦隐藏输入框（否则浏览器不启动中文输入法）
+  // 焦点守护：切换系统输入法会丢焦点/刷新 IME 绑定，定期补回聚焦
+  let imeGuardId = null;
+  function inWriteMode() {
+    const ts = getTerminalState();
+    if (ts.open) {
+      if (ts.tab === 'diary' && isDiaryWriting()) return true;
+      if (ts.tab === 'contract' && isContractWriting()) return true;
+    }
+    if (eavesPanel && eavesPanel.mode === 'place_note') return true;
+    return false;
+  }
+  function focusIme() {
+    const el = document.getElementById('ime-helper');
+    if (el) { el.value = ''; try { el.focus(); } catch(e) {} }
+    if (!imeGuardId) {
+      imeGuardId = setInterval(() => {
+        const h = document.getElementById('ime-helper');
+        if (!inWriteMode()) { clearInterval(imeGuardId); imeGuardId = null; return; }
+        // 失焦（输入法切换/系统抢焦点）→ 补回聚焦，让 IME 重新绑定当前输入法
+        if (h && document.activeElement !== h) { try { h.focus(); } catch(e) {} }
+      }, 800);
+    }
+  }
+  function blurIme() {
+    const el = document.getElementById('ime-helper');
+    if (el) { try { el.blur(); } catch(e) {} }
+    if (imeGuardId) { clearInterval(imeGuardId); imeGuardId = null; }
+  }
+  function diaryStart() { diaryMode = 'write'; diaryDraft = ''; focusIme(); render(); }
+  function diaryCancel() { diaryMode = 'list'; diaryDraft = ''; blurIme(); render(); }
+  function diarySave() {
+    if (BR.addDiary) BR.addDiary(diaryDraft);
+    diaryMode = 'list'; diaryDraft = ''; blurIme(); render();
+  }
+  function diaryType(ch) { if (diaryDraft.length < 60) { diaryDraft += ch; render(); } }
+  function diaryBackspace() { diaryDraft = diaryDraft.slice(0, -1); render(); }
+  function isDiaryWriting() { return diaryMode === 'write'; }
+  // 契约 tab：写承诺（输入走终端，墙面只读展示）
+  let contractMode = 'list', contractDraft = '';
+  function contractStart() { contractMode = 'write'; contractDraft = ''; focusIme(); render(); }
+  function contractCancel() { contractMode = 'list'; contractDraft = ''; blurIme(); render(); }
+  function contractSave() {
+    if (BR.addContract) BR.addContract(contractDraft);
+    contractMode = 'list'; contractDraft = ''; blurIme(); render();
+  }
+  function contractType(ch) { if (contractDraft.length < 60) { contractDraft += ch; render(); } }
+  function contractBackspace() { contractDraft = contractDraft.slice(0, -1); render(); }
+  function isContractWriting() { return contractMode === 'write'; }
+  // 檐下 tab：持有信物（列表 → 详情）——安置引导
+  let exchangeMode = 'list', exchangeSel = -1;
+  function exchangeOpen(i) { exchangeMode = 'detail'; exchangeSel = i; render(); }
+  function exchangeBack() { exchangeMode = 'list'; exchangeSel = -1; render(); }
+  function getExchangeSel() {
+    const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+    return held[exchangeSel] || null;
+  }
+  // 房间展示位：留白角落 6 + 桌面 3（终端旁一排）
+  const DISPLAY_SLOTS = [
+    { id: 'corner_0', col: 51, row: 11 }, { id: 'corner_1', col: 53, row: 11 },
+    { id: 'corner_2', col: 55, row: 11 }, { id: 'corner_3', col: 57, row: 11 },
+    { id: 'corner_4', col: 59, row: 11 }, { id: 'corner_5', col: 61, row: 11 },
+    { id: 'desk_0', col: 18, row: 14 }, { id: 'desk_1', col: 22, row: 14 }, { id: 'desk_2', col: 27, row: 14 }
+  ];
+  function isDisplaySlot(col, row) { return DISPLAY_SLOTS.find(sl => sl.col === col && sl.row === row) || null; }
+  let displayPanel = null;  // { slotId, mode:'list'|'detail', item }
+  function displayRect() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    const pw = Math.min(vw * 0.72, 420);
+    let ph = 120;
+    if (displayPanel) ph = displayPanel.mode === 'list' ? 70 + Math.min(10, (BR.getHeldRelics ? BR.getHeldRelics().length : 0) || 1) * 40 : 170;
+    return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.3 };
+  }
+  function openDisplayPanel(slotId) {
+    const slots = (BR.getDisplaySlots ? BR.getDisplaySlots() : {});
+    const item = slots[slotId] || null;
+    if (eavesPanel) closeEavesPanel();
+    if (issuePanel) closeIssuePanel();
+    displayPanel = item ? { slotId, mode: 'detail', item } : { slotId, mode: 'list', item: null };
+    render();
+  }
+  function closeDisplayPanel() { displayPanel = null; render(); }
+  function getDisplayPanel() { return displayPanel; }
+  function displayClick(ex, ey) {
+    if (!displayPanel) return null;
+    const R = displayRect();
+    if (ex < R.px || ex > R.px + R.pw || ey < R.py || ey > R.py + R.ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (displayPanel.mode === 'list') {
+      const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+      for (let i = 0; i < Math.min(10, held.length); i++) {
+        if (hit(R.px + 12, R.py + 44 + i * 40, R.pw - 24, 36)) return 'display:place:' + i;
+      }
+      return null;
+    }
+    if (hit(R.px + 16, R.py + R.ph - 52, 90, 36)) return 'display:take';
+    return null;
+  }
+  function issueRect() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    const pw = Math.min(vw * 0.72, 440);
+    let ph = 90;
+    if (issuePanel) ph = issuePanel.mode === 'list' ? 70 + issuePanel.issues.length * 38 : 196;
+    return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.26 };
+  }
+  function issueOpen(id) {
+    if (!issuePanel) return;
+    const it = issuePanel.issues.find(i => i.id === id);
+    if (!it) return;
+    issuePanel.mode = 'detail'; issuePanel.current = it; render();
+  }
+  function issueSetMode(m) { if (!issuePanel) return; issuePanel.mode = m; if (m === 'list') issuePanel.current = null; render(); }
+  function closeIssuePanel() { issuePanel = null; render(); }
+  function getIssuePanel() { return issuePanel; }
+  function issueClick(ex, ey) {
+    if (!issuePanel) return null;
+    const R = issueRect();
+    if (ex < R.px || ex > R.px + R.pw || ey < R.py || ey > R.py + R.ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (issuePanel.mode === 'list') {
+      for (let i = 0; i < issuePanel.issues.length; i++) {
+        if (hit(R.px + 12, R.py + 44 + i * 38, R.pw - 24, 34)) return 'open:' + issuePanel.issues[i].id;
+      }
+      return null;
+    }
+    const it = issuePanel.current;
+    if (!it) return 'back';
+    if (hit(R.px + 16, R.py + 96, R.pw - 32, 36)) return 'vote:' + it.id + ':A';
+    if (hit(R.px + 16, R.py + 140, R.pw - 32, 36)) return 'vote:' + it.id + ':B';
+    if (hit(R.px + 16, R.py + 46, 72, 26)) return 'back';
+    return null;
+  }
+  const EAVES_ITEMS = ['一把旧钥匙', '一个布包', '一把纸伞', '一把木梳', '一只陶碗', '一盏小灯笼'];
+  // 面板几何（与渲染共用，点击命中同一套坐标）
+  function eavesRect() { const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr; const pw = Math.min(vw * 0.7, 420); let ph = 140; const m = eavesPanel ? eavesPanel.mode : 'view'; if (m === 'place_select') ph = 200; else if (m === 'place_note') ph = 160; else if (eavesPanel && eavesPanel.state === 'occupied') ph = 176; return { pw, ph, px: vw / 2 - pw / 2, py: vh * 0.3 }; }
+  // 滤镜层栈：任意模块通过 filter.add/remove 添加/移除全局氛围层（昼夜/季节/天气/贴图后处理）
+  // 每层：{ id, color, scene: 'street'|'balcony'|'all' }——color 为半透明色，render 末尾统一叠加
+  const filterLayers = [];
+
+  // 昼夜滤镜层：根据当前 gameHour 更新 daynight 层（0-5 深夜蓝 / 6-8 黎明暖金 / 9-16 白昼透明 / 17-19 黄昏暖橙 / 20-23 夜晚蓝紫）
+  // 抽出独立函数：time.pulse 和场景切换两处调用——场景切换瞬间滤镜立即就位，不等下一次 pulse
+  function updateDaynightLayer() {
+    let dayColor = null;
+    if (gameHour >= 0 && gameHour < 6) dayColor = 'rgba(20,20,60,0.35)';
+    else if (gameHour >= 6 && gameHour < 9) dayColor = 'rgba(40,30,10,0.18)';
+    else if (gameHour >= 9 && gameHour < 17) dayColor = null;
+    else if (gameHour >= 17 && gameHour < 20) dayColor = 'rgba(60,40,20,0.22)';
+    else dayColor = 'rgba(25,20,50,0.40)';
+    const i = filterLayers.findIndex(x => x.id === 'daynight');
+    if (dayColor) {
+      if (i >= 0) filterLayers[i].color = dayColor;
+      else filterLayers.push({ id: 'daynight', color: dayColor, scene: 'all' });  // 昼夜滤镜全场景生效（与原 nightTint 行为一致）
+    } else if (i >= 0) {
+      filterLayers.splice(i, 1);  // 白昼：移除滤镜层（无叠加）
+    }
+  }
+  // 回响气候层：热量 → 五层氛围（春生/夏长/秋敛/冬藏/寂灭）
+  function updateClimateLayer() {
+    const heat = (BR && BR.getHeat) ? BR.getHeat() : 60;
+    let cc = null;
+    if (heat >= 80) cc = 'rgba(180,220,160,0.10)';
+    else if (heat >= 60) cc = null;  // 夏长：无叠加
+    else if (heat >= 40) cc = 'rgba(200,180,120,0.06)';
+    else if (heat >= 20) cc = 'rgba(180,200,220,0.12)';
+    else cc = 'rgba(120,120,120,0.25)';
+    const j = filterLayers.findIndex(x => x.id === 'climate');
+    if (cc) {
+      if (j >= 0) filterLayers[j].color = cc;
+      else filterLayers.push({ id: 'climate', color: cc, scene: 'all' });
+    } else if (j >= 0) filterLayers.splice(j, 1);
+  }
+  const clrs = { 'road': '#3A3220', 'building': '#222018', 'crossroad': '#443A28', 'shop': '#2A2218', 'teahouse': '#281E16', 'library': '#1E1A2A', 'park': '#1E2A16', 'holo': '#1A2838', 'empty': '#1A1812', 'floor': '#e8e0d0', 'wall': '#d4ccb8' };
+  // 地形的二次装饰色——每个地形有自己的一抹亮色
+  const accentClrs = { 'road': '#5a4a30', 'building': '#4a4020', 'crossroad': '#6a5a3a', 'shop': '#ba8a4a', 'teahouse': '#8a6a3a', 'library': '#4a4a6a', 'park': '#3a5a2a', 'holo': '#3a5a8a', 'empty': '#2a2820', 'floor': '#c4b898', 'wall': '#b8a884', 'landmark': '#9a8a4a', 'eaves': '#8aba8a' };
+  // 确定性哈希：与丹元同算法，确保同一格位每次渲染的装饰纹理一致
+  const H_WS = 0x72757368;
+  function hsh(col, row, salt) { return ((col * 0x45d9f3b + row * 0x9e3779b9 + H_WS + salt) >>> 0); }
+  const COLS = 10, ROWS = 8;  // 近观密度 10×8（CELL 只管近观密度，全景填满由 minVisual 精确控制——两者解耦）
+  const STREET_SEGMENT = 108;  // 每 108 列 = 一段
+  // 格子尺寸动态化：屏幕上始终约 5×4 格（视觉密度恒定）
+  let CELL = 110, GAP = 10;
+  let STEP = CELL + GAP;
+
+  function calcCellSize() {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr, vh = cv.height / dpr;
+    // 阳台小卷：格子高度按屏幕高度 1 行大格（卷轴感），宽度同比例
+    // 街道：近观 10×8 格（内容展开感），全景 36 行精确填满不受 CELL 影响
+    if (sceneMode === 'balcony') {
+      CELL = Math.min((vw - 60) / 5, (vh - 80) / 10);  // 16×64：横≈5-8列 纵≈10行
+    } else {
+      CELL = Math.min((vw - 60) / COLS, (vh - 80) / ROWS);
+    }
+    GAP = Math.round(CELL * 0.09);
+    STEP = CELL + GAP;
+  }
+
+  function init() {
+    cv = document.getElementById('c'); ctx = cv.getContext('2d');
+    resize(); window.addEventListener('resize', resize);
+    T.register('浮光', ['grid.expand', 'render.refresh', 'render.dialogue', 'render.bubble', 'render.connection', 'time.pulse', 'filter.add', 'filter.remove', 'eaves.interact', 'issue.interact'], p => {
+      if (p.channel === 'issue.interact' && p.type === 'response') {
+        const keepDetail = issuePanel && issuePanel.mode === 'detail' && issuePanel.current;
+        issuePanel = { issues: p.payload.issues || [], mode: 'list', current: null };
+        if (keepDetail) {
+          const cur = issuePanel.issues.find(i => i.id === keepDetail.id);
+          if (cur) { issuePanel.mode = 'detail'; issuePanel.current = cur; }
+        }
+        render();
+        return;
+      }
+      if (p.channel === 'eaves.interact' && p.type === 'response') {
+        const wasNote = eavesPanel && eavesPanel.mode === 'place_note';
+        eavesPanel = { ...p.payload, mode: wasNote ? 'view' : (eavesPanel ? eavesPanel.mode : 'view') };
+        if (wasNote) { eavesSelItem = null; eavesNote = ''; }
+        render();
+        return;
+      }
+      if (p.channel === 'filter.add') {
+        // 添加滤镜层：{ id, color, scene }——重复 id 覆盖，不重复添加
+        const f = p.payload || {};
+        if (!f.id || !f.color) return;
+        const i = filterLayers.findIndex(x => x.id === f.id);
+        if (i >= 0) filterLayers[i] = { id: f.id, color: f.color, scene: f.scene || 'all' };
+        else filterLayers.push({ id: f.id, color: f.color, scene: f.scene || 'all' });
+        render();
+        return;
+      }
+      if (p.channel === 'filter.remove') {
+        const id = p.payload?.id;
+        const i = filterLayers.findIndex(x => x.id === id);
+        if (i >= 0) { filterLayers.splice(i, 1); render(); }
+        return;
+      }
+      if (p.channel === 'time.pulse') {
+        const tp = p.payload;
+        if (tp && tp.hh !== undefined) {
+          const oldHour = gameHour, newHour = tp.hh;
+          gameHour = newHour;
+          updateDaynightLayer();  // 昼夜滤镜层随游戏时间更新
+          // 只在黎明/黄昏/午夜时刻触发重绘（减少不必要渲染）
+          const isTransition = (oldHour % 3 !== 0 && newHour % 3 === 0) || (newHour === 6 || newHour === 18 || newHour === 0);
+          if (isTransition) render();
+        }
+        return;
+      }
+      if (p.channel === 'render.connection') {
+        // 显示连接度信息
+        const conn = p.payload?.connection;
+        if (conn && conn.level > 0) {
+          show({ text: '（' + conn.name + '——你们已经不是第一次见面了。）', npc: null });
+        }
+        return;
+      }
+      if (p.channel === 'grid.expand' && p.type === 'response') {
+        const newCells = p.payload.cells || [];
+        // 数据校验：阳台格位以 'b_' 打头，街道以 's' 打头，不匹配丢弃
+        const isBalconyData = newCells.length > 0 && newCells[0].id.startsWith('b_');
+        if ((sceneMode === 'balcony' && !isBalconyData) || (sceneMode === 'street' && isBalconyData) || sceneMode === 'planet') return;
+        cells = newCells;
+        if (sceneMode === 'street') {
+          // 段落名：顶部栏显示当前所在段落
+          if (p.payload.segment) document.getElementById('t-layer').textContent = p.payload.segment;
+          const needTerrain = cells.some(c => !c.attached.terrain);
+          if (needTerrain) T.send({ type: 'command', from: '浮光', to: '丹元', channel: 'grid.inject', payload: { cells } });
+          T.send({ type: 'event', from: '浮光', to: '丹元', channel: 'viewport.changed', payload: { viewX: viewX / STEP, viewY: viewY / STEP } });
+        }
+        render(); updateSidebar();
+        var ld=document.getElementById('loading');if(ld){var el=Date.now()-_ldStart;if(el<1000)setTimeout(function(){ld.classList.add('hide')},1000-el);else ld.classList.add('hide');}
+      }
+      if (p.channel === 'render.refresh' && !renderRefreshing) {
+        renderRefreshing = true;
+        render();  // cells 引用注册表，terrain/npc 注入后自动可见
+        setTimeout(() => { renderRefreshing = false; }, 100);
+      }
+      if (p.channel === 'render.dialogue') {
+        // AI 替换：收到 replace=true → 更新现有气泡的文本
+        if (p.payload.replace) {
+          if (bubble) { bubble.quote = p.payload.text || p.payload.quote || ''; bubble.tm = Date.now(); render(); }
+          return;
+        }
+        show(p.payload); render();
+      }
+      if (p.channel === 'render.bubble') { show({ text: p.payload.text, isRumor: true }); render(); }
+      if (p.channel === 'npc.dialogue' && p.type === 'response') {
+        // AI 替换：收到 replace → 更新现有气泡文本
+        if (p.payload.replace) {
+          if (bubble) { bubble.quote = p.payload.quote || ''; bubble.tm = Date.now(); render(); }
+          return;
+        }
+        show({ npc: p.payload.npc, quote: p.payload.quote }); render();
+      }
+    });
+    checkSceneSwitch();  // 先确定场景（根据 currentScale）
+    requestViewport();   // 再根据已确定的场景请求数据
+    requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
+  }
+
+  function requestViewport(force) {
+    // 阳台场景：环视矩阵 16×64
+    if (sceneMode === 'balcony') {
+      T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { scene: 'balcony', x: 0, y: 0, scale: 1 }, viewport: { width: 64, height: 24 } } });
+      return;
+    }
+    // 时间海：占位，不需要阵元展开
+    if (sceneMode === 'planet') return;
+    // 街道场景：正常展开
+    const c = Math.floor(viewX / STEP), r = Math.floor(viewY / STEP);
+    if (!force && c === lastReqCol && r === lastReqRow) return;
+    lastReqCol = c; lastReqRow = r;
+    // 视口缓冲层：屏可见区外四周各 3 格预加载（解决快拖露底色）
+    const viewW = COLS + 8, viewH = ROWS + 5;
+    const preloadMargin = 3;
+    T.send({ type: 'query', from: '浮光', to: '阵元', channel: 'grid.expand', payload: { space: { x: viewX / STEP, y: viewY / STEP, scale: currentScale }, viewport: { width: viewW + preloadMargin * 2, height: viewH + preloadMargin * 2 } } });
+  }
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = document.getElementById('view').clientWidth;
+    const vh = document.getElementById('view').clientHeight;
+    cv.width = vw * dpr; cv.height = vh * dpr;
+    cv.style.width = vw + 'px'; cv.style.height = vh + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 用旧 STEP 算出逻辑列号 → 新 STEP 换算回世界像素（保持视角对准同一位置）
+    const logicCol = viewX / (STEP || 1);
+    const logicRow = viewY / (STEP || 1);
+    calcCellSize();
+    viewX = logicCol * STEP; viewY = logicRow * STEP;
+    render();
+  }
+
+  function show(d) {
+    bubble = { npc: d.npc || null, quote: d.quote || '', tag: d.npc?.tag || '', text: d.text || '', isRumor: d.isRumor || false, tm: Date.now(), alpha: 1, duration: d.isRumor || d.npc ? 4000 : 3000 };
+  }
+
+  // 场景切换：缩小 zoom ≤ 1.0 → 阳台，放大 zoom ≥ 2.0 → 街道
+  let lastSceneSwitch = 0;
+  function checkSceneSwitch() {
+    const now = Date.now();
+    if (now - lastSceneSwitch < 800) return;  // 防抖 800ms
+    const prev = sceneMode;
+    let shouldSwitch = false;
+    // 钻层规则（墙面门控版）：
+    // 在房间内放大到 4 倍：面对契约壁→萤火巷，面对阳台面→时间海（占位），其他→不出
+    // 在街道/星球内缩小到 0.125：回房间
+    if (currentScale >= SCENE_ZOOM_STREET && sceneMode === 'balcony') {
+      const colWidth = 16;
+      const wallIdx = Math.floor(viewX / (colWidth * STEP));
+      if (wallIdx === 0) { sceneMode = 'street'; shouldSwitch = true; }       // 契约壁→萤火巷
+      else if (wallIdx === 2) { sceneMode = 'planet'; shouldSwitch = true; }    // 阳台面→时间海
+      // 工作面、留白角落：不出
+    } else if (currentScale <= SCENE_ZOOM_BALCONY && sceneMode !== 'balcony') {
+      sceneMode = 'balcony';
+      shouldSwitch = true;
+    }
+    if (!shouldSwitch) return;
+    lastSceneSwitch = now;
+    overlayMode = null; overlayCells = []; overlayScale = 1; overlayBlocked = true;
+    // 切换场景时重置缩放为默认大小 1：新场景从自己的初始状态重新展开
+    if (sceneMode === 'balcony') currentScale = 1.0;
+    else currentScale = 1.0;
+    // 清空旧视口缓存，避免残留影响重新展开
+    lastReqCol = null; lastReqRow = null;
+    viewInitialized = false;  // 新场景视角重新对准中心
+    // 切到街道：重置视口到世界原点附近（街道无限展开，从默认位置开始）
+    calcCellSize();
+    if (sceneMode === 'street') {
+      // 首次进入：地标居中（世界坐标，先算 tempScale 再换算）
+      const dprS = window.devicePixelRatio || 1;
+      const vwS = cv.width / dprS, vhS = cv.height / dprS;
+      const tempMin = vhS / (36 * STEP);
+      const tempScale = Math.max(currentScale, tempMin);
+      const halfW = (vwS / 2) / tempScale;
+      viewX = streetLastViewX !== null ? streetLastViewX : (0.5 * STEP + halfW * 0.0);  // 地标居中（更平衡的初始视角）
+      viewY = streetLastViewY !== null ? streetLastViewY : 0.5 * STEP;
+    }
+    // 离开阳台：停止契约壁持续渲染循环（防空转）+ 清通道（下次进入重新生成）
+    if (sceneMode !== 'balcony' && prev === 'balcony') {
+      if (contractAnimId) { cancelAnimationFrame(contractAnimId); contractAnimId = null; }
+      contractZones = null;
+    }
+    if (sceneMode === 'balcony' && prev === 'street') {
+      // 离开街道前保存位置（再进萤火巷时视线停留原地，不回中心）
+      streetLastViewX = viewX; streetLastViewY = viewY;
+      // 退回房间：视线对准契约壁（跳过 render 的工作面覆盖）
+      viewX = 8 * STEP; viewY = (24-1)*STEP/2;
+      viewInitialized = true;
+    }
+    // 从时间海退回房间：视线对准阳台面（窗台）——与契约壁设定一致的"每个入口对应一面墙"
+    if (sceneMode === 'balcony' && prev === 'planet') {
+      viewX = 40 * STEP; viewY = (24-1)*STEP/2;  // 墙 2 阳台面中心（32+8）
+      viewInitialized = true;
+    }
+    document.getElementById('t-layer').textContent = sceneMode === 'balcony' ? '阳台' : sceneMode === 'street' ? '萤火巷' : '时间海';
+    T.send({ type: 'event', from: '浮光', to: 'broadcast', channel: 'scene.changed', payload: { from: prev, to: sceneMode } });
+    updateDaynightLayer();  // 切换瞬间立即更新昼夜滤镜（不等下一次 time.pulse）
+    cells = []; render();
+    requestViewport(true);
+  }
+
+  // 阳台渲染已由阵元展开 + 统一渲染管线替代（render 中 sceneMode === 'balcony' 走 floor/wall 分支）
+  function renderBalcony() {}
+
+  function render() {
+    const dpr = window.devicePixelRatio || 1; const vw = cv.width / dpr, vh = cv.height / dpr;
+    ctx.clearRect(0, 0, vw, vh);
+    // 街道：先铺暗色底（任何未被格子覆盖的区域都是暗色，不露白）
+    if (sceneMode === 'street') { ctx.fillStyle = '#1e1c16'; ctx.fillRect(0, 0, vw, vh); }
+    // 时间海：占位深空背景
+    if (sceneMode === 'planet') {
+      ctx.fillStyle = '#0a0a1a'; ctx.fillRect(0, 0, vw, vh);
+      ctx.fillStyle = '#3a4a6a'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('时间海 · 大卷', vw / 2, vh / 2 - 20);
+      ctx.font = '12px sans-serif'; ctx.fillStyle = '#6a7a9a';
+      ctx.fillText('缩小到 0.125 以下返回房间', vw / 2, vh / 2 + 16);
+      // 星点
+      ctx.fillStyle = 'rgba(200,200,255,0.4)';
+      for (let si = 0; si < 50; si++) {
+        const sx = (hsh(si, 0, 30) % 100) / 100 * vw;
+        const sy = (hsh(0, si, 31) % 100) / 100 * vh;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.2, 0, Math.PI * 2); ctx.fill();
+      }
+      updateSidebar();
+      return;
+    }
+    // 阳台场景：刷白色宣纸底，和街道同一渲染管线
+    // 相机自适应锁边（每帧兜底：世界≤视口居中，>视口锁边界——白边与漂移的根治）
+    if (sceneMode === 'balcony' || sceneMode === 'street') clampCamera();
+    if (sceneMode === 'balcony') {
+      ctx.fillStyle = '#f5f0e8'; ctx.fillRect(0, 0, vw, vh);
+      // 阳台 4×32 环视矩阵：初始视角对准矩阵中心（横向 32 列中心 + 纵向 4 行中心）
+      if (!viewInitialized) {
+        viewX = 24 * STEP;  // 首次登录→工作面中心(列24)（16列墙·第8列）
+        viewY = (24 - 1) * STEP / 2;  // 24 行全高中心
+        viewInitialized = true;
+      }
+    } else {
+      ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
+    }
+    if (!cells.length) { ctx.fillStyle = '#363420'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('阵元展开中...', vw / 2, vh / 2); return; }
+    // 最小视觉比例：无论缩到多小，格子在屏幕上始终撑满（街道36行/房间16行塞满屏幕高度）
+    // 逻辑缩放 currentScale 不受影响——钻层检测继续走真实值
+    const gridRows = sceneMode === 'street' ? 36 : 24;  // 阳台 24 行（含呼吸边）
+    // 呼吸边宁可溢出不能留白：房间最小缩放 = 网格高度 ≥ 视口 + 2 格（上下各溢出 1 格），
+    // 贴图期画面才能牢牢锁在屏幕内；溢出部分由暗色呼吸边承接，无白边
+    // 三态尺寸适配：精确填满（不加额外偏移——呼吸边只是视觉延伸，不参与世界边界）
+    // 下限 0.05（防极端）：minVisual 必须能精确填满（街道 CELL 大时 vh/(36*STEP) 可能 < 0.15）
+    const minVisual = Math.max(0.05, (() => {
+      if (sceneMode === 'balcony') {
+        const worldW = BALCONY_COLS * STEP, worldH = BALCONY_ROWS * STEP;
+        const ultra = vw / vh > 2 || vw / vh < 0.5;  // 极端比例：超宽横屏或超窄竖屏 → 全可见
+        if (ultra) return Math.min(vw / worldW, vh / worldH);  // 全可见：四面墙完整（留艺术窄边）
+        return Math.max(vw / worldW, vh / worldH);  // 全覆盖：恰好填满，不裁边缘
+      }
+      return vh / (36 * STEP);  // 街道：36 行恰好纵向填满（呼吸边是视觉延伸，不占世界尺寸）
+    })());
+    visualScale = Math.max(currentScale, minVisual);
+    // 运行时诊断（debug=1）：每秒输出缩放关键参数——定位白边/漂移
+    if (window.location.search.includes('debug=1')) {
+      if (!window.__dbgT) window.__dbgT = 0;
+      const _now = Date.now();
+      if (_now - window.__dbgT > 1000) {
+        window.__dbgT = _now;
+        const _dpr = window.devicePixelRatio || 1;
+        console.log('[视图] ' + JSON.stringify({
+          scene: sceneMode, cur: +currentScale.toFixed(2), vis: +visualScale.toFixed(2),
+          minV: +minVisual.toFixed(2), CELL: +CELL.toFixed(1), STEP: +STEP.toFixed(1),
+          sCELL: +(CELL * visualScale).toFixed(1),
+          vw: +(cv.width / _dpr).toFixed(0), vh: +(cv.height / _dpr).toFixed(0),
+          viewX: +viewX.toFixed(0), viewY: +viewY.toFixed(0)
+        }));
+      }
+    }
+    // 统一坐标：世界像素以 scale=1 为基础
+    // 屏幕坐标 = (世界坐标 − 世界中心) × scale + 屏幕中心
+    cells.forEach((cell) => {
+      ctx.globalAlpha = 1;  // 每轮循环先复位透明度：任何分支提前 return 都不影响下一格
+      const worldPX = cell.space.col * STEP + STEP / 2;
+      const worldPY = cell.space.row * STEP + STEP / 2;
+      // 街道卷轴：col 大 → 屏幕左（地标 col 0 在右，呼吸边更右，街道往左无限展开）
+      const x = sceneMode === 'street'
+        ? (viewX - worldPX) * visualScale + vw / 2
+        : (worldPX - viewX) * visualScale + vw / 2;
+      // 阳台场景：整个画面内容往上抬（矩阵上方留白少、下方留白多，视觉居中）
+      // 垂直位置完全由 viewY 决定（最小缩放时 viewY=gridH/2 已居中，上下对称）
+      const y = (worldPY - viewY) * visualScale + vh / 2;
+      const sSTEP = STEP * visualScale;   // 屏幕上的格距
+      const sCELL = CELL * visualScale;   // 屏幕上的格宽
+      // 边缘渐隐：格子中心离屏幕边缘越近越透明（消除整格进出跳变）
+      // 2026-08-13 试调：渐隐距离 1 格 → 0.5 格（划走感更轻，Casey 看效果）
+      const edgeDistX = Math.min(x, vw - x);
+      const edgeDistY = Math.min(y, vh - y);
+      const edgeDist = Math.min(edgeDistX, edgeDistY);
+      const fade = Math.max(0, Math.min(1, edgeDist / (sSTEP * 0.5)));  // 半个格距内渐变
+      // 完全离开屏幕不画
+      if (fade <= 0.01) return;
+      ctx.globalAlpha = 0.3 + 0.7 * fade;
+      const t = cell.attached.terrain || 'empty';
+      // 阳台房间：纯色格子，不加装饰——墙面颜色区分四堵逻辑墙
+      if (sceneMode === 'balcony' && cell.attached.terrain === 'edge') { const wi={ '契约壁':0,'工作面':1,'阳台面':2,'留白角落':3 }[cell.attached.label]||0; const EC=['#5a3e2e','#4a3a2e','#3a4e4e','#3e3e3e']; ctx.fillStyle=EC[wi]; round(ctx,x-sCELL/2+2,y-sCELL/2+2,sCELL-4,sCELL-4,5); ctx.fill(); ctx.strokeStyle='rgba(30,20,10,0.2)'; ctx.lineWidth=0.6; ctx.stroke(); return; }
+      if (sceneMode === 'balcony' && cell.attached.label) {
+        const wallIdx = { '契约壁': 0, '工作面': 1, '阳台面': 2, '留白角落': 3 }[cell.attached.label] || 0;
+        if (wallIdx === 0) {
+          // 契约壁：泛微光的墙（暗底），只输出暗光文字——无输入接口
+          ctx.fillStyle = '#3a2e22'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+          ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+          // 微光：离墙中心越近越亮（双层光晕，无渐变开销）
+          const gd = Math.hypot(cell.space.col - 7.5, cell.space.row - 11.5);
+          const glow = Math.max(0, 1 - gd / 11);
+          if (glow > 0) {
+            ctx.fillStyle = 'rgba(220,190,120,' + (glow * 0.10).toFixed(3) + ')';
+            round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+          }
+          // 暗光文字由整体绘制（drawContractMatrix：三通道信息流）
+          return;
+        }
+        const WALL_COLORS = ['#b08968', '#9a8a6a', '#7a9a8a', '#8a8a8a'];
+        ctx.fillStyle = WALL_COLORS[wallIdx]; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(60,50,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+        // 全息终端：工作面墙上的计算机（点击 → 二级展开）
+        if (isTerminalCell(cell.space.col, cell.space.row)) {
+          const tw = sCELL * 0.64, th = sCELL * 0.58;
+          ctx.fillStyle = '#2a2a28'; round(ctx, x - tw / 2, y - th / 2, tw, th, 4); ctx.fill();
+          ctx.strokeStyle = '#5a5a50'; ctx.lineWidth = 1; ctx.stroke();
+          const sw = tw * 0.8, sh = th * 0.58;
+          ctx.fillStyle = 'rgba(120,200,190,0.3)'; round(ctx, x - sw / 2, y - th / 2 + 3, sw, sh, 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(140,220,210,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
+          ctx.fillStyle = 'rgba(190,245,235,0.95)'; ctx.font = Math.max(6, sCELL * 0.12) + 'px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('终端', x, y - th / 2 + sh * 0.42);
+          ctx.fillStyle = '#3a3a34'; ctx.fillRect(x - tw * 0.3, y + th / 2 - 2, tw * 0.6, 3);
+        }
+        // 房间展示位：留白角落 6 + 桌面 3（物品装饰，不改变结构）
+        const slot = isDisplaySlot(cell.space.col, cell.space.row);
+        if (slot) {
+          const d = (BR.getDisplaySlots ? BR.getDisplaySlots()[slot.id] : null);
+          if (d) {
+            ctx.fillStyle = 'rgba(30,25,20,0.35)'; round(ctx, x - sCELL * 0.34, y - sCELL * 0.34, sCELL * 0.68, sCELL * 0.68, 6); ctx.fill();
+            ctx.fillStyle = 'rgba(200,180,140,0.4)'; round(ctx, x - sCELL * 0.32, y - sCELL * 0.32, sCELL * 0.64, sCELL * 0.64, 6); ctx.fill();
+            ctx.strokeStyle = 'rgba(230,210,170,0.9)'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#f0e4c8'; ctx.font = Math.max(6, sCELL * 0.11) + 'px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(d.name.length > 3 ? d.name.substring(0, 3) : d.name, x, y - sCELL * 0.05);
+          } else {
+            ctx.fillStyle = 'rgba(30,25,20,0.3)'; round(ctx, x - sCELL * 0.3, y - sCELL * 0.3, sCELL * 0.6, sCELL * 0.6, 6); ctx.fill();
+            ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(230,210,170,0.6)'; ctx.lineWidth = 1;
+            round(ctx, x - sCELL * 0.3, y - sCELL * 0.3, sCELL * 0.6, sCELL * 0.6, 6); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(240,225,190,0.65)'; ctx.font = Math.max(7, sCELL * 0.13) + 'px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('+', x, y + sCELL * 0.02);
+          }
+        }
+        return;
+      }
+      // 阳台墙壁：高矩形（比 floor 更扁），深色竖条暗示立面
+      if (t === 'wall') {
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = clrs['wall']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = '#a89470'; ctx.lineWidth = 1; ctx.stroke();
+        // 墙壁竖纹：暗示砖石纹理
+        ctx.strokeStyle = 'rgba(160,140,110,0.3)'; ctx.lineWidth = 0.5;
+        for (let wi = 0; wi < 3; wi++) {
+          const wx = x - sCELL / 3 + wi * sCELL / 3;
+          ctx.beginPath(); ctx.moveTo(wx, y - sCELL / 3); ctx.lineTo(wx, y + sCELL / 3); ctx.stroke();
+        }
+        // 角格标注文字
+        if (cell.attached.label) {
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#8a8060'; ctx.font = '11px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(cell.attached.label, x, y + sCELL * 0.4);
+        }
+        return;
+      }
+      // 阳台地板：暖色平面，圆角柔化
+      if (t === 'floor') {
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = clrs['floor']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = accentClrs['floor']; ctx.lineWidth = 0.8; ctx.stroke();
+        // 木纹短线
+        ctx.fillStyle = 'rgba(180,160,120,0.12)';
+        for (let fi = 0; fi < 2; fi++) {
+          const fy = y - sCELL * 0.2 + fi * sCELL * 0.3;
+          ctx.fillRect(x - sCELL * 0.35, fy, sCELL * 0.7, sCELL * 0.03);
+        }
+        return;
+      }
+      // 地形未注入：占位色用 empty 的稳定暗色（不透明）——和真实地形同属一个明暗范围，
+      // nightTint 全屏压暗时整屏一致，滑动时不会出现"新格子亮/旧格子暗"的闪烁
+      if (!cell.attached.terrain) {
+        ctx.fillStyle = clrs['empty']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(37,35,24,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+        return;
+      }
+      ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
+      // 装饰线：格子内缩 4px 描边，用二次装饰色（漫画感的淡线条）
+      ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke();
+      // 道路的斑驳纹：半透明短线（模拟石板路质感）
+      if (t === 'landmark') { ctx.fillStyle = 'rgba(250,220,140,0.3)'; ctx.beginPath(); ctx.moveTo(x, y - sCELL*0.35); ctx.lineTo(x + sCELL*0.25, y); ctx.lineTo(x, y + sCELL*0.35); ctx.lineTo(x - sCELL*0.25, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = accentClrs['landmark']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#d4a574'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('萤火巷', x, y - sCELL*0.45); }
+      if (t === 'notice') {
+        // 拾光板：暖木色板 + 纸条。有活跃议题时纸条亮（世界在问问题），无议题时空板
+        ctx.fillStyle = 'rgba(150,110,70,0.28)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 6); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,150,95,0.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+        const activeCnt = (BR.getActiveIssues ? BR.getActiveIssues().length : 0);
+        const paperOn = activeCnt > 0;
+        ctx.fillStyle = paperOn ? 'rgba(240,230,200,0.92)' : 'rgba(120,110,90,0.35)';
+        ctx.fillRect(x - sCELL*0.30, y - sCELL*0.30, sCELL*0.60, sCELL*0.15);
+        ctx.fillStyle = paperOn ? 'rgba(235,220,190,0.85)' : 'rgba(110,100,80,0.3)';
+        ctx.fillRect(x - sCELL*0.24, y - sCELL*0.13, sCELL*0.54, sCELL*0.15);
+        ctx.fillStyle = '#c8a878'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('拾光板', x, y + sCELL*0.38);
+      }
+      if (t === 'edge') {
+        // 卷轴右端呼吸边：地标右侧的暗色边缘，任何缩放不露白
+        ctx.fillStyle = 'rgba(32,30,26,0.92)'; round(ctx, x - sCELL/2 + 2, y - sCELL/2 + 2, sCELL - 4, sCELL - 4, 5); ctx.fill();
+        ctx.strokeStyle = 'rgba(20,18,14,0.55)'; ctx.lineWidth = 0.8; ctx.stroke();
+        return;
+      }
+      if (t === 'eaves') {
+        ctx.fillStyle = 'rgba(138,186,138,0.12)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(138,186,138,0.7)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+        // 空态：呼吸"＋"暗示可交互（淡入淡出，占用/冷却时不显示）
+        const ek = cell.space.col + '_' + cell.space.row;
+        const ee = (BR.getEaves ? BR.getEaves(ek) : null);
+        if (!ee || ee.state === 'empty') {
+          const breath = (Math.sin(Date.now() / 500) + 1) / 2;  // 0~1 呼吸
+          const bp = y - sCELL * 0.24, bs = sCELL * 0.09;
+          ctx.strokeStyle = 'rgba(138,186,138,' + (0.3 + breath * 0.5).toFixed(2) + ')';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x - bs, bp); ctx.lineTo(x + bs, bp);
+          ctx.moveTo(x, bp - bs); ctx.lineTo(x, bp + bs);
+          ctx.stroke();
+        } else if (ee.state === 'occupied') {
+          // 占用：檐下有东西——暖色小亮点呼吸（信物的存在感）
+          const ob = (Math.sin(Date.now() / 700) + 1) / 2;
+          ctx.fillStyle = 'rgba(240,220,150,' + (0.55 + ob * 0.35).toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(x, y - sCELL * 0.12, Math.max(2.5, sCELL * 0.08), 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(240,220,150,0.2)';
+          ctx.beginPath(); ctx.arc(x, y - sCELL * 0.12, Math.max(5, sCELL * 0.17), 0, Math.PI * 2); ctx.fill();
+        } else if (ee.state === 'cooling') {
+          // 冷却：檐下在歇息（物候空窗）——格位压暗 + 暗色"歇"字，与"空着可放"明确区分
+          ctx.fillStyle = 'rgba(15,20,14,0.42)'; round(ctx, x - sCELL/2 + 3, y - sCELL/2 + 3, sCELL - 6, sCELL - 6, 8); ctx.fill();
+          ctx.fillStyle = 'rgba(138,186,138,0.45)';
+          ctx.font = Math.max(6, sCELL * 0.11) + 'px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('歇', x, y - sCELL * 0.02);
+        }
+        ctx.fillStyle = '#8aba8a'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('檐下', x, y + sCELL*0.3);
+      }
+      // env 议题环境暗示：相关格位一行小字
+      {
+        const hintTxt = envHintAt(cell.space.col, cell.space.row);
+        if (hintTxt) {
+          ctx.fillStyle = 'rgba(210,200,170,0.55)';
+          ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(hintTxt, x, y + sCELL * 0.48);
+        }
+      }
+      if (t === 'road' || t === 'crossroad') {
+        const rw = sCELL * 0.5, rh = rw * 0.04;
+        ctx.fillStyle = 'rgba(180,160,120,0.15)';
+        for (let li = 0; li < 3; li++) {
+          const lx = x - rw + (rw * 2) * ((hsh(cell.space.col + li, cell.space.row, 9) % 100) / 100);
+          const ly = y - rh + (rh * 2) * ((hsh(cell.space.col, cell.space.row + li, 10) % 100) / 100);
+          ctx.fillRect(lx - rw / 2, ly - rh / 2, rw, rh);
+        }
+      }
+      // 建筑的窗格：2×2 小方格（暗示立面，傍晚亮灯=暖黄色）
+      if (t === 'building' || t === 'shop' || t === 'teahouse') {
+        const bx = x - sCELL / 3, by = y - sCELL / 3;
+        const bw = sCELL * 0.22, gap = sCELL * 0.08;
+        // 傍晚 17-21 点窗格亮灯（更明显的暖黄色），其余时间半透明
+        const isEvening = gameHour >= 17 && gameHour <= 23;
+        ctx.fillStyle = isEvening
+          ? 'rgba(250,200,100,0.4)'
+          : 'rgba(220,200,160,0.18)';
+        for (let wi = 0; wi < 2; wi++) {
+          for (let wj = 0; wj < 2; wj++) {
+            const wx = bx + wi * (bw + gap), wy = by + wj * (bw + gap);
+            round(ctx, wx, wy, bw, bw * 0.9, 3); ctx.fill();
+          }
+        }
+      }
+      // 公园的树冠：圆形 + 小点（简朴绿化）
+      if (t === 'park') {
+        ctx.fillStyle = 'rgba(80,120,60,0.25)';
+        for (let ti = 0; ti < 4; ti++) {
+          const tx = x - sCELL * 0.3 + (hsh(cell.space.col, cell.space.row + ti, 11) % 100) / 100 * sCELL * 0.6;
+          const ty = y - sCELL * 0.3 + (hsh(cell.space.col + ti, cell.space.row, 12) % 100) / 100 * sCELL * 0.6;
+          const tr = sCELL * (0.08 + 0.04 * ((hsh(cell.space.col, cell.space.row + ti, 13) % 100) / 100));
+          ctx.beginPath(); ctx.arc(tx, ty, tr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // 全息终端的闪烁光点（蓝色调的科技感点缀）
+      if (t === 'holo') {
+        ctx.fillStyle = 'rgba(100,140,220,' + (0.3 + 0.3 * Math.sin(Date.now() / 1500)) + ')';
+        for (let hi = 0; hi < 3; hi++) {
+          const hx = x - sCELL * 0.3 + (hsh(cell.space.col, cell.space.row + hi, 14) % 100) / 100 * sCELL * 0.6;
+          const hy = y - sCELL * 0.3 + (hsh(cell.space.col + hi, cell.space.row, 15) % 100) / 100 * sCELL * 0.6;
+          ctx.beginPath(); ctx.arc(hx, hy, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // 夜晚路灯：道路和路口格在夜间（19-5时）亮起暖色光晕
+      const isNight = gameHour >= 19 || gameHour < 5;
+      if (isNight && (t === 'road' || t === 'crossroad')) {
+        const lampX = x + sCELL * 0.3, lampY = y - sCELL * 0.3;
+        // 外层柔光
+        const lg = ctx.createRadialGradient(lampX, lampY, 0, lampX, lampY, sCELL * 0.35);
+        lg.addColorStop(0, 'rgba(250,220,140,0.5)');
+        lg.addColorStop(0.5, 'rgba(200,160,80,0.15)');
+        lg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(lampX, lampY, sCELL * 0.35, 0, Math.PI * 2); ctx.fill();
+        // 灯柱小点
+        ctx.fillStyle = 'rgba(250,230,180,0.8)';
+        ctx.beginPath(); ctx.arc(lampX, lampY, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      if (cell.attached.npc) {
+        const npc = cell.attached.npc, px = x + (npc.dx - 0.5) * sCELL, py = y + (npc.dy - 0.5) * sCELL;
+        ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
+        ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
+      }
+      // 偶发善意物件：格位上飘着的无声温暖——🥟🐈☂🍰📖⛵
+      const kindness = D.getKindnessFor(cell.id);
+      if (kindness) {
+        ctx.globalAlpha = 1;
+        ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(kindness.event.icon, x, y - sCELL * 0.3);
+        ctx.fillStyle = 'rgba(250,220,140,0.12)';
+        ctx.beginPath(); ctx.arc(x, y - sCELL * 0.3, sCELL * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+    // 建筑内部覆盖层：只对 NPC 所在的建筑格触发（空建筑不出九宫格）
+    if (sceneMode === 'street' && !overlayMode && currentScale >= 4 && targetScale >= 4) {
+      const cc = getCellAtView();
+      if (cc && cc.attached?.npc) {
+        overlayMode = 'interior'; overlayScale = 1;
+        currentScale = 3; targetScale = 3;  // 弹出同时街道回缩到 3（低于触发阈值，退出时不再重复弹）
+        overlayCells = [];
+        for (let r=0;r<3;r++) for(let c=0;c<3;c++) overlayCells.push({col:c,row:r,item:INTERIOR_ITEMS[r*3+c]});
+      }
+    }
+    if (overlayMode === 'interior') {
+      ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(10,8,6,0.55)'; ctx.fillRect(0,0,vw,vh);
+      const oc = Math.min((vw-40)/3,(vh-40)/3)*overlayScale, og=Math.round(oc*0.06), os=oc+og;
+      const ox=vw/2-1.5*os, oy=vh/2-1.5*os;
+      for (const e of overlayCells) {
+        const cx=ox+e.col*os, cy=oy+e.row*os;
+        ctx.fillStyle='#e8dcc8'; round(ctx,cx+2,cy+2,oc-4,oc-4,6); ctx.fill();
+        ctx.strokeStyle='#b8a080'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle='#5a4a30'; ctx.font=`${Math.max(10,oc*0.15)}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(e.item,cx+oc/2,cy+oc/2);
+      }
+      ctx.fillStyle='rgba(200,180,140,0.8)'; ctx.font='11px sans-serif'; ctx.fillText('缩小退出',vw/2,vh-16);
+    }
+    // 滤镜层栈：所有氛围层（昼夜/气候/季节/天气）统一在这里叠加
+    updateClimateLayer();  // 回响气候层：热量→五层氛围
+    ctx.globalAlpha = 1;
+    for (const f of filterLayers) {
+      if (f.scene !== 'all' && f.scene !== sceneMode) continue;  // 只叠加当前场景的层
+      ctx.fillStyle = f.color;
+      ctx.fillRect(0, 0, vw, vh);
+    }
+        // Canvas 对话气泡
+    // 文字换行：按最大宽度切行
+    function wrapTxt(t, maxW) {
+      const chars = t.split(''); let lines = [], line = '';
+      for (const ch of chars) {
+        if (ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; }
+        else line += ch;
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+    if (bubble && sceneMode !== 'planet') {
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';  // 复位对齐——格子渲染可能改过 center/middle
+      const elapsed = Date.now() - bubble.tm;
+      if (elapsed > bubble.duration) { bubble = null; }
+      else {
+        const alpha = elapsed < 200 ? elapsed/200 : elapsed > bubble.duration-500 ? (bubble.duration-elapsed)/500 : 1;
+        ctx.globalAlpha = alpha;
+        if (bubble.npc) {
+          ctx.font = '13px sans-serif';
+          const quoteLines = wrapTxt(bubble.quote||'……', Math.min(vw*0.85,500)-40);
+          const bw = Math.min(vw*0.85, 500);
+          const boxH = 44 + quoteLines.length*18 + (bubble.tag?18:0);
+          let by = vh*0.74;
+          if (by + boxH > vh - 8) by = vh - boxH - 8;  // 不超出屏幕底部
+          const bx = vw/2 - bw/2;
+          ctx.fillStyle = 'rgba(20,18,10,0.92)'; round(ctx, bx, by, bw, boxH, 14); ctx.fill();
+          ctx.strokeStyle = '#4a4a2a'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#d4a574'; ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(bubble.npc.name, bx+18, by+10, bw-36);
+          ctx.fillStyle = '#5a5a4a'; ctx.font = '10px sans-serif';
+          ctx.fillText(bubble.npc.role||'', bx+18, by+26, bw-36);
+          ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
+          quoteLines.forEach((ln, i) => ctx.fillText(ln, bx+18, by+44+i*18, bw-36));
+          if (bubble.tag) { ctx.fillStyle = '#5a8a3a'; ctx.font = '9px sans-serif'; ctx.fillText(bubble.tag, bx+18, by+44+quoteLines.length*18+6); }
+        } else if (bubble.text) {
+          const bw2 = Math.min(vw*0.85, 500), bx2 = vw/2 - bw2/2;
+          ctx.font = (bubble.isRumor ? '11px' : '13px') + ' sans-serif';
+          const tLines = wrapTxt((bubble.isRumor ? '💬 ' : '') + bubble.text, bw2-36);
+          const boxH2 = 24 + tLines.length*18;
+          let by2 = vh*0.74;
+          if (by2 + boxH2 > vh - 8) by2 = vh - boxH2 - 8;
+          ctx.fillStyle = 'rgba(20,18,10,0.9)'; round(ctx, bx2, by2, bw2, boxH2, 12); ctx.fill();
+          ctx.strokeStyle = '#4a4a2a'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = bubble.isRumor ? '#8a8a6a' : '#c4c0b2';
+          tLines.forEach((ln, i) => ctx.fillText(ln, bx2+18, by2+12+i*18, bw2-36));
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    // 檐下格面板：点击檐下格后显示（空→放下 / 占用→查看·取走 / 放置三步）
+    if (eavesPanel) {
+      const R = eavesRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+      ctx.fillStyle = 'rgba(18,22,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
+      ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#8aba8a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('檐下 · 物候', px+16, py+12);
+      const btn = (bx, by, bw, bh, label, on) => { ctx.fillStyle = on ? 'rgba(138,186,138,0.16)' : 'rgba(60,60,44,0.9)'; round(ctx, bx, by, bw, bh, 8); ctx.fill(); ctx.strokeStyle = on ? '#8aba8a' : '#5a5a44'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = on ? '#b8dcb8' : '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, bx + bw / 2, by + bh / 2); };
+      if (eavesPanel.state === 'occupied' && eavesPanel.relic) {
+        const r = eavesPanel.relic;
+        ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillText(r.name || '一件信物', px+16, py+42, pw-32);
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+        ctx.fillText('来自 ' + (r.from || '？') + ' · ' + (r.placedAt || ''), px+16, py+64, pw-32);
+        if (r.note) { ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.fillText('「' + r.note + '」', px+16, py+86, pw-32); }
+        if (eavesPanel.viewed && eavesPanel.mode === 'view') {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
+          ctx.fillText('你驻足看了看。', px+16, py+108);
+        }
+        if (eavesPanel.mode === 'view') {
+          if (eavesPanel.viewed) {
+            // 已看过：灰色不可再点（只看一次，礼只在第一次）
+            ctx.fillStyle = 'rgba(50,50,44,0.9)'; round(ctx, px+16, py+130, 92, 34, 8); ctx.fill();
+            ctx.strokeStyle = '#4a4a3a'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#6a6a5a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('已看过', px+62, py+147);
+            ctx.textBaseline = 'top';
+          } else {
+            btn(px+16, py+130, 92, 34, '查看', false);
+          }
+          btn(px+122, py+130, 92, 34, '取走', true);
+        } else if (eavesPanel.mode === 'place_note') {
+          ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('写一句话（回车确认）', px+16, py+130);
+        }
+      } else if (eavesPanel.state === 'cooling') {
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('檐下还在歇息（冷却中）……', px+16, py+52);
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+        ctx.fillText('你收下了它。可放到任一空檐下（点空格→放下→选"安置·"），', px+16, py+80);
+        ctx.fillText('或摆进房间展示位。', px+16, py+98);
+      } else {
+        // 空态：三种模式
+        if (eavesPanel.mode === 'place_select') {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('放下一件东西。它会被后来的人看见。', px+16, py+38);
+          const cols = 2, cw = (pw - 48) / 2, chh = 44;
+          for (let i = 0; i < EAVES_ITEMS.length; i++) {
+            const c = i % cols, r2 = Math.floor(i / cols);
+            btn(px + 16 + c * (cw + 16), py + 56 + r2 * 52, cw, chh, EAVES_ITEMS[i], false);
+          }
+          const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+          for (let i = 0; i < held.length; i++) {
+            const c = (EAVES_ITEMS.length + i) % cols, r2 = Math.floor((EAVES_ITEMS.length + i) / cols);
+            if (r2 > 2) break;
+            btn(px + 16 + c * (cw + 16), py + 56 + r2 * 52, cw, chh, '安置·' + held[i].name, true);
+          }
+        } else if (eavesPanel.mode === 'place_note') {
+          ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText((eavesSelItem || '一件信物'), px+16, py+38);
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+          ctx.fillText('写一句话（回车确认 · ESC 取消）', px+16, py+58);
+          ctx.fillStyle = '#d4c8a8'; ctx.font = '13px sans-serif';
+          ctx.fillText((eavesNote || '……') + (eavesNote.length < 40 ? '▍' : ''), px+16, py+82, pw-32);
+        } else {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('此处空着。可以放下一件信物。', px+16, py+44);
+          btn(px+16, py+74, 120, 36, '放下信物', false);
+        }
+      }
+    }
+    // 契约壁三通道信息流：3 条贯通通道（横/竖随机），契约文字沿通道流动
+    if (sceneMode === 'balcony') drawContractMatrix(ctx, vw, vh);
+    // 拾光板面板：点击拾光板后显示（议题列表 → 详情投票 → 已决纸条）
+    if (issuePanel) {
+      const R = issueRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+      ctx.fillStyle = 'rgba(22,20,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
+      ctx.strokeStyle = '#c8a878'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#c8a878'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('拾光板 · 巷中议事', px + 16, py + 12);
+      if (issuePanel.mode === 'list') {
+        if (!issuePanel.issues.length) {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '13px sans-serif';
+          ctx.fillText('木板上还没有纸。', px + 16, py + 52);
+        }
+        issuePanel.issues.forEach((it, i) => {
+          const iy = py + 44 + i * 38;
+          ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, px + 12, iy, pw - 24, 34, 8); ctx.fill();
+          ctx.strokeStyle = '#5a5a44'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = it.state === 'voting' ? '#b8dcb8' : '#8a8a6a';
+          ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText((it.state === 'voting' ? '投票中' : '已决') + ' · ' + it.season, px + 22, iy + 12);
+          ctx.fillStyle = '#c4c0b2'; ctx.font = '12px sans-serif';
+          ctx.fillText(it.issueText.length > 14 ? it.issueText.substring(0, 14) + '…' : it.issueText, px + 22, iy + 26, pw - 44);
+          if (it.voted) { ctx.fillStyle = '#8aba8a'; ctx.font = '10px sans-serif'; ctx.fillText('已投', px + pw - 48, iy + 17); }
+        });
+      } else {
+        const it = issuePanel.current;
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('← 返回', px + 16, py + 46);
+        ctx.fillStyle = '#c4c0b2'; ctx.font = '13px sans-serif';
+        ctx.fillText(it ? it.issueText : '', px + 16, py + 74, pw - 32);
+        if (it && it.state === 'voting' && !it.voted) {
+          const btn = (by, label) => {
+            ctx.fillStyle = 'rgba(138,186,138,0.14)'; round(ctx, px + 16, by, pw - 32, 36, 8); ctx.fill();
+            ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#b8dcb8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(label, px + 16 + (pw - 32) / 2, by + 18);
+          };
+          btn(py + 96, 'A · ' + (it.options.A || ''));
+          btn(py + 140, 'B · ' + (it.options.B || ''));
+        } else if (it && it.state === 'voting' && it.voted) {
+          ctx.fillStyle = '#8aba8a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('你投了：' + (it.options[it.voted] || ''), px + 16, py + 104);
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+          ctx.fillText('投票还有 ' + Math.ceil(it.closeIn / 96) + ' 游戏天结束。', px + 16, py + 128);
+        } else if (it && it.state === 'closed') {
+          ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(it.resultText ? (it.resultText[it.result] || '……') : '……', px + 16, py + 104);
+        }
+      }
+    }
+    // 房间展示位面板：摆一件 / 查看取回
+    if (displayPanel) {
+      const R = displayRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+      ctx.fillStyle = 'rgba(18,22,14,0.95)'; round(ctx, px, py, pw, ph, 12); ctx.fill();
+      ctx.strokeStyle = '#c8a878'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#c8a878'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('房间展示位', px + 16, py + 12);
+      if (displayPanel.mode === 'list') {
+        const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+        if (!held.length) {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('没有可摆的东西。', px + pw / 2, py + 52);
+          ctx.fillStyle = '#5a5a4a'; ctx.font = '11px sans-serif';
+          ctx.fillText('先去街道的檐下接住一件信物。', px + pw / 2, py + 76);
+        } else {
+          ctx.fillStyle = '#a0a080'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('点一件，摆到这个位置 ↓', px + 16, py + 30);
+          held.slice(0, 10).forEach((h, i) => {
+            const iy = py + 44 + i * 40;
+            ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, px + 12, iy, pw - 24, 36, 8); ctx.fill();
+            ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#c4c0b2'; ctx.font = '12px sans-serif';
+            ctx.fillText(h.name, px + 22, iy + 8);
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
+            ctx.fillText('来自 ' + (h.from || '？'), px + 22, iy + 24);
+            ctx.fillStyle = '#8aba8a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+            ctx.fillText('摆上', px + pw - 30, iy + 12);
+          });
+        }
+      } else {
+        const it = displayPanel.item;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#d4c8a8'; ctx.font = '14px sans-serif';
+        ctx.fillText(it.name, px + 16, py + 44);
+        ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+        ctx.fillText('来自 ' + (it.from || '？'), px + 16, py + 66);
+        if (it.placedAt) ctx.fillText('原在 ' + it.placedAt, px + 16, py + 84);
+        ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, px + 16, py + ph - 52, 90, 36, 8); ctx.fill();
+        ctx.strokeStyle = '#5a5a44'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#b8a878'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('取回', px + 61, py + ph - 34);
+        ctx.textBaseline = 'top';
+      }
+    }
+    // 全息终端：二级展开覆盖层（tab 容器）
+    if (terminalOpen) {
+      const R = terminalRect();
+      ctx.fillStyle = 'rgba(10,12,10,0.55)'; ctx.fillRect(0, 0, vw, vh);
+      ctx.fillStyle = 'rgba(20,22,16,0.97)'; round(ctx, R.px, R.py, R.pw, R.ph, 12); ctx.fill();
+      ctx.strokeStyle = '#5a8a6a'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#8aba8a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.fillText('全息终端', R.px + 16, R.py + 12);
+      ctx.fillStyle = '#8a8a6a'; ctx.font = '16px sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText('✕', R.px + R.pw - 20, R.py + 8);
+      const tabW = 76, tabH = 30, tabY = R.py + 38;
+      TERMINAL_TABS.forEach((tb, i) => {
+        const bx = R.px + 16 + i * (tabW + 8);
+        const active = tb.id === terminalTab;
+        ctx.fillStyle = active ? 'rgba(138,186,138,0.18)' : 'rgba(60,60,44,0.8)';
+        round(ctx, bx, tabY, tabW, tabH, 6); ctx.fill();
+        ctx.strokeStyle = active ? '#8aba8a' : '#4a4a3a'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = active ? '#b8dcb8' : '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tb.label, bx + tabW / 2, tabY + tabH / 2);
+      });
+      const contentY = tabY + tabH + 10;
+      ctx.strokeStyle = '#2a2a20'; ctx.lineWidth = 1;
+      ctx.strokeRect(R.px + 12, contentY, R.pw - 24, R.py + R.ph - contentY - 12);
+      // 内容区按 tab 分派：日记（写/回看）/ 檐下（持有汇总）/ 契约（占位）
+      if (terminalTab === 'diary') {
+        const list = ((BR.getPlayerData && BR.getPlayerData().diary) || []).slice(0, 8);
+        if (diaryMode === 'list') {
+          if (!list.length) {
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('还没有日记。', R.px + R.pw / 2, contentY + 30);
+          } else {
+            list.forEach((d, i) => {
+              const iy = contentY + 8 + i * 34;
+              const dt = new Date(d.createdAt);
+              const ds = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+              ctx.fillStyle = '#5a5a4a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+              ctx.fillText(ds, R.px + 20, iy);
+              ctx.fillStyle = '#c4c0b2'; ctx.font = '12px sans-serif';
+              ctx.fillText(d.content.length > 26 ? d.content.substring(0, 26) + '…' : d.content, R.px + 20, iy + 16, R.pw - 40);
+            });
+          }
+          ctx.fillStyle = 'rgba(138,186,138,0.16)'; round(ctx, R.px + 16, R.py + R.ph - 52, 100, 36, 8); ctx.fill();
+          ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#b8dcb8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('写一篇', R.px + 66, R.py + R.ph - 34);
+          ctx.textBaseline = 'top';
+        } else {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('写点什么（回车保存 · ESC 取消）', R.px + 16, contentY + 14);
+          ctx.fillStyle = '#d4c8a8'; ctx.font = '13px sans-serif';
+          ctx.fillText((diaryDraft || '……') + (diaryDraft.length < 60 ? '▍' : ''), R.px + 16, contentY + 40, R.pw - 32);
+          ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, R.px + 16, R.py + R.ph - 52, 80, 36, 8); ctx.fill();
+          ctx.strokeStyle = '#5a5a44'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('取消', R.px + 56, R.py + R.ph - 34);
+          ctx.fillStyle = 'rgba(138,186,138,0.16)'; round(ctx, R.px + R.pw - 96, R.py + R.ph - 52, 80, 36, 8); ctx.fill();
+          ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#b8dcb8'; ctx.font = '12px sans-serif';
+          ctx.fillText('保存', R.px + R.pw - 56, R.py + R.ph - 34);
+          ctx.textBaseline = 'top';
+        }
+      } else if (terminalTab === 'exchange') {
+        const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+        if (exchangeMode === 'list') {
+          if (!held.length) {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif';
+            ctx.fillText('檐下没有你接住的东西。', R.px + R.pw / 2, contentY + 30);
+            ctx.fillStyle = '#5a5a4a'; ctx.font = '11px sans-serif';
+            ctx.fillText('去街道找空着的檐下格，接住一件别人留下的信物。', R.px + R.pw / 2, contentY + 54);
+          } else {
+            held.slice(0, 10).forEach((h, i) => {
+              const iy = contentY + 8 + i * 40;
+              ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, R.px + 12, iy, R.pw - 24, 36, 8); ctx.fill();
+              ctx.strokeStyle = '#4a4a3a'; ctx.lineWidth = 1; ctx.stroke();
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#c4c0b2'; ctx.font = '12px sans-serif';
+              ctx.fillText(h.name, R.px + 22, iy + 8);
+              ctx.fillStyle = '#8a8a6a'; ctx.font = '10px sans-serif';
+              const day = h.takenTime ? ('第' + (Math.floor(h.takenTime / 96) + 1) + '天接住') : '接住了';
+              ctx.fillText('来自 ' + (h.from || '？') + ' · ' + day, R.px + 22, iy + 24);
+            });
+          }
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#5a5a4a'; ctx.font = '10px sans-serif';
+          ctx.fillText('安置：放回街道空檐下 · 或摆进房间展示位（下一步）', R.px + 16, R.py + R.ph - 22);
+        } else {
+          // 详情
+          const h = FG.getExchangeSel();
+          if (!h) { exchangeMode = 'list'; exchangeSel = -1; }
+          else {
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+            ctx.fillText('← 返回', R.px + 16, contentY + 14);
+            ctx.fillStyle = '#d4c8a8'; ctx.font = '14px sans-serif';
+            ctx.fillText(h.name, R.px + 16, contentY + 40);
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif';
+            ctx.fillText('来自 ' + (h.from || '？'), R.px + 16, contentY + 62);
+            if (h.placedAt) { ctx.fillText('原在 ' + h.placedAt, R.px + 16, contentY + 80); }
+            if (h.note) {
+              ctx.fillStyle = '#a0a080'; ctx.font = '12px sans-serif';
+              ctx.fillText('「' + h.note + '」', R.px + 16, contentY + 104, R.pw - 32);
+            }
+            ctx.fillStyle = '#5a5a4a'; ctx.font = '11px sans-serif';
+            ctx.fillText('安置它：放回街道空着的檐下格（选"安置·"），它会继续等下一个路过的人。', R.px + 16, R.py + R.ph - 60, R.pw - 32);
+          }
+        }
+        ctx.textBaseline = 'top';
+      } else {
+        const cl = ((BR.getPlayerData && BR.getPlayerData().contracts) || []).slice(0, 8);
+        if (contractMode === 'list') {
+          if (!cl.length) {
+            ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('还没有承诺。写下的字会出现在契约壁的微光墙上。', R.px + R.pw / 2, contentY + 30);
+          } else {
+            cl.forEach((c, i) => {
+              const iy = contentY + 8 + i * 34;
+              const dt = new Date(c.createdAt);
+              const ds = (dt.getMonth() + 1) + '/' + dt.getDate();
+              ctx.fillStyle = '#5a5a4a'; ctx.font = '10px sans-serif'; ctx.textAlign = 'left';
+              ctx.fillText(ds, R.px + 20, iy);
+              ctx.fillStyle = '#d4c8a8'; ctx.font = '12px sans-serif';
+              ctx.fillText(c.text.length > 26 ? c.text.substring(0, 26) + '…' : c.text, R.px + 20, iy + 16, R.pw - 40);
+            });
+          }
+          ctx.fillStyle = 'rgba(138,186,138,0.16)'; round(ctx, R.px + 16, R.py + R.ph - 52, 100, 36, 8); ctx.fill();
+          ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#b8dcb8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('写一条', R.px + 66, R.py + R.ph - 34);
+          ctx.textBaseline = 'top';
+        } else {
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText('写下承诺（回车上墙 · ESC 取消）', R.px + 16, contentY + 14);
+          ctx.fillStyle = '#d4c8a8'; ctx.font = '13px sans-serif';
+          ctx.fillText((contractDraft || '……') + (contractDraft.length < 60 ? '▍' : ''), R.px + 16, contentY + 40, R.pw - 32);
+          ctx.fillStyle = 'rgba(60,60,44,0.9)'; round(ctx, R.px + 16, R.py + R.ph - 52, 80, 36, 8); ctx.fill();
+          ctx.strokeStyle = '#5a5a44'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#8a8a6a'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('取消', R.px + 56, R.py + R.ph - 34);
+          ctx.fillStyle = 'rgba(138,186,138,0.16)'; round(ctx, R.px + R.pw - 96, R.py + R.ph - 52, 80, 36, 8); ctx.fill();
+          ctx.strokeStyle = '#8aba8a'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#b8dcb8'; ctx.font = '12px sans-serif';
+          ctx.fillText('上墙', R.px + R.pw - 56, R.py + R.ph - 34);
+          ctx.textBaseline = 'top';
+        }
+      }
+    }
+updateSidebar();
+  }
+
+  function round(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath(); }
+
+  // 檐下面板点击命中：返回动作字符串，未命中返回 null
+  function eavesClick(ex, ey) {
+    if (!eavesPanel) return null;
+    const R = eavesRect(); const px = R.px, py = R.py, pw = R.pw, ph = R.ph;
+    if (ex < px || ex > px + pw || ey < py || ey > py + ph) return 'outside';
+    const hit = (bx, by, bw, bh) => ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+    if (eavesPanel.state === 'occupied') {
+      if (eavesPanel.mode === 'view' && !eavesPanel.viewed && hit(px+16, py+130, 92, 34)) return 'view';
+      if (eavesPanel.mode === 'view' && hit(px+122, py+130, 92, 34)) return 'take';
+      return null;
+    }
+    if (eavesPanel.state === 'empty') {
+      if (eavesPanel.mode === 'view') { if (hit(px+16, py+74, 120, 36)) return 'place'; return null; }
+      if (eavesPanel.mode === 'place_select') {
+        const cols = 2, cw = (pw - 48) / 2, chh = 44;
+        const items = EAVES_ITEMS.concat((BR.getHeldRelics ? BR.getHeldRelics() : []).map(h => '安置·' + h.name));
+        for (let i = 0; i < items.length; i++) {
+          const c = i % cols, r2 = Math.floor(i / cols); if (r2 > 2) break;
+          if (hit(px + 16 + c * (cw + 16), py + 56 + r2 * 52, cw, chh)) return i < EAVES_ITEMS.length ? 'select:' + EAVES_ITEMS[i] : 'select:' + items[i];
+        }
+      }
+    }
+    return null;
+  }
+  function eavesSetMode(mode, selItem) {
+    if (!eavesPanel) return;
+    eavesPanel.mode = mode;
+    if (selItem) eavesSelItem = selItem;
+    if (mode === 'place_note') focusIme();
+    else blurIme();
+    if (mode === 'view') { eavesSelItem = null; eavesNote = ''; }
+    render();
+  }
+  function eavesType(ch) { if (eavesNote.length < 40) { eavesNote += ch; render(); } }
+  function eavesBackspace() { eavesNote = eavesNote.slice(0, -1); render(); }
+  function getEavesPanel() { return eavesPanel; }
+  function getEavesNote() { return eavesNote; }
+  function getEavesSel() { return eavesSelItem; }
+
+  // env 议题环境暗示：路过相关格位时的一行小字（世界自己会说话）
+  function envHintAt(col, row) {
+    const acts = (BR.getActiveIssues ? BR.getActiveIssues() : []);
+    for (const it of acts) {
+      if (it.source === 'env' && it.hintAt && it.hintAt.col === col && it.hintAt.row === row) return it.hintText;
+    }
+    return null;
+  }
+
+  // ── 契约壁 · 三通道信息流 ──
+  // 3 条贯通通道（横贯左右 / 纵贯上下）·进入阳台时随机生成·场景内固定不变
+  // 随机 3 条契约文字各占一条通道，沿通道流动（跑马灯回绕）；小字号暗光
+  let contractZones = null, contractEnter = 0, contractAnimId = null;
+  function ensureContractZones() {
+    if (sceneMode !== 'balcony') {
+      contractZones = null;
+      if (contractAnimId) { cancelAnimationFrame(contractAnimId); contractAnimId = null; }  // 离开场景停循环
+      return;
+    }
+    if (contractZones) return;
+    contractEnter = Date.now();
+    // 持续渲染循环：停止交互后契约壁流动仍流畅（以及檐下亮点等呼吸动画）
+    if (!contractAnimId) {
+      const loop = () => { render(); contractAnimId = requestAnimationFrame(loop); };
+      contractAnimId = requestAnimationFrame(loop);
+    }
+    const colors = ['rgba(210,190,140,', 'rgba(225,205,160,', 'rgba(200,178,128,'];
+    // 内容选择：第 1 通道固定最新（索引 0）；第 2/3 通道从其余契约随机选（每次进入阳台重选）
+    const contracts = (BR.getPlayerData && BR.getPlayerData().contracts) || [];
+    const others = [];
+    for (let k = 1; k < contracts.length; k++) others.push(k);
+    const picks = [];
+    while (picks.length < 2 && others.length) picks.push(others.splice(Math.floor(Math.random() * others.length), 1)[0]);
+    contractZones = [];
+    for (let i = 0; i < 3; i++) {
+      contractZones.push({
+        type: Math.random() < 0.5 ? 'h' : 'v',  // 横/竖随机
+        pos: 0.12 + Math.random() * 0.76,       // 通道位置（不贴边 0.12~0.88）
+        speed: 40 + Math.random() * 40,         // 流动速度（像素/秒，流畅可见）
+        color: colors[i],
+        offset: Math.random() * 100,            // 初始相位（三通道不同步）
+        textIdx: i === 0 ? 0 : picks[i - 1]     // 通道绑定的契约索引（undefined = 空通道）
+      });
+    }
+  }
+  function drawContractMatrix(c, vw, vh) {
+    try {
+      ensureContractZones();
+      // 墙 0（契约壁）屏幕矩形：col 0-15, row 4-19
+      const wx0 = (0 - viewX) * visualScale + vw / 2;
+      const wx1 = (16 * STEP - viewX) * visualScale + vw / 2;
+      const wy0 = (4 * STEP - viewY) * visualScale + vh / 2;
+      const wy1 = (20 * STEP - viewY) * visualScale + vh / 2;
+      if (wx1 < 0 || wx0 > vw || wy1 < 0 || wy0 > vh) return;
+      const contracts = (BR.getPlayerData && BR.getPlayerData().contracts) || [];
+      c.save();
+      c.beginPath(); c.rect(wx0, wy0, wx1 - wx0, wy1 - wy0); c.clip();
+      const wallW = wx1 - wx0, wallH = wy1 - wy0;
+      const elapsed = (Date.now() - contractEnter) / 1000;
+      if (!contracts.length) {
+        // 空墙：极暗呼吸提示
+        const a = 0.18 + 0.10 * (Math.sin(Date.now() / 1800) + 1) / 2;
+        c.fillStyle = 'rgba(180,160,120,' + a.toFixed(2) + ')';
+        c.font = Math.max(8, wallH * 0.04) + 'px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('—— 墙还空着 ——', wx0 + wallW / 2, wy0 + wallH / 2);
+      } else {
+        contractZones.forEach((z, i) => {
+          const ct = z.textIdx !== undefined ? contracts[z.textIdx] : null;
+          if (!z || !ct) return;
+          // 小字号：肉眼可见即可，不大
+          const fsize = Math.max(8, Math.min(13, wallH * 0.045));
+          c.font = fsize + 'px "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+          const travel = elapsed * z.speed + z.offset;
+          if (z.type === 'h') {
+            // 横向通道：文字左右流动，贯通整墙（墙左外流入 → 右外流出 → 回绕）
+            const textW = c.measureText(ct.text).width;
+            const cy = wy0 + z.pos * wallH;
+            const span = wallW + textW;
+            const tx = wx0 - textW + (travel % span);
+            c.fillStyle = z.color + '0.6)';
+            c.textAlign = 'left'; c.textBaseline = 'middle';
+            c.fillText(ct.text, tx, cy);
+          } else {
+            // 纵向通道：文字上下流动（竖排），贯通整墙
+            const cx = wx0 + z.pos * wallW;
+            const charH = fsize * 1.4;
+            const textH = ct.text.length * charH;
+            const span = wallH + textH;
+            const ty = wy0 - textH + (travel % span);
+            c.fillStyle = z.color + '0.6)';
+            c.textAlign = 'center'; c.textBaseline = 'top';
+            for (let k = 0; k < ct.text.length; k++) {
+              c.fillText(ct.text[k], cx, ty + k * charH);
+            }
+          }
+        });
+      }
+      c.restore();
+    } catch(e) { try { c.restore(); } catch(e2) {} if (window.location.search.includes('debug=1')) console.error('[契约壁]', e && e.message ? e.message : e); }
+  }
+
+  // 统一坐标变换（唯一公式来源）：渲染/点击/平移/缩放全部基于同一组互逆公式
+  // 街道翻转：col 大 → 屏幕左（世界坐标"翻转"后渲染，地标 col 0 在右侧）
+  function worldToScreenX(worldPX) {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr;
+    return sceneMode === 'street'
+      ? (viewX - worldPX) * visualScale + vw / 2
+      : (worldPX - viewX) * visualScale + vw / 2;
+  }
+  function worldToScreenY(worldPY) {
+    const dpr = window.devicePixelRatio || 1;
+    const vh = cv.height / dpr;
+    return (worldPY - viewY) * visualScale + vh / 2;
+  }
+  function screenToWorldX(ex) {
+    const dpr = window.devicePixelRatio || 1;
+    const vw = cv.width / dpr;
+    return sceneMode === 'street'
+      ? viewX - (ex - vw / 2) / visualScale
+      : viewX + (ex - vw / 2) / visualScale;
+  }
+  function screenToWorldY(ey) {
+    const dpr = window.devicePixelRatio || 1;
+    const vh = cv.height / dpr;
+    return viewY + (ey - vh / 2) / visualScale;
+  }
+
+  function getCell(ex, ey) {
+  if (overlayMode) return null;
+    // 屏幕坐标 → 世界像素坐标 → 世界格坐标（统一公式：与渲染互逆）
+    const worldPX = screenToWorldX(ex);
+    const worldPY = screenToWorldY(ey);
+    const col = Math.floor(worldPX / STEP);
+    const row = Math.floor(worldPY / STEP);
+    if (window.location.search.includes('debug=1')) console.log('[点击] getCell', ex, ey, '→', col + ',' + row, '场景', sceneMode);
+    return cells.find(c => c.space.col === col && c.space.row === row) || null;
+  }
+
+  function getCellAtView() {
+    const col = Math.floor(viewX / STEP), row = Math.floor(viewY / STEP);
+    return cells.find(c => c.space.col === col && c.space.row === row) || null;
+  }
+
+  // 房间环视矩阵：横向 32 列循环（沿墙走），纵向 4 行 clamp（四面墙）
+  const BALCONY_COLS = 64, BALCONY_ROWS = 24;  // 16 + 8 呼吸边
+
+  return { init, render, getCell, requestViewport, cellCount: () => cells.length, CELL: () => CELL, GAP: () => GAP, closeEavesPanel: () => { eavesPanel = null; render(); },
+    eavesClick, eavesSetMode, eavesType, eavesBackspace, getEavesPanel, getEavesNote, getEavesSel,
+    issueOpen, issueSetMode, closeIssuePanel, getIssuePanel, issueClick,
+    openTerminal, closeTerminal, setTerminalTab, isTerminalCell, getTerminalState, terminalClick,
+    focusIme, blurIme,
+    diaryStart, diaryCancel, diarySave, diaryType, diaryBackspace, isDiaryWriting,
+    contractStart, contractCancel, contractSave, contractType, contractBackspace, isContractWriting,
+    exchangeOpen, exchangeBack, getExchangeSel,
+    isDisplaySlot, openDisplayPanel, closeDisplayPanel, getDisplayPanel, displayClick,
+    STEP: () => STEP,
+    get overlayMode() { return overlayMode; },  // ESC 键读取
+    set overlayMode(v) { overlayMode = v; },
+    get overlayCells() { return overlayCells; }, set overlayCells(v) { overlayCells = v; },
+    get overlayScale() { return overlayScale; }, set overlayScale(v) { overlayScale = v; },
+    pan: function(dx, dy) {
+      if (overlayMode) return;  // 覆盖层激活时不响应拖拽
+      if (sceneMode === 'planet') return;
+      if (sceneMode === 'balcony') {
+        // 横向：沿墙环视（64 列循环，滑到头接回起点）
+        viewX -= dx / visualScale;
+        viewY -= dy / visualScale;
+        const totalPX = BALCONY_COLS * STEP;
+        viewX = ((viewX % totalPX) + totalPX) % totalPX;
+        clampCamera(true);  // 拖拽中：弹性回弹（软）
+        render();
+        return;
+      }
+      // 街道卷轴：方向翻转后 pan 反号（向左拖 → 内容左移 → 卷轴往左展开）
+      viewX += dx / visualScale;
+      viewY -= dy / visualScale;
+      clampCamera(true);  // 拖拽中：弹性回弹（软）
+      requestViewport();
+      render();
+    },
+    // 缩放：覆盖层激活时改写覆盖层缩放，否则正常缩放街道
+    zoom: function(dir) { this.zoomAt(dir, null, null); },
+    // 聚焦式缩放（高德式）：缩放的同时，指向点下的内容被平滑拉向屏幕中心
+    // 仅街道生效；房间传 null → 屏幕中心缩放（原行为，不破坏房间视觉）
+    zoomAt: function(dir, ax, ay) {
+      if (overlayMode === 'interior') {
+        overlayScale *= (dir > 0 ? 1.2 : 1/1.2);
+        if (overlayScale < 0.5) { overlayMode = null; overlayCells = []; }
+        else if (overlayScale > 2) overlayScale = 2;
+        render(); return;
+      }
+      const dprA = window.devicePixelRatio || 1;
+      const vw2 = cv.width / dprA, vh2 = cv.height / dprA;
+      targetScale = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, targetScale * (dir > 0 ? 1.5 : 1 / 1.5)));
+      // 仅放大聚焦（缩小 = 屏幕中心缩放，画面不动——退远看全景不需要跟手）
+      zoomAnchor = (dir > 0 && ax !== null && ax !== undefined) ? (() => {
+        let wx = viewX + (ax - vw2 / 2) / visualScale;
+        const wy = viewY + (ay - vh2 / 2) / visualScale;
+        if (sceneMode === 'balcony') {  // 房间环视：锚点回绕到有效范围（防拉出世界）
+          const totalPX = BALCONY_COLS * STEP;
+          wx = ((wx % totalPX) + totalPX) % totalPX;
+        }
+        return { x: wx, y: wy };
+      })() : null;
+      if (scaleAnimId) { cancelAnimationFrame(scaleAnimId); scaleAnimId = null; }  // 新操作打断旧动画
+      smoothZoom();
+    },
+  };
+
+  // 聚焦拉近：指向点下的世界点每帧向屏幕中心移动（增量式，无跳变）
+  // 缩放速度越快拉得越快；缩放结束动画自然收敛到中心
+  // 房间 viewY clamp（单一实现：pan / pullAnchor / render 共用，防未来改两处）
+  // 弹性回弹：拖拽中允许越界半格，越界部分压缩（橡皮筋感）；松手后硬锁回正
+  function elasticClamp(v, min, max) {
+    const over = 0.5 * STEP;  // 允许越界半格（视觉上像拉橡皮筋）
+    v = Math.max(min - over, Math.min(max + over, v));
+    if (v < min) return min + (v - min) * 0.3;  // 越界部分压缩
+    if (v > max) return max + (v - max) * 0.3;
+    return v;
+  }
+
+  // 相机自适应锁边：中心行偏移正确（行中心 = row×STEP + 0.5×STEP）
+  // 世界 ≤ 视口 → 居中；世界 > 视口 → 锁边界（按行中心计算）
+  // elastic=true（拖拽中）→ 软回弹；默认（松手/缩放/渲染）→ 硬锁回正
+  function clampCamera(elastic) {
+    const dprC = window.devicePixelRatio || 1;
+    const vwC = cv.width / dprC, vhC = cv.height / dprC;
+    if (sceneMode === 'balcony') {
+      // 阳台：行 0~23，中心行 = 11.5（中心 Y = 11.5×STEP）
+      const centerY = 11.5 * STEP;
+      const worldH = 24 * STEP;
+      const visH = vhC / visualScale;
+      if (worldH <= visH) viewY = centerY;
+      else {
+        const minY = 0.5 * STEP + visH / 2;    // 首行中心 + 半视口
+        const maxY = 23.5 * STEP - visH / 2;   // 末行中心 - 半视口
+        viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
+      }
+      // 阳台横向由环视（wrap）处理，无需额外限制
+    } else if (sceneMode === 'street') {
+      // 街道：行 -18~17，中心行 = 0（中心 Y = 0.5×STEP）
+      const centerY = 0.5 * STEP;
+      const worldH = 36 * STEP;
+      const visH = vhC / visualScale;
+      if (worldH <= visH) viewY = centerY;
+      else {
+        const minY = (-18 * STEP) + 0.5 * STEP + visH / 2;
+        const maxY = (17 * STEP) + 0.5 * STEP - visH / 2;
+        viewY = elastic ? elasticClamp(viewY, minY, maxY) : Math.max(minY, Math.min(maxY, viewY));
+      }
+      // 横向：完全自由（街道无限延伸，地标只是参考点不是边界——用户有权拖出视野探索左侧）
+    }
+  }
+  function pullAnchor(rate) {
+    if (!zoomAnchor) return;
+    const pull = rate || 0.15;  // 恒定速度：每帧拉近 15%（更柔和，无突兀感）
+    viewX += (zoomAnchor.x - viewX) * pull;  // 视口拉向指向点世界点（收敛到屏幕中心）
+    viewY += (zoomAnchor.y - viewY) * pull;
+    clampCamera();  // 立即应用边界约束（防中间帧越界；横向自由不受影响）
+  }
+  // 归位续拉：缩放动画结束后，视口继续平滑滑向指向点（收敛到中心，无跳变）
+  function settleAnchor() {
+    if (!zoomAnchor) { checkSceneSwitch(); render(); return; }
+    pullAnchor(0.2);  // 归位更柔和，不突兀
+    const dx = Math.abs(zoomAnchor.x - viewX), dy = Math.abs(zoomAnchor.y - viewY);
+    if (dx < 1 && dy < 1) { zoomAnchor = null; checkSceneSwitch(); render(); return; }
+    render();
+    scaleAnimId = requestAnimationFrame(settleAnchor);
+  }
+
+  // 平滑缩放（闭包函数，非导出）——每帧插值 currentScale 逼近 targetScale
+  // 同时：缩放越大，视觉中心越往当前面对的那堵墙中心靠
+  function smoothZoom() {
+    const diff = targetScale - currentScale;
+    if (Math.abs(diff) < 0.005) {
+      currentScale = targetScale;
+      scaleAnimId = null;
+      if (zoomAnchor) { settleAnchor(); return; }  // 缩放到位 → 平滑归位（不 snap）
+      checkSceneSwitch();
+      render();  // 最后一帧用到达目标后的 scale 重绘，覆盖层检测在此触发
+      return;
+    }
+    currentScale += diff * 0.25;  // 每帧移动 25% 剩余距离
+    if (zoomAnchor) pullAnchor();  // 聚焦：指向点内容向屏幕中心匀速移动
+    render();
+    scaleAnimId = requestAnimationFrame(smoothZoom);
+  }
+})();
+
+// ═══════════════════════════════════════════
+// 皮肤 · 输入接口
+// ═══════════════════════════════════════════
+const P = (() => {
+  let dragStartX = 0, dragStartY = 0, lastX = 0, lastY = 0, isDragging = false, pinchStart = null, velX = 0, velY = 0, inertiaId = null;
+
+  function init() {
+    T.register('皮肤', ['player.interact'], () => {});
+    const cv = document.getElementById('c');
+
+    // 单击：与 NPC/格位交互
+    cv.addEventListener('click', e => {
+      if (isDragging) return;  // 拖拽后不触发点击
+      const rect = cv.getBoundingClientRect();
+      // 展示位面板打开时：面板内命中，面板外关闭
+      if (FG.getDisplayPanel && FG.getDisplayPanel()) {
+        const act = FG.displayClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act && act !== 'outside') {
+          if (act.startsWith('display:place:')) {
+            const idx = parseInt(act.substring(14), 10);
+            const held = (BR.getHeldRelics ? BR.getHeldRelics() : []);
+            const h = held[idx];
+            if (h) { BR.placeDisplay(FG.getDisplayPanel().slotId, h); FG.closeDisplayPanel(); }
+            return;
+          }
+          if (act === 'display:take') {
+            const panel = FG.getDisplayPanel();
+            BR.takeDisplay(panel.slotId);
+            FG.closeDisplayPanel();
+            return;
+          }
+          return;
+        }
+        FG.closeDisplayPanel();
+        return;
+      }
+      // 全息终端打开时：窗口内命中（关闭/tab），窗口外点击关闭
+      if (FG.getTerminalState && FG.getTerminalState().open) {
+        const act = FG.terminalClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act === 'close') { FG.closeTerminal(); return; }
+        if (act && act.startsWith('tab:')) { FG.setTerminalTab(act.substring(4)); return; }
+        if (act && act.startsWith('diary:')) {
+          const sub = act.substring(6);
+          if (sub === 'new') FG.diaryStart();
+          else if (sub === 'cancel') FG.diaryCancel();
+          else if (sub === 'save') FG.diarySave();
+          return;
+        }
+        if (act && act.startsWith('contract:')) {
+          const sub = act.substring(9);
+          if (sub === 'new') FG.contractStart();
+          else if (sub === 'cancel') FG.contractCancel();
+          else if (sub === 'save') FG.contractSave();
+          return;
+        }
+        if (act && act.startsWith('exchange:')) {
+          const sub = act.substring(9);
+          if (sub === 'back') FG.exchangeBack();
+          else if (sub.startsWith('open:')) FG.exchangeOpen(parseInt(sub.substring(5), 10));
+          return;
+        }
+        if (act === 'outside') { FG.closeTerminal(); return; }
+        return;  // 窗口内其他点击不穿透
+      }
+      // 拾光板面板打开时：面板内点击命中，面板外关闭
+      if (FG.getIssuePanel && FG.getIssuePanel()) {
+        const act = FG.issueClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act && act !== 'outside') {
+          if (act === 'back') { FG.issueSetMode('list'); return; }
+          if (act.startsWith('open:')) { FG.issueOpen(act.substring(5)); return; }
+          if (act.startsWith('vote:')) {
+            const rest = act.substring(5); const ci = rest.lastIndexOf(':');
+            T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'issue.vote', payload: { id: rest.substring(0, ci), option: rest.substring(ci + 1) } });
+            return;
+          }
+          return;
+        }
+        FG.closeIssuePanel();
+        return;
+      }
+      // 檐下面板打开时：面板内点击命中按钮，面板外点击关闭
+      if (FG.getEavesPanel && FG.getEavesPanel()) {
+        const act = FG.eavesClick(e.clientX - rect.left, e.clientY - rect.top);
+        if (act && act !== 'outside') {
+          const panel = FG.getEavesPanel();
+          if (act === 'place') { FG.eavesSetMode('place_select'); return; }
+          if (act === 'view') { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'eaves.view', payload: { key: panel.key } }); return; }
+          if (act === 'take') { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'eaves.take', payload: { key: panel.key } }); return; }
+          if (act.startsWith('select:')) {
+            FG.eavesSetMode('place_note', act.substring(7));
+            return;
+          }
+          return;
+        }
+        FG.closeEavesPanel();
+        return;
+      }
+      const cell = FG.getCell(e.clientX - rect.left, e.clientY - rect.top);
+      if (cell) {
+        // 全息终端：工作面计算机（二级展开入口）
+        if (FG.isTerminalCell && FG.isTerminalCell(cell.space.col, cell.space.row)) {
+          FG.openTerminal();
+          return;
+        }
+        // 房间展示位：摆一件 / 查看取回
+        const dSlot = FG.isDisplaySlot && FG.isDisplaySlot(cell.space.col, cell.space.row);
+        if (dSlot) {
+          if (window.location.search.includes('debug=1')) console.log('[点击] 展示位命中', cell.space.col + ',' + cell.space.row, '→', dSlot.id);
+          FG.openDisplayPanel(dSlot.id);
+          return;
+        }
+        // 拾光板：进入陪审交互（世界问你一个问题）
+        if (cell.attached && cell.attached.terrain === 'notice') {
+          if (FG.closeEavesPanel) FG.closeEavesPanel();
+          T.send({ type: 'query', from: '皮肤', to: '丹元', channel: 'issue.interact', payload: { cell } });
+          return;
+        }
+        // 檐下格：进入物候交互（再次点击刷新/关闭）
+        if (cell.attached && cell.attached.terrain === 'eaves') {
+          if (window.location.search.includes('debug=1')) console.log('[点击] 檐下格命中', cell.space.col + ',' + cell.space.row);
+          T.send({ type: 'query', from: '皮肤', to: '丹元', channel: 'eaves.interact', payload: { cell } });
+          return;
+        }
+        // 非檐下格：关闭面板后正常交互
+        if (FG.closeEavesPanel) FG.closeEavesPanel();
+        // 冬藏：点击反馈涩滞 50ms（世界对你变迟钝）
+        const heatNow = (BR && BR.getHeat) ? BR.getHeat() : 60;
+        if (heatNow < 40) { setTimeout(() => { T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } }); }, 50); return; }
+        T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'player.interact', payload: { cell } });
+      }
+    });
+
+    // 二维拖拽：像素级跟手平移（左右上下都行）
+    cv.addEventListener('mousedown', e => {
+      dragStartX = e.clientX; dragStartY = e.clientY;
+      lastX = e.clientX; lastY = e.clientY;
+      isDragging = false; velX = velY = 0; if(inertiaId){cancelAnimationFrame(inertiaId);inertiaId=null;}
+    });
+    cv.addEventListener('mousemove', e => {
+      if (e.buttons !== 1) return;
+      const dx = e.clientX - dragStartX, dy = e.clientY - dragStartY;
+      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) isDragging = true;  // 超过阈值才算拖拽
+      if (isDragging) {
+        const deltaX = e.clientX - lastX, deltaY = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        velX = deltaX; velY = deltaY;
+        FG.pan(deltaX, deltaY);
+      }
+    });
+    cv.addEventListener('mouseup', () => { if(isDragging)startInertia(); isDragging = false; });
+    cv.addEventListener('mouseleave', () => { if(isDragging)startInertia(); isDragging = false; });
+
+    // 触屏：单指拖拽 + 双指缩放
+    cv.addEventListener('touchstart', e => { if(e.touches.length===1){e.preventDefault();dragStartX=e.touches[0].clientX;dragStartY=e.touches[0].clientY;lastX=dragStartX;lastY=dragStartY;isDragging=false;velX=velY=0;if(inertiaId){cancelAnimationFrame(inertiaId);inertiaId=null;}} if(e.touches.length===2)pinchStart=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY); },{passive:false});
+    cv.addEventListener('touchmove', e => { if(e.touches.length===1){e.preventDefault();const dx=e.touches[0].clientX-lastX,dy=e.touches[0].clientY-lastY;if(Math.abs(e.touches[0].clientX-dragStartX)>8||Math.abs(e.touches[0].clientY-dragStartY)>8)isDragging=true;if(isDragging){velX=dx;velY=dy;lastX=e.touches[0].clientX;lastY=e.touches[0].clientY;FG.pan(dx,dy);}} if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pinchStart&&Math.abs(d-pinchStart)>10){const rc=cv.getBoundingClientRect();const mx=(e.touches[0].clientX+e.touches[1].clientX)/2-rc.left;const my=(e.touches[0].clientY+e.touches[1].clientY)/2-rc.top;FG.zoomAt(d>pinchStart?1:-1,mx,my);pinchStart=d;}e.preventDefault();} },{passive:false});
+    cv.addEventListener('touchend', () => { if(isDragging)startInertia(); isDragging=false;pinchStart=null; });
+
+    let composing = false;
+    window.addEventListener('compositionstart', () => { composing = true; });
+    window.addEventListener('compositionend', e => {
+      composing = false;
+      // IME 组合文本从中转框读取（比 e.data 可靠，兼容各输入法/浏览器）
+      const helper = document.getElementById('ime-helper');
+      const txt = helper && helper.value ? helper.value : (e.data || '');
+      if (helper) helper.value = '';
+      const tsI = FG.getTerminalState && FG.getTerminalState();
+      if (tsI && tsI.open && tsI.tab === 'diary' && FG.isDiaryWriting && FG.isDiaryWriting() && txt) { FG.diaryType(txt); return; }
+      if (tsI && tsI.open && tsI.tab === 'contract' && FG.isContractWriting && FG.isContractWriting() && txt) { FG.contractType(txt); return; }
+      if (FG.getEavesPanel && FG.getEavesPanel() && FG.getEavesPanel().mode === 'place_note' && txt) FG.eavesType(txt);
+    });
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (FG.getDisplayPanel && FG.getDisplayPanel()) { FG.closeDisplayPanel(); return; }
+        if (FG.getTerminalState && FG.getTerminalState().open) {
+          if (FG.isDiaryWriting && FG.isDiaryWriting()) { FG.diaryCancel(); return; }
+          if (FG.isContractWriting && FG.isContractWriting()) { FG.contractCancel(); return; }
+          FG.closeTerminal(); FG.blurIme(); return;
+        }
+        const ep = FG.getEavesPanel && FG.getEavesPanel();
+        if (ep) {
+          if (ep.mode === 'view') { FG.closeEavesPanel(); FG.blurIme(); }  // 预览态：直接关闭
+          else FG.eavesSetMode('view');                  // 编辑态：退回预览
+          return;
+        }
+        if (FG.overlayMode) { FG.overlayMode = null; FG.overlayCells = []; FG.overlayScale = 1; FG.render(); }
+        return;
+      }
+      if (composing) return;
+      const ep = FG.getEavesPanel && FG.getEavesPanel();
+      if (ep && ep.mode === 'place_note') {
+        e.preventDefault();
+        if (e.key === 'Enter') {
+          const name = FG.getEavesSel(), note = FG.getEavesNote();
+          T.send({ type: 'command', from: '皮肤', to: '丹元', channel: 'eaves.place', payload: { key: ep.key, name, note } });
+        } else if (e.key === 'Backspace') { FG.eavesBackspace(); }
+        else if (e.key.length === 1) { FG.eavesType(e.key); }
+        return;
+      }
+      const tsK = FG.getTerminalState && FG.getTerminalState();
+      if (tsK && tsK.open && tsK.tab === 'diary' && FG.isDiaryWriting && FG.isDiaryWriting()) {
+        const imeEl = document.getElementById('ime-helper');
+        if (imeEl && document.activeElement !== imeEl) { try { imeEl.focus(); } catch(e) {} }
+        e.preventDefault();
+        if (e.key === 'Enter') FG.diarySave();
+        else if (e.key === 'Backspace') FG.diaryBackspace();
+        else if (e.key.length === 1) FG.diaryType(e.key);
+        return;
+      }
+      if (tsK && tsK.open && tsK.tab === 'contract' && FG.isContractWriting && FG.isContractWriting()) {
+        const imeEl2 = document.getElementById('ime-helper');
+        if (imeEl2 && document.activeElement !== imeEl2) { try { imeEl2.focus(); } catch(e) {} }
+        e.preventDefault();
+        if (e.key === 'Enter') FG.contractSave();
+        else if (e.key === 'Backspace') FG.contractBackspace();
+        else if (e.key.length === 1) FG.contractType(e.key);
+        return;
+      }
+    });
+
+    // 滚轮：缩放（放大进细节，缩小回全景）
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = cv.getBoundingClientRect();
+      FG.zoomAt(e.deltaY < 0 ? 1 : -1, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+  }
+  function startInertia(){if(Math.abs(velX)<1&&Math.abs(velY)<1)return;const damp=('ontouchstart'in window)?0.92:0.97;function step(){FG.pan(velX,velY);velX*=damp;velY*=damp;if(Math.abs(velX)<0.3&&Math.abs(velY)<0.3){FG.pan(-velX*0.3,-velY*0.3);inertiaId=null;return}inertiaId=requestAnimationFrame(step)}inertiaId=requestAnimationFrame(step)}
+  return { init };
+})();
+
+// ═══════════════════════════════════════════
+// 呼吸 · 玩家接口 — 记忆 + 连接度 + 持久化
+// ═══════════════════════════════════════════
+const BR = (() => {
+  let pid, memories = [], playerData = null;
+  const SK = 'rushi_player', MK = 'rushi_memories', DK = 'rushi_data';
+  const VERSION = 1; // 数据结构版本号，升级时用于迁移
+
+  // 玩家核心数据模板（扩展时改 initEmpty + VERSION 即可迁移）
+  function initEmpty() {
+    return {
+      heat: 60,             // 回响热量 0-100，默认 60（秋敛中值）
+      echoLog: [],          // 回响事件簿：[{ t, delta, reason }] 只存热量变动，不存罪名
+      bufferCount: 0,       // 遗忘缓冲计数（前 3 次只提示私密日记）
+      lastCoolAt: null,     // 上次降温时间（24h 生效窗口）
+      eaves: {},            // 檐下格状态：{ 'col_row': { state:'empty'|'cooling'|'occupied', relic:null|{...}, cooldownUntil:null|tick } }
+      heldRelics: [],       // 持有的信物（取走但未安置）：失信时钟在跑
+      name: '旅人',          // 玩家名（原型占位）
+      displaySlots: {},      // 房间展示位：{ slotId: { relicId, name, from, placedAt, placedTime } }
+      issues: {},            // 拾光板·世界议题：{ id: { ...pool, state:'voting'|'closed', result, closeAt } }
+      votes: {},             // 拾光板·玩家投票：{ id: { selected, votedAt } }
+      issueHints: {},        // 拾光板·提醒记录：{ id: tick }（每玩家每议题限 1 次）
+      conductScore: 100,    // 操行分：满分 100，低于阈值限制功能
+      conductLog: [],       // 操行变更记录
+      diary: [],            // 阳台日记：[{ id, content, createdAt }]
+      contracts: [],        // 契约壁留痕：[{ id, text, createdAt, pinned }]
+      inventory: [],        // 交换物品：[{ id, name, source, createdAt }]
+      lastLogin: Date.now(),
+      daysPlayed: 0
+    };
+  }
+
+  function init() {
+    // 从 localStorage 恢复玩家身份和记忆
+    try {
+      const pd = JSON.parse(localStorage.getItem(SK));
+      if (pd?.playerId) pid = pd.playerId;
+      else pid = 'p_' + Date.now().toString(36);
+    } catch(e) { pid = 'p_' + Date.now().toString(36); }
+    try {
+      const memData = JSON.parse(localStorage.getItem(MK));
+      if (memData?.version === VERSION && memData?.memories) memories = memData.memories;
+    } catch(e) {}
+    // 恢复扩展数据（操行分/日记/契约壁/物品）
+    try {
+      const gameData = JSON.parse(localStorage.getItem(DK));
+      if (gameData?.version === VERSION && gameData?.data) {
+        playerData = { ...initEmpty(), ...gameData.data };
+        if (window.location.search.includes('debug=1')) console.log('[加载] 恢复存档成功: heat=' + playerData.heat + ', diary=' + (playerData.diary || []).length + '条, issues=' + Object.keys(playerData.issues || {}).length + '个');
+      } else {
+        playerData = initEmpty();
+        if (window.location.search.includes('debug=1')) console.log('[加载] 无有效存档（null 或版本不符）, 新开局');
+      }
+    } catch(e) { playerData = initEmpty(); }
+
+    // 持久化玩家身份
+    try { localStorage.setItem(SK, JSON.stringify({ playerId: pid, version: VERSION })); } catch(e) {}
+
+    // 忠（登录检测）：守约回温 / 失信降温（超过 30 天不登录）
+    if (playerData.lastLogin) {
+      const days = (Date.now() - playerData.lastLogin) / 86400000;
+      if (days > 30) { playerData.heat = Math.max(0, playerData.heat - 5); playerData.echoLog.push({ t: Date.now(), delta: -5, reason: 'forget' }); }
+      else if (days < 2) { playerData.heat = Math.min(100, playerData.heat + 1); playerData.echoLog.push({ t: Date.now(), delta: +1, reason: 'keep' }); }
+    }
+    playerData.lastLogin = Date.now();
+    saveGameData();
+
+    // 信（失信扫描）：持有他人信物超过 24 游戏小时未安置
+    try { scanBreach(); } catch(e) {}
+
+    // 檐下·物候：种子信物（NPC 痕迹，只有无记录的格才生成）
+    try { seedRelics(); } catch(e) {}
+
+    // 热量自然衰减：每 30 现实分钟衰减 20%（测试用 30 分钟，正式为 30 游戏天）
+    const now = Date.now();
+    if (!playerData._lastDecay) playerData._lastDecay = now;
+    const decayMs = 30 * 60 * 1000;
+    if (now - playerData._lastDecay >= decayMs) {
+      const periods = Math.floor((now - playerData._lastDecay) / decayMs);
+      for (let di = 0; di < periods; di++) playerData.heat = Math.max(0, playerData.heat * 0.8);
+      playerData._lastDecay = now - ((now - playerData._lastDecay) % decayMs);
+      saveGameData();
+    }
+
+    // 公共函数：写入一条记忆（两处调用，改结构只改这里）
+    function addMemory(npc) {
+      if (!npc) return;
+      const now = Date.now();
+      memories.push({
+        id: 'm_' + now.toString(36),
+        type: 'dialogue',
+        npcId: npc.id, npcName: npc.name,
+        summary: npc.quote || '',   // 简略摘要：先存口头禅占位
+        fullText: null,             // 完整对话：女娲组装完成后回填（含开场白/收尾）
+        connectionDelta: 1,
+        keep: false,
+        createdAt: now,
+        fadeAt: now + 7 * 86400000,
+        residueAt: now + 30 * 86400000,
+        state: 'fresh'
+      });
+      saveToDisk();
+    }
+
+    T.register('呼吸', ['memory.write', 'memory.query', 'player.interact', 'memory.toggleKeep', 'memory.update'], p => {
+      // 丹元通知写记忆（每次点击 NPC 后）
+      if (p.channel === 'memory.write') {
+        const npc = p.payload?.npc || p.payload?.cell?.attached?.npc;
+        addMemory(npc);
+        return;
+      }
+      // 兼容旧路径：直接收到 player.interact 时写记忆
+      if (p.channel === 'player.interact') {
+        const npc = p.payload?.cell?.attached?.npc;
+        addMemory(npc);
+      }
+      // 完整对话回填：女娲组装完成后，覆盖该 NPC 最新一条记忆的 fullText
+      // （summary 口头禅保留作为简略摘要，面板优先展示 fullText）
+      if (p.channel === 'memory.update') {
+        const npcId = p.payload?.npcId;
+        const fullText = p.payload?.fullText;
+        if (!npcId || !fullText) return;
+        for (let i = memories.length - 1; i >= 0; i--) {
+          const m = memories[i];
+          if (m.npcId === npcId && m.type === 'dialogue') {
+            m.fullText = fullText;
+            saveToDisk();
+            break;
+          }
+        }
+        return;
+      }
+      // 切换"保留"状态——玩家手动标记重要的记忆
+      if (p.channel === 'memory.toggleKeep') {
+        const mem = memories.find(m => m.id === p.payload?.memoryId);
+        if (mem) { mem.keep = !mem.keep; saveToDisk(); }
+      }
+      // 获取所有记忆（供记忆日志界面使用）— 必须在 npcId 查询之前判断
+      if (p.channel === 'memory.query' && p.payload?.all === true) {
+        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { memories }, replyTo: p.id });
+        return;
+      }
+      // 查询与某个 NPC 的连接度
+      if (p.channel === 'memory.query') {
+        const npcId = p.payload?.npcId;
+        const relevant = memories.filter(m => m.npcId === npcId);
+        const totalDelta = relevant.reduce((s, m) => s + m.connectionDelta, 0);
+        const LEVELS = [{ level: 0, name: '陌生人', min: 0 }, { level: 1, name: '面熟', min: 1 }, { level: 2, name: '熟人', min: 3 }, { level: 3, name: '信任', min: 6 }, { level: 4, name: '牵挂', min: 10 }];
+        let conn = LEVELS[0];
+        for (let i = LEVELS.length - 1; i >= 0; i--) { if (totalDelta >= LEVELS[i].min) { conn = LEVELS[i]; break; } }
+        T.send({ type: 'response', from: '呼吸', to: p.from, channel: 'memory.query', payload: { connection: conn, total: relevant.length, npc: p.payload?.npc }, replyTo: p.id });
+      }
+    });
+  }
+
+  function saveToDisk() {
+    try { localStorage.setItem(MK, JSON.stringify({ version: VERSION, memories })); } catch(e) {}
+  }
+  function saveGameData() {
+    // 空保护：playerData 未初始化时不写（防止早期模块误调覆盖存档）
+    if (!playerData) return;
+    try { localStorage.setItem(DK, JSON.stringify({ version: VERSION, data: playerData })); }
+    catch(e) { console.error('[持久化] 保存失败:', e && e.message ? e.message : e); }
+  }
+  function getMemories() { return memories; }
+  function getPlayerData() { return playerData; }
+  // 回响热量：读/调/衰减
+  function getHeat() { return playerData ? playerData.heat : 60; }
+  // 檐下格：读/写信物（key = 'col_row'）
+  function getEaves(key) { return playerData ? (playerData.eaves[key] || null) : null; }
+  function setEaves(key, data) { if (!playerData) return; playerData.eaves[key] = data; saveGameData(); }
+  function getRelic(key) { const e = getEaves(key); return e ? (e.relic || null) : null; }
+  function getPlayerName() { return (playerData && playerData.name) || '旅人'; }
+  function getHeldRelics() { return (playerData && playerData.heldRelics) || []; }
+  function save() { saveGameData(); }
+  // 房间展示位：查询
+  function getDisplaySlots() { return playerData ? (playerData.displaySlots || {}) : {}; }
+  // 摆上：从持有列表移入房间（摆进房间 = 安置，失信时钟解除）
+  function placeDisplay(slotId, relic) {
+    if (!playerData || !relic) return null;
+    if (!playerData.displaySlots) playerData.displaySlots = {};
+    if (playerData.displaySlots[slotId]) return null;  // 已占用
+    playerData.displaySlots[slotId] = { relicId: relic.id, name: relic.name, from: relic.from, placedAt: relic.placedAt || '', placedTime: CL.getTick() };
+    const i = (playerData.heldRelics || []).findIndex(h => h.id === relic.id);
+    if (i >= 0) playerData.heldRelics.splice(i, 1);
+    saveGameData();
+    return playerData.displaySlots[slotId];
+  }
+  // 取回：从房间回到持有列表（可继续流转回檐下）
+  function takeDisplay(slotId) {
+    if (!playerData || !playerData.displaySlots || !playerData.displaySlots[slotId]) return null;
+    const d = playerData.displaySlots[slotId];
+    if (!playerData.heldRelics) playerData.heldRelics = [];
+    // 取回 = 重新持有：失信时钟从取回时刻重新计时（不能用摆进房间的旧时间，否则摆久的物品取回即触发失信）
+    playerData.heldRelics.push({ id: d.relicId, name: d.name, from: d.from, placedAt: d.placedAt, takenTime: CL.getTick() });
+    delete playerData.displaySlots[slotId];
+    saveGameData();
+    return d;
+  }
+  // 契约：写承诺/贴经历（新的在前，上限 50 条，全部上墙显示）
+  function addContract(text) {
+    if (!playerData) return null;
+    if (!playerData.contracts) playerData.contracts = [];
+    const c = { id: 'c_' + Date.now().toString(36), text: String(text || '').trim(), createdAt: Date.now(), pinned: true };
+    if (!c.text) return null;
+    playerData.contracts.unshift(c);
+    if (playerData.contracts.length > 50) playerData.contracts.pop();
+    saveGameData();
+    return c;
+  }
+  // 日记：写一篇（新的在前，上限 100 条）
+  function addDiary(content) {
+    if (!playerData) return null;
+    if (!playerData.diary) playerData.diary = [];
+    const d = { id: 'd_' + Date.now().toString(36), content: String(content || '').trim(), createdAt: Date.now() };
+    if (!d.content) return null;
+    playerData.diary.unshift(d);
+    if (playerData.diary.length > 100) playerData.diary.pop();
+    saveGameData();
+    return d;
+  }
+  function getIssues() { return playerData ? (playerData.issues || {}) : {}; }
+  function getVotes() { return playerData ? (playerData.votes || {}) : {}; }
+  function hasVoted(issueId) { return !!(playerData && playerData.votes && playerData.votes[issueId]); }
+  function recordVote(issueId, opt) {
+    if (!playerData) return null;
+    if (!playerData.votes) playerData.votes = {};
+    playerData.votes[issueId] = { selected: opt, votedAt: CL.getTick() };
+    saveGameData();
+    return playerData.votes[issueId];
+  }
+  function issueHinted(issueId) { return !!(playerData && playerData.issueHints && playerData.issueHints[issueId]); }
+  function markIssueHinted(issueId) {
+    if (!playerData) return;
+    if (!playerData.issueHints) playerData.issueHints = {};
+    playerData.issueHints[issueId] = CL.getTick();
+    saveGameData();
+  }
+  // 活跃议题（投票中）——浮光渲染纸条亮度用
+  function getActiveIssues() {
+    const iss = getIssues();
+    return Object.values(iss).filter(i => i.state === 'voting');
+  }
+  // 放置信物：占用格 → occupied；season/heatAtPlace 记录放置时世界状态
+  function placeRelic(key, { name, note }) {
+    const e = getEaves(key);
+    if (!e || e.state !== 'empty') return null;
+    const now = CL.getTick();
+    const col = parseInt(key.split('_')[0], 10);
+    const segIdx = Math.floor(col / 108);
+    const relic = {
+      id: 'relic_' + Date.now(),
+      name, note,
+      from: getPlayerName(),
+      placedAt: '萤火巷·第' + (segIdx + 1) + '段·檐下',
+      placedTime: now,
+      takenBy: null, takenTime: null,
+      season: CL.now().season,
+      heatAtPlace: getHeat(),
+      lastViewer: null, viewedAt: null,
+      image: null  // 预留：物品贴图（将来「查看」可放大显示，image 非空时启用放大视图）
+    };
+    // 若放置的是持有的信物（安置）：从持有列表销账，失信时钟解除
+    if (playerData.heldRelics) {
+      const cleanName = String(name || '').replace(/^安置·/, '');
+      const i = playerData.heldRelics.findIndex(h => h.name === cleanName && h.takenTime);
+      if (i >= 0) { const h = playerData.heldRelics[i]; relic.id = h.id; relic.from = h.from; relic.placedAt = h.placedAt; playerData.heldRelics.splice(i, 1); }
+    }
+    setEaves(key, { state: 'occupied', relic, cooldownUntil: null });
+    return relic;
+  }
+  // 查看信物：记录最后查看者（礼 ±1 判定依据），只看一次
+  function markViewed(key) {
+    const e = getEaves(key);
+    if (!e || e.state !== 'occupied' || !e.relic) return null;
+    const me = getPlayerName();
+    if (e.relic.from === me) return 'own';  // 看自己的东西不算礼
+    if (e.relic.lastViewer !== me) {
+      e.relic.lastViewer = me; e.relic.viewedAt = CL.getTick();
+      setEaves(key, e);
+      return 'new';
+    }
+    return 'seen';
+  }
+  // 取走信物：拿回自己的东西 = 收回（不算义）；拿走别人的 = 持有，开始失信时钟
+  function takeRelic(key) {
+    const e = getEaves(key);
+    if (!e || e.state !== 'occupied' || !e.relic) return null;
+    const relic = e.relic, me = getPlayerName(), now = CL.getTick();
+    if (relic.from === me) {
+      setEaves(key, { state: 'cooling', relic: null, cooldownUntil: now + 48 });
+      return { self: true };
+    }
+    relic.takenBy = me; relic.takenTime = now;
+    setEaves(key, { state: 'cooling', relic: null, cooldownUntil: now + 48 });
+    if (!playerData.heldRelics) playerData.heldRelics = [];
+    playerData.heldRelics.push(relic);
+    saveGameData();
+    return { self: false };
+  }
+  // 失信扫描（登录时）：持有他人信物超过 24 游戏小时未安置 → 信 -3，只记一次
+  function scanBreach() {
+    if (!playerData || !playerData.heldRelics || playerData.heldRelics.length === 0) return;
+    const now = CL.getTick();
+    for (const h of playerData.heldRelics) {
+      if (h.takenTime && (now - h.takenTime) > 96 && !h.breachNotified) {
+        h.breachNotified = true;
+        adjustHeat(-3, '信·失信：接住的东西没有安置（超过一天）');
+      }
+    }
+    saveGameData();
+  }
+  // 种子信物（世界本来就有人住过）：段 0/1 的第一个檐下格放 NPC 痕迹，
+  // 与丹元 isEavesCell 同一算法（seed = segIdx*31 + seasonNum），无记录才生成
+  function seedRelics() {
+    if (!playerData) return;
+    const now = CL.getTick();
+    const seasonNum = ['春', '夏', '秋', '冬'].indexOf(CL.now().season);
+    const seeds = [
+      { name: '一把旧钥匙', note: '不知道是哪扇门的。放在这里，等它自己找到锁。', from: '一个过路人' },
+      { name: '一张字条', note: '谢谢那天帮我扶住梯子的人。', from: '补伞的' }
+    ];
+    let changed = false;
+    for (let seg = 0; seg < 2; seg++) {
+      const seedBase = seg * 31 + seasonNum;
+      const col = seg * 108 + ((seedBase * 7) % 108);
+      const row = ((seedBase * 11) % 36) - 18;
+      const key = col + '_' + row;
+      if (!playerData.eaves[key]) {
+        playerData.eaves[key] = {
+          state: 'occupied', cooldownUntil: null,
+          relic: {
+            id: 'relic_seed_' + seg + '_' + seasonNum,
+            name: seeds[seg].name, note: seeds[seg].note,
+            from: seeds[seg].from,
+            placedAt: '萤火巷·第' + (seg + 1) + '段·檐下',
+            placedTime: now - 3000, takenBy: null, takenTime: null,
+            season: CL.now().season, heatAtPlace: 60,
+            lastViewer: null, viewedAt: null, image: null  // 预留：种子信物贴图
+          }
+        };
+        changed = true;
+      }
+    }
+    if (changed) saveGameData();
+  }
+
+  // 冷却到期扫描（每 tick）：cooling 且 cooldownUntil 已过 → 空
+  function tickEavesCooldown() {
+    if (!playerData || !playerData.eaves) return false;
+    const now = CL.getTick();
+    let changed = false;
+    for (const k in playerData.eaves) {
+      const e = playerData.eaves[k];
+      if (e.state === 'cooling' && e.cooldownUntil && now >= e.cooldownUntil) {
+        playerData.eaves[k] = { state: 'empty', relic: null, cooldownUntil: null };
+        changed = true;
+      }
+    }
+    if (changed) saveGameData();
+    return changed;
+  }
+
+  function adjustHeat(delta, reason) {
+    if (!playerData) return;
+    // 遗忘缓冲：降温前三次不生效，只写私密日记提示（知耻而退的空间）
+    if (delta < 0) {
+      if (playerData.bufferCount < 3) {
+        playerData.bufferCount++;
+        playerData.diary.push({ id: 'e_' + Date.now().toString(36), content: '你感到巷子里的风有点凉。（第' + playerData.bufferCount + '次）', createdAt: Date.now() });
+        saveGameData();
+        return playerData.heat;  // 不降温，只提示
+      }
+    }
+    const prev = playerData.heat;
+    playerData.heat = Math.max(0, Math.min(100, prev + delta));
+    playerData.echoLog.push({ t: Date.now(), delta, reason });
+    if (playerData.echoLog.length > 200) playerData.echoLog.shift();
+    saveGameData();
+    // 热量变了 → 通知浮光刷新氛围滤镜
+    try { T.send({ type: 'event', from: '呼吸', to: '浮光', channel: 'render.refresh', payload: {} }); } catch(e) {}
+    return playerData.heat;
+  }
+  return { init, getMemories, getPlayerData, getHeat, adjustHeat, getEaves, setEaves, getRelic, getPlayerName, getHeldRelics, placeRelic, markViewed, takeRelic, scanBreach, tickEavesCooldown, seedRelics,
+  save, getIssues, getVotes, hasVoted, recordVote, issueHinted, markIssueHinted, getActiveIssues, addDiary, addContract, getDisplaySlots, placeDisplay, takeDisplay };
+})();
+
+// ═══════════════════════════════════════════
+// 记忆日志面板
+// ═══════════════════════════════════════════
+function openMemoryPanel() {
+  const panel = document.getElementById('memory-panel');
+  const list = document.getElementById('memory-list');
+  const memories = BR.getMemories();
+  if (memories.length === 0) {
+    list.innerHTML = '<p style="color:var(--dim);text-align:center;padding:3rem">还没有记忆。去街道上走走，和谁说句话吧。</p>';
+  } else {
+    const sorted = [...memories].sort((a, b) => b.createdAt - a.createdAt);
+    list.innerHTML = sorted.map(m => {
+      const date = new Date(m.createdAt).toLocaleString('zh-CN', { hour12: false });
+      const keepBtn = m.keep
+        ? '<button id="keep-' + m.id + '" onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#3a2a1a;border:1px solid var(--accent);color:var(--accent);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">★ 已保留</button>'
+        : '<button id="keep-' + m.id + '" onclick="toggleMemoryKeep(\'' + m.id + '\')" style="background:#1a1a12;border:1px solid #333;color:var(--dim);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:11px;font-family:inherit">☆ 保留</button>';
+      return '<div id="card-' + m.id + '" style="background:#1e1c16;border:1px solid ' + (m.keep ? 'var(--accent)' : '#2a2820') + ';border-radius:8px;padding:1rem;margin-bottom:.8rem">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">' +
+        '<span style="color:var(--accent);font-weight:600;font-size:.95rem">' + (m.npcName || '世界') + '</span>' +
+        '<span style="color:var(--dim);font-size:.75rem">' + date + '</span>' +
+        '</div>' +
+        '<p style="color:var(--text);font-size:.9rem;font-style:italic;margin-bottom:.8rem">「' + (m.fullText || m.summary || '……') + '」</p>' +
+        keepBtn +
+        '</div>';
+    }).join('');
+  }
+  panel.style.display = 'block';
+}
+
+function closeMemoryPanel() {
+  document.getElementById('memory-panel').style.display = 'none';
+}
+
+function toggleMemoryKeep(memoryId) {
+  T.send({ type: 'command', from: '皮肤', to: '呼吸', channel: 'memory.toggleKeep', payload: { memoryId } });
+  // 乐观更新：通衢是本地消息（0ms 同步派发），呼吸必定收到并更新——
+  // 本地翻转只是让 UI 立即反馈，最终状态由呼吸模块写入 localStorage 保持一致
+  const mem = BR.getMemories().find(m => m.id === memoryId);
+  const btn = document.getElementById('keep-' + memoryId);
+  if (!mem || !btn) return;
+  const keep = !mem.keep;  // 本地翻转显示（呼吸在下一轮异步同步内存态）
+  btn.textContent = keep ? '★ 已保留' : '☆ 保留';
+  btn.style.background = keep ? '#3a2a1a' : '#1a1a12';
+  btn.style.border = keep ? '1px solid var(--accent)' : '1px solid #333';
+  btn.style.color = keep ? 'var(--accent)' : 'var(--dim)';
+  const card = document.getElementById('card-' + memoryId);
+  if (card) card.style.border = keep ? '1px solid var(--accent)' : '1px solid #2a2820';
+}
+
+// ═══════════════════════════════════════════
+// 状态面板 + 日志
+// ═══════════════════════════════════════════
+function updateSidebar() {
+  // 回响热量显示（debug 模式可见）
+  const heatEl = document.getElementById('t-heat');
+  if (heatEl) {
+    const h = (BR && BR.getHeat) ? BR.getHeat() : 60;
+    const lv = h >= 80 ? '春生' : h >= 60 ? '夏长' : h >= 40 ? '秋敛' : h >= 20 ? '冬藏' : '寂灭';
+    heatEl.textContent = '🔥 ' + h + ' · ' + lv;
+    if (document.body.classList.contains('debug')) heatEl.style.display = '';
+  }
+  document.getElementById('s-msgs').textContent = T.getLog().length;
+  let npcC = 0;
+  const log = T.getLog();
+  for (const l of log) {
+    if (l.payload?.cells) for (const c of l.payload.cells) if (c.attached?.npc) npcC++;
+  }
+  document.getElementById('s-npc').textContent = npcC > 0 ? npcC : '-';
+  document.getElementById('s-cells').textContent = FG.cellCount() + ' 格';
+  document.getElementById('s-mem').textContent = BR.getMemories().length;
+  document.getElementById('s-blk').textContent = log.filter(l => l.type === 'blocked').length;
+  document.getElementById('s-err').textContent = log.filter(l => l.type === 'error').length;
+}
+
+const clrs = { '皮肤': '#d4a574', '女娲': '#5a9a5a', '丹元': '#8a5aaa', '阵元': '#9a9a6a', '通衢': '#4a8aba', '浮光': '#5a8a9a', '时序': '#6a9a8a' };
+
+function renderLogPanel() {
+  const logs = T.getLog().slice(-25);
+  document.getElementById('log-list').innerHTML = logs.map(l => {
+    const t = new Date(l.ts).toLocaleTimeString('zh-CN', { hour12: false });
+    const fc = clrs[l.from] || '#6a6a5a';
+    if (l.type === 'blocked') return '<div class="le"><span class="ts">' + t + '</span><span class="arrow" style="color:#c04040">✕</span><span class="content"><b style="color:#c04040">免疫</b>: ' + (l.reason || '') + '</span></div>';
+    if (l.type === 'error') return '<div class="le" style="background:rgba(255,80,40,0.08)"><span class="ts">' + t + '</span><span class="arrow" style="color:#ff6040">⚠</span><span class="content"><b style="color:#ff6040">自检</b>: ' + l.reason + '</span></div>';
+    if (l.type === 'reg') return '<div class="le"><span class="ts">' + t + '</span><span class="arrow" style="color:#4a4a3a">+</span><span class="content"><span style="color:' + fc + '">' + l.from + '</span> 已注册</span></div>';
+    const icon = l.type === 'command' ? '▶' : l.type === 'query' ? '?' : l.type === 'response' ? '←' : '~';
+    return '<div class="le"><span class="ts">' + t + '</span><span class="arrow" style="color:' + fc + '">' + icon + '</span><span class="content"><span style="color:' + fc + '">' + l.from + '</span> → <span style="color:' + (clrs[l.to] || '#6a6a5a') + '">' + l.to + '</span> <span style="color:#4a4a3a">' + l.channel + '</span></span></div>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// 启动
+// ═══════════════════════════════════════════
+// 启动前：通衢自己也需要在注册表中（心跳信号需要）
+T.register('通衢', ['system.default'], () => {});
+CL.init(); S.init(); BR.init(); D.init(); N.init(); FG.init(); P.init();  // BR 提前：丹元 init 依赖 BR（议题激活）
+T.startHb(3000);  // 每 3 秒 = 15 游戏分钟（1 游戏天 = 4.8 现实分钟）
+
+console.log('╔══════════════════════════════╗');
+console.log('║ 如是 · 集成闭环            ║');
+console.log('║ 8月·世界基座  ▏时序 ▏预载  ║');
+console.log('║ 阵元展开 → 丹元地形        ║');
+console.log('║ → 女娲NPC → 浮光渲染     ║');
+console.log('║ 皮肤点击 → 通衢 → 丹元    ║');
+console.log('║ → 女娲对话 → 浮光气泡     ║');
+console.log('╚══════════════════════════════╝');
+</script>
+</body>
+</html>

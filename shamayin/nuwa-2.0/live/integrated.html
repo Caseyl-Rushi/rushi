@@ -457,8 +457,17 @@ const D = (() => {
   let viewCenterY = 0;   // 当前视口中心行
   let latestTime = null; // 最近一次 time.pulse 数据（W2 行为调度器用）
 
-  // 世界在呼吸：呼吸由渲染层正弦承担（确定性），这里只负责触发重绘
+  // 世界在呼吸：微调 NPC 位置（不重新展开、不碰视口，直接改共享引用）
   function breathe(cells) {
+    for (const cell of cells) {
+      if (cell.attached?.npc) {
+        const npc = cell.attached.npc;
+        npc.dx += (Math.random() - 0.5) * 0.02;
+        npc.dy += (Math.random() - 0.5) * 0.02;
+        npc.dx = Math.max(0.05, Math.min(0.95, npc.dx));
+        npc.dy = Math.max(0.05, Math.min(0.95, npc.dy));
+      }
+    }
     T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
   }
 
@@ -476,21 +485,13 @@ const D = (() => {
     );
     // 用 hh 和行号做种子，确定这个小时哪几个 NPC 出现
     const seed = hh * 17 + Math.floor((cells[0]?.space?.row || 0) / 3);
-    // ?npch=NN 调试：强制在岗数（默认 20 上限），验证绘制/作息用
-    const _dbgNpcN = (() => { const m = location.search.match(/[?&]npch=(\d+)/); return m ? parseInt(m[1], 10) : null; })();
-    const count = _dbgNpcN != null ? Math.min(Math.max(_dbgNpcN, 0), 20)
-      : (hh >= 0 && hh < 5 ? 1 : hh >= 6 && hh < 9 ? 2 : hh >= 17 && hh < 23 ? 3 : 4);
+    const count = hh >= 0 && hh < 5 ? 1 : hh >= 6 && hh < 9 ? 2 : hh >= 17 && hh < 23 ? 3 : 4;
     // 从建筑格位池中选 count 个，按 (col + row + seed) 的哈希选
     const candidates = [...buildingCells].sort((a, b) => {
       const ha = hash(a.space.col, a.space.row, seed) % 100;
       const hb = hash(b.space.col, b.space.row, seed) % 100;
       return ha - hb;
     }).slice(0, count);
-    // 屏幕诊断（调试期）：视口建筑格数 / 候选数 / 在岗名额 / 已挂NPC数
-    try {
-      const nowNpc = cells.filter(c => c.attached?.npc).length;
-      window.__npcDbg = 'building=' + buildingCells.length + ' candidates=' + candidates.length + ' count=' + count + ' attached=' + nowNpc + ' cells=' + cells.length;
-    } catch (e) { window.__npcDbg = 'dbg-fail'; }
     const keepIds = new Set(candidates.map(c => c.id));
     // 清除不该在场的 NPC
     for (const cell of cells) {
@@ -893,16 +894,13 @@ const N = (() => {
     const qi = Math.floor(dr(col, row, WS + 3) * quotes.length);
     const qt = quotes[qi];
     const ng = pickName(col, row, seq);
-    let art = null;
-    try { art = dollFileFor(col, row); } catch (e) { art = null; }   // 形象容错：异常不阻断 NPC 创建
     return {
       id: 'npc_' + seq, name: ng.name, gender: ng.gender,
       role: OCCUPATIONS[Math.floor(dr(col, row, WS + 2) * OCCUPATIONS.length)],
       quote: qt.q, tag: qt.t,
       mid: qt.mid ? [qt.mid] : [],   // 中层台词（熟人/信任时出现）
       deep: qt.deep ? [qt.deep] : [], // 深层台词（牵挂时出现）
-      dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7,
-      art: art   // 形象按格子坐标哈希固化：同一格永远同一娃娃（重建/缩放不变）
+      dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7
     };
   }
   let ns = 0;
@@ -1056,37 +1054,6 @@ const FG = (() => {
       img.src = a.path;
     }
   }
-  // ===== 组件贴图资产（2026-08-24 接入：组件库→游戏管线，大头娃娃入列） =====
-  // 来源：training/components-t/（透明 PNG），按文件名清单预载；加载失败降级几何绘制
-  const COMPONENT_ASSETS = {
-    dolls: [
-      'doll-glasses-01.png', 'doll-glasses-02.png', 'doll-greenclothes-01.png',
-      'doll-headscarf-01.png', 'doll-scarf-01.png', 'doll-smiling-01.png',
-      'doll-yellowhat-01.png'
-    ]
-  };
-  const dollImgs = {};   // 文件名 -> Image（加载完成才有值）
-  let dollImgsLoaded = 0;
-  function loadComponentAssets() {
-    const base = 'assets/components/doll/';
-    COMPONENT_ASSETS.dolls.forEach((f, i) => {
-      const img = new Image();
-      img.onload = () => { dollImgs[f] = img; dollImgsLoaded++; };
-      img.onerror = () => { dollImgs[f] = null; };
-      img.src = base + f;
-    });
-  }
-  // 确定性选贴图：同一格永远同一形象（按格子坐标哈希），NPC 重建/缩放/拖动均不变
-  function dollFileFor(col, row) {
-    const list = COMPONENT_ASSETS.dolls;
-    if (!list.length) return null;
-    const h = (col * 0x45d9f3b + row * 0x9e3779b9 + 0x72757368) >>> 0;
-    return list[h % list.length];
-  }
-  function dollFor(npc) {
-    const f = npc && npc.art ? npc.art : null;
-    return (f && dollImgs[f]) || null;
-  }
   // 按 gameHour 返回当前应显示的背景图（与昼夜滤镜时段一致：0-5夜 / 6-8晨 / 9-16昼 / 17-19黄昏 / 20-23夜）
   function bgForHour(h) {
     if (h >= 6 && h < 17) return BG_ASSETS.day.img;    // 清晨+白天
@@ -1114,14 +1081,14 @@ const FG = (() => {
       // 天空：等比放大铺满（cover），视差 0.15x——双图循环平铺，绝不露白
       const scale = Math.max(vw2 / bg.width, vh2 / bg.height) * 1.15;  // 1.15 倍余量
       const bw = bg.width * scale, bh = bg.height * scale;
-      const off = ((-viewX * 0.15) % bw + bw) % bw;  // 负号修正：与格子同向（远层动得慢的正视差）
+      const off = ((viewX * 0.15) % bw + bw) % bw;      // 正数模，防露白
       ctx.drawImage(bg, -off, (vh2 - bh) / 2, bw, bh);
       ctx.drawImage(bg, -off + bw, (vh2 - bh) / 2, bw, bh);
     }
     // 远景层 64：压在地平线（纵向 62% 起），视差 0.3x，双图循环平铺
     if (BG_ASSETS.far.img) {
       const fw = vw2 * 1.5, fh = vh2 * 0.36;
-      const foff = ((-viewX * 0.3) % fw + fw) % fw;   // 负号修正：与格子同向（远景 0.3x 比天空 0.15x 快、比格子 1x 慢）
+      const foff = ((viewX * 0.3) % fw + fw) % fw;
       const fy = vh2 * 0.62;
       ctx.drawImage(BG_ASSETS.far.img, -foff, fy, fw, fh);
       ctx.drawImage(BG_ASSETS.far.img, -foff + fw, fy, fw, fh);
@@ -1509,7 +1476,6 @@ const FG = (() => {
     requestViewport();   // 再根据已确定的场景请求数据
     requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
     loadBgAssets();  // 预加载背景贴图（61-64），失败降级纯色
-    loadComponentAssets();  // 预加载组件贴图（大头娃娃），失败降级几何绘制
   }
 
   let lastReqAt = 0;  // 展开请求节流（缩放动画 60fps 时约每秒 4 次强制请求，防阵元压力）
@@ -1667,7 +1633,7 @@ const FG = (() => {
         viewInitialized = true;
       }
     } else {
-      // 街道：底色由背景层提供（渐变天空+61-64贴图，drawStreetBackground 已画），不再铺深色，否则盖住天空
+      ctx.fillStyle = '#161410'; ctx.fillRect(0, 0, vw, vh);
     }
     if (!cells.length) {
       // 兜底自愈：空 cells 自动重试展开（节流防风暴）——场景切换/请求丢失都不会让"阵元展开中"常驻
@@ -1966,34 +1932,10 @@ const FG = (() => {
         ctx.beginPath(); ctx.arc(lampX, lampY, 2.5, 0, Math.PI * 2); ctx.fill();
       }
       if (cell.attached.npc) {
-        const npc = cell.attached.npc;
-        // ===== 程序动画层（2026-08-24）：呼吸浮动 + 格内踱步 + 影子呼吸 =====
-        const t = Date.now();
-        const seed = String(npc.art || npc.id || 'npc').length + 3;   // 种子取自固化形象，缩放重建不变
-        const bob = Math.sin(t / 420 + seed * 1.7) * sCELL * 0.05;      // 上下呼吸浮动
-        const sway = Math.sin(t / 950 + seed * 2.3) * sCELL * 0.10;     // 左右格内踱步（慢）
-        const px = x + (npc.dx - 0.5) * sCELL + sway;
-        const py = y + (npc.dy - 0.5) * sCELL + bob;                   // 无 bob 为站立基线
-        const img = dollFor(npc);
-        if (img) {
-          // 组件贴图版：大头娃娃入列（底边对齐，高度占格 0.65，按世界规则表 NPC 0.5-0.7 格）
-          const dh = sCELL * 0.65, dw = dh * 0.92;
-          const ghost = 0.32 + 0.16 * Math.cos(t / 420 + seed * 1.7);  // 影子呼吸：浮起时淡、落地时实
-          ctx.fillStyle = 'rgba(30,36,20,' + ghost.toFixed(2) + ')';
-          ctx.beginPath(); ctx.ellipse(px, y + (npc.dy - 0.5) * sCELL + dh * 0.05, dw * 0.4 * (1.15 - ghost), dw * 0.11, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.drawImage(img, px - dw / 2, py - dh, dw, dh);
-          ctx.fillStyle = 'rgba(224,220,192,0.85)'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py - dh - 2);
-        } else {
-          ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
-          ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
-        }
-      }
-      // 屏幕诊断（调试期）：NPC 调度状态，显示在左上角
-      if (window.__npcDbg) {
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(8, 34, 340, 16);
-        ctx.fillStyle = '#ffd'; ctx.font = '11px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText(window.__npcDbg, 12, 42);
+        const npc = cell.attached.npc, px = x + (npc.dx - 0.5) * sCELL, py = y + (npc.dy - 0.5) * sCELL;
+        ctx.beginPath(); ctx.arc(px, py, 18 * Math.sqrt(currentScale), 0, Math.PI * 2); ctx.fillStyle = '#1e2414'; ctx.fill(); ctx.strokeStyle = '#6a9a3a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#d4d4c0'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(npc.name[0], px, py - 1);
+        ctx.fillStyle = '#e0dcc0'; ctx.font = 'bold 9px sans-serif'; ctx.textBaseline = 'top'; ctx.fillText(npc.name, px, py + 18);
       }
       // 偶发善意物件：格位上飘着的无声温暖——🥟🐈☂🍰📖⛵
       const kindness = D.getKindnessFor(cell.id);
@@ -3530,21 +3472,5 @@ console.log('║ 皮肤点击 → 通衢 → 丹元    ║');
 console.log('║ → 女娲对话 → 浮光气泡     ║');
 console.log('╚══════════════════════════════╝');
 </script>
-  <!-- 屏幕错误显示器（2026-08-24 诊断用：JS 运行时错误直接画到页面角落，修复后可删） -->
-  <script>
-  (function() {
-    var _box = document.createElement('div');
-    _box.id = 'err-box';
-    _box.style.cssText = 'position:fixed;left:8px;bottom:8px;max-width:70vw;max-height:40vh;overflow:auto;background:rgba(120,20,20,0.92);color:#ffd;font:11px/1.5 monospace;padding:6px 10px;border-radius:6px;z-index:99999;white-space:pre-wrap;display:none';
-    document.body.appendChild(_box);
-    var _n = 0;
-    window.addEventListener('error', function (e) {
-      _n++;
-      var msg = (_n) + '. ' + (e.message || 'unknown') + '\n  @' + (e.filename || '').split('/').pop() + ':' + e.lineno;
-      _box.textContent += (_box.textContent ? '\n' : '') + msg;
-      _box.style.display = 'block';
-    });
-  })();
-  </script>
 </body>
 </html>

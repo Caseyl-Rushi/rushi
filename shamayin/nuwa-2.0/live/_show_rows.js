@@ -1,0 +1,11 @@
+const fs = require('fs');
+const s = fs.readFileSync('integrated.html', 'utf8').replace(/\r\n/g, '\n');
+const lines = s.split('\n');
+console.log('=== terrainFor 行边界 ===');
+const i = s.indexOf('function terrainFor');
+console.log(s.substring(i, i + 500));
+console.log('\n=== 3241 上下文 ===');
+for (let k = 3234; k < 3250; k++) console.log((k + 1) + ': ' + lines[k].substring(0, 110));
+console.log('\n=== clampCamera 街道 ===');
+const j = s.indexOf('} else if (sceneMode === \'street\') {');
+console.log(s.substring(j, j + 500));
