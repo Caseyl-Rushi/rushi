@@ -1,3 +1,9 @@
 _docx_temp/
 _temp_doc.txt
 _doc_text.txt
+# AI 资产（图片/模型）不入库 —— 2026-08-24 Casey 决定：资产存硬盘即可
+nuwa-2.0/training/components/
+nuwa-2.0/training/components-t/
+nuwa-2.0/training/models/
+nuwa-2.0/training/train-set-clean/
+nuwa-2.0/training/train-set/
