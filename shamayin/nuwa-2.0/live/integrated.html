@@ -457,17 +457,8 @@ const D = (() => {
   let viewCenterY = 0;   // 当前视口中心行
   let latestTime = null; // 最近一次 time.pulse 数据（W2 行为调度器用）
 
-  // 世界在呼吸：微调 NPC 位置（不重新展开、不碰视口，直接改共享引用）
+  // 世界在呼吸：呼吸由渲染层正弦承担（确定性），这里只负责触发重绘
   function breathe(cells) {
-    for (const cell of cells) {
-      if (cell.attached?.npc) {
-        const npc = cell.attached.npc;
-        npc.dx += (Math.random() - 0.5) * 0.02;
-        npc.dy += (Math.random() - 0.5) * 0.02;
-        npc.dx = Math.max(0.05, Math.min(0.95, npc.dx));
-        npc.dy = Math.max(0.05, Math.min(0.95, npc.dy));
-      }
-    }
     T.send({ type: 'event', from: '丹元', to: '浮光', channel: 'render.refresh', payload: {} });
   }
 
@@ -900,7 +891,8 @@ const N = (() => {
       quote: qt.q, tag: qt.t,
       mid: qt.mid ? [qt.mid] : [],   // 中层台词（熟人/信任时出现）
       deep: qt.deep ? [qt.deep] : [], // 深层台词（牵挂时出现）
-      dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7
+      dx: 0.15 + dr(col, row, WS + 4) * 0.7, dy: 0.15 + dr(col, row, WS + 5) * 0.7,
+      art: dollFileFor(col, row)   // 形象按格子坐标哈希固化：同一格永远同一娃娃（重建/缩放不变）
     };
   }
   let ns = 0;
@@ -1074,14 +1066,16 @@ const FG = (() => {
       img.src = base + f;
     });
   }
-  // 确定性选贴图：同一 NPC 永远同一张（按 id 哈希），换 NPC 换形象
-  function dollFor(npc) {
+  // 确定性选贴图：同一格永远同一形象（按格子坐标哈希），NPC 重建/缩放/拖动均不变
+  function dollFileFor(col, row) {
     const list = COMPONENT_ASSETS.dolls;
     if (!list.length) return null;
-    let h = 0;
-    const s = String(npc.id || npc.name || 'npc');
-    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return dollImgs[list[h % list.length]] || null;
+    const h = (col * 0x45d9f3b + row * 0x9e3779b9 + 0x72757368) >>> 0;
+    return list[h % list.length];
+  }
+  function dollFor(npc) {
+    const f = npc && npc.art ? npc.art : null;
+    return (f && dollImgs[f]) || null;
   }
   // 按 gameHour 返回当前应显示的背景图（与昼夜滤镜时段一致：0-5夜 / 6-8晨 / 9-16昼 / 17-19黄昏 / 20-23夜）
   function bgForHour(h) {
@@ -1965,7 +1959,7 @@ const FG = (() => {
         const npc = cell.attached.npc;
         // ===== 程序动画层（2026-08-24）：呼吸浮动 + 格内踱步 + 影子呼吸 =====
         const t = Date.now();
-        const seed = String(npc.id || npc.name || 'npc').length + 3;
+        const seed = String(npc.art || npc.id || 'npc').length + 3;   // 种子取自固化形象，缩放重建不变
         const bob = Math.sin(t / 420 + seed * 1.7) * sCELL * 0.05;      // 上下呼吸浮动
         const sway = Math.sin(t / 950 + seed * 2.3) * sCELL * 0.10;     // 左右格内踱步（慢）
         const px = x + (npc.dx - 0.5) * sCELL + sway;
