@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>v4 训练集方案 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; --red:#a05252; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  .ok { color:var(--green); font-weight:600; }
+  .no { color:var(--red); font-weight:600; }
+  ul { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>v4 训练集方案</h1>
+<div class="sub">如是 · 2026-08-23 起草 · 方向：低多边形骨架 + 微缩模型质感（刻度 30-40）</div>
+
+<div class="card">
+  <div class="card-title">目标风格定义</div>
+  <p><b>低多边形骨架</b>（几何切面、明快色、无年代感）<b>+ 微缩模型质感</b>（圆润边缘、保留细节、玩具感、方形土基座）= "被小心对待的世界"</p>
+  <p>参照物：原木小屋 / 中式庭院（Casey 已发）。反例：糖果屋式甜腻童话风、纯软萌圆球风。</p>
+</div>
+
+<h2>训练集构成</h2>
+<table>
+  <tr><th>部分</th><th>来源</th><th>数量</th><th>占比</th></tr>
+  <tr><td>原 26 张（几何感强的）</td><td>train-set-clean/</td><td>18-24 张</td><td>~60-70%</td></tr>
+  <tr><td>微缩模型参考图</td><td>Casey 挑选（含已发 2 张）</td><td>10-15 张</td><td>~30-40%</td></tr>
+</table>
+<p>原则：比例 7:3，微缩图不反超；糖果屋类最多 1-2 张（质感上限参照）；统一干净背景/方形基座/左上光源。</p>
+
+<h2>Casey 挑图标准</h2>
+<table>
+  <tr><th>✅ 要选</th><th>❌ 不选</th></tr>
+  <tr>
+    <td><ul><li>微缩模型/摆件/沙盘感</li><li>几何结构感仍可辨</li><li>圆润但不失棱角</li><li>方形土基座/平台</li><li>干净背景</li><li>统一光源</li></ul></td>
+    <td><ul><li>甜腻童话风（糖果/姜饼/过饱和粉彩）</li><li>完全软萌无几何</li><li>写实照片/二次元风</li><li>复杂多人多建筑</li><li>带文字/水印</li></ul></td>
+  </tr>
+</table>
+
+<h2>训练参数（不变）</h2>
+<div class="card">基础算法 XL / 仅触发词打标 / 触发词 rushi / epoch2 / repeat30 / lr1e-4(text1e-5) / rank32 / alpha16 / bf16 / cosine / 睡前错峰提交</div>
+
+<h2>执行步骤</h2>
+<ol>
+  <li>Casey 挑齐 10-15 张微缩参考图</li>
+  <li>从 train-set-clean/ 筛"几何感强"原图（18-24 张）</li>
+  <li>汇总清洗（参考图四角水印检查，老规矩）</li>
+  <li>合成 train-set-v4/ → 重训 → 验证刻度 30-40</li>
+  <li>通过后：生成模板描述词升级（加 miniature/diorama/toy-like/rounded edges）</li>
+</ol>
+
+<h2>v4 验证标准</h2>
+<ul>
+  <li>几何切面仍清晰（骨架没丢）</li>
+  <li>细节质感提升（瓦片/木纹/圆润边缘）</li>
+  <li>无年代感保持</li>
+  <li>"微缩感"提示词能稳定出图</li>
+  <li>同提示词下 v4 质感明显升级（对比 v3）</li>
+</ul>
+
+<footer>配套：训练日志（方向定调记录）· 视觉一体化方案-2026-08-21</footer>
+
+</div>
+</body>
+</html>

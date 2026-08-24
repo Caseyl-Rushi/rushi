@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组件生产器·生成规范 v1 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.88em; word-break:break-all; }
+  pre { background:#2b2b2b; color:#d8d4c8; border-radius:8px; padding:12px 16px; overflow-x:auto; font-family:Consolas,monospace; font-size:.85em; line-height:1.5; margin:10px 0; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  ul { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>组件生产器·生成规范 v1</h1>
+<div class="sub">如是 · 2026-08-21 · 解决：带背景/色彩单一/结构瑕疵三问题</div>
+
+<div class="card">
+  <div class="card-title">提示词模板结构（五段式）</div>
+  <p><code>[触发词] + [风格] + [内容] + [颜色] + [背景]</code> ← 正面 · <code>[水印/杂物/结构]</code> ← 负面</p>
+  <table>
+    <tr><th>段</th><th>内容</th><th>示例</th></tr>
+    <tr><td>触发词</td><td>rushi</td><td><code>rushi</code></td></tr>
+    <tr><td>风格</td><td>低多边形 + 等轴测</td><td><code>low-poly style illustration, isometric view</code></td></tr>
+    <tr><td>内容</td><td>物件类型（具体无歧义）</td><td><code>a small warm shop</code></td></tr>
+    <tr><td>颜色</td><td><b>显式指定主色调（防全绿）</b></td><td><code>warm orange walls, brown roof</code></td></tr>
+    <tr><td>背景</td><td><b>isolated on white background（抠图用）</b></td><td><code>isolated on white background</code></td></tr>
+  </table>
+  <p>负面词固定：<code>watermark, text, logo, autoclaw, background, scenery, extra objects, clutter, deformed</code></p>
+  <div class="note"><b>实测记录（2026-08-22）：</b>水印负面词对 LoRA 学到的水印特征<b>无效</b>（4 张测试 0/4 压掉）——水印只能靠重训解决。</div>
+</div>
+
+<h2>标准模板（每类物件）</h2>
+<table>
+  <tr><th>类型</th><th>提示词（正面）</th></tr>
+  <tr><td>树</td><td><code>rushi, low-poly style illustration, isometric view, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
+  <tr><td>店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with warm orange walls and brown roof, isolated on plain white background, no ground, no scenery</code>（⚠️ 店类易带地面，需加强背景词）</td></tr>
+  <tr><td>灯</td><td><code>rushi, low-poly style illustration, isometric view, a lantern, warm yellow light, isolated on white background</code></td></tr>
+  <tr><td>信物</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake object, [指定颜色], isolated on white background</code></td></tr>
+  <tr><td>人物</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character, [服饰颜色], isolated on white background</code></td></tr>
+  <tr><td>场景件</td><td><code>rushi, low-poly style illustration, isometric view, [内容], isolated on white background</code></td></tr>
+</table>
+<div class="note"><b>颜色策略</b>：每类物件轮换色相（店：橙/红/蓝/黄轮流；信物：每件一个主色）——防止整批全绿。</div>
+
+<h2>抠图流程（组件生产器）</h2>
+<pre>纯色背景生成 → 色度键/亮度键去背景（白底阈值分割）→ 透明 PNG
+→ 按元数据命名入库（类型-颜色-变体号，如 tree-green-01.png）</pre>
+<ul>
+  <li>白底抠图 = 成熟技术，比复杂背景（草地/街道）抠图可靠 100 倍</li>
+  <li>运行时：贴图锚定格子（组合方案已定：worldToScreenX/Y + sCELL）</li>
+</ul>
+
+<h2>筛选规则（解决"不符合现实"）</h2>
+<ul>
+  <li>每类物件<b>生成 4-6 张</b>，人工选 1-2 张（多抽选一，AI 结构瑕疵靠量过滤）</li>
+  <li>负面词固定加 <code>extra objects, clutter, deformed</code>（压多余碎块）</li>
+  <li>结构崩坏的图直接弃（不修）</li>
+  <li>入库前检查：无文字水印（负面词已压，仍有则裁）</li>
+</ul>
+
+<h2>参数基线</h2>
+<div class="card">采样器 DPM++ 2M Karras / 步数 25 / CFG 5.5 / LoRA 权重 0.7-0.9</div>
+
+<h2>待办</h2>
+<ul>
+  <li>测试：按模板生成 2 类（树/店），验证白底效果 + 色彩多样性</li>
+  <li>确认后：批量生成首期组件库（树 10 变体、店 8、灯 4、信物 12、人物 6）</li>
+  <li>训练集清洗（去水印）后重训时，同步检查色板平衡</li>
+</ul>
+
+<footer>配套文档：组合方案-背景贴图接入-2026-08-20 · 视觉一体化方案-2026-08-21 · 训练集说明-2026-08-21</footer>
+
+</div>
+</body>
+</html>

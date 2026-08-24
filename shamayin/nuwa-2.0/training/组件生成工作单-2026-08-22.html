@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组件生成工作单 — 如是（2026-08-22 开工版）</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.7; padding:32px 16px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.88em; }
+  th,td { padding:8px 12px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.88em; word-break:break-all; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  ul { padding-left:22px; margin:8px 0; }
+  li { margin:3px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>组件生成工作单</h1>
+<div class="sub">如是 · 2026-08-22 开工版 · 模型 rushi-style-v3 · 底模 基础算法 XL · 触发词 rushi</div>
+
+<div class="card">
+  <div class="card-title">固定参数（每张都一样）</div>
+  <p>采样器 DPM++ 2M Karras / 步数 25 / CFG 5.5 / LoRA 权重 0.7-0.9</p>
+  <p><b>固定负面词</b>：<code>watermark, text, logo, autoclaw, background, scenery, extra objects, clutter, deformed</code></p>
+</div>
+
+<h2>树（10 变体 → components/树/）</h2>
+<table>
+  <tr><th>变体</th><th>提示词</th></tr>
+  <tr><td>绿树</td><td><code>rushi, low-poly style illustration, isometric view, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
+  <tr><td>花树</td><td><code>rushi, low-poly style illustration, isometric view, a blossoming tree with pink flowers, isolated on white background</code></td></tr>
+  <tr><td>秋树</td><td><code>rushi, low-poly style illustration, isometric view, a tree with orange and yellow autumn leaves, isolated on white background</code></td></tr>
+  <tr><td>松树</td><td><code>rushi, low-poly style illustration, isometric view, a pine tree with layered green crown, isolated on white background</code></td></tr>
+  <tr><td>果树</td><td><code>rushi, low-poly style illustration, isometric view, a fruit tree with red fruits, isolated on white background</code></td></tr>
+</table>
+
+<h2>店（8 变体 → components/店/，颜色轮换）</h2>
+<table>
+  <tr><th>变体</th><th>提示词</th></tr>
+  <tr><td>橙店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with warm orange walls and brown roof, isolated on plain white background, no ground, no scenery</code></td></tr>
+  <tr><td>红店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with red walls and dark roof, isolated on plain white background, no ground, no scenery</code></td></tr>
+  <tr><td>蓝店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with blue walls and cream roof, isolated on plain white background, no ground, no scenery</code></td></tr>
+  <tr><td>黄店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with yellow walls and red roof, isolated on plain white background, no ground, no scenery</code></td></tr>
+  <tr><td>木店</td><td><code>rushi, low-poly style illustration, isometric view, a small wooden shop with brown timber walls, isolated on plain white background, no ground, no scenery</code></td></tr>
+</table>
+
+<h2>灯（4 变体 → components/灯/）</h2>
+<table>
+  <tr><th>变体</th><th>提示词</th></tr>
+  <tr><td>暖路灯</td><td><code>rushi, low-poly style illustration, isometric view, a street lamp with warm yellow light, isolated on white background</code></td></tr>
+  <tr><td>红灯笼</td><td><code>rushi, low-poly style illustration, isometric view, a red lantern hanging, warm glow, isolated on white background</code></td></tr>
+  <tr><td>落地灯</td><td><code>rushi, low-poly style illustration, isometric view, a floor lamp with orange shade, isolated on white background</code></td></tr>
+  <tr><td>小灯串</td><td><code>rushi, low-poly style illustration, isometric view, a string of small warm lights, isolated on white background</code></td></tr>
+</table>
+
+<h2>信物（12 变体 → components/信物/，每件一个主色）</h2>
+<table>
+  <tr><th>变体</th><th>提示词</th></tr>
+  <tr><td>茶壶</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake teapot in warm orange, isolated on white background</code></td></tr>
+  <tr><td>钥匙</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake copper key, isolated on white background</code></td></tr>
+  <tr><td>折扇</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake folding fan in cream, isolated on white background</code></td></tr>
+  <tr><td>书本</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake book in brown leather, isolated on white background</code></td></tr>
+  <tr><td>陶罐</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake clay pot in terracotta, isolated on white background</code></td></tr>
+  <tr><td>油纸伞</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake paper umbrella in yellow, isolated on white background</code></td></tr>
+  <tr><td>灯笼</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake lantern in red, isolated on white background</code></td></tr>
+  <tr><td>布鞋</td><td><code>rushi, low-poly style illustration, isometric view, a pair of keepsake cloth shoes in light brown, isolated on white background</code></td></tr>
+  <tr><td>草帽</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake straw hat, isolated on white background</code></td></tr>
+  <tr><td>花瓶</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake vase in blue, isolated on white background</code></td></tr>
+  <tr><td>碗</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake bowl in brown, isolated on white background</code></td></tr>
+  <tr><td>木盒</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake wooden box, isolated on white background</code></td></tr>
+</table>
+
+<h2>人物（6 变体 → components/人物/）</h2>
+<table>
+  <tr><th>变体</th><th>提示词</th></tr>
+  <tr><td>基础娃娃</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character in green clothes, isolated on white background</code></td></tr>
+  <tr><td>戴帽娃娃</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character wearing a yellow hat, isolated on white background</code></td></tr>
+  <tr><td>眼镜娃娃</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character with round glasses, isolated on white background</code></td></tr>
+  <tr><td>围巾娃娃</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character with a red scarf, isolated on white background</code></td></tr>
+  <tr><td>头巾娃娃</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character with a colorful headscarf, isolated on white background</code></td></tr>
+  <tr><td>笑脸娃娃</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character smiling, blue overalls, isolated on white background</code></td></tr>
+</table>
+
+<h2>场景件（6 变体 → components/场景件/）</h2>
+<table>
+  <tr><th>变体</th><th>提示词</th></tr>
+  <tr><td>石桌</td><td><code>rushi, low-poly style illustration, isometric view, a stone table with two stools, isolated on white background</code></td></tr>
+  <tr><td>水井</td><td><code>rushi, low-poly style illustration, isometric view, a small stone well, isolated on white background</code></td></tr>
+  <tr><td>长椅</td><td><code>rushi, low-poly style illustration, isometric view, a wooden bench, isolated on white background</code></td></tr>
+  <tr><td>花丛</td><td><code>rushi, low-poly style illustration, isometric view, a cluster of colorful flowers, isolated on white background</code></td></tr>
+  <tr><td>路标</td><td><code>rushi, low-poly style illustration, isometric view, a wooden signpost, isolated on white background</code></td></tr>
+  <tr><td>栅栏</td><td><code>rushi, low-poly style illustration, isometric view, a low wooden fence section, isolated on white background</code></td></tr>
+</table>
+
+<h2>入库命名规范</h2>
+<div class="card">
+  <p><code>类型-颜色-编号.png</code>　例：<code>tree-green-01.png</code> / <code>shop-orange-02.png</code> / <code>keepsake-teapot-01.png</code></p>
+  <p>类型：tree / shop / lamp / keepsake / doll / scenery　·　颜色：green / orange / red / blue / yellow / brown / cream / pink　·　编号同类型同颜色从 01 递增</p>
+  <p>抠图后存透明 PNG（纯色背景直接阈值抠）</p>
+</div>
+
+<h2>生成顺序与检查清单</h2>
+<div class="card">
+  <p><b>顺序</b>：树（先 2 变体验证）→ 店（验证颜色+no ground）→ 灯/信物（批量）→ 人物/场景件</p>
+  <p><b>每张入库前检查</b>：无水印（右下角重点）· 背景纯色可抠 · 结构合理无碎块 · 风格统一（几何切面/明快/无年代感）</p>
+  <p><b>数量</b>：每变体生成 4-6 张，选 1-2 张入库</p>
+</div>
+
+<footer>配套：组件生产器-生成规范-2026-08-21（模板原理）· 训练日志（版本记录）· 目录已建 training/components/（树/店/灯/信物/人物/场景件）</footer>
+
+</div>
+</body>
+</html>
