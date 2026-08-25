@@ -32,9 +32,9 @@
 <div class="wrap">
 
 <h1>组件生产器·生成规范 v2</h1>
-<div class="sub">如是 · 2026-08-25 · v2.1 修正：五段式回归（风格段必选）+ v4 模型 · 实测依据：同日 16:31 验证图</div>
+<div class="sub">如是 · 2026-08-25 · v2.2：基座政策整合 + 五段式（风格段必选）+ v4 模型</div>
 
-<div class="warn"><b>v2.1 修正记录（2026-08-25 16:31）</b>：v2 初版把风格段删成四段式 → 实测几何切面全部丢失（v4 模型未内化几何骨架，需提示词支撑）。验证图（加回 low-poly 风格词）几何清晰回归 → <b>风格段改回必选</b>。教训：v4 的质感是自带，几何骨架靠词。具体用词以 Casey 确认版为准。</div>
+<div class="warn"><b>v2.1 修正记录（16:31）</b>：v2 初版删风格段成四段式 → 实测几何切面全部丢失（v4 未内化几何骨架），加回 low-poly 风格词后清晰回归 → 风格段改回<b>必选</b>。</div>
 
 <div class="card">
   <div class="card-title">为什么保留风格段（v2.1 修正）</div>
@@ -55,17 +55,17 @@
 <p>负面词固定：<code>watermark, text, logo, autoclaw, background, scenery, extra objects, clutter, deformed</code></p>
 <div class="note"><b>质感增强词（可选，不用默认）</b>：若某类物件出图质感不够（罕见），可临时加 <code>miniature diorama, toy-like, rounded edges</code> ——v4 已学入同等质感，这些词只作微调保险，不进标准模板。</div>
 
-<h2>标准模板（每类物件）</h2>
+<h2>标准模板（每类物件 · 含基座政策）</h2>
+<p>基座政策（2026-08-25 裁决，详见《如是·项目状态与决策档案》第五节）：<b>树/场景件保留基座</b>；<b>店/建筑统一平底</b>；<b>单体贴图明确无地面</b>。</p>
 <table>
-  <tr><th>类型</th><th>提示词（正面）</th></tr>
-  <tr><td>树</td><td><code>rushi, low-poly style illustration, isometric view, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
-  <tr><td>店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with [主色] walls and [深色] roof, isolated on plain white background, no ground, no scenery</code>（⚠️ 店类易带地面，背景词加强）</td></tr>
-  <tr><td>灯</td><td><code>rushi, low-poly style illustration, isometric view, a lantern with warm yellow light, isolated on white background</code></td></tr>
-  <tr><td>信物</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake object, [指定颜色], isolated on white background</code></td></tr>
-  <tr><td>人物</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character, [服饰颜色], isolated on white background</code></td></tr>
-  <tr><td>场景件</td><td><code>rushi, low-poly style illustration, isometric view, [内容], isolated on white background</code></td></tr>
+  <tr><th>类型</th><th>基座</th><th>提示词（正面）</th></tr>
+  <tr><td>树</td><td>保留（不压制）</td><td><code>rushi, low-poly style illustration, isometric view, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
+  <tr><td>店/建筑</td><td>平底</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with [主色] walls and [深色] roof, no ground, only the building itself, isolated on white background</code></td></tr>
+  <tr><td>灯</td><td>单体（场景件另存带基座版）</td><td><code>rushi, low-poly style illustration, isometric view, a lantern with warm yellow light, no ground, only the object itself, isolated on white background</code></td></tr>
+  <tr><td>信物</td><td>单体</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake object, [指定颜色], no ground, only the object itself, isolated on white background</code></td></tr>
+  <tr><td>人物</td><td>单体</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character, [服饰颜色], no ground, only the object itself, isolated on white background</code></td></tr>
+  <tr><td>场景件</td><td>保留基座</td><td><code>rushi, low-poly style illustration, isometric view, [内容], isolated on white background</code></td></tr>
 </table>
-<div class="note"><b>质感增强词（不再需要）</b>：v4 已自带微缩质感，miniature/diorama/toy-like 等词不用加（实测质感达标）。<b>底座说明（16:31 实测）</b>：v4 出图普遍自带底座（方形平台/土丘）——底座是否保留待 Casey 定，保留则抠图时一并处理。</div>
 <div class="note"><b>颜色策略（继承 v1）</b>：每类物件轮换色相（店：橙/红/蓝/黄轮流；信物：每件一个主色）——防止整批全绿。</div>
 
 <h2>抠图流程（不变）</h2>
@@ -98,12 +98,12 @@
 
 <h2>待办（接续交接速览）</h2>
 <ol>
-  <li>首轮试权重（树类，0.6/0.7/0.8）→ 定档</li>
+  <li>首轮试权重（树类，0.6/0.7/0.8）→ 已实测：v4 五段式出图成功，几何切面达标（16:31 验证图）</li>
   <li>组件库 v4 重建：首批 2 类三角验证 → 批量 → 入库 <code>components-v4/</code></li>
   <li>入库后与 components-t/ 对照：旧组件保留还是退役，Casey 定</li>
 </ol>
 
-<footer>配套文档：v4训练集方案-2026-08-23 · 组件生产器-生成规范-2026-08-21（v1）· 组合方案-背景贴图接入-2026-08-20</footer>
+<footer>配套文档：如是-项目状态与决策档案（权威参考）· v4训练集方案-2026-08-23 · 组件生产器-生成规范-2026-08-21（v1）</footer>
 
 </div>
 </body>

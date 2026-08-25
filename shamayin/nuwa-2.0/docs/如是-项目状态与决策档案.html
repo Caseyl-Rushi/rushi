@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如是·项目状态与决策档案 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; --red:#a05252; --blue:#5a7a9a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  .tag { display:inline-block; background:var(--soft); color:var(--accent); font-size:.88em; padding:1px 12px; border-radius:20px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.88em; word-break:break-all; }
+  .ok { color:var(--green); font-weight:600; }
+  .wait { color:var(--red); font-weight:600; }
+  ul { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>如是·项目状态与决策档案</h1>
+<div class="sub">如是 · 2026-08-25 创建 · <span class="tag">唯一权威参考 · 新对话先读</span></div>
+
+<div class="card">
+  <div class="card-title">项目一句话</div>
+  <p>如是 = 以"找回选择的理由"为核心的数字茶馆世界。原型期：Canvas 2D 长卷游戏（萤火巷）+ AI 生成组件管线（LoRA 训练闭环）。</p>
+</div>
+
+<h2>视觉红线（2026-08-24 修订版）</h2>
+<table>
+  <tr><th>区域</th><th>规则</th></tr>
+  <tr><td>萤火巷 / 幻想街</td><td><b>无年代感宇宙</b>：不飞檐斗拱、不古装；中国美学笔触（淡墨线条/宣纸质感/皮影关节），画一个没有时间感的世界</td></tr>
+  <tr><td>地域地图 / 现实场景（34 图种子化）</td><td><b>允许当地建筑语言</b>——现实地域场景，当地建筑特色合情合理</td></tr>
+  <tr><td>总原则</td><td>"不飞檐斗拱"防的是<b>处处复刻</b>，不是地域生长</td></tr>
+</table>
+
+<h2>风格刻度定义</h2>
+<div class="card">
+  <p><b>0 = 纯低多边形</b>（硬边几何）&nbsp;&nbsp;→&nbsp;&nbsp;<b>v4 目标 30-40</b>：低多边形骨架 + 微缩模型质感（圆润柔光/手办树脂感/细节克制）&nbsp;&nbsp;→&nbsp;&nbsp;<b>100 = 糖果屋</b>（甜腻软萌）</p>
+  <p>验收话术："<b>被小心对待过，每个面都经得起凑近看</b>"</p>
+  <p class="sub">实测（8-25）：v4 + low-poly 风格词出图 35-45 达标；<b>几何骨架必须靠提示词支撑（v4 只内置质感）</b></p>
+</div>
+
+<h2>v4 模型定稿状态</h2>
+<table>
+  <tr><th>项</th><th>内容</th></tr>
+  <tr><td>训练集</td><td>train-set-v4b（48 张 = 骨架 26 + Qwen 质感 20 + 微缩校准 2）</td></tr>
+  <tr><td>验证</td><td><span class="ok">三问全过（几何保留/质感增补/色彩保持）</span> 2026-08-24</td></tr>
+  <tr><td>归档</td><td><span class="ok">models/rushi-style-v4.safetensors（193MB）正式版，无需重训</span></td></tr>
+  <tr><td>备份</td><td>train-set-v4b-final.zip（132.9MB）仅备份</td></tr>
+  <tr><td>参数</td><td><code>XL / 仅触发词 rushi / epoch2 / repeat30 / lr1e-4(text1e-5) / rank32 / alpha16 / bf16 / cosine</code></td></tr>
+</table>
+
+<h2>基座政策（2026-08-25 裁决）</h2>
+<table>
+  <tr><th>类别</th><th>处理</th><th>提示词差异</th></tr>
+  <tr><td>树 / 场景件</td><td><b>保留基座</b>（土丘/草台/方形底座）——v4 微缩模型感核心基因，不裁不删</td><td>不压制，任其自带</td></tr>
+  <tr><td>商店 / 建筑类</td><td><b>统一平底</b>（锚定街道，不能带草地）</td><td><code>no ground, only the building itself</code></td></tr>
+  <tr><td>单体贴图（抠图）</td><td>生成明确无地面；带基座版作为场景件另存</td><td><code>no ground, only the object itself</code></td></tr>
+</table>
+
+<h2>既定决策索引</h2>
+<table>
+  <tr><th>#</th><th>决策</th><th>要点</th></tr>
+  <tr><td>1</td><td>训练参数定稿</td><td>XL / 仅触发词 / epoch2 / repeat30 / lr1e-4 / rank32 / alpha16 / cosine</td></tr>
+  <tr><td>2</td><td>打标方式</td><td>训练集只标触发词（仅触发词打标）</td></tr>
+  <tr><td>3</td><td>错峰队列</td><td>深夜提交 = 1 位 vs 白天 101 位；重训睡前提交</td></tr>
+  <tr><td>4</td><td>git 资产分库</td><td>AI 资产不入库，代码+文档入库</td></tr>
+  <tr><td>5</td><td>Qwen-Image 定位</td><td>参考图制造机（挂不上 LoRA），喂 v4 训练集</td></tr>
+  <tr><td>6</td><td>抠图流水线</td><td>四角采样 + 容差 40 + 过渡带 18（node pngjs）</td></tr>
+  <tr><td>7</td><td>组件接入规则</td><td>NPC 形象格子哈希固化；高度 0.65 格</td></tr>
+  <tr><td>8</td><td>训练存档教训</td><td>每次 2 存档，生成只选 1 个（选 2 = 过冲）</td></tr>
+  <tr><td>9</td><td>暂缓买卡</td><td>LiblibAI 续跑；触发信号 = 点数心疼 / 需 FLUX</td></tr>
+  <tr><td>10</td><td>生成规范</td><td>v2.1 五段式回归（风格段必选）+ 颜色轮换 + 基座政策</td></tr>
+  <tr><td>11</td><td>代码纪律</td><td><b>动代码必须先论述，Casey 同意后才动</b></td></tr>
+  <tr><td>12-14</td><td>工程纪律</td><td>事件总线 / 场景切换清理 / 执行失败≠停下</td></tr>
+  <tr><td>15</td><td>cron</td><td>周报/TODO：timeout 900s，commit+push（8-25 修复实测通过）</td></tr>
+  <tr><td>16-19</td><td>世界观决策</td><td>赛季制度 / 操行分 / 筛选器本质 / 三层空间 / 盈利反哺 / 邀请制</td></tr>
+</table>
+
+<h2>当前代码基线</h2>
+<div class="card">
+  <p><code>live/integrated.html</code> @ <b>31acbbb</b>：无贴图 NPC（大头娃娃已回退），背景修复 + 滑动补格根治</p>
+  <p>待办：NPC 贴图管线重接（<span class="wait">需先论述方案经 Casey 同意</span>）</p>
+</div>
+
+<h2>下一步</h2>
+<ol>
+  <li><span class="ok">✅</span> 决策档案（本文件）— 新对话第一读</li>
+  <li><span class="ok">✅</span> 生成规范 v2.2（基座政策整合）</li>
+  <li><span class="ok">✅</span> components-v4/ 六类目录</li>
+  <li><span class="ok">✅</span> 组件生成工作单 v4 版</li>
+  <li><span class="wait">⏳</span> Casey LiblibAI 出图 → 抠图 → 入库 components-v4/</li>
+  <li><span class="wait">⏳</span> 贴图接入第二阶段（先论述）</li>
+  <li><span class="wait">⏳</span> 萤火巷土地分区规划</li>
+</ol>
+
+<footer>维护：如是 + Casey · 冲突时以本档案为准 · 配套：memory/2026-08-25.md（交接速览）· 训练日志.md</footer>
+
+</div>
+</body>
+</html>
