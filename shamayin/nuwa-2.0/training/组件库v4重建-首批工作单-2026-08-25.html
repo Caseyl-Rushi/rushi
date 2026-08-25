@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组件库 v4 重建·首批工作单 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; --red:#a05252; --blue:#5a7a9a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.88em; word-break:break-all; }
+  pre { background:#2b2b2b; color:#d8d4c8; border-radius:8px; padding:12px 16px; overflow-x:auto; font-family:Consolas,monospace; font-size:.85em; line-height:1.5; margin:10px 0; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  .warn { background:#f7e8e0; border-left:4px solid var(--red); border-radius:6px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  ul,ol { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>组件库 v4 重建·首批工作单</h1>
+<div class="sub">如是 · 2026-08-25 · 配套：生成规范 v2（四段式模板）· 模型 rushi-style-v4</div>
+
+<div class="card">
+  <div class="card-title">通用参数（LiblibAI 出图时）</div>
+  <p>模型：<b>rushi-style-v4</b>（LoRA 权重见各步标注）· 采样器 DPM++ 2M Karras · 步数 25-30 · CFG 5.5 · 尺寸 1024×1024（或模型默认）</p>
+  <p>负面词固定：<code>watermark, text, logo, autoclaw, background, scenery, extra objects, clutter, deformed</code></p>
+  <p>正面 = 四段式：<code>rushi, [内容], [颜色], isolated on white background</code></p>
+</div>
+
+<h2>第 0 步：试权重定档（先做，1 次出图）</h2>
+<p>目的：v4 质感强于 v3，先确定 LoRA 权重档。用树类同一提示词跑 3 档。</p>
+<table>
+  <tr><th>#</th><th>权重</th><th>提示词</th></tr>
+  <tr><td>1</td><td>0.6</td><td><code>rushi, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
+  <tr><td>2</td><td>0.7</td><td>同上</td></tr>
+  <tr><td>3</td><td>0.8</td><td>同上</td></tr>
+</table>
+<p>每档出 1-2 张。挑选标准：刻度 30-40（圆润但保留切面）/ 色彩正常 / 白底干净。定档后填入第 1、2 步。</p>
+
+<h2>第 1 步：三角验证（2 类 × 4-6 张）</h2>
+<p>目的：验证"生成 → 抠图 → 入库 → 上屏"全链路在 v4 下顺畅。类别选覆盖面广的 <b>树</b> 与 <b>店</b>。</p>
+<table>
+  <tr><th>类</th><th>张数</th><th>提示词（颜色轮换）</th></tr>
+  <tr><td>树</td><td>4-6</td><td><code>rushi, a tree with [绿/金/红/浅绿] crown and [褐/灰] trunk, isolated on white background</code></td></tr>
+  <tr><td>店</td><td>4-6</td><td><code>rushi, a small shop with [橙/红/蓝/黄] walls and [深褐/灰] roof, isolated on plain white background, no ground, no scenery</code></td></tr>
+</table>
+<div class="note">产出后交给如是：抠图（四角采样+容差40+过渡带18）→ 入库 <code>components-v4/树/</code>、<code>components-v4/店/</code> → 上屏验证（贴进 integrated.html 对照旧组件）。</div>
+
+<h2>第 2 步：批量全类（通过第 1 步后）</h2>
+<table>
+  <tr><th>类</th><th>目标张数</th><th>提示词要点</th></tr>
+  <tr><td>树</td><td>10</td><td>颜色轮换：绿/金/红/浅绿 + 圆冠/伞冠变体</td></tr>
+  <tr><td>店</td><td>8</td><td>颜色轮换：橙/红/蓝/黄；必加 no ground</td></tr>
+  <tr><td>灯</td><td>4</td><td><code>rushi, a lantern with warm yellow light, isolated on white background</code></td></tr>
+  <tr><td>信物</td><td>12</td><td>每件一个主色，物件多种（碗/书/扇/钥匙/布鞋/壶…）</td></tr>
+  <tr><td>人物</td><td>6</td><td><code>rushi, a big-head doll character, [服饰颜色], isolated on white background</code></td></tr>
+  <tr><td>场景件</td><td>8</td><td>石桌/水井/花盆/竹筐等，具体内容自定</td></tr>
+</table>
+<p>每类生成量 = 目标 × 3 左右（4-6 选 1-2 的量过滤规则）。</p>
+
+<h2>验收与对照</h2>
+<ul>
+  <li>v4 三问：几何骨架保留？刻度 30-40？无年代感？</li>
+  <li>与 components-t/（v3 时代）同类别并排对比，质感是否升级</li>
+  <li>旧组件处理（保留/退役）由 Casey 验收后定</li>
+</ul>
+
+<footer>配套：组件生产器-生成规范v2-2026-08-25（模板）· v4训练集方案-2026-08-23（风格定义）· 抠图脚本-透明底-2026-08-24.ps1</footer>
+
+</div>
+</body>
+</html>
