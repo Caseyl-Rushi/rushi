@@ -32,21 +32,24 @@
 <div class="wrap">
 
 <h1>组件生产器·生成规范 v2</h1>
-<div class="sub">如是 · 2026-08-25 · 模型换代升级：v4 自带质感，模板从五段简化为四段</div>
+<div class="sub">如是 · 2026-08-25 · v2.1 修正：五段式回归（风格段必选）+ v4 模型 · 实测依据：同日 16:31 验证图</div>
+
+<div class="warn"><b>v2.1 修正记录（2026-08-25 16:31）</b>：v2 初版把风格段删成四段式 → 实测几何切面全部丢失（v4 模型未内化几何骨架，需提示词支撑）。验证图（加回 low-poly 风格词）几何清晰回归 → <b>风格段改回必选</b>。教训：v4 的质感是自带，几何骨架靠词。具体用词以 Casey 确认版为准。</div>
 
 <div class="card">
-  <div class="card-title">为什么升级</div>
-  <p>v4（低多边形骨架 + 微缩模型质感）已把风格学进模型本身，<b>风格段（low-poly style illustration, isometric view）变成冗余</b>——再写反而可能与模型自有质感打架。</p>
-  <p>v2 只保留模型无法学到的信息：<b>是什么东西、什么颜色、白底</b>。</p>
+  <div class="card-title">为什么保留风格段（v2.1 修正）</div>
+  <p>v4 把<b>质感</b>（圆润柔光/微缩玩具感/克制细节）学进了模型，所以<b>质感描述词不再需要</b>。</p>
+  <p>但 v4 <b>没有内化几何骨架</b>——低多边形切面感必须靠提示词给出（实测：删词即丢、加词即回）。风格段从 v1 的完整描述改为<b>精简几何词</b>。</p>
 </div>
 
-<h2>提示词模板（四段式）</h2>
-<p><code>[触发词 rushi] + [内容] + [颜色] + [背景]</code> ← 正面 · <code>[杂物/文字/结构]</code> ← 负面</p>
+<h2>提示词模板（五段式，风格段必选）</h2>
+<p><code>[触发词 rushi] + [风格·几何词] + [内容] + [颜色] + [背景]</code> ← 正面 · <code>[杂物/文字/结构]</code> ← 负面</p>
 <table>
   <tr><th>段</th><th>内容</th><th>示例</th></tr>
   <tr><td>触发词</td><td>rushi</td><td><code>rushi</code></td></tr>
-  <tr><td>内容</td><td>物件类型（具体无歧义）</td><td><code>a small warm shop</code></td></tr>
-  <tr><td>颜色</td><td><b>显式指定主色调（防全绿）</b></td><td><code>warm orange walls, brown roof</code></td></tr>
+  <tr><td>风格·几何词</td><td><b>必选</b>：low-poly 切面感（v2.1 回归）</td><td><code>low-poly style illustration, isometric view</code></td></tr>
+  <tr><td>内容</td><td>物件类型（具体无歧义）</td><td><code>a tree with green crown and brown trunk</code></td></tr>
+  <tr><td>颜色</td><td><b>显式指定主色调（防全绿）</b></td><td><code>green crown, brown trunk</code></td></tr>
   <tr><td>背景</td><td><b>isolated on white background（抠图用）</b></td><td><code>isolated on white background</code></td></tr>
 </table>
 <p>负面词固定：<code>watermark, text, logo, autoclaw, background, scenery, extra objects, clutter, deformed</code></p>
@@ -55,13 +58,14 @@
 <h2>标准模板（每类物件）</h2>
 <table>
   <tr><th>类型</th><th>提示词（正面）</th></tr>
-  <tr><td>树</td><td><code>rushi, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
-  <tr><td>店</td><td><code>rushi, a small shop with [主色] walls and [深色] roof, isolated on plain white background, no ground, no scenery</code>（⚠️ 店类易带地面，背景词加强）</td></tr>
-  <tr><td>灯</td><td><code>rushi, a lantern with warm yellow light, isolated on white background</code></td></tr>
-  <tr><td>信物</td><td><code>rushi, a small keepsake object, [指定颜色], isolated on white background</code></td></tr>
-  <tr><td>人物</td><td><code>rushi, a big-head doll character, [服饰颜色], isolated on white background</code></td></tr>
-  <tr><td>场景件</td><td><code>rushi, [内容], isolated on white background</code></td></tr>
+  <tr><td>树</td><td><code>rushi, low-poly style illustration, isometric view, a tree with green crown and brown trunk, isolated on white background</code></td></tr>
+  <tr><td>店</td><td><code>rushi, low-poly style illustration, isometric view, a small shop with [主色] walls and [深色] roof, isolated on plain white background, no ground, no scenery</code>（⚠️ 店类易带地面，背景词加强）</td></tr>
+  <tr><td>灯</td><td><code>rushi, low-poly style illustration, isometric view, a lantern with warm yellow light, isolated on white background</code></td></tr>
+  <tr><td>信物</td><td><code>rushi, low-poly style illustration, isometric view, a small keepsake object, [指定颜色], isolated on white background</code></td></tr>
+  <tr><td>人物</td><td><code>rushi, low-poly style illustration, isometric view, a big-head doll character, [服饰颜色], isolated on white background</code></td></tr>
+  <tr><td>场景件</td><td><code>rushi, low-poly style illustration, isometric view, [内容], isolated on white background</code></td></tr>
 </table>
+<div class="note"><b>质感增强词（不再需要）</b>：v4 已自带微缩质感，miniature/diorama/toy-like 等词不用加（实测质感达标）。<b>底座说明（16:31 实测）</b>：v4 出图普遍自带底座（方形平台/土丘）——底座是否保留待 Casey 定，保留则抠图时一并处理。</div>
 <div class="note"><b>颜色策略（继承 v1）</b>：每类物件轮换色相（店：橙/红/蓝/黄轮流；信物：每件一个主色）——防止整批全绿。</div>
 
 <h2>抠图流程（不变）</h2>
@@ -84,12 +88,12 @@
 
 <h2>v1 → v2 对比</h2>
 <table>
-  <tr><th></th><th>v1（2026-08-21）</th><th>v2（2026-08-25）</th></tr>
+  <tr><th></th><th>v1（2026-08-21）</th><th>v2（2026-08-25，v2.1 修正）</th></tr>
   <tr><td>模型</td><td>v3（干净但平）</td><td><b>v4（自带微缩质感）</b></td></tr>
-  <tr><td>模板段数</td><td>五段（触发词+风格+内容+颜色+背景）</td><td><b>四段</b>（无风格段）</td></tr>
-  <tr><td>风格段</td><td>low-poly style illustration, isometric view</td><td><b>删除</b>（模型已学入）</td></tr>
-  <tr><td>质感受控</td><td>靠描述词</td><td>靠权重档位 + 筛选验收</td></tr>
-  <tr><td>验收</td><td>白底/色彩/水印</td><td>加：刻度 30-40 / 几何骨架 / 无年代感</td></tr>
+  <tr><td>模板段数</td><td>五段（触发词+风格+内容+颜色+背景）</td><td><b>五段</b>（风格段回归：v2 初版曾删成四段，实测丢几何，已修正）</td></tr>
+  <tr><td>风格段</td><td>low-poly style illustration, isometric view</td><td><b>同（必选）</b>——v4 只内置质感，几何骨架靠词</td></tr>
+  <tr><td>质感受控</td><td>靠描述词</td><td>靠权重档位（0.6-0.8 试档）+ 模型自带</td></tr>
+  <tr><td>验收</td><td>白底/色彩/水印</td><td>加：刻度 30-40 / 几何切面（v2.1 重点）/ 无年代感</td></tr>
 </table>
 
 <h2>待办（接续交接速览）</h2>
