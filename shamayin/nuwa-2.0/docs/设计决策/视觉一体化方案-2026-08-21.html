@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>视觉一体化方案 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:860px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  h3 { font-size:1.02em; margin:18px 0 8px; color:var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.9em; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.78em; font-weight:600; background:var(--soft); color:var(--accent); margin-right:6px; }
+  .badge-green { background:#e4efe6; color:var(--green); }
+  .step { display:flex; gap:14px; margin:12px 0; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .step-num { flex:0 0 32px; height:32px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .step-body { flex:1; }
+  .step-title { font-weight:600; margin-bottom:4px; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  ul { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>视觉一体化方案</h1>
+<div class="sub">如是 · 2026-08-21 · 配套技术方案见《组合方案-背景贴图接入-2026-08-20》</div>
+
+<div class="card">
+  <div class="card-title">一体化的本质</div>
+  <p>技术上分层渲染（6 层）已解决"谁画在谁上面"。视觉上不像一个世界，原因只有一个：<b>元素之间没有世界规则</b>。</p>
+  <p>真实场景里所有东西共享四样：<b>同一片光</b>（光照一致）、<b>同一把尺</b>（比例合理）、<b>同一块色板</b>（色调互属）、<b>同一条地面</b>（每个物件都站在地上，有影子、有衔接）。</p>
+  <p><b>一体化 = 把这四样做成"世界规则表"，所有贴图按表生产、所有程序绘制按表取值。规则表是唯一的胶水。</b></p>
+</div>
+
+<h2>三个视觉手术</h2>
+
+<div class="card">
+  <div class="card-title">手术 1：地面化 —— 让格子变成"地"，不是"方格"</div>
+  <p><b>问题</b>：格子是阵元矩形，间隙是道路，视觉像棋盘。</p>
+  <p><b>做法</b>：地面是一个<b>连续的平面</b>，网格只是"物件摆放位"不是视觉边框；地面用统一地面色/纹理（从背景提取主色调做渐变，或 AI 地面纹理平铺）；网格线弱化或去掉，交互时才有高亮。</p>
+</div>
+
+<div class="card">
+  <div class="card-title">手术 2：地平线衔接 —— 远景与近景连成一片</div>
+  <p><b>问题</b>：远景 64（远山草地）压在地平线 62% 处，下面直接是街道格子，接缝生硬。</p>
+  <p><b>做法</b>（推荐 A）：</p>
+  <ul>
+    <li><b>A 色系连续（推荐）</b>：远景草地色 = 街道地面边缘色系，地面色从远山雾绿到近景暖土色连续渐变，远景自然延伸进街道</li>
+    <li>B 空气透视带：地平线处半透明渐隐过渡带（通用游戏手法，但"温暖干净"美学更适配 A）</li>
+  </ul>
+</div>
+
+<div class="card">
+  <div class="card-title">手术 3：站立感 —— 建筑/NPC"站"在地上</div>
+  <p><b>问题</b>：物件贴图锚定格子后像"贴纸"。</p>
+  <p><b>做法</b>（三条铁律，进组件生产器规范）：</p>
+  <ul>
+    <li><b>接触阴影</b>：每个物件脚下软阴影（AI 贴图自带 + 运行时程序画半透明椭圆投影双保险）</li>
+    <li><b>底边锚定</b>：贴图底边对齐格子底部基线，同一地平线</li>
+    <li><b>比例系统</b>：NPC 约 0.5-0.7 格高 / 树约 1 格 / 店占 1-2 格 / 灯约 0.6 格</li>
+  </ul>
+</div>
+
+<h2>世界规则表（组件生产器的生成规范雏形）</h2>
+<table>
+  <tr><th>规则</th><th>规范值</th><th>用途</th></tr>
+  <tr><td>光照方向</td><td>统一左上柔光</td><td>所有 AI 贴图生成描述词固定</td></tr>
+  <tr><td>色板</td><td>暖土色地面系 + 明快高饱和物件 + 无年代感</td><td>与背景 61-64 同族</td></tr>
+  <tr><td>比例</td><td>NPC 0.5-0.7 格 / 树 1 格 / 店 1-2 格 / 灯 0.6 格</td><td>贴图生成与运行时缩放</td></tr>
+  <tr><td>阴影</td><td>物件底边软阴影（椭圆、半透明、偏左下）</td><td>贴图自带 + 程序投影</td></tr>
+  <tr><td>质感</td><td>低多边形几何切面、无强轮廓线</td><td>与训练集一致</td></tr>
+  <tr><td>底边对齐</td><td>贴图底边 = 格子底部基线</td><td>站立感</td></tr>
+</table>
+<div class="note">这张规则表 = LoRA 的生成描述词模板 + 组件生产器的裁剪命名规范。训练集 26 张已隐含这套规则，生产器每张描述词带这些约束，产出自然一体。</div>
+
+<h2>实施五步路线</h2>
+<div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">背景层接入（天空+远景，视差同向）<span class="badge badge-green">已完成</span></div></div></div>
+<div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">地面化：地面连续色 + 弱化网格线</div>下一步，只依赖程序化绘制</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">地平线衔接：远景与地面色系连续</div>与第 2 步同批</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">建筑/道具贴图：组件生产器按规则表批量生成</div>等 LoRA 训练完成</div></div>
+<div class="step"><div class="step-num">5</div><div class="step-body"><div class="step-title">NPC 贴图：大头娃娃同规则，底边锚定 + 呼吸动画</div>与第 4 步同批</div></div>
+
+<div class="note"><b>依赖关系</b>：LoRA 训练完成 → 组件生产器可用 → 4/5 步贴图源源不断。<b>训练排队期最适合做第 2/3 步</b>（地面化 + 地平线衔接）——只依赖程序化绘制，不依赖 AI 贴图。</div>
+
+<h2>需要 Casey 拍板的三件事</h2>
+<table>
+  <tr><th>决策</th><th>选项</th><th>建议</th></tr>
+  <tr><td>地面方案</td><td>程序化渐变地面 vs AI 地面纹理</td><td>先程序化跑通，训练好后换纹理</td></tr>
+  <tr><td>网格线</td><td>彻底去掉 vs 保留极淡（30% 透明度）卷轴刻度感</td><td>待定</td></tr>
+  <tr><td>过渡方案</td><td>色系连续（A） vs 空气透视带（B）</td><td>A</td></tr>
+</table>
+
+<footer>配套文档：组合方案-背景贴图接入-2026-08-20 · 训练集清单-2026-08-20 · 视觉方向基准-2026-08-13</footer>
+
+</div>
+</body>
+</html>
