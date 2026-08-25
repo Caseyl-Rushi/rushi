@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组件生成·提示词增强库 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; --red:#a05252; --blue:#5a7a9a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.75; padding:32px 16px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:34px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.86em; word-break:break-all; }
+  pre { background:#2b2b2b; color:#d8d4c8; border-radius:8px; padding:12px 16px; overflow-x:auto; font-family:Consolas,monospace; font-size:.84em; line-height:1.55; margin:10px 0; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  ul,ol { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>组件生成·提示词增强库</h1>
+<div class="sub">如是 · 2026-08-25 晚 · LiblibAI 实测后升级：颜色/形状/感觉详细化 · 配套：生成规范 v2.2 · 决策档案</div>
+
+<div class="card">
+  <div class="card-title">为什么升级</div>
+  <p>v4 模型自带质感（圆润柔光/微缩感），几何靠 low-poly 词——这两层已稳定。但<b>颜色、形状、构图是提示词引导的</b>：只写 "a tree with green crown" 出来的绿是随机绿、树形是随机形。写得越准确，出图越接近要的样子，返工越少。</p>
+  <p>升级原则：<b>五段式骨架不变</b>（rushi + low-poly/isometric + 内容 + 颜色 + 白底），内容段与颜色段<b>扩成"形状 + 颜色三层 + 感觉"</b>。</p>
+</div>
+
+<h2>一、通用骨架（增强版）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+[主体与形状：什么 + 轮廓/结构/部件],
+[颜色：主色名 + 高光/中间调/阴影三层 或 搭配色],
+[材质与感觉：matte, soft light, cozy 等 1-2 个],
+[基座词：按基座政策],
+isolated on white background</pre>
+<div class="note"><b>通用感觉词（任选 1-2 个，别堆）</b>：soft matte finish · gentle global illumination · cozy handcrafted feel · warm peaceful mood · clean minimal look。质感词（miniature/diorama/toy-like）<b>不加</b>——v4 自带，加了反而干扰（实测）。</div>
+
+<h2>二、配色板（直接换用）</h2>
+<table>
+  <tr><th>色系</th><th>高光 / 中间调 / 阴影</th><th>搭配色</th><th>适合</th></tr>
+  <tr><td>嫩绿</td><td>fresh yellow-green / moss green / deep forest green</td><td>warm taupe 树干</td><td>树（基准）</td></tr>
+  <tr><td>暖橙</td><td>peach orange / terracotta / burnt sienna</td><td>dark brown 屋顶</td><td>店（基准）</td></tr>
+  <tr><td>砖红</td><td>coral red / brick red / mahogany</td><td>dark grey 屋顶</td><td>店</td></tr>
+  <tr><td>青蓝</td><td>pale sky blue / denim blue / deep slate</td><td>cream 窗框</td><td>店</td></tr>
+  <tr><td>明黄</td><td>lemon yellow / golden yellow / amber</td><td>brown 门窗</td><td>店/灯</td></tr>
+  <tr><td>金秋</td><td>pale gold / amber / chestnut</td><td>warm grey 干</td><td>树</td></tr>
+  <tr><td>灯暖</td><td>warm candlelight yellow / soft orange glow / dim amber</td><td>dark lantern frame</td><td>灯</td></tr>
+  <tr><td>陶土</td><td>sand beige / clay brown / dark umber</td><td>green 苔点</td><td>信物/场景件</td></tr>
+</table>
+
+<h2>三、各类完整模板（批量时直接复制）</h2>
+
+<h2 style="border-color:var(--green)">🌳 树（保留基座）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+a round-canopy tree with dense clustered foliage spheres,
+a sturdy short trunk with smooth Y-shaped branching and visible buttress roots,
+foliage in layered shades of fresh yellow-green highlight, moss green mid-tone and deep forest green shadow,
+trunk in warm taupe with darker bark grooves,
+standing on a round grassy dirt mound base,
+soft matte finish, gentle global illumination,
+isolated on white background</pre>
+<p>变体：换 <code>golden/red/light green/deep green</code> 三层色；冠形换 <code>flat umbrella canopy / layered cloud canopy</code>。</p>
+
+<h2 style="border-color:var(--blue)">🏬 店/建筑（平底）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+a small cozy single-story shop with a slightly sloping tiled roof,
+square plaster walls with two small windows with wooden frames and a simple wooden door,
+walls in warm terracotta orange with cream window frames, roof in dark brown,
+soft matte finish, gentle global illumination, cozy handcrafted feel,
+no ground, only the building itself,
+isolated on white background</pre>
+<p>变体：墙色换 <code>brick red / denim blue / lemon yellow / white</code>；屋顶换 <code>dark grey / slate</code>；可加 <code>a small hanging sign board</code>。</p>
+
+<h2 style="border-color:var(--accent)">🏮 灯（单体；带基座版作场景件）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+a hanging paper lantern with a rounded balloon body and thin wooden frame ribbed panels,
+emitting a warm candlelight yellow glow with soft orange halo,
+dark brown frame, cream paper panels,
+soft matte finish, gentle light,
+no ground, only the object itself,
+isolated on white background</pre>
+<p>变体：<code>a standing street lamp with a curved arm / a short pillar lantern on a stone post</code>（柱灯带基座版本=场景件）。</p>
+
+<h2 style="border-color:var(--red)">📦 信物（单体）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+a small [陶瓷碗/旧书/折扇/铜钥匙/布鞋/茶壶],
+[形状：圆口深腹碗身 + 矮圈足 / 方角书册 + 书脊线],
+in [陶土色系/米白+靛蓝图案/古铜色],
+soft matte finish, aged gentle feel,
+no ground, only the object itself,
+isolated on white background</pre>
+<p>示例：<code>a small round celadon bowl with a short foot ring, pale jade green with darker crackle lines</code>。</p>
+
+<h2 style="border-color:var(--green)">🧸 人物（单体，大头娃娃）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+a big-head doll character with an oversized round head and small body,
+simple friendly face with two round eyes and a gentle smile,
+wearing [朴素棉布衣 in 靛蓝/米白/砖红],
+soft matte finish, warm gentle mood,
+no ground, only the object itself,
+isolated on white background</pre>
+<p>变体：头饰 <code>a straw hat / a cloth headscarf</code>；姿态 <code>hands holding a small keepsake</code>。</p>
+
+<h2 style="border-color:var(--blue)">🪴 场景件（保留基座）</h2>
+<pre>rushi, low-poly style illustration, isometric view,
+a [石桌/水井/陶盆绿植/竹筐],
+[形状：圆石台面+矮柱腿 / 井圈+小顶架],
+in [青灰石色 / 陶土色 / 深竹色],
+with a small square dirt base,
+soft matte finish, gentle global illumination,
+isolated on white background</pre>
+
+<h2>四、负面词 + 参数（不变）</h2>
+<div class="card">
+  <p>负面词：<code>watermark, text, logo, autoclaw, background, scenery, extra objects, clutter, deformed, lopsided, asymmetric</code>（新增防歪斜两个）</p>
+  <p>参数：rushi-style-v4 · 权重 0.7 · DPM++ 2M Karras · 步数 25-30 · CFG 5.5 · 1024×1024</p>
+</div>
+
+<h2>五、使用建议</h2>
+<ul>
+  <li><b>逐行核对</b>：颜色三层（高光/中间调/阴影）任一色改错，整棵树气质就变——批量前先出 1 张看色</li>
+  <li>形状词给 1 种结构就够（如"round-canopy + Y-branch"），别同时给 3 种形状让模型打架</li>
+  <li>出图后在 components-v4-t/ 对照旧批：色差过大说明颜色词需要再校准</li>
+</ul>
+
+<footer>配套：组件生产器-生成规范v2.2（五段式+基座政策）· 如是-项目状态与决策档案 · 工作单 v4 版</footer>
+
+</div>
+</body>
+</html>
