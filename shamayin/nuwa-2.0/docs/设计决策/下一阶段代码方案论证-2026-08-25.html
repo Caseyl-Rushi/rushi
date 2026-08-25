@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>下一阶段代码方案论证 · 贴图管线接入 · 2026-08-25</title>
+<style>
+  :root {
+    --bg: #faf5ec;
+    --bg-card: #fffdf8;
+    --ink: #3d2f24;
+    --ink-soft: #6b5d4e;
+    --accent: #d96c23;
+    --accent-strong: #b8501a;
+    --accent-soft: #f6e3d0;
+    --line: #e8ddcb;
+    --line-strong: #d8c9b0;
+    --good: #3e7d3e;
+    --bad: #b3372e;
+    --code-bg: #f3ecdd;
+    --shadow: 0 1px 3px rgba(61,47,36,.08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    line-height: 1.75;
+    font-size: 15px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  /* ---------- header ---------- */
+  header.hero {
+    background: linear-gradient(135deg, #4a3524 0%, #6b4527 100%);
+    color: #fdf6ec;
+    border-radius: 14px;
+    padding: 36px 40px 30px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: .5px; }
+  header.hero .sub { color: #ecd9c2; font-size: 14px; margin: 0 0 14px; }
+  header.hero .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-block; padding: 3px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.14); color: #fdf3e4;
+    font-size: 12.5px; border: 1px solid rgba(255,255,255,.22);
+  }
+  .chip b { font-weight: 600; }
+  .statusline {
+    margin-top: 16px; padding: 10px 14px; border-left: 4px solid #f0a35e;
+    background: rgba(255,255,255,.10); border-radius: 0 8px 8px 0;
+    font-size: 13.5px; color: #f5e6d3;
+  }
+
+  /* ---------- sections ---------- */
+  section.card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 30px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  h2 {
+    margin: 0 0 16px; font-size: 20px; color: var(--accent-strong);
+    padding-left: 12px; border-left: 5px solid var(--accent);
+    line-height: 1.4;
+  }
+  h2 .num { color: var(--accent); margin-right: 6px; }
+  h3 { font-size: 16.5px; margin: 26px 0 10px; color: var(--ink); }
+  h3 .tag { margin-left: 8px; }
+  h4 { font-size: 15px; margin: 20px 0 8px; }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0 12px; padding-left: 24px; }
+  li { margin: 4px 0; }
+  strong { color: var(--ink); }
+  .note { color: var(--ink-soft); font-size: 13.5px; }
+  code, .mono {
+    font-family: "Cascadia Code", Consolas, Menlo, monospace;
+    background: var(--code-bg); border-radius: 4px; padding: 1px 6px;
+    font-size: 13px; color: #7a4a1d;
+  }
+
+  /* ---------- badges ---------- */
+  .tag {
+    display: inline-block; padding: 1px 9px; border-radius: 999px;
+    background: #eee6d6; color: #7a6a55; font-size: 12px;
+    vertical-align: 1px; white-space: nowrap;
+  }
+  .tag.fixed { background: var(--accent); color: #fff; font-weight: 600; }
+  .tag.ok { background: #e2efe2; color: var(--good); }
+  .tag.warn { background: #fbead9; color: var(--accent-strong); }
+  .tag.risk { background: #f8e2e0; color: var(--bad); }
+  .tag.blue { background: #e3ecf7; color: #2f5d92; }
+  .tag.gray { background: #eee8dd; color: #7a6a55; }
+
+  /* ---------- tables ---------- */
+  table { width: 100%; border-collapse: collapse; margin: 14px 0 18px; font-size: 13.8px; }
+  th, td { border: 1px solid var(--line-strong); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--accent-soft); color: #6b3a12; font-weight: 600; }
+  tr:nth-child(even) td { background: #fdf9f0; }
+  td.c { text-align: center; }
+  .star { color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+  .bad { color: var(--bad); }
+  .good { color: var(--good); }
+  .fixed-cell { background: #fdeee0 !important; }
+
+  /* ---------- callout ---------- */
+  .callout {
+    border-radius: 10px; padding: 14px 18px; margin: 14px 0;
+    border: 1px solid var(--line-strong);
+  }
+  .callout.tldr { background: #fdf3e4; border-left: 6px solid var(--accent); }
+  .callout.warn { background: #fbf1e7; border-left: 6px solid #e3a13f; }
+  .callout.risk { background: #faf0ef; border-left: 6px solid var(--bad); }
+  .callout.ok { background: #eef6ee; border-left: 6px solid var(--good); }
+  .callout .t { font-weight: 700; margin-bottom: 4px; }
+
+  /* ---------- checklist ---------- */
+  ul.check { list-style: none; padding-left: 4px; }
+  ul.check li { position: relative; padding-left: 26px; margin: 5px 0; }
+  ul.check li::before {
+    content: "☐"; position: absolute; left: 2px; top: 0;
+    color: var(--accent); font-weight: 700; font-size: 15px;
+  }
+
+  /* ---------- steps ---------- */
+  .step {
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fdfaf3; padding: 16px 20px; margin: 14px 0;
+  }
+  .step .bar { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .step .name { font-size: 16.5px; font-weight: 700; color: var(--accent-strong); }
+  .step .goal { font-size: 13.5px; color: var(--ink-soft); }
+  .arrow {
+    display: inline-block; background: var(--accent); color: #fff;
+    border-radius: 999px; padding: 2px 12px; font-size: 12.5px; font-weight: 700;
+    margin: 4px 2px;
+  }
+
+  /* ---------- sources ---------- */
+  ul.links { list-style: none; padding-left: 2px; }
+  ul.links li { margin: 7px 0; padding-left: 20px; position: relative; }
+  ul.links li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  ul.links a { color: #2f5d92; text-decoration: none; border-bottom: 1px dashed #9db8d6; }
+  ul.links a:hover { color: var(--accent-strong); border-bottom-style: solid; }
+  .group-label { font-weight: 700; margin: 14px 0 4px; color: var(--ink-soft); font-size: 13.5px; }
+
+  footer { text-align: center; color: var(--ink-soft); font-size: 12.5px; margin-top: 34px; line-height: 2; }
+
+  @media (max-width: 720px) {
+    .wrap { padding: 16px 10px 60px; }
+    section.card { padding: 18px 16px; }
+    header.hero { padding: 24px 20px; }
+    table { font-size: 12.8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>下一阶段代码方案论证：贴图管线接入</h1>
+  <p class="sub">如是 · Nuwa 2.0 · Canvas 2D 轻量角色动画三路线对比 / 伪 3D 绘制要点 / 大透明 PNG 性能红线</p>
+  <div class="meta">
+    <span class="chip">📅 <b>2026-08-25</b></span>
+    <span class="chip">🧬 基线 <b>31acbbb</b>（无贴图 NPC，几何圆点绘制）</span>
+    <span class="chip">📄 集成文件 integrated.html（3480 行）</span>
+    <span class="chip">📦 资产 components-v4-t / 树 17 + 店 6（1024² 透明 PNG）</span>
+  </div>
+  <div class="statusline">
+    <b>本文为成文稿</b>：整合《程序方案调研报告（subagent_A）》+《反方审稿交叉核验（review）》。
+    审稿发现的 <b>3 处实锤硬伤</b> 已全部落实修正（街道 <b>20 行</b>、1080p minVisual <b>≈0.45</b>、
+    全景 <b>≈712 格</b>、最坏 draw calls <b>≈2100</b>、排序数组 <b>≈6800</b>）；
+    并按要求补入 <b>Step 0.5「NPC 形象映射决策」</b>与 <b>「同场在岗 1~4 个」</b>的正确口径。方案主干方向不受影响。
+  </div>
+</header>
+
+<!-- ================= ① TL;DR ================= -->
+<section class="card" id="tldr">
+  <h2><span class="num">①</span>TL;DR 结论</h2>
+  <div class="callout tldr">
+    <div class="t">五句话读完方案</div>
+    <ol>
+      <li><strong>贴图静态入格（树 / 店 / NPC 整图）是下一阶段的主干，优先级最高</strong>。三选一的动画路线不是"要先做动画"，而是"贴图落地后做微动"。</li>
+      <li>三种动画路线中，<strong>推荐 B（程序化变形：剪切/位移/旋转）为主，C（部件化）为按需补充，A（序列帧）仅留给"明星角色"</strong>。核心原因：本项目组件是 AI 生成的<strong>整张单体图</strong>，B 能复用全部现有资产，只增加一份"锚点标定 JSON"；A / C 都要动生成管线，成本高且一致性风险大。</li>
+      <li>本项目是<strong>横向长卷 + 顶部下拉视角</strong>（非菱形等距），深度排序简化为<strong>"按行（row）远→近 + 行内按列"</strong>——比经典等距排序更简单，但当前 <code>cells.forEach</code> 插入序<strong>必须改造</strong>（排序规模上限 ≈6800 项，仍亚毫秒）。</li>
+      <li><strong>1024² 透明 PNG 的性能红线是"每帧直接缩放 1024² 源图"</strong>——必须<strong>离屏分级缓存</strong> + 复用现有视口裁剪 + 全景时降级（对齐现有 <code>detail</code> 机制）。全景最坏 ≈2100 draw calls/帧，分级缓存后轻松应付。</li>
+      <li>贴图文件走 <code>assets/</code> 外部目录 + 加载失败回退几何（现状远景图 <code>61~64</code> 已有先例）；<strong>不建议 base64 锤进单文件</strong>（23 张 ≈ 40MB 文本膨胀，得不偿失）。</li>
+    </ol>
+  </div>
+  <div class="callout warn">
+    <div class="t">⚠️ 核验勘误说明（数字已修正，本稿不再出现旧值）</div>
+    <p style="margin:0">原调研报告的 <code>36 行 / minVisual≈0.25 / 全景≈2300 格 / 7000+ draw calls</code> 系照抄 integrated.html 内 3 处过时注释（L240/L1652/L2644/L1700"36 行、2000+ 格"，均为 <code>STREET_ROWS=20</code> 定版前的旧认知）。<span class="tag fixed">已修正</span> 现实为：<strong>20 行 → minVisual≈0.45 → 全景可见 ≈712 格 → 最坏 ≈2100 draw calls/帧</strong>；排序规模口径改为"展开数组 ≈6800（含 3 格预载缓冲）"，亚毫秒结论不变。<span class="tag blue">附带建议</span>顺手修正 integrated.html 的 4 处过时注释（5 分钟，防止持续污染后续 agent）。</p>
+  </div>
+</section>
+
+<!-- ================= ② 基线事实表 ================= -->
+<section class="card" id="baseline">
+  <h2><span class="num">②</span>基线事实表（修正后数字，全部经反方审稿实测核验）</h2>
+  <p class="note">来源：integrated.html 逐行 grep/读段（反方审稿独立核验，未依赖任何转述）+ components-v4-t 逐文件 PNG 头解析。</p>
+  <table>
+    <thead>
+      <tr><th style="width:24%">项</th><th style="width:52%">值</th><th>出处</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>格基础尺寸</td>
+        <td><code>CELL=110, GAP=10, STEP=120</code>（世界像素，scale=1 基准）</td><td>L1361-1362 <span class="tag ok">核实✓</span></td>
+      </tr>
+      <tr>
+        <td>默认缩放</td>
+        <td><code>currentScale=1</code>，缩放下限 0.05；建筑内 overlay 放大到 3~4（4 后回缩 3）</td><td>L1034 / L2642 / L1967-1969 <span class="tag ok">✓</span></td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>街道行数</td>
+        <td><strong>20 行（-10~9）</strong> <span class="tag fixed">已修正</span>（原报 36/40，为过时注释）</td><td>L101 顶层定义</td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>最小视觉缩放 minVisual</td>
+        <td><code>minVisual = vh/(STREET_ROWS×STEP)</code> → 1080p <strong>≈ 0.45</strong> <span class="tag fixed">已修正</span>（原报 0.25），保证 20 行纵向撑满</td><td>getMinVisual L2650</td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>全景可见格数</td>
+        <td><strong>≈ 712 格</strong>（35.6 列 × 20 行）<span class="tag fixed">已修正</span>（原报 2300）。任何 16:9 屏均约此值：minVisual∝vh，与 vw 相消<br><span class="note">推算口径：L1501-1513 展开逻辑，未实机跑帧</span></td><td>推算</td>
+      </tr>
+      <tr>
+        <td>视口 scale=1</td>
+        <td>1080p 可见 ≈ 16 列 × 9 行 ≈ <strong>144 格/帧</strong></td><td>推算 <span class="tag ok">✓</span></td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>cells 展开数组规模</td>
+        <td><strong>≈ 6800 项</strong>（viewW=216+4 × viewH=20+4，含 3 格 preloadMargin 缓冲 ≈ 226×30）<span class="tag fixed">口径修正</span>——排序仍<strong>亚毫秒</strong>；<code>cells</code> 由 expand <strong>每次重建</strong>，排序须在渲染帧内对当帧数组执行</td><td>L1501-1513 / L232</td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>最坏 draw calls / 帧</td>
+        <td>全景 <strong>≈ 2100</strong>（712 格 × 约 3 层：格色 + 贴图 + NPC）<span class="tag fixed">已修正</span>（原报 7000+）</td><td>推算</td>
+      </tr>
+      <tr>
+        <td>裁剪 / 降级机制</td>
+        <td>已有：屏外跳过 + 边缘 globalAlpha 渐隐 + <code>detail = sCELL&gt;=40 ? 1 : 0</code> 装饰降级（实际位于 L1700，非 L1703-1708）</td><td>L1691-1712 <span class="tag ok">✓</span></td>
+      </tr>
+      <tr>
+        <td>NPC 当前绘制</td>
+        <td>几何圆点 <code>arc(r=18·√currentScale)</code> + 首字 + 名字标签；位置 <code>x+(dx-0.5)·sCELL</code>；<code>dx/dy</code> 每帧呼吸抖动</td><td>L1939-1940 <span class="tag ok">✓</span></td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>NPC 作息调度</td>
+        <td><code>scheduleNPCs</code>：按小时 + 哈希从建筑格位选 <strong>同场在岗 1~4 个</strong> 在场/离场 <span class="tag fixed">已修正</span>（非"30+ 固定角色实体全部在场"）</td><td>L476</td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>NPC 本体形态</td>
+        <td><strong>程序生成</strong>：<code>spawnNPC</code> + 姓名生成器（150 姓 × 262/255 名）+ <code>OCCUPATIONS</code> 28 职业 + 台词池；同格同 NPC 靠 <code>nameCache</code> 确定性保名 <span class="tag fixed">口径修正</span>（无预设角色实体）</td><td>L898 / L921-925</td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>人物贴图现状</td>
+        <td>"doll 系列"实际为 <strong>v3 代 <code>components/人物/</code> 的 12 张</strong>（doll-*，白底，<strong>未接入</strong>）<span class="tag fixed">已修正</span>（非"多张整图已就绪"）——这是 Step 0.5 形象映射的前提约束</td><td>磁盘实测</td>
+      </tr>
+      <tr>
+        <td>场景结构</td>
+        <td>street = 横向长卷（<code>worldToScreenX</code> 翻转，"上远下近" 40→20 行纵深向下排布）；balcony = <strong>64×24</strong> 环视矩阵 <span class="tag fixed">已修正</span>（原报 4×32，"16+8 呼吸边"）；planet = 占位</td><td>L2519+ / L2561</td>
+      </tr>
+      <tr>
+        <td>资产外置先例</td>
+        <td>远景图走 <code>assets/bg/61~64.png</code> 外置 + <code>img &amp;&amp;</code> 空值回退几何</td><td>BG_ASSETS L1042-1054 <span class="tag ok">✓</span></td>
+      </tr>
+      <tr>
+        <td>气候层</td>
+        <td><code>filterLayers</code> 全屏叠色（昼夜/气候多栈），render 尾部每帧 fillRect</td><td>L1990 <span class="tag ok">✓</span></td>
+      </tr>
+      <tr class="fixed-cell">
+        <td>现有贴图资产</td>
+        <td><code>training/components-v4-t/</code>：树 17 张 + 店 6 张，全部 1024² 透明 PNG，单张<strong>实测 1.17~1.41MB</strong> <span class="tag fixed">修正为实测值</span>；23 张 base64 全文膨胀 ≈ 39~40MB；解码内存 4MB/张 ≈ 92MB</td><td>磁盘实测</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>对方案论证的关键含义</h3>
+  <ul>
+    <li>角色/树在屏幕上通常只有 <strong>27px（全景 0.45）~ 440px（放大 ×4）</strong>，所需有效分辨率远低于 1024² → 分级缓存空间充足。</li>
+    <li>渲染循环已有裁剪/降级基础设施，贴图层是<strong>挂进现有 render 分支</strong>而非新架构。</li>
+    <li>街道"上远下近"（20 行纵深向下），伪 3D 遮挡 = 行序，天然简单。</li>
+    <li>NPC 现半径按 <code>√scale</code> 放大——贴图化后应改为<strong>世界像素固定腿高 × scale</strong>（详见 §④）。</li>
+  </ul>
+</section>
+
+<!-- ================= ③ 三种动画方案对比 ================= -->
+<section class="card" id="compare">
+  <h2><span class="num">③</span>三种动画方案对比（序列帧 / 程序化变形 / 部件化）</h2>
+
+  <h3>方案 A：序列帧（预生成多帧 PNG / sprite sheet）<span class="tag gray">适合度：低~中</span></h3>
+  <ul>
+    <li><strong>实现</strong>：资产端每角色每动作一组帧（经典 4×4 sheet：4 方向 × 4 行走帧，或按需 2~6 帧循环）；代码端 <code>frameIndex = Math.floor(t/间隔) % 帧数</code>，9 参 <code>drawImage</code> 裁剪绘制。<br>
+      <span class="tag ok">优点</span> 动画自然度上限最高（AI 能画出的形体变化都能演）。</li>
+    <li><strong>适合本项目程度低的原因</strong>：NPC 是程序生成池（数百名字 × 28 职业），对<em>任何</em>形象集做全量出帧 = 资产量 ×N 帧，AI 生成一致性是硬伤；doll 12 张形象仅够少数"明星角色"。</li>
+    <li><strong>工作量</strong>：代码小（帧表 + 计时器，半天级）；资产大（每角色 8~16 帧 → 生成 ± 抠图 ± 逐帧锚点对齐 ± 质检）。</li>
+    <li><strong>风险</strong>：帧间不一致（脸/衣/描边漂移）；单文件体积爆炸（每帧 1024²≈1.3MB，单角色 10 帧≈13MB）；角色多则不可维护。</li>
+  </ul>
+
+  <h3>方案 B：程序化变形（drawImage 剪切 + 位移/旋转/缩放）<span class="tag fixed">★ 推荐主线</span></h3>
+  <ul>
+    <li><strong>实现</strong>：<strong>零新增资产</strong>——沿用现有整身单体 PNG，只做一次性<strong>锚点标定</strong>（每角色一份 JSON：头部矩形+颈锚、眼矩形+闭眼贴片、左右臂矩形+肩锚、脚底锚点）。
+      <ul>
+        <li><strong>眨眼</strong>：从主图剪出眼区，用预生成"闭眼/笑眼"小贴片覆盖（<strong>换图式眨眼，最稳、绝不露馅</strong>；对眼区局部 scaleY 压扁会露馅，不推荐）。</li>
+        <li><strong>摆手</strong>：手臂区剪出 → <code>translate(肩锚) rotate(θ(t)) translate(-肩锚)</code> 重绘，θ ≈ ±4°~8° 低频摆动。</li>
+        <li><strong>头转</strong>：头部区绕颈锚小幅旋转（±2°~4°）；<strong>只对正脸圆头角色安全</strong>（大头娃娃正是），侧脸/戴帽角色不做。</li>
+      </ul>
+    </li>
+    <li><span class="tag warn">关键细节</span>部件矩形要比实际部件<strong>多留 6~10px 出血边</strong>（旋转后边缘不裂开、不与身体露缝）；绘制顺序：身体 → 左臂 → 头 → 右臂 → 眼贴片。</li>
+    <li><strong>适合本项目程度高</strong>：直接消费现有 components-v4-t 整图；动的是"怎么画"而非"重新生成什么"；大头娃娃（圆润大头、短粗手臂、风格化）恰好容忍纸片关节感，小幅度动作即被感知为"活过来"。</li>
+    <li><strong>工作量</strong>：代码中（分层绘制管线 + 锚点数据结构 + 相位调度，1~2 天）；资产小（锚点标定人物图 + 闭眼贴片 1~2 张，可脚本辅助可视化标定页）。<span class="tag risk">风险</span>旋转露馅 / 非圆头歪脸 / 光影矛盾（详见 §⑦）。</li>
+  </ul>
+
+  <h3>方案 C：部件化换图（头/眼/手分开贴图组合）<span class="tag gray">适合度：低~中（做 B 的按需补丁）</span></h3>
+  <ul>
+    <li><strong>实现</strong>：身体底图 + 独立头（多角度）+ 独立手臂（多姿态）+ 眼表情贴片，部件树（身体&lt;左臂&lt;头&lt;右臂&lt;表情）独立变换叠加——Live2D/Spine 无网格版的"平片部件"（cutout/rigged puppet）。</li>
+    <li><strong>拆件来源二选一</strong>：① AI 分别出图（一致性风险）；② 对现有整图自动抠图拆件（手臂与身体像素相连处几乎拆不干净，需人工修）。</li>
+    <li><strong>正确用法</strong>：只做"眼睛×3 + 手臂×2"两个部件的<strong>局部部件化</strong>（其余仍整图）；<strong>不要全身拆件</strong>。</li>
+    <li><strong>工作量</strong>：代码中（部件注册表 + 层级绘制）；资产中~大。<span class="tag risk">风险</span>接缝/描边粗细不一致、阴影方向不一致、风格漂移；收益与 B 相近时性价比低（详见 §⑦）。</li>
+  </ul>
+
+  <h3>对比总表</h3>
+  <table>
+    <thead>
+      <tr><th>维度</th><th>A 序列帧</th><th>B 程序化变形</th><th>C 部件化换图</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>实现要点</td><td>sheet 裁剪 + 帧计时器</td><td>整图分层绘制 + 锚点变换 + 表情贴片</td><td>部件树 + 独立变换</td></tr>
+      <tr><td>新增资产</td><td>每角色每动作 ×N 帧</td><td>仅锚点 JSON + 闭眼贴片</td><td>每角色 4~6 拆件图</td></tr>
+      <tr><td>资产生成管线影响</td><td class="bad">重新出图（最大）</td><td class="good">无（复用现有整图）</td><td class="bad">重新出图或自动拆件（大）</td></tr>
+      <tr><td>代码工作量</td><td>小</td><td>中</td><td>中</td></tr>
+      <tr><td>动画表现力</td><td>最高（可演大动作）</td><td>中（小幅度纸片动）</td><td>中高（部件自由组合）</td></tr>
+      <tr><td>露馅风险</td><td>帧间漂移/跳变</td><td>旋转接缝/阴影矛盾</td><td>拆件缝隙/风格漂移</td></tr>
+      <tr><td>单文件体积影响</td><td class="bad">爆炸（×帧数）</td><td class="good">极小</td><td>中</td></tr>
+      <tr><td>适合本项目</td><td><span class="star">★</span> 仅明星角色</td><td><span class="star">★★★</span> 主线</td><td><span class="star">★</span> 按需局部</td></tr>
+      <tr class="fixed-cell"><td>全量铺开成本</td><td class="bad">不可行</td><td class="good">可行（锚点标定 12 张人物图）</td><td class="bad">不可行</td></tr>
+    </tbody>
+  </table>
+  <p class="note">注：铺开成本口径已按审稿修正——NPC 为程序化生成池 + 同场在岗 1~4 个，不存在"30+ 固定角色每人一张"的前提；人物贴图池 = doll 12 张。</p>
+</section>
+
+<!-- ================= ④ 伪 3D 绘制要点 ================= -->
+<section class="card" id="pseudo3d">
+  <h2><span class="num">④</span>伪 3D / 立绘贴图的坐标变换与绘制顺序要点</h2>
+
+  <h3>4.1 底边锚定（law of bottom-anchor）</h3>
+  <ul>
+    <li>立绘类贴图（树/灯/人/店招）<strong>底部中心 = 世界格心</strong>：<code>屏x = worldToScreenX(格心x)</code>，<code>屏底y = worldToScreenY(格心y)</code>，顶边 <code>y − 显示高</code>。</li>
+    <li>1024² 画布中主体只占 ~80% 中心区，四周透明 → 需要一份<strong>归一化裁剪框</strong>（content rect：主体在画布中的 x/y/w/h 比例）。</li>
+    <li>世界尺寸（初值，<span class="tag warn">待 Casey 视觉裁决</span>）：树高 1.2~1.6 格、店 1.2~2 格宽、NPC 0.7~0.8 格高。</li>
+    <li><strong>NPC 尺寸规则变更</strong>：现 <code>r=18√scale</code> 随缩放非线性放大 → 改为<strong>世界像素固定尺寸 × visualScale</strong>（腿高 ≈ 60~90 世界 px 初值）。⚠️ 需实测：全景下固定腿高 60×0.45≈27px vs 现圆点 18√0.45≈12px，新规则全景反而更大；放大 ×4 时 60×4=240px vs 现状 36px——方向合理但 <strong>min 显示尺寸钳制</strong>必须验证（保持全景可读性）。</li>
+  </ul>
+
+  <h3>4.2 行序 painter's algorithm（本项目专属简化）</h3>
+  <ul>
+    <li>经典等距排序复杂（isoX+isoY 排序、矛盾 case 分组），但本项目街道是顶视下拉 + 横向卷：<strong>深度 = 行的先后</strong>，排序键 = <code>row</code>（远→近），行内 <code>col</code> 任意稳定序——最便宜的一种 painter's algorithm。</li>
+    <li><span class="tag risk">必须改造</span> 当前 <code>cells.forEach</code> 是<strong>插入序（丹元展开序），必须显式改为"行分桶 / 行排序"</strong>，否则树会盖住下方行的 NPC（最常见 bug）。</li>
+    <li>实现建议：先全量 <code>cells.sort((a,b) =&gt; a.space.row-b.space.row || a.space.col-b.space.col)</code> 跑通（n≈6800 仍亚毫秒）；再视需要优化为"展开时按行分桶"。<span class="tag blue">注意</span> cells 由 expand <strong>每次重建</strong>——sort 须在渲染帧内对"当前数组"执行，勿在 forEach 中改序（排查确认：<code>cells.forEach</code> 全文件仅 1 处 L1691；<code>cells.find</code> 3 处与顺序无关；overlay 3×3 用独立数组，不受影响）。</li>
+    <li><strong>深度键用"脚底锚点格"</strong>：树冠/店体向上伸出覆盖上方格时，行序天然正确（上方格先画、树底后画盖住上方格底部）——这正是底边锚定的意义。</li>
+    <li>店（1024² 大件）跨 2 格宽：锚定在店的<strong>"正门"格</strong>；锚点格的选取要<strong>在数据里显式记录</strong>（贴图元数据字段），不要用格心猜测。⚠️ 现有组件无"店门格"标注，需人工标定。</li>
+    <li>同格内层序：地面/格色 → 场景件（树/灯/店） → NPC → 名字标签/气泡；跨格遮挡一律由行序解决，不设 z-buffer。</li>
+    <li>阳台场景（64×24 环视矩阵，worldToScreen 翻转）：<strong>本阶段不做贴图</strong>，保持几何渲染，避免双坐标系复杂度。</li>
+  </ul>
+
+  <h3>4.3 边缘渐隐的贴图适配（决策点）</h3>
+  <p>现有每格 <code>globalAlpha=0.3+0.7·fade</code> 边缘渐隐。贴图后整棵树立绘随 alpha 消失会显得"树被切着淡出"。三个选项：</p>
+  <ol>
+    <li><strong>保持现状</strong>（最简单，全景边缘渐变树影，视觉可接受）—— <span class="tag fixed">推荐起步</span></li>
+    <li>贴图层改为 <code>clip</code> 到视口矩形（硬切，无渐变）；</li>
+    <li>仅对边缘列做渐变（混合）。</li>
+  </ol>
+  <p class="note">先按选项 1 落地，视觉不满意再试 2；<span class="tag warn">待 Casey 看效果后裁决</span>。</p>
+
+  <h3>4.4 光照叠加（免费的风格统一）</h3>
+  <ul>
+    <li>气候/昼夜层 <code>filterLayers</code> 是全屏叠色，位于 render 尾部；贴图层画在其<strong>下</strong> → 贴图自动被统一调色（黑夜压暗、黄昏暖调）。</li>
+    <li>这是现有架构的福利，<strong>充分使用</strong>：不需要为贴图单独做调色/明暗系统。</li>
+    <li>代价提醒：透明 PNG 叠加 alpha 合成有填充率成本 → 与 §⑤ 的分级缓存配合，缩小绘制尺寸即同时降低填充率。</li>
+  </ul>
+</section>
+
+<!-- ================= ⑤ 性能红线与优化清单 ================= -->
+<section class="card" id="perf">
+  <h2><span class="num">⑤</span>性能红线与优化清单（分级缓存为核心）</h2>
+
+  <h3>5.1 红线（实测量级，跨设备差异大）</h3>
+  <table>
+    <thead>
+      <tr><th style="width:34%">指标</th><th style="width:42%">参考值</th><th>来源</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>普通移动设备 drawImage 小精灵</td><td>≈1000 张/帧可达 60fps；20000 calls/帧 掉到 ≈9fps</td><td>WHATWG wiki / gamedev SE</td></tr>
+      <tr><td>每帧全屏缩放绘制 1024² 源图</td><td class="bad">数张即可明显掉帧（纹理采样 + 平滑缩放填充率）</td><td>MDN / ag-grid 共识</td></tr>
+      <tr><td>解码内存</td><td>1024² RGBA = 4MB/张；23 张 ≈ 92MB（显存/内存）</td><td>计算</td></tr>
+      <tr class="fixed-cell"><td>本方案最坏情况</td><td>全景 <strong>712 格 × ~3 层 ≈ 2100 draw calls/帧</strong> <span class="tag fixed">已修正</span>（非 7000+）</td><td>推算</td></tr>
+    </tbody>
+  </table>
+  <div class="callout tldr">
+    <div class="t">红线结论</div>
+    <p style="margin:0">贴图层对"<strong>每帧直接 <code>drawImage(1024²源图, 缩到110px)</code></strong>"是<strong>必然超线</strong>；但对"<strong>预缩放 64~256px 档位的缓存贴图</strong>"是<strong>轻松应付</strong>。<strong>红线段不在数量，而在缩放方式。</strong></p>
+  </div>
+
+  <h3>5.2 优化手段清单（按重要性排序）</h3>
+  <ol>
+    <li><strong>分级缩放缓存（最重要）</strong>：加载时用离屏 canvas 把每张 1024² 预渲染出 512/256/128/64px 档位；渲染时按当前 <code>sCELL</code> 选档（档位 ≥ sCELL×显示高度倍数）。<br>
+      MDN 明确："Don't scale images in drawImage. Cache various sizes of your images on an offscreen canvas when loading." 缓存可惰性 + LRU：全景只需低档，放大时才生成高档。</li>
+    <li><strong>复用现有视口裁剪</strong>：渲染循环已跳过屏外格——贴图随之被裁剪，零成本。</li>
+    <li><strong>全景降级（对齐现有 <code>detail</code> 机制）</strong>：<code>detail=0</code> 时贴图层用 64px 档 + 可关闭立绘只画格色（或简化几何树影）。712 格 × 单张贴图仍可 60fps，但叠加 alpha 混合时保险起见降档。</li>
+    <li><strong>合成模式注意</strong>：透明 PNG 每次 drawImage 都是 alpha blend，大面积透明区域的<strong>填充率成本由"绘制尺寸"决定</strong> → 缩小缓存同时降低填充率（红线 2 的根治）。</li>
+    <li><strong>渐隐格（边缘 fade）用 alpha 会额外拖慢合成</strong>：fade 只影响边缘 ~0.5 格距的格子；注意 <code>globalAlpha&lt;1</code> 时先画贴图再画叠色。</li>
+    <li><strong>九宫格（9-slice）适用范围有限</strong>：只适合<strong>店招/展示面板/可拉伸 UI</strong>类矩形装饰，不适合角色/树；若做店内面板（interior overlay 3×3）可考虑，非本阶段重点。</li>
+    <li><strong>加载策略（含审稿修正）</strong>：<span class="tag fixed">修正</span> <strong>人物贴图常驻、不参与 LRU 挤出、离场不释放</strong>（256px 低档 ≈ 3MB，可接受）——作息按小时换人，保证新 NPC 进场瞬间无"圆点→贴图"切换穿帮；<strong>LRU 只作用于树/店</strong>（视口地形相关优先，远景随滚动续载）。失败回退：<code>img</code> 未就绪时沿用几何绘制（与 BG_ASSETS 同款模式，代码已有先例）。</li>
+    <li><strong>单文件策略</strong>：<strong>不推荐 base64 内嵌</strong>（23 张 × 1.3MB × 1.33 ≈ 40MB 文本，编辑器/加载全变慢）；走 <code>assets/</code> 外部目录（现状 bg 已如此，先例成立）。若必须单文件，只内嵌 128px 版兜底贴图。</li>
+  </ol>
+  <p class="note">⚠️ 本机（P14s）实测数据点缺失：draw call 上限跨设备报告值分布在 1000~20000，Step 0 需先做 3 秒基准页（N 张贴图循环绘制，取掉帧阈值）→ 见 §⑨-1。</p>
+</section>
+
+<!-- ================= ⑥ 推荐路线 ================= -->
+<section class="card" id="route">
+  <h2><span class="num">⑥</span>推荐路线：Step 0 → 0.5 → 1 → 2 → 3</h2>
+  <p class="note">原则：<strong>先贴图入格、再动画微动</strong>；每步都有独立可验证里程碑；动画 B 为主、A/C 按需。</p>
+
+  <div class="arrow">Step 0</div> <div class="arrow">Step 0.5（核验新增）</div> <div class="arrow">Step 1</div> <div class="arrow">Step 2</div> <div class="arrow">Step 3</div>
+
+  <div class="step">
+    <div class="bar"><span class="name">Step 0 — 贴图管线落地（树/店静态入格）</span></div>
+    <p><strong>做</strong>：加载器（外部 assets + 回退）、分级缓存（512/256/128/64）、贴图元数据表（content rect + 锚点格 + 世界尺寸）、绘制顺序改造（行序排序）、视觉尺寸参数。</p>
+    <ul class="check">
+      <li>全种类树 17 + 店 6 入格，1080p 正常缩放（0.45~4）保持 60fps（DevTools FPS meter 或简易帧计数覆盖层）；</li>
+      <li>全景（minVisual）+ 树密度最大时无卡顿（≤8ms/帧预算中贴图层占比可量化打印）；</li>
+      <li>缩放过程中无闪白/无撕裂；边缘渐隐无异常；</li>
+      <li>树/店遮挡关系正确（下方行 NPC/树盖住上方行底部——引入一个测试性 NPC 目测）；</li>
+      <li>断网/文件缺失时回退几何渲染，游戏照常跑（回归现有 BG 模式）。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <div class="bar"><span class="name">Step 0.5 — NPC 形象映射决策</span> <span class="tag fixed">核验强制新增 · Step 1 前置</span></div>
+    <p><strong>为什么必须有这一步</strong>（审稿实锤）：NPC 不是"30+ 固定角色实体"——本体是<strong>程序生成</strong>（<code>spawnNPC</code> + 姓名生成器 150 姓 × 262/255 名 + 28 职业 + 台词池），同格靠 <code>nameCache</code> 确定性保名；同场<strong>在岗仅 1~4 个</strong>（scheduleNPCs 按小时哈希从建筑格位选出）。人物图是 v3 代 <code>components/人物/</code> 的 <strong>doll 12 张</strong>（白底、未接入）。因此"doll 整图直接替换圆点"无法成立——<strong>谁用哪张图，必须先定规则</strong>。</p>
+    <p><strong>做（最省事的可行路径）</strong>：仿 <code>nameCache</code> 模式做 <code>col_row → 形象</code> 的<strong>确定性哈希映射</strong>——同格 NPC 形象终身稳定、跨会话可复现；人物图按 doll 12 张轮换。需同时决策：形象是否与职业挂钩（28 职业 ↔ 12 张图的粒度）、形象 ID 写入 NPC 数据还是运行时纯哈希派生。人物贴图缓存策略同步显式化：<strong>常驻 256px 低档（≈3MB）、不参与 LRU 挤出、离场不释放</strong>，LRU 仅用于树/店。</p>
+    <ul class="check">
+      <li>任取一个格位，两次会话 / 两小时作息切换后形象一致（确定性成立）；</li>
+      <li>在岗 NPC（1~4 个）全部贴图显示、无圆点残留（验收口径改为"在岗的 1~4 个"，非"30+ 全员"）；</li>
+      <li>doll 12 张 ↔ 职业/姓名的映射规则成文（决策档案落盘，纳入本目录）；</li>
+      <li>作息每小时换人时无"圆点→贴图"切换（图片常驻策略生效）；</li>
+      <li>形象样式与几何时代风格兼容性目测（12 张白底 doll 与深色街道底色的融合度，若不足需垫底/轮廓处理方案）。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <div class="bar"><span class="name">Step 1 — 静态 NPC 贴图（替换几何圆点）</span></div>
+    <p><strong>做</strong>：人物类贴图接入（doll 系列整图，无需动画）；NPC 尺寸/比例定版（腿高世界像素化 + min 钳制实测）；名字标签/气泡跟随锚点位置调整；作息在场/离场切换时贴图正确挂卸。</p>
+    <ul class="check">
+      <li>在岗 NPC（1~4 个/小时轮换）全部贴图，无圆点残留；</li>
+      <li>NPC 与树同格、上下行交错时遮挡正确；</li>
+      <li>黑夜/黄昏叠色下 NPC 观感统一（贴图被 filterLayers 正常压暗）；</li>
+      <li>名字/气泡与贴图头部位置协调（放大 4× 检查）；</li>
+      <li>Casey 视觉裁决：贴纸感 vs 几何时代是否进步、尺寸比例是否成立。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <div class="bar"><span class="name">Step 2 — 程序化变形微动画（方案 B）</span></div>
+    <p><strong>做</strong>：锚点标定（人物图 × 每角色：头区/眼区/臂区/肩颈锚/脚锚——<strong>先做 2~3 个角色试点</strong>，跑通后铺全部人物图）；闭眼/笑眼贴片 1~2 张；分层绘制（身体→臂→头→眼贴片）；相位调度（每 NPC 按 id 哈希定相位，避免齐步走）。</p>
+    <ul class="check">
+      <li>眨眼 2~4s 随机周期，不露馅（放大 4× 逐帧检查无缝隙）；</li>
+      <li>摆手 ±6°、头转 ±3°（仅圆头角色），20fps 低帧率下观感仍自然；</li>
+      <li>与作息制共存：走动/驻留状态有不同微动节奏（驻留=呼吸+眨眼，走动=摆手相位加速）⚠️ 是否增加"走路"动画待议（见 §⑦-B）；</li>
+      <li>帧预算：动画相位计算 ≠ 每帧重绘全图——贴图仍走缓存档位，动画只多 2~4 次小区域 drawImage；</li>
+      <li>屏录 10s 让 Casey 裁决"贴纸感是否消除"。</li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <div class="bar"><span class="name">Step 3 — 按需深化（A / C 择机）</span></div>
+    <p><strong>做</strong>：A 序列帧——仅给"明星角色"（如舞者/小孩/杂耍者）出 4~6 帧大动作（Nano Banana 4×4 / 图生视频抽帧工作流），帧对齐后入管线；C 部件化——仅当 B 的纸片感在个别角色上不可接受时，对该角色拆 2 个部件（眼/臂），<strong>不全身拆件</strong>。</p>
+    <ul class="check">
+      <li>新动画角色与 Step 2 的微动角色同屏共存不违和（帧动画动感强 vs 微动静态的反差控制）；</li>
+      <li>单角色序列帧体积 ≤ 6MB（1024²×4 帧压缩后）且档案入库合规（对齐 components-v4 的 gitignore/README 规则）。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= ⑦ 反方视角 ================= -->
+<section class="card" id="contrarian">
+  <h2><span class="num">⑦</span>反方视角：各方案最大的坑</h2>
+
+  <div class="callout risk">
+    <div class="t">A 序列帧 —— "AI 出帧一致性"是天花板</div>
+    <ul>
+      <li>AI 多帧生成同一角色，<strong>脸型/服装/描边/配色逐帧漂移</strong>是指数级概率事件（4×4 sheet 里 16 帧全对齐是小概率）；参考图/controlnet 能缓解不能根治。</li>
+      <li>弥合手段（生态现状）：角色 LoRA → 图生图多帧；或图生视频抽帧（豆包/Banana 工作流）——但<strong>每帧仍要抠图 + 逐帧锚点对齐</strong>，质检成本高。</li>
+      <li>对本项目现实（修正后口径）：形象池是 12 张 doll × 28 职业的组合空间，<strong>对任意形象集做全量出帧 = 该集 ×8~16 帧生成 + 逐帧质检</strong>，管线直接瘫痪。<strong>只能当特种部队用</strong>（2~3 个明星角色封顶）。</li>
+      <li>单文件体积：base64 后每角色 +13MB 起，与"单文件原型"冲突。</li>
+    </ul>
+  </div>
+
+  <div class="callout risk">
+    <div class="t">B 程序化变形 —— "小幅度即安全，大幅度必穿帮"</div>
+    <ul>
+      <li>旋转的矩形区域边缘会露缝/露底 → 出血边是硬要求；但<strong>出血边太大会把相邻部件（头区出血到手臂）一起旋走</strong> → 标定要精细。</li>
+      <li><strong>非圆头角色做头转会歪脸</strong>（侧脸/帽子/不对称发型）；锚点定错 = 整个角色晃动感。</li>
+      <li>光影矛盾：AI 图自带光源方向，手臂旋 15° 后阴影/高光还朝原方向 → 强烈纸片感。<strong>解法只有"幅度小 + 频率低 + 幅度随角色体型缩放"</strong>（大头娃娃优势：短臂大圆头，小转动就有可爱感）。</li>
+      <li><strong>动作幅度 >10°~30°（如走路摆臂）是 B 的死亡区</strong>——此时要么 A（出帧）要么接受定格；若"走路"需求强烈，应作为 Step 2 后的独立决策（§⑨-6）。</li>
+      <li>额外风险：每帧多 2~4 次 <code>save/translate/rotate/restore</code> 状态切换——<strong>动画只给视口内 NPC 且只给驻留态，不要给所有场景件</strong>（全景时避免状态切换放大）。</li>
+    </ul>
+  </div>
+
+  <div class="callout risk">
+    <div class="t">C 部件化 —— "拆件比生成新图更脏"</div>
+    <ul>
+      <li>自动抠图把手臂从身体上拆干净：像素级不可能（同色相邻/手在身前遮挡），结果必带毛边/残留 → <strong>人工修图成本 &gt; 重新生成</strong>。</li>
+      <li>多张分件图之间描边粗细、阴影方向、高光位置不统一 → 拼起来比整图更"贴纸感"。</li>
+      <li>部件锚点与层级（臂在身前还是身后）每角色一套配置，与 B 相比<strong>工作量翻倍而表现力未必翻倍</strong>——投入升级、感知不升的陷阱。</li>
+      <li>唯一值得做 C 的局部：<strong>脸部表情贴片</strong>（睁眼/闭眼/笑眼/惊眼几张小图替换）——这其实是 B 的"眨眼贴片"的外延，两方案在此重合，统一由 B 管线承载。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= ⑧ 来源链接 ================= -->
+<section class="card" id="sources">
+  <h2><span class="num">⑧</span>来源链接</h2>
+
+  <p class="group-label">动画路线</p>
+  <ul class="links">
+    <li>Making Sprite-based Games with Canvas（James Long，经典 drawImage 教程）：<a href="https://archive.jlongster.com/Making-Sprite-based-Games-with-Canvas" target="_blank" rel="noopener">archive.jlongster.com/Making-Sprite-based-Games-with-Canvas</a></li>
+    <li>创建 HTML5 Canvas Sprite 动画：<a href="https://www.williammalone.com/articles/create-html5-canvas-javascript-sprite-animation" target="_blank" rel="noopener">williammalone.com/articles/create-html5-canvas-javascript-sprite-animation</a></li>
+    <li>2D 为什么用 spritesheet（DrawImage 问题集）：<a href="https://gamedev.stackexchange.com/questions/151936/animation-with-drawimage-vs-canvas" target="_blank" rel="noopener">gamedev.stackexchange.com/questions/151936</a></li>
+    <li>剪纸（cutout/rigged）动画与逐帧动画混用 7 法：<a href="https://motionographer.com/2023/03/21/7-ways-to-mix-frame-by-frame-and-rigged-animation" target="_blank" rel="noopener">motionographer.com/2023/03/21/7-ways-to-mix-frame-by-frame-and-rigged-animation</a></li>
+    <li>Live2D Cubism 官方（部件动画建模/动画模式）：<a href="https://docs.live2d.com/en/cubism-editor-tutorials/animator" target="_blank" rel="noopener">docs.live2d.com/en/cubism-editor-tutorials/animator</a></li>
+    <li>AI 生成同一角色序列帧（Nano Banana 4×4 char sheet 实操）：<a href="https://zhuanlan.zhihu.com/p/1976373168512984947" target="_blank" rel="noopener">zhuanlan.zhihu.com/p/1976373168512984947</a></li>
+    <li>AI 角色序列帧全套流程（豆包图生视频→抽帧→图集）：<a href="https://www.bilibili.com/opus/1102863063822893061" target="_blank" rel="noopener">bilibili.com/opus/1102863063822893061</a></li>
+    <li>独游角色动画用 AI 全流程：<a href="https://www.bilibili.com/video/BV1UheAztEhS" target="_blank" rel="noopener">bilibili.com/video/BV1UheAztEhS</a></li>
+  </ul>
+
+  <p class="group-label">伪 3D / 排序</p>
+  <ul class="links">
+    <li>等距精灵排序的正确姿势（gamedev SE 高赞）：<a href="https://gamedev.stackexchange.com/questions/8151/how-do-i-sort-isometric-sprites-into-the-correct-order" target="_blank" rel="noopener">gamedev.stackexchange.com/questions/8151</a></li>
+    <li>Mazebert TD 的 isometric depth sorting 实战：<a href="https://mazebert.com/forum/news/isometric-depth-sorting--id775" target="_blank" rel="noopener">mazebert.com/forum/news/isometric-depth-sorting--id775</a></li>
+    <li>SDL2 等距教程（painter's algorithm 正讲）：<a href="https://www.parallelrealities.co.uk/tutorials/isometric/isometric1.php" target="_blank" rel="noopener">parallelrealities.co.uk/tutorials/isometric/isometric1.php</a></li>
+    <li>2D 深度排序讨论（z-buffer vs painter）：<a href="https://gamedev.net/forums/topic/470599-isometric-depth-sorting" target="_blank" rel="noopener">gamedev.net/forums/topic/470599-isometric-depth-sorting</a></li>
+  </ul>
+
+  <p class="group-label">性能红线</p>
+  <ul class="links">
+    <li>MDN Optimizing canvas（"不要在 drawImage 里缩放，预缓存多档尺寸"——本文核心论点出处）：<a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas" target="_blank" rel="noopener">MDN Optimizing canvas</a></li>
+    <li>ag-grid 的 Canvas 渲染最佳实践（draw call 数量成本量化）：<a href="https://blog.ag-grid.com/optimising-html5-canvas-rendering-best-practices-and-techniques" target="_blank" rel="noopener">blog.ag-grid.com/optimising-html5-canvas-rendering</a></li>
+    <li>Canvas Batch drawImage（WHATWG wiki，1000 精灵 60fps / 20000 调用 9fps 数据点）：<a href="https://wiki.whatwg.org/wiki/Canvas_Batch_drawImage" target="_blank" rel="noopener">wiki.whatwg.org/wiki/Canvas_Batch_drawImage</a></li>
+    <li>大量 drawImage 变慢的根因（gamedev SE）：<a href="https://gamedev.stackexchange.com/questions/189394/performance-of-many-canvas-drawimage-calls-is-very-slow" target="_blank" rel="noopener">gamedev.stackexchange.com/questions/189394</a></li>
+    <li>IMG vs Canvas 作源的性能差异：<a href="https://gamedev.stackexchange.com/questions/32221/huge-performance-difference-when-using-drawimage-with-img-vs-canvas" target="_blank" rel="noopener">gamedev.stackexchange.com/questions/32221</a></li>
+    <li>Drawing Pixels is Hard（imageSmoothing 取舍）：<a href="https://phoboslab.org/log/2012/09/drawing-pixels-is-hard" target="_blank" rel="noopener">phoboslab.org/log/2012/09/drawing-pixels-is-hard</a></li>
+    <li>50,000 sprites 60fps 的可达性（上限案例）：<a href="https://javascript.plainenglish.io/i-rendered-50-000-sprites-at-60-fps-and-you-can-too-91acd1e18c44" target="_blank" rel="noopener">javascript.plainenglish.io/i-rendered-50-000-sprites-at-60-fps</a></li>
+    <li>Canvas 动画性能优化（中文）：<a href="https://www.freecodecamp.org/chinese/news/canvas-animation-performance-optimization-practice" target="_blank" rel="noopener">freecodecamp.org/chinese/news/canvas-animation-performance-optimization-practice</a></li>
+    <li>Canvas 最佳实践·性能篇（中文）：<a href="https://www.cnblogs.com/fangsmile/articles/14721066.html" target="_blank" rel="noopener">cnblogs.com/fangsmile/articles/14721066</a></li>
+  </ul>
+
+  <p class="group-label">本文档内部素材（方案调研 + 交叉核验）</p>
+  <ul class="links">
+    <li>方案调研原始报告：<code>.cluster/phase4-code-plan/subagent_A-code-plan.md</code></li>
+    <li>反方审稿交叉核验（3 处实锤硬伤出处）：<code>.cluster/phase4-code-plan/review.md</code></li>
+    <li>代码事实基准：<code>integrated.html</code>（STREET_ROWS=20 @L101、getMinVisual @L2650、cells 展开 @L1501-1513、渲染循环 @L1691-1712、scheduleNPCs @L476、spawnNPC/nameCache @L898-925）</li>
+  </ul>
+</section>
+
+<!-- ================= ⑨ 不确定性清单 ================= -->
+<section class="card" id="uncertainty">
+  <h2><span class="num">⑨</span>不确定性清单（待 Casey / 主 Agent 裁决项）</h2>
+  <table>
+    <thead>
+      <tr><th style="width:8%">#</th><th style="width:34%">事项</th><th style="width:38%">现状 / 初值</th><th>裁决人 / 时机</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="c">1</td><td>draw call 上限跨设备差异大（1000~20000 间都有报告）</td><td>本机（P14s）无基准数据</td><td>Step 0 前置：做 3 秒基准页（N 张贴图循环绘制，取掉帧阈值）</td></tr>
+      <tr><td class="c">2</td><td>NPC 贴图显示尺寸（腿高多少世界像素）</td><td>初值 60~90 世界 px</td><td>Casey 视觉定版（Step 1 前）</td></tr>
+      <tr><td class="c">3</td><td>非圆头角色是否参与头转</td><td>建议首批只做眨眼+摆手；头转仅限圆头角色</td><td>Casey（Step 2 试点 2~3 角色时）</td></tr>
+      <tr><td class="c">4</td><td>贴图边缘渐隐方式（globalAlpha vs clip）</td><td>推荐选项 1 保持现状起步</td><td>Step 0 落地后看实际效果，Casey</td></tr>
+      <tr><td class="c">5</td><td>店贴图"门锚点格"人工标定</td><td>现有数据无此字段</td><td>Step 0 期间人工标定（脚本辅助可视化）</td></tr>
+      <tr><td class="c">6</td><td>是否增加"走路摆臂"（振幅 &gt;10°）动画</td><td>属 B 的死亡区；需求强烈应转 A 出帧而非硬做</td><td>Casey（Step 2 验收后决策）</td></tr>
+      <tr><td class="c">7</td><td>AI 拆件（C 方案）质量无实测样本</td><td>无样本</td><td>若启动 C：先做 1 角色拆件试验再评估</td></tr>
+      <tr><td class="c">8</td><td>NPC 尺寸改"固定腿高 × scale"后的 min 显示钳制</td><td>全景 27px vs 现状圆点 12px，方向待实测</td><td>Step 1 实测 + Casey</td></tr>
+      <tr><td class="c">9</td><td>形象映射粒度：28 职业 ↔ 12 张 doll 图（是否挂钩职业/性格）</td><td>最省事路径：col_row 确定性哈希轮换</td><td>Step 0.5 期间主 Agent + Casey 定规则</td></tr>
+      <tr><td class="c">10</td><td>12 张白底 doll 与深色街道底色的融合度（垫底/轮廓处理）</td><td>白底图未接入过，融合度未知</td><td>Step 0.5 目测检验（验收项已含）</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  如是 · Nuwa 2.0 · 设计决策档案<br>
+  素材：.cluster/phase4-code-plan/subagent_A-code-plan.md × review.md ｜ 成文：2026-08-25 ｜
+  三处实锤硬伤（20 行 / 0.45 / 712 格 / 2100 calls / 6800 数组）已全部落实；阳台 64×24、doll 12 张、在岗 1~4 个、人物图常驻缓存等勘误已并入 §②⑤⑥
+</footer>
+
+</div>
+</body>
+</html>

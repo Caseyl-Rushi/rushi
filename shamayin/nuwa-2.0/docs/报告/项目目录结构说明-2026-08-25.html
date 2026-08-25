@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 项目目录结构说明（2026-08-25 整理后）</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--blue:#4a7a9b;--text:#c4c0b2;--dim:#5a5a4a;--warn:#b08050;--red:#e07070;--redbg:#2a1414;--redborder:#4a2424}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;padding:2rem 1rem}
+.wrap{max-width:960px;margin:0 auto}
+h1{color:var(--accent);font-size:1.5rem;margin-bottom:.3rem}
+.sub{color:var(--dim);font-size:.85rem;margin-bottom:2rem}
+h2{color:var(--accent);font-size:1.1rem;margin:2.2rem 0 .8rem;border-left:3px solid var(--accent);padding-left:.6rem}
+h3{color:var(--text);font-size:.9rem;margin:1.2rem 0 .5rem}
+p{font-size:.9rem;margin-bottom:.6rem}
+ul,ol{font-size:.85rem;margin:0 0 .8rem 1.4rem}
+li{margin-bottom:.3rem}
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:1rem 0}
+th,td{border:1px solid var(--border);padding:.5rem .6rem;text-align:left;vertical-align:top}
+th{background:#12100c;color:var(--dim);font-weight:600;font-size:.75rem}
+td.num,th.num{text-align:right;white-space:nowrap}
+.code{background:#12100c;border:1px solid var(--border);border-radius:8px;padding:1rem;font-family:Consolas,"Courier New",monospace;font-size:.78rem;line-height:1.55;overflow-x:auto;margin:.8rem 0;white-space:pre;color:#b8b4a6}
+.badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:3px;background:#1a2a10;color:var(--green);border:1px solid #2a3a1a;margin-left:.4rem}
+.badge.warn{background:#2a1a10;color:var(--warn);border:1px solid #3a2a1a}
+.badge.red{background:var(--redbg);color:var(--red);border:1px solid var(--redborder)}
+.badge.blue{background:#12202a;color:#7ab8d8;border:1px solid #1a3a4a}
+blockquote{border-left:3px solid var(--border);padding:.4rem .8rem;color:var(--dim);font-size:.82rem;margin:.6rem 0}
+.danger-table{background:var(--redbg);border-color:var(--redborder)}
+.danger-table th{background:#1a0e0e;color:var(--red)}
+.danger-table td.danger-name{color:var(--red);font-weight:600}
+.del-note{background:var(--redbg);border:1px solid var(--redborder);border-radius:8px;padding:.8rem 1rem;color:#e0b0b0;font-size:.85rem;margin:1rem 0}
+.del-note b{color:var(--red)}
+.hl-green{color:var(--green);font-weight:600}
+.hl-gold{color:var(--accent);font-weight:600}
+kbd{background:#12100c;border:1px solid var(--border);border-radius:3px;padding:1px 6px;font-family:Consolas,monospace;font-size:.75rem;color:var(--accent)}
+.footer{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--border);color:var(--dim);font-size:.75rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>如是 · 项目目录结构说明</h1>
+<div class="sub">nuwa-2.0 全目录整理归档完成 · 2026-08-25 · 整理范围：1149 个文件 / 约 2008.7 MB · 辅助快照：_scan_files.csv（1149 行）</div>
+
+<h2>一、整理结论（一句话）</h2>
+<p>本次整理把 <b>475 个调试脚本与临时产物</b>从活体目录请进历史归档，将 docs/ 按语义分为五类、training/ 根目录收拢三区、scripts/ 并入原型区——<b>根目录叙事从此清晰：live（活的）+ docs（想清楚的）+ training（正在养的）+ archive（历史）</b>。所有动作均为纯 <kbd>Move-Item</kbd>，未改任何文件内容，git 与快照均可回溯。</p>
+
+<h2>二、整理前后对比</h2>
+<table>
+<tr><th>目录</th><th class="num">整理前</th><th class="num">整理后</th><th>关键变化</th></tr>
+<tr><td><b>live/</b></td><td class="num">497 个文件</td><td class="num"><span class="hl-gold">6 个文件</span></td><td>474 个 `_` 调试脚本 → archive/；10 个 core/verify 配对 → live-legacy-modules/；5 个旧 HTML → live-legacy-html/；bak 备份 → backups/。仅剩 integrated.html + techdebt.md + assets/bg/×4</td></tr>
+<tr><td><b>docs/</b></td><td class="num">91 个文件（扁平混居）</td><td class="num">91 个文件（五类分置）</td><td>新增 gdd/（9）、规划/（含 _archive/ 旧计划 7 份）、设计决策/（35）、报告/（13）、素材/（7）；根仅留 readme.md + techdebt.md</td></tr>
+<tr><td><b>training/</b></td><td class="num">根目录混 18 文档 + 2 脚本 + 2 zip</td><td class="num">根目录清空</td><td>文档 → _docs/（16）、ps1 → _scripts/（2）、zip → _zips/（159.5 MB，删留待定）</td></tr>
+<tr><td><b>scripts/</b></td><td class="num">独立目录 4 文件</td><td class="num">—（已并入）</td><td>整体并入 prototype/_legacy-server/（与 prototype 同代同族）</td></tr>
+<tr><td><b>archive/</b></td><td class="num">26 个旧原型文件</td><td class="num">+5 个新增子类</td><td>新增 live-debug-2026-08 / live-legacy-modules / live-legacy-html / reorg-scripts / backups</td></tr>
+<tr><td><b>rushiyuanxing/</b></td><td class="num">41 个文件（含 .godot 缓存 8.1 MB）</td><td class="num">暂不变</td><td>.godot/ 列入删除候选（红，待 Owner）</td></tr>
+</table>
+
+<h2>三、最终目录树</h2>
+<div class="code">nuwa-2.0/
+├── live/                            # 活体产品目录（唯一入口）
+│   ├── integrated.html              # 唯一产品 · 自包含单文件（零外部引用）
+│   ├── techdebt.md                  # 技术债清单（与 docs/techdebt.md 待人工合并）
+│   └── assets/bg/                   # 4 张背景图（产品资源）
+│
+├── docs/                            # 唯一文档区
+│   ├── gdd/                         # 游戏设计文档 gdd-01 ~ 09
+│   ├── 规划/                        # 当前主线：三个月诞生计划-进度更新(08-13/15)、
+│   │   │                            #   如是-项目状态与决策档案(08-25)、todo、想法汇总 等
+│   │   └── _archive/                # 被取代的旧计划：开发计划/两周计划/
+│   │                                #   三个月诞生计划-08-04/两个月作战计划-08-04/两个月路线图（7 份）
+│   ├── 设计决策/                    # 论证-* 系列、架构决策、三层空间布局、相控阵实体层 等（35）
+│   ├── 报告/                        # 回响系统报告、工作整理、训练集清单、各图册 等（13）
+│   ├── 素材/                        # NPC 台词编辑表、画师需求、街道居民册、概念文案 等（7）
+│   ├── 周报/                        # （原位，5 份）
+│   ├── 如是·公开日志/               # （原位，1 份）
+│   ├── readme.md
+│   └── techdebt.md
+│
+├── training/                        # AI 训练资产（不入库，git 忽略）
+│   ├── components/ components-t/ components-v4/ components-v4-t/  # 组件 PNG 图库（205）
+│   ├── models/                      # 5 × .safetensors（含 rushi-style-v4 定稿）
+│   ├── train-set/ -clean/ -v4/ -v4b/ -v4b-final/                   # 训练集五版演进（186），保留现状
+│   ├── v4-参考池/                    # 参考图（32）
+│   ├── _docs/                       # 指引/规范/工作单（16）：组件生产器规范 v1/v2、
+│   │                                #   触手/liblibai 训练指引、v4 训练集方案、训练日志 等
+│   ├── _scripts/                    # 抠图脚本、清洗脚本 ps1（2）
+│   └── _zips/                       # train-set-v4b-final.zip + 如是训练集-26张.zip（159.5 MB，
+│                                    #   与已解压目录重复 → 删除候选，待 Owner）
+│
+├── assets/concept-art/              # 视觉概念资产（原位）
+├── 展示/                            # 展示用 HTML 存档（原位）
+├── prototype/                       # P1~P5 原型验证引擎（07-27 冻结）
+│   └── _legacy-server/              # 旧代 Node 服务端脚本（原 scripts/：array-engine、
+│                                    #   server、thoroughfare + test）
+├── rushiyuanxing/                   # Godot 试做项目（源码保留；.godot/ 缓存 → 删除候选）
+│
+└── archive/                         # 历史归档区
+    ├── live-debug-2026-08/          # 原 live/ 调试与临时产物（475 个，按前缀 6 类）：
+    │   ├── fix/                     #   _fix* ×258   一次性改文件脚本
+    │   ├── dbg/                     #   _dbg* ×38    调试打印
+    │   ├── show/                    #   _show* ×35   状态查看
+    │   ├── find/                    #   _find* ×35   代码检索
+    │   ├── chk/                     #   _chk* ×17    检查脚本
+    │   └── misc/                    #   ×86          杂项（含 _t_out*.txt、.openclaw_tmp_check.js 等）
+    ├── live-legacy-modules/         # 10 个早期模块（breath/danyuan/nuwa/sophon/thoroughfare
+    │                                #   × core/verify 配对，08-03 代）
+    ├── live-legacy-html/            # 5 个旧代单页（sophon/hello-world/debug-minimal/
+    │                                #   fuguang-verify/piying-verify）
+    ├── reorg-scripts/               # 6 个 _reorg*.ps1（GBK/BOM 双份，已执行完的迁移脚本）
+    ├── backups/                     # integrated.html.bak-2026-08-15 等备份
+    └── （既有 26 个第一代旧原型文件：茉莉花街道系列、阵元系列 等，原位不动）</div>
+
+<h2>四、各目录用途与时间跨度</h2>
+<table>
+<tr><th>目录</th><th>用途</th><th class="num">文件数</th><th>时间跨度</th><th>状态</th></tr>
+<tr><td>live/</td><td>活体产品：integrated.html 为唯一入口（自包含、零外部引用），assets/bg/ 为产品背景图</td><td class="num">6</td><td>07-31 ~ 08-25</td><td><span class="badge">活跃</span></td></tr>
+<tr><td>docs/</td><td>唯一文档区：gdd 设计文档、规划（含 _archive 旧计划）、设计决策、报告、素材、周报、公开日志</td><td class="num">91</td><td>07-27 ~ 08-25</td><td><span class="badge">活跃</span></td></tr>
+<tr><td>training/</td><td>AI 训练资产：组件 PNG 图库（205）、模型（5）、五版训练集（186）、参考池（32）+ _docs/_scripts/_zips 收拢区</td><td class="num">448</td><td>08-21 ~ 08-25</td><td><span class="badge">演进中</span></td></tr>
+<tr><td>assets/concept-art/</td><td>视觉概念资产</td><td class="num">14</td><td>07-27 ~ 08-13</td><td><span class="badge">稳定</span></td></tr>
+<tr><td>展示/</td><td>展示用 HTML 存档</td><td class="num">7</td><td>07-27 ~ 08-13</td><td><span class="badge">稳定</span></td></tr>
+<tr><td>prototype/</td><td>P1~P5 原型验证引擎（07-27 冻结）+ _legacy-server/（scripts/ 并入）</td><td class="num">25</td><td>07-27/28</td><td><span class="badge">冻结</span></td></tr>
+<tr><td>rushiyuanxing/</td><td>Godot 试做项目（scenes/assets/scripts/project.godot 源码保留）</td><td class="num">41</td><td>07-27</td><td><span class="badge warn">含删除候选</span></td></tr>
+<tr><td>archive/</td><td>历史归档：本次 5 个新子类 + 既有第一代旧原型（茉莉花街道、阵元系统等 26 份）</td><td class="num">~500</td><td>07-27 起</td><td><span class="badge blue">只读</span></td></tr>
+</table>
+
+<h2>五、归档策略说明</h2>
+<h3>5.1 调试脚本时代已结束（归档依据）</h3>
+<ul>
+<li>全部 <kbd>_*.js</kbd> 最后修改日为 <b>08-21</b>；integrated.html 最后修改日为 <b>08-25</b>，其后 4 天无任何新调试脚本——信号明确：调试脚本时代结束。</li>
+<li>归档前已对 live/ 全部 6 个 HTML 做过逐文件引用扫描（src/href/动态加载）：<b>0 处外部引用</b>，integrated.html 完全自包含。移动任何 <kbd>_*.js</kbd> 均不破坏运行；唯一约束是 core/verify 配对已同目录移动（相对路径依赖）。</li>
+<li>475 个调试与临时产物按前缀归入 <kbd>archive/live-debug-2026-08/</kbd> 六类：fix 258 / dbg 38 / show 35 / find 35 / chk 17 / misc 86（另有 _reorg*.ps1 ×6 → reorg-scripts/，bak → backups/）。</li>
+</ul>
+<h3>5.2 docs/ 五类分组原则</h3>
+<ul>
+<li>按「读者怎么找」而非「文件怎么来」分类：设计定义 → gdd/；正在执行的计划与决策 → 规划/；论证与取舍 → 设计决策/；阶段性总结与产出 → 报告/；创作素材 → 素材/。</li>
+<li>被取代的旧计划（07-27 开发计划、两周计划、08-04 三代计划）统一入 <kbd>规划/_archive/</kbd>，<b>不删除、只挪窝</b>；当前主线为「三个月诞生计划-进度更新 08-13/15」+「如是-项目状态与决策档案 08-25」。</li>
+<li>html/md 成对文档 13 组为既有工作惯例（md 源 + html 渲染版），保留不拆。</li>
+</ul>
+<h3>5.3 training/ 收拢三区</h3>
+<ul>
+<li>根目录 18 份指引/规范/工作单文档 → <kbd>_docs/</kbd>；2 个 ps1（抠图、清洗）→ <kbd>_scripts/</kbd>；2 个 zip → <kbd>_zips/</kbd>。资产目录从此只装资产；流程文档另有其屋。</li>
+<li>components/models/train-set 各版本属训练工作流演化（v4/v4b/v4b-final 迭代替换），由训练环节自己管理，<b>保留现状</b>。</li>
+</ul>
+<h3>5.4 不动清单（最优解即现状）</h3>
+<ul>
+<li>integrated.html（唯一产品，08-25 仍活跃）；assets/、展示/、archive/ 既有结构；rushiyuanxing/ 源码部分；prototype/（冻结）。</li>
+</ul>
+
+<h2>六、删除候选清单（红色，待 Owner 确认）</h2>
+<div class="del-note"><b>⚠ 以下条目仅在 Owner 明确批准后执行。</b>执行前必须先 <kbd>git commit</kbd> 当前状态；zip 类删除前建议先做 zip 内清单与已解压目录的哈希比对，确认重复再删。删除省空间合计约 <b>168 MB</b>。</div>
+<table class="danger-table">
+<tr><th>候选</th><th class="num">大小</th><th>理由</th><th>前置条件</th><th>状态</th></tr>
+<tr><td class="danger-name">rushiyuanxing/.godot/</td><td class="num">8.1 MB</td><td>Godot 编辑器缓存，可自动再生成；不影响 project.godot 等源码</td><td>确认不再需要该项目的编辑器缓存</td><td><span class="badge red">待 Owner</span></td></tr>
+<tr><td class="danger-name">training/_zips/train-set-v4b-final.zip</td><td class="num">132.9 MB</td><td>与 train-set-v4b-final/ 目录重复；决策档案标注「仅备份，不用于训练」</td><td>哈希比对确认一致</td><td><span class="badge red">待 Owner</span></td></tr>
+<tr><td class="danger-name">training/_zips/如是训练集-26张-2026-08-21.zip</td><td class="num">26.6 MB</td><td>与 train-set/ 目录重复</td><td>哈希比对确认一致</td><td><span class="badge red">待 Owner</span></td></tr>
+</table>
+<blockquote>另外一条人工待办（非删除）：docs/techdebt.md（08-04，1.4 KB）与 live/techdebt.md（08-11，0.9 KB）内容部分重复，建议核对差异后合并保留一份至 docs/。</blockquote>
+
+<h2>七、回滚方式</h2>
+<ul>
+<li><b>git 全程可回溯</b>：仓库「如是AI」已提交本次整理，<kbd>git log</kbd> 可见提交 <kbd>ccbfca0</kbd>「文件归类整理+纪律收尾」；任何路径恢复 = <kbd>git checkout</kbd> 该提交前的快照，或按提交内完整路径反查。</li>
+<li><b>全量快照</b>：整理前生成 <kbd>_scan_files.csv</kbd>（1149 行，含每个文件的路径/大小/时间），可作为人工核对与精确定位原路径的依据。</li>
+<li><b>纯移动、零破坏</b>：全部动作均用 <kbd>Move-Item</kbd>（非 COPY+DELETE），未改动任何文件内容；唯一约束（core/verify 相对路径依赖）已按配对同目录移动处理。</li>
+</ul>
+
+<h2>八、统计口径备注</h2>
+<ul>
+<li>本次整理追求的是<b>目录可读性</b>而非省空间：live/ 归档的 475 个调试文件总量仅约 0.8 MB；占空间大头（约 1.96 GB）在 training/ 资产本体；真正省空间需等 §6 删除候选（约 168 MB）。</li>
+<li>live/ 497 → 6 个文件（+assets/bg 4 图 = 8 项）；docs/ 91 个文件五类分置后计数不变；training/ 448 个文件计数不变（仅挪位）。</li>
+</ul>
+
+<div class="footer">如是 · 项目目录结构说明 2026-08-25 · 依据：subagent_C 文件盘点报告 + 整理后实地核验（archive 六类计数 / docs 五类 / training 三区 / prototype._legacy-server 均逐一确认）· git ccbfca0</div>
+</div>
+</body>
+</html>

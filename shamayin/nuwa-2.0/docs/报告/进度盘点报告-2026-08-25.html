@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如是 · 进度盘点报告 2026-08-25</title>
+<style>
+:root{--bg:#161410;--card:#1e1c16;--border:#2a2820;--accent:#d4a574;--green:#5a8a3a;--blue:#4a7a9b;--text:#c4c0b2;--dim:#5a5a4a;--warn:#b08050;--red:#c04040}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;padding:2rem 1rem}
+.wrap{max-width:960px;margin:0 auto}
+h1{color:var(--accent);font-size:1.5rem;margin-bottom:.3rem}
+.sub{color:var(--dim);font-size:.85rem;margin-bottom:2rem}
+h2{color:var(--accent);font-size:1.1rem;margin:2.2rem 0 .8rem;border-left:3px solid var(--accent);padding-left:.6rem}
+h3{color:var(--text);font-size:.9rem;margin:1.2rem 0 .5rem}
+p{font-size:.9rem;margin-bottom:.6rem}
+ul,ol{font-size:.88rem;margin:.4rem 0 .8rem 1.4rem}
+li{margin-bottom:.35rem}
+table{width:100%;border-collapse:collapse;font-size:.82rem;margin:1rem 0}
+th,td{border:1px solid var(--border);padding:.5rem .6rem;text-align:left;vertical-align:top}
+th{background:#12100c;color:var(--dim);font-weight:600;font-size:.75rem;white-space:nowrap}
+tr:nth-child(even) td{background:#1b1914}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:.78rem;color:#c8b898;word-break:break-all}
+.callout{border:1px solid var(--border);border-left:4px solid var(--accent);background:var(--card);border-radius:8px;padding:1rem 1.1rem;margin:1rem 0;font-size:.88rem}
+.callout.green{border-left-color:var(--green)}
+.callout.warn{border-left-color:var(--warn)}
+.callout.red{border-left-color:var(--red)}
+.callout .t{font-weight:700;color:var(--accent);display:block;margin-bottom:.3rem}
+.callout.green .t{color:var(--green)}
+.callout.warn .t{color:var(--warn)}
+.callout.red .t{color:var(--red)}
+.badge{display:inline-block;font-size:.72rem;padding:2px 8px;border-radius:3px;margin-left:.3rem;white-space:nowrap}
+.b-done{background:#1a2a10;color:#8aba6a;border:1px solid #2a3a1a}
+.b-ongoing{background:#1a1f2a;color:#7aa8db;border:1px solid #2a3545}
+.b-swait{background:#2a1a10;color:var(--warn);border:1px solid #3a2a1a}
+.b-date{background:#12100c;color:var(--dim);border:1px solid var(--border)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:1rem 0}
+.kp{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.7rem .8rem;text-align:center}
+.kp .v{font-size:1.25rem;font-weight:700;color:var(--accent)}
+.kp .k{font-size:.72rem;color:var(--dim)}
+.kp .v.green{color:#8aba6a}.kp .v.red{color:#d08070}.kp .v.blue{color:#7aa8db}
+.flow{background:#12100c;border:1px solid var(--border);border-radius:8px;padding:1rem 1.2rem;font-size:.85rem;margin:.8rem 0;line-height:2}
+.flow b{color:var(--accent)}
+.footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);color:var(--dim);font-size:.75rem;line-height:1.9}
+.note{font-size:.78rem;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>如是 · 进度盘点报告</h1>
+<div class="sub">审计版 v1.0 · 2026-08-25 · 审计窗口 8-19 → 8-25 · 数字截至 2026-08-25 22:40 · 审计方法：档案第八节 + 8-25 交接速览 + 训练日志 + memory 8-22/8-24 + git 实测（目录/图片通道/模型归档/提交历史，数字全部实测，不猜）</div>
+
+<h2>〇、结论先行</h2>
+
+<div class="callout green"><span class="t">总判定：本周主线全部计划内推进，无「被动失控」的滞后</span>
+8-21 → 8-25，训练闭环打通（队列 101 位 → 错峰 1 位）、v3 水印根因实锤并落位、v4 归档定稿、决策档案建立、组件生产正式启动并产出首批——主线按计划推进或主动调整。</div>
+
+<div class="callout red"><span class="t">真滞后（仅两个半）：组件全类生产 + 贴图重接，是一条串联链</span>
+① <b>组件全类生产</b>只完成 2/6 类（树/店，23/48 张，约 48%），人物/信物/场景件/灯四类仍为 0 张——最实质的超期项；② <b>贴图接入第二阶段</b> 8-24 接入→8-25 再接入→同日 Revert 后挂起至今，属 Casey 主动裁决挂起，但它是 Casey 最关心的「画面活起来」；③ 萤火巷分区规划 8-21 后零进展（决策等待）。贴图重接严格依赖 ① 完成（档案决策 #7/8-25 裁决），故<b>真正的滞后是一条串联链：全类组件生产 → 贴图重接</b>。</div>
+
+<div class="callout warn"><span class="t">另两处需留意的发现（详见后文）</span>
+<b>数字失真：</b>交接速览记 components/ 129 张、components-t/ 51 张，实测为 <b>78 张（白底 RGB）与 74 张（全部真透明 RGBA）</b>，以实测为准。<b>git 纪律漏洞：</b>8-21 产出的两份关键方案文档至今 untracked 未入库，训练日志.md、v4训练集方案-08-23.md 有未提交修改，cron 曾一次推送 50 个积压提交。</div>
+
+<div class="kpi">
+<div class="kp"><div class="v green">40 个</div><div class="k">8-21 起提交数（git log -40 覆盖 8-19→8-25）</div></div>
+<div class="kp"><div class="v">23/48</div><div class="k">组件生产达成率（按张计 ≈48%；按类计 2/6 ≈33%）</div></div>
+<div class="kp"><div class="v blue">2/6 类</div><div class="k">已生产组件类别（树 17 + 店 6）</div></div>
+<div class="kp"><div class="v red">4 类 0 张</div><div class="k">人物 / 信物 / 场景件 / 灯（全类滞后的核心）</div></div>
+</div>
+
+<h2>一、本周时间线（8-21 → 8-25，提交历史实测）</h2>
+<table>
+<tr><th>日期</th><th>主线</th><th>关键提交</th><th>里程碑判定</th></tr>
+<tr><td class="mono">8-19 夜</td><td>训练集 v2（参考图退役，改文生图）</td><td class="mono">3843fd9</td><td>前置铺垫</td></tr>
+<tr><td class="mono">8-20</td><td>训练集筛选 26 张定稿、大头娃娃专题 12 张、背景图册 61-64、组合方案</td><td class="mono">80fbeb9 … b6dbafe</td><td>素材定稿</td></tr>
+<tr><td class="mono">8-21</td><td><b>训练闭环打通：</b>15:40-50 首次 LoRA 提交（队列 <b>101 位</b>）→ 当晚 v1 完成、验证 4/4 风格达标；背景层接入 + 三连修复（兜底/盖底/视差方向）；触手训练包</td><td class="mono">6e77c06, cf17fcb, 45c5be3, cf5ceab, 0f55212, a2449c7, 8c8cc94</td><td><span class="badge b-done">✅ 训练闭环打通</span><br><span class="badge b-done">✅ 背景层 = 当日基线</span></td></tr>
+<tr><td class="mono">8-22 凌晨</td><td><b>水印根因实锤</b>（训练集带水印被学成特征）→ 清洗 26 张裁右下 12% → 00:45 重训（队列 <b>1 位</b>，错峰数据点 2）→ v2 部署延迟虚惊 → v3 02:43 验证 4/4 无水印 → 02:50 归档；01:21 存档教训；01:27 暂缓买卡；03:44 视觉定调「低多边形骨架 + 微缩模型质感」</td><td class="mono">（训练日志记录）</td><td><span class="badge b-done">✅ v3 正式模型落位</span><br><span class="badge b-done">✅ 错峰策略实锤</span></td></tr>
+<tr><td class="mono">8-23</td><td>无代码提交（git 时间线空白）；v4 训练集配比方案起草（文件修改未提交）</td><td class="mono">—</td><td><span class="badge b-swait">⚠️ 全天无产出落盘（方案期）</span></td></tr>
+<tr><td class="mono">8-24</td><td>12:06-12:07 资产分库（.gitignore + 解除训练集跟踪）；12:11-12:26 <b>NPC 贴图管线五连</b>（组件打通/动画首层/修三 bug/容错/诊断）；14:06-14:08 调试参数；14:11 回退 → 14:23 修正回退目标 → 14:26 <b>31acbbb 滑动补格根治 = 当前代码基线</b>；15:52 Qwen-Image 定位「参考图制造机」；16:20/17:05 参考池两批收录 30 张；18:33 <b>v4 归档定稿（三问全过）</b></td><td class="mono">885787d, 8b39605, 5b05c14, b402f7f, 993d8a3, 6f7c30c, 490600b, 5c28971, 1397c6d, 31acbbb, 55100dd, 5d1fe43</td><td><span class="badge b-done">✅ v4 定稿</span><br><span class="badge b-done">✅ 参考池 30 张</span><br><span class="badge b-swait">⚠️ 贴图管线当天尝试 → 回退（返工）</span></td></tr>
+<tr><td class="mono">8-25</td><td>15:06 恢复贴图管线（228e698）→ 15:17 更正 v4 无需重训（误读旧日记教训）→ 15:18 规范 v2 → 15:24 周报 cron 实测通过 → 15:33 <b>Casey 指示今日不动代码，Revert（d3aeb52）</b> → 15:40 交接速览 → 16:33 规范 v2.1 五段式回归 → 16:50 <b>决策档案建立</b>（2212d30）→ 16:56 档案更新 + 生产启动登记（ff30484）→ 17:48 <b>三角验证入库</b>（07a9ed8：树6+店6 透明底）→ 17:49 README 入库 + gitignore 豁免（af55ea6）→ 17:51 <b>第二批</b>（6fcb2bf：树+11，透明底 23 张全套）→ 22:29 提示词增强库六类模板（d187eb3，当前 HEAD）</td><td class="mono">aa27b1f, 88c184e, 5489267, 228e698, d3aeb52, 0411f6d, 2212d30, ff30484, 07a9ed8, af55ea6, 6fcb2bf, d187eb3</td><td><span class="badge b-done">✅ 档案 = 唯一权威</span><br><span class="badge b-done">✅ 组件生产正式启动并产出首批</span></td></tr>
+</table>
+<p class="note">8-21 起提交数：40 个（git log -40 恰好覆盖 8-19 至 8-25，其中 8-21 起 ≥34 个）。8-25 当天节奏最密集：档案建立 → 生产启动 → 三角验证 → 第二批 → 提示词增强库，5 小时内推进 4 个提交（07a9ed8 → d187eb3）。</p>
+
+<h2>二、档案第八节待办逐条状态（对照实测）</h2>
+<table>
+<tr><th>#</th><th>档案待办</th><th>状态</th><th>实测证据</th></tr>
+<tr><td>1</td><td>决策档案建立</td><td><span class="badge b-done">✅ 已完成</span></td><td class="mono">2212d30（16:50）+ ff30484（16:56）；docs/「如是-项目状态与决策档案.md/html」存在</td></tr>
+<tr><td>2</td><td>生成规范 v2.2（基座政策，五段式）</td><td><span class="badge b-done">✅ 已完成</span></td><td class="mono">aa27b1f（v2 四段）→ 0411f6d（v2.1 五段回归）→ 2212d30（v2.2 基座政策）；档案决策 #10</td></tr>
+<tr><td>3</td><td>components-v4/ 六类目录</td><td><span class="badge b-done">✅ 已完成</span></td><td class="mono">training/components-v4/ 实测 6 子目录（人物/信物/场景件/店/树/灯），其中 4 类仅有 .gitkeep 占位</td></tr>
+<tr><td>4</td><td>组件生成工作单 v4 版</td><td><span class="badge b-done">✅ 已完成</span></td><td class="mono">5489267（「0 试权重 → 1 三角验证 → 2 批量全类 6 类 48 张目标」）</td></tr>
+<tr><td>5</td><td><b>组件生产正式开始</b></td><td><span class="badge b-ongoing">🎯 进行中（48%）</span></td><td class="mono">components-v4/ 白底 <b>23 张</b>（树17+店6）+ components-v4-t/ 透明底 <b>23 张</b>（树17+店6，全部 RGBA 真透明）；<b>人物/信物/场景件/灯 = 0 张</b>；对照工作单 48 张目标 ≈ 23/48</td></tr>
+<tr><td>6</td><td>贴图接入第二阶段</td><td><span class="badge b-swait">⏳ 挂起中（符合裁决）</span></td><td class="mono">live/integrated.html 214KB，最后修改 8-25 15:33:26 = d3aeb52 Revert；git 工作区该文件干净 → 代码停在 31acbbb，管线未重接</td></tr>
+<tr><td>7</td><td>萤火巷土地分区规划</td><td><span class="badge b-swait">⏳ 未启动（无新提交）</span></td><td class="mono">仅 docs/萤火巷土地规划方案-2026-08-21.md/html 存在（且 untracked）</td></tr>
+<tr><td>8</td><td>cron 保持现状</td><td><span class="badge b-done">✅ 已完成</span></td><td class="mono">8-25 15:24 手动实测通过（周报 2026-08-29.md 生成并入提交 88c184e）；timeout 300→900s</td></tr>
+</table>
+
+<h3>附：交接速览「下一步待办」6 条对照（8-25 15:40 版）</h3>
+<table>
+<tr><th>#</th><th>待办</th><th>状态</th><th>说明</th></tr>
+<tr><td>1</td><td>生成规范升级 v2</td><td><span class="badge b-done">✅ 已完成</span></td><td>已到 v2.2（含一次返工：v2.1 删风格词丢几何实测，五段式回归）</td></tr>
+<tr><td>2</td><td>组件库 v4 重建（v4 重出 → 三角验证 → 入库）</td><td><span class="badge b-ongoing">🎯 进行中</span></td><td>三角验证 ✅（07a9ed8）、第二批 ✅（6fcb2bf，树17店6）；<b>全类批量（4 类）未开始</b></td></tr>
+<tr><td>3</td><td>贴图接入第二阶段（大头娃娃 → 部件动画）</td><td><span class="badge b-swait">⏳ 挂起</span></td><td>Casey 16:55 裁决：等 v4 组件批出来再接；代码纪律：先论述后动码</td></tr>
+<tr><td>4</td><td>萤火巷规划图（分区）</td><td><span class="badge b-swait">⏳ 未动</span></td><td>等 Casey 定旅程章节</td></tr>
+<tr><td>5</td><td>性能优化（视口裁剪）</td><td><span class="badge b-swait">⏳ 未触发</span></td><td>31acbbb 根治后卡顿未复发，任务按需待命</td></tr>
+<tr><td>6</td><td>cron 后台事项</td><td><span class="badge b-done">✅ 已修复</span></td><td>15:24 实测通过；遗留 1 小项：周报文件名日期用了 prompt 示例（2026-08-29.md 应为实际日期），待改 prompt</td></tr>
+</table>
+
+<h2>三、滞后项清单（含原因归类）</h2>
+<table>
+<tr><th>滞后项</th><th>现状</th><th>原因归类</th><th>细节</th></tr>
+<tr>
+<td><b>① 组件全类生产</b><br><span class="badge b-swait">最实质滞后</span></td>
+<td>仅树/店 2 类 23 张；人物/信物/场景件/灯 4 类 0 张</td>
+<td><b>优先级调整 + 返工</b></td>
+<td>8-22 曾计划「v3 首期组件库（树10/店8/灯4/信物12/人物6）」，被 8-23/24 视觉方向调整（→v4）作废重排；8-25 重启后 5 小时只推进到树/店两类（LiblibAI 出图-抠图-入库为半自动节奏，一次 6-11 张）。注：三角验证后直接进入批量，属计划内加速，但四类占比维持 0 说明 <b>生产尚未铺开</b></td>
+</tr>
+<tr>
+<td><b>② 贴图接入第二阶段</b><br><span class="badge b-ongoing">Casey 最关心项</span></td>
+<td>8-24 接入 → 8-25 再接入 → 同日 Revert，此后未重接</td>
+<td><b>决策等待（主动挂起）</b></td>
+<td>Casey 8-25 裁决「组件库 = 当前根基，管线等 v4 组件批出来再接」；另 8-25 验收时他看到旧页面（缓存/线上版），触发「今天不动代码」+ 新规矩「先论述后动码」。<b>非技术阻塞</b>——管线、动画、容错此前全部跑通。此为 Casey 最关心的「画面活起来」，重接依赖 ① 完成</td>
+</tr>
+<tr>
+<td><b>③ 萤火巷土地分区</b></td>
+<td>8-21 方案文档后零进展</td>
+<td><b>决策等待</b></td>
+<td>依赖 Casey 定旅程章节（8-21 方案：Casey 定章节 → ASCII 图 → zoneFor 改造）；本周主线被训练/模型/生产占用，属计划顺延</td>
+</tr>
+<tr>
+<td><b>④ 文档入库纪律（git 漏洞）</b><br><span class="badge b-swait">纪律执行滞后</span></td>
+<td>视觉一体化方案 + 萤火巷规划方案（8-21 产出）至今 <b>untracked</b>；memory 8-22/24/25 日记 untracked；训练日志.md、v4训练集方案-08-23.md 有未提交修改</td>
+<td><b>纪律执行滞后</b></td>
+<td>与「git 资产分库」决策（8-24）配套的「代码 + 文档入库」承诺未完全兑现；提交集中在会话收尾，中间态大量未入库。另 cron 自动 commit+push（8-25 曾推 50 个积压提交，ahead 52→2）——推送节奏控制权待 Casey 明确</td>
+</tr>
+<tr>
+<td>⑤ 周报文件名日期错误</td>
+<td>2026-08-29.md（15:24 生成，应为实际日期 08-25）</td><td>小瑕疵</td>
+<td>cron prompt 用了示例日期，已记录待改</td>
+</tr>
+<tr>
+<td>⑥ v2 模型未归档</td>
+<td>models/ 仅 v1(+copy)/v3(+copy)/v4</td><td>低优先级遗留</td>
+<td>训练日志已注明「如需可补」；v2 可用但未下载，无实际影响</td>
+</tr>
+<tr>
+<td>⑦ 手账数字失真</td>
+<td>交接速览记 129/51 张，实测 78/74</td><td>记录误差</td>
+<td>见第四节；文件系统口径已不可追溯，无法判断 129/51 是统计口径差异还是期间删移，<b>以实测为准并建议下次交接复核</b></td>
+</tr>
+</table>
+
+<div class="callout"><span class="t">滞后原因归类小结</span>
+<b>无技术阻塞</b>（抠图、动画、贴图全部已验证跑通）。主因是：① <b>优先级调整</b>——v3→v4 换代作废旧计划；② <b>决策等待</b>——贴图挂起、萤火巷分区等 Casey 定章节；③ <b>一次返工</b>——8-25 上午贴图再接入 → 下午 Revert。</div>
+
+<h2>四、关键数字核验（全部实测，2026-08-25 22:40 状态）</h2>
+<table>
+<tr><th>项目</th><th>交接速览 / 档案记载</th><th>实测</th><th>来源</th></tr>
+<tr><td>LoRA 模型归档</td><td>v1/v3/v4 各 safetensors 193MB</td><td><b>5 个文件各 193.3MB</b>：v1（8-21 21:17）+ v1-copy（21:21）、v3-copy（8-22 02:47）+ v3（02:48）、<b>v4（8-24 18:33:44）</b>；v2 无归档</td><td class="mono">training/models/ 文件列表 + mtime</td></tr>
+<tr><td>训练集</td><td>v4b 48 张</td><td>train-set 26 / train-set-clean 26 / train-set-v4 38 / <b>v4b 48</b> / v4b-final 48 + zip 132.9MB（备份不训练）</td><td class="mono">training/ 目录实测</td></tr>
+<tr><td>v4 参考池</td><td>Qwen-山店 30 + 微缩 2</td><td>✅ 30 + 2 = 32 张</td><td class="mono">v4-参考池/ 目录实测</td></tr>
+<tr><td><b>components/（v3 代）</b></td><td class="mono" style="color:#d08070"><b>129 张（失真）</b></td><td><b>78 张 PNG，ColorType=2（白底 RGB 无 alpha）</b></td><td class="mono">目录实测 + PNG 头部解析</td></tr>
+<tr><td><b>components-t/（v3 代透明）</b></td><td class="mono" style="color:#d08070"><b>51 张（失真）</b></td><td><b>74 张 PNG，ColorType=6（全部真透明 RGBA）</b></td><td class="mono">同上</td></tr>
+<tr><td>components-v4/ 白底</td><td>（工作单：全类 48 张目标）</td><td><b>23 张</b>：树 17 + 店 6；其余 4 类目录仅 .gitkeep</td><td class="mono">目录实测</td></tr>
+<tr><td>components-v4-t/ 透明底</td><td>git log 记 23 张（树17+店6）</td><td><b>23 张，ColorType=6 全部真透明</b>（树17+店6，文件 1.2-1.5MB）</td><td class="mono">目录实测 + PNG 头部解析</td></tr>
+<tr><td>代码基线</td><td>31acbbb 无贴图 NPC</td><td>✅ <b>HEAD=d187eb3</b>；integrated.html 214KB 最后修改 8-25 15:33:26（d3aeb52 Revert），工作区该文件干净；贴图管线未重接</td><td class="mono">git status/log + 文件 mtime</td></tr>
+<tr><td>提交数</td><td>—</td><td>8-21 起 ≥34 个；40 条 log 恰好覆盖 8-19 → 8-25</td><td class="mono">git log --oneline -40</td></tr>
+<tr><td>周报 cron 实测</td><td>修复通过</td><td>✅ shamayin/周报/2026-08-29.md 15:24 生成（<b>文件名日期错位 08-29</b>）</td><td class="mono">文件系统 + 88c184e</td></tr>
+<tr><td>抠图脚本</td><td>抠图v3.js</td><td>.openclaw/tmp/ 现有：抠图v3.js（8-24 11:54）、抠图验证.js、<b>抠图v4.js（8-25 17:51）</b>、<b>抠图渐变v4.js（8-25 17:47）</b>、<b>颜色识别.js（8-25 17:45）</b>——8-25 生产已启用渐变背景抠图新方案</td><td class="mono">.openclaw/tmp/ 文件列表</td></tr>
+<tr><td>提示词增强库</td><td>（8-25 22:29 新增）</td><td>docs/「提示词增强库-2026-08-25.html」143 行，六类完整模板 + 配色板 + 负面词</td><td class="mono">d187eb3 提交 stat</td></tr>
+<tr><td>生产进度达成率</td><td>工作单 48 张目标</td><td>23/48 ≈ <b>48%</b>（但 4 类为 0，按类计 2/6 ≈ 33%）</td><td class="mono">工作单提交 5489267 + 目录实测</td></tr>
+</table>
+
+<div class="callout warn"><span class="t">重点：129/51 vs 78/74 数字失真</span>
+交接速览记 components/ 129 张、components-t/ 51 张，实测为 78 张（白底 RGB）与 74 张（全部真透明 RGBA）。文件系统口径已不可追溯，无法判断 129/51 是<b>统计口径差异</b>（如把多轮生成/过程稿算进去）还是<b>期间删移</b>。以实测为准，并建议下次交接复核口径。</div>
+<p class="note"><b>透明度判定方法</b>：逐文件读取 PNG IHDR 头，ColorType=6 = RGBA 真透明通道；=2 = RGB 无 alpha（白底/渐变底）。components-v4-t 23 张全为 ColorType=6；components-v4 白底 23 张全为 ColorType=2。</p>
+
+<h2>五、git 纪律问题与建议</h2>
+<h3>问题清单</h3>
+<table>
+<tr><th>#</th><th>问题</th><th>现状</th><th>影响</th></tr>
+<tr><td>1</td><td><b>方案文档未入库</b></td><td>视觉一体化方案 + 萤火巷土地规划方案（均为 8-21 产出）至今 <b>untracked</b></td><td>关键决策产物游离在版本控制之外，一旦本地丢失不可回溯</td></tr>
+<tr><td>2</td><td><b>日记与训练文档未提交</b></td><td>memory 8-22/24/25 日记 untracked；训练日志.md、v4训练集方案-08-23.md 有未提交修改</td><td>「记录优先」原则的落盘打了折扣，跨会话连续性有缺口</td></tr>
+<tr><td>3</td><td><b>提交集中在会话收尾</b></td><td>大量中间态未入库，收尾时一次性打包提交</td><td>丢失中间检查点，回退成本高；与「冗余优先」原则相悖</td></tr>
+<tr><td>4</td><td><b>cron 自动 push 节奏失控</b></td><td>8-25 cron 一次推送 50 个积压提交（ahead 52→2）</td><td>推送时机不受控，可能把未完成状态推上远端</td></tr>
+</table>
+
+<h3>建议</h3>
+<ol>
+<li><b>立即补一次 git 收尾提交</b>：docs/ 两份 8-21 方案 + memory 8-22/24/25 + 训练日志.md 与 v4训练集方案-08-23.md 的修改。注意：<b>AI 资产不入库规则仍遵守</b>——components-v4/ 图片已被 gitignore 覆盖，README 已豁免入库，勿误开图片入库。</li>
+<li><b>约定「阶段完成即提交」节奏</b>：每个里程碑（如一批组件入库、一份方案定稿）后 5 分钟内提交，不攒到会话收尾。</li>
+<li><b>cron push 节奏等待 Casey 明示</b>：选项 A 只 commit 不 push（推送由人工把关）；选项 B 保留自动 push（但明确推送窗口）。在 Casey 表态前维持现状。</li>
+</ol>
+
+<h2>六、给 Casey 的行动建议</h2>
+<table>
+<tr><th>优先级</th><th>建议</th><th>说明</th></tr>
+<tr><td><span class="badge b-done">立即 · 5 分钟</span></td><td><b>批准 git 收尾提交</b></td><td>入库：docs 两份 8-21 方案 + memory 8-22/24/25 + 训练日志.md + v4训练集方案-08-23.md；AI 资产不入库规则不变。让关键文档回到版本控制。</td></tr>
+<tr><td><span class="badge b-ongoing">立即 · 决策</span></td><td><b>明确 cron 推送节奏</b></td><td>只 commit 不 push，还是保留自动 push？8-25 曾一次推送 50 个积压提交，推送控制权需要一句话定调。</td></tr>
+<tr><td><span class="badge b-ongoing">本周 · 主线</span></td><td><b>组件全类生产铺开（破链条第一环）</b></td><td>人物/信物/场景件/灯 4 类仍为 0 张，占全类 2/3。生产卡点是 LiblibAI「出图 → 抠图 → 入库」的半手动节奏（点数/积分有限，错峰省用）。需要 Casey 在线跑图或分批深夜进行，目标工作单 6 类 48 张。</td></tr>
+<tr><td><span class="badge b-ongoing">排队 · 主线</span></td><td><b>贴图接入第二阶段排队重接</b></td><td>组件全类落地后立刻排队重接——这是 Casey 最关心的「画面活起来」。管线、动画、容错已全部跑通，<b>无技术阻塞</b>，只等组件批产。</td></tr>
+<tr><td><span class="badge b-swait">待决策</span></td><td><b>萤火巷土地分区：定旅程章节</b></td><td>8-21 方案已备好（Casey 定章节 → ASCII 图 → zoneFor 改造），只差章节决策即可启动。</td></tr>
+<tr><td><span class="badge b-swait">小项</span></td><td><b>修正周报 cron prompt</b></td><td>文件名日期用了示例（2026-08-29.md 应为 08-25），改 prompt 中示例日期字段。</td></tr>
+<tr><td><span class="badge b-swait">小项</span></td><td><b>数字口径复核</b></td><td>交接速览 129/51 vs 实测 78/74 失真，源头不可追溯；建议下次交接统一以目录实测为准。</td></tr>
+<tr><td><span class="badge b-swait">登记</span></td><td><b>提示词增强库登记入档</b></td><td>8-25 22:29 新增（六类模板/配色板/负面词），不在档案第八节任何待办里，属生产中自然生长的工具，建议下次档案更新补登记。</td></tr>
+</table>
+
+<div class="callout green"><span class="t">一句话给 Casey</span>
+本周主线全部计划内推进、无失控滞后；只差你三个决定（cron 推送节奏、萤火巷章节、全类生产的批次安排），那条「全类组件生产 → 贴图重接」的串联链就能跑通——而它正是「画面活起来」的唯一前置。</div>
+
+<div class="footer">
+—— 如是 · 进度盘点报告（审计版）· 2026-08-25 ——<br>
+审计人：进度盘点评委（subagent B）｜审计时间：2026-08-25 22:34-22:50（Asia/Shanghai）<br>
+依据：档案第八节 + 8-25 交接速览 + 训练日志 + memory 8-22/8-24 + git 实测<br>
+方法：待办逐条对照文件系统实测（目录/图片通道/模型归档/提交历史），数字全部实测，不猜<br>
+数字截至：2026-08-25 22:40｜审计判定：<b>计划内推进 + 两处主动挂起，无失控滞后；真滞后 = 全类组件生产与贴图重接的串联链条</b>
+</div>
+
+</div>
+</body>
+</html>
