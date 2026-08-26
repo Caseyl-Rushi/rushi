@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组件生成规范 v3 — 笔墨纸砚，书写现代科技 — 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; --red:#a05252; --blue:#5a7a9a; --cool:#5a7a9a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.8; padding:32px 16px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:1.6em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.2em; margin:36px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.87em; word-break:break-all; }
+  pre { background:#2b2b2b; color:#d8d4c8; border-radius:8px; padding:12px 16px; overflow-x:auto; font-family:Consolas,monospace; font-size:.84em; line-height:1.5; margin:10px 0; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  .warn { background:#f7e8e0; border-left:4px solid var(--red); border-radius:6px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  .cool { background:#e8eef4; border-left:4px solid var(--cool); border-radius:6px; padding:12px 16px; font-size:.95em; margin:14px 0; }
+  .cool b { color:var(--cool); }
+  ul,ol { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>组件生成规范 v3</h1>
+<div class="sub">如是 · 2026-08-26 · 题眼：<b>笔墨纸砚，书写现代科技</b> · 升级：v2.2（五段式+基座政策+克制原则）→ v3（视觉定位整合）</div>
+
+<div class="cool">
+  <b>本版核心变化</b>：如是有大量硅基生命参与 → 组件要有"科技感与现代感"，但不是赛博朋克、不是年代感。
+  一句话评判尺：<b>它是用笔墨纸砚在书写现代科技，还是在假装一个旧时代？前者留下，后者不留。</b>
+</div>
+
+<h2>一、不变的部分（v2.2 继承）</h2>
+<ul>
+  <li><b>五段式骨架</b>：rushi + low-poly/isometric（风格段必选）+ 内容 + 颜色 + 白底</li>
+  <li><b>基座政策</b>：树/场景件保留基座；店/建筑平底；单体贴图无地面</li>
+  <li><b>克制原则</b>：1 个形状 + 1 个主色；放大镜词（dense/elaborate/soft）不进模板</li>
+  <li><b>颜色策略</b>：每类轮换色相，防整批全绿</li>
+  <li><b>抠图流程</b>：四角采样 + 容差 40 + 过渡带 18；渐变背景用逐行采样</li>
+</ul>
+
+<h2>二、新增：科技感点缀层（数字呼吸）</h2>
+<div class="card">
+  <p>不是所有组件都要塞科技——是给组件一个<b>轻点缀</b>，让世界里有"硅基生命在发光"的证据。默认<b>每类一个点缀</b>（可选），不是霓虹、不是赛博。</p>
+  <p><b>科技点缀词表（克制级，任选 1 个）</b>：<code>a faint cool light accent</code> · <code>soft luminous edges</code> · <code>a subtle holographic glow</code> · <code>faint glowing [元素]</code></p>
+  <p><b>负面词新增（防跑偏）</b>：<code>cyberpunk, neon, sci-fi, futuristic city, hologram overload, glowing wires</code></p>
+</div>
+
+<h2>三、每类双版本模板</h2>
+<p><b>A = 温度版</b>（笔墨纸砚·纯）· <b>B = 数字呼吸版</b>（A + 一个科技点缀）。首批建议 A/B 各出 1-2 张对照。</p>
+
+<h3>🌳 树（保留基座）</h3>
+<pre>A: rushi, low-poly style illustration, isometric view, a tree with a round canopy of soft foliage, a sturdy short trunk with branching roots, soft yellow-green and moss green foliage, warm taupe trunk, standing on a round grassy dirt mound base, isolated on white background
+B: [同 A] + faint luminous edges on a few leaves</pre>
+
+<h3>🏬 店/建筑（平底）—— 现代科技的主要载体</h3>
+<pre>A: rushi, low-poly style illustration, isometric view, a small cozy single-story shop with a slightly sloping tiled roof, square plaster walls with two small windows and a simple wooden door, walls in warm terracotta orange with cream window frames, roof in dark brown, no ground, only the building itself, isolated on white background
+B: [同 A] + a softly glowing sign board with cool white light</pre>
+<p>B 版招牌=全息牌匾（冷白微光）——"现代生活"的第一个证据。</p>
+
+<h3>🏮 灯（单体；带基座版作场景件）—— 双系统光的载体</h3>
+<pre>A: rushi, low-poly style illustration, isometric view, a hanging paper lantern with a rounded balloon body, warm candlelight yellow light, dark brown frame, no ground, only the object itself, isolated on white background
+B: [同 A] 但 light 改 cool pale blue light（冷光版，全息灯）</pre>
+
+<h3>📦 信物（单体）</h3>
+<pre>A: rushi, low-poly style illustration, isometric view, a small [陶瓷碗/旧书/折扇/铜钥匙/布鞋/茶壶], [形状一句话], in [陶土色/米白+靛蓝/古铜色], no ground, only the object itself, isolated on white background
+B: [同 A] + a faint cool glow inside [物件]</pre>
+
+<h3>🧸 人物（单体，大头娃娃）—— 皮影=数字生命骨架</h3>
+<pre>A: rushi, low-poly style illustration, isometric view, a big-head doll character with a round head, simple friendly face with two round eyes, wearing [朴素棉布衣 in 靛蓝/米白/砖红], no ground, only the object itself, isolated on white background
+B: [同 A] + faint light glowing at the joints like a digital puppet</pre>
+<p>B 版直接兑现"皮影=被数字化的皮影，透光的关节"。</p>
+
+<h3>🪴 场景件（保留基座）</h3>
+<pre>A: rushi, low-poly style illustration, isometric view, a [石桌/水井/陶盆绿植/竹筐], [形状一句话], in [青灰石色/陶土色/深竹色], on a small square dirt base, isolated on white background
+B: [同 A] + one small glowing element</pre>
+
+<h2>四、验收三问（v3 版）</h2>
+<ol>
+  <li>刻度 30-40？几何切面清晰？（低多边形骨架保住）</li>
+  <li>笔墨纸砚的温度在？（手工感、被小心对待、哑光、莫兰迪不失真）</li>
+  <li>数字呼吸在？（有一个科技点缀或冷光证据——但<strong>不是</strong>赛博朋克/霓虹/科幻满屏）</li>
+</ol>
+<p>一句话验收：<b>它是"被小心对待的数字世界"里的一件东西，还是一个旧时代/赛博的堆料？</b></p>
+
+<h2>五、参数（不变）</h2>
+<div class="card">rushi-style-v4 · 权重 0.7 · DPM++ 2M Karras · 步数 25-30 · CFG 5.5 · 1024×1024 · 负面词 = 通用（watermark/text/logo/autoclaw/background/scenery/extra objects/clutter/deformed/lopsided/asymmetric）+ 防赛博（cyberpunk/neon/sci-fi/futuristic city/hologram overload/glowing wires）</div>
+
+<footer>配套：如是-项目状态与决策档案（视觉定位修正）· 三座基石（浮光题眼）· 如是-一揽子视觉解决方案（光色双系统）· 提示词增强库（颜色/形状词）</footer>
+
+</div>
+</body>
+</html>
