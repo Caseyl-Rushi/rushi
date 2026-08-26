@@ -51,6 +51,7 @@
 </ul>
 
 <h2>二、新增：科技感点缀层（数字呼吸）</h2>
+<div class="warn"><b>实测修正（2026-08-26 首批 6 张）</b>：发光点缀词（faint luminous / softly glowing / cool pale blue light）在 rushi LoRA 下<b>系统性失效</b>——LoRA 哑光微缩特征压制自发光。A 温度版全合格，B 数字呼吸版点缀全缺失。<b>结论：数字呼吸不由贴图承担，由光效层承担</b>——组件出 A 温度版，全息冷光/发光由渲染层加法光晕叠加（光色双系统）。提示词强化路线（去弱化词/CFG7/权重0.6）可试但非主路径。</div>
 <div class="card">
   <p>不是所有组件都要塞科技——是给组件一个<b>轻点缀</b>，让世界里有"硅基生命在发光"的证据。默认<b>每类一个点缀</b>（可选），不是霓虹、不是赛博。</p>
   <p><b>科技点缀词表（克制级，任选 1 个）</b>：<code>a faint cool light accent</code> · <code>soft luminous edges</code> · <code>a subtle holographic glow</code> · <code>faint glowing [元素]</code></p>
