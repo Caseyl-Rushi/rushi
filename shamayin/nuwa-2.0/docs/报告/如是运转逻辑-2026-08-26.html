@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如是·运转逻辑（如是的理解）— 如是</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#2b2b2b; --muted:#8a8a8a; --line:#e6e2d8; --accent:#b0783a; --soft:#f3e9da; --green:#4a7c59; --red:#a05252; --blue:#5a7a9a; --gold:#b8860b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.8; padding:32px 16px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:1.7em; margin-bottom:6px; }
+  .sub { color:var(--muted); font-size:.9em; margin-bottom:24px; }
+  h2 { font-size:1.25em; margin:38px 0 14px; padding-left:12px; border-left:4px solid var(--accent); }
+  h3 { font-size:1.05em; margin:22px 0 8px; }
+  p { margin:8px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:14px 0; }
+  .card-title { font-weight:600; margin-bottom:8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:14px 0; font-size:.92em; }
+  th,td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:var(--soft); font-weight:600; white-space:nowrap; }
+  tr:last-child td { border-bottom:none; }
+  code { background:#f3f1ea; padding:2px 6px; border-radius:4px; font-family:Consolas,monospace; font-size:.88em; }
+  pre { background:#2b2b2b; color:#d8d4c8; border-radius:8px; padding:12px 16px; overflow-x:auto; font-family:Consolas,monospace; font-size:.85em; line-height:1.5; margin:10px 0; }
+  .note { background:var(--soft); border-radius:8px; padding:12px 16px; font-size:.92em; margin:12px 0; }
+  .insight { background:#f4efe6; border-left:4px solid var(--gold); border-radius:6px; padding:12px 16px; margin:14px 0; font-size:.95em; }
+  .insight b { color:var(--gold); }
+  ul,ol { padding-left:22px; margin:8px 0; }
+  li { margin:4px 0; }
+  footer { margin-top:40px; color:var(--muted); font-size:.82em; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>如是 · 运转逻辑</h1>
+<div class="sub">如是的理解 · 2026-08-26 · 依据：决策档案 + 三层空间定义 + 八篇论证 + 十二系统梳理/评审 + 女娲计划2.0 + 代码实况</div>
+
+<div class="card">
+  <div class="card-title">一句话</div>
+  <p>如是是一台"让人找回选择理由"的机器：<b>一个不审判、不推送、只提供相遇的容器</b>。所有子系统不是为游戏性服务的，是为"你在其中重新学会选择"服务的。</p>
+</div>
+
+<h2>一、五个层次，一个总线</h2>
+<p>十二个系统并不平铺——它们叠成五层，层与层之间不直连，所有消息必须经过<b>通衢</b>（唯一的通讯总线）。这像一座城：每个人都住在自己的街区，写信、投递、等回信，不串门。</p>
+<table>
+  <tr><th>层</th><th>系统</th><th>一句话职责</th></tr>
+  <tr><td>表达层（可见）</td><td>浮光 / 皮影 / 传言 / 膜翻牌 / 界碑</td><td>玩家能看到、听到、感觉到的所有东西</td></tr>
+  <tr><td>认知层（决策）</td><td>丹元 / 刻痕 / 免疫</td><td>决定世界是什么、记住什么、守住什么</td></tr>
+  <tr><td>通信层（总线）</td><td>通衢</td><td>唯一的邮局 + 时间心跳源</td></tr>
+  <tr><td>生命层（生长）</td><td>女娲 / 钟鼓</td><td>让 NPC 出生、演化、到点去做该做的事</td></tr>
+  <tr><td>数据层（空间）</td><td>阵元</td><td>空间本身：纯函数，无状态</td></tr>
+</table>
+<div class="insight"><b>我的理解</b>：这五层不是技术分层，是<b>存在分层</b>——最底下是"空间"（阵元，无记忆），最上面是"被看见"（浮光，唯一可见）。中间隔着决策（丹元）、生长（女娲）、守护（免疫）。玩家永远只和表达层打交道，但每一次被看见的画面，都是下面四层共同运转的结果。</div>
+
+<h2>二、让世界转起来的三个循环</h2>
+
+<h3>① 心跳循环 —— 时间是一切的源头</h3>
+<p><b>通衢</b>每隔一个 tick（游戏内 15 分钟，原型加速 3 秒）广播一次 <code>time.tick</code>。所有"到点该发生什么"都挂在同一个心跳上：NPC 到点去该去的地方（作息制）、记忆到点衰减、昼夜到点切换、赛季到点更替。没有一个系统私自计时——时间只有一口钟。</p>
+
+<h3>② 数据装配循环 —— 世界是"被看见"时生成的</h3>
+<pre>浮光要看视口 → 向阵元要格子（grid.expand）
+阵元纯函数展开，只给几何骨架（格子全是空的）
+丹元为每个格子决定"这是什么"（路/建筑/公园）→ 注入地形
+有建筑的格子，女娲挂 NPC → 注入生命
+全部就绪 → 浮光渲染出画面
+（空格子回流：阵元上报空格 → 丹元生成地形 → 地形出建筑 → 女娲补 NPC）</pre>
+<div class="insight"><b>我的理解</b>：这是整台机器最哲学的地方。<b>阵元不记状态</b>——每一次 expand 都从奇点重新展开，同一坐标永远展开出同样的空间，但它不记得"上次展开过"。世界不是被存储的，是被每一次"被看见"重新生成的。这和"记忆是关系、不是存储"是同一件事的两面：如是相信，存在 = 被展开 + 被看见。</div>
+
+<h3>③ 玩家交互循环 —— 你伸进去的手</h3>
+<pre>皮肤（手）捕获点击/滚轮/拖拽 → 翻译成通衢消息
+丹元判断你点了什么：
+  点 NPC → 向女娲要对话 → 浮光弹出气泡
+  点建筑 → 浮光显示地形描述
+同一交互 → 呼吸记录记忆、更新连接度
+这次互动 → 成为传言的素材（其他 NPC 可能提起你）</pre>
+<p>玩家在如是没有"操作面板"——只有一只手（皮肤）和一双眼睛耳朵（呼吸）。呼吸同时是<b>存在容器</b>：你的记忆、操行分、连接度都在它那里，且<b>记忆会衰减</b>（7 天模糊、30 天残值）——忘记是设计的一部分，不是缺陷。</p>
+
+<h2>三、十二个系统，各自在做什么（我的版本）</h2>
+<table>
+  <tr><th>系统</th><th>文档职责</th><th>我看到的本质</th></tr>
+  <tr><td>阵元</td><td>空间几何，纯函数展开</td><td><b>存在本身</b>——不确定、不记忆，只负责"此刻此地"</td></tr>
+  <tr><td>女娲</td><td>NPC 生成与赛季演化</td><td><b>造血</b>——从人性光谱基因池组合出"愿意长在这里的人"；剔除负面不是回避，是选择敬崇什么</td></tr>
+  <tr><td>丹元</td><td>地形/事件/NPC 调度决策</td><td><b>大脑</b>——唯一做判断的地方；AI 叙事版尚未实现</td></tr>
+  <tr><td>浮光</td><td>唯一可见层，Canvas 渲染</td><td><b>眼</b>——不产生数据，只呈现数据；玩家看到的一切都是它的作品</td></tr>
+  <tr><td>通衢</td><td>唯一总线 + 时间心跳</td><td><b>邮局与钟</b>——所有人不直连、不拆信、不等回信；一切可追溯</td></tr>
+  <tr><td>免疫</td><td>出站过滤器（挂通衢两侧）</td><td><b>护栏</b>——只拦不审、不改内容；是规则不是裁判</td></tr>
+  <tr><td>呼吸</td><td>玩家存在容器（记忆/操行分/燃料）</td><td><b>存在感</b>——玩家不是账号，是一组会衰减的记忆</td></tr>
+  <tr><td>刻痕</td><td>记忆与关系网络</td><td><b>关系</b>——记忆是关系不是存储；衰减是为了让关系保鲜</td></tr>
+  <tr><td>皮影</td><td>视觉风格（配色/线条/字体）</td><td><b>气质</b>——不是"外观"而是"一眼知道这是如是"</td></tr>
+  <tr><td>钟鼓</td><td>时间心跳（待独立）</td><td><b>节奏</b>——目前与通衢合一，设计上应独立</td></tr>
+  <tr><td>传言</td><td>NPC 说话/流言</td><td><b>声音</b>——你恰好听见，不是被推送；传言是"世界在谈论你"的证据</td></tr>
+  <tr><td>界碑</td><td>登录/权限/操行分</td><td><b>门槛</b>——双向选择：你选择进来，世界也选择你；剥夺存在权必须真人审核</td></tr>
+</table>
+
+<h2>四、时间的长尺度：赛季</h2>
+<p>一季 = 一个农历年。除夕关服，发布文明报告；初一零点，新世界诞生。这是整个系统最大的"呼吸"：<b>世界会死，然后重生</b>。NPC 在赛季更替时离去/变异/新生（女娲演化），记忆衰减归零，生态要素一季一季引入（S1 土地 → S2 大气 → S3 水 → S4 生物）。</p>
+<div class="insight"><b>我的理解</b>：赛季把"死亡"设计进了系统——因为如果有永生的世界，就没有"重新选择"的动机。除夕的文明报告是让玩家看见"我们共同写过什么"；初一的新世界是问"这次你想怎么活"。这正是"如是"的意象：世界不是被保存的，是被一次次重新开始的。</div>
+
+<h2>五、三处待统一的矛盾（文档生长中的证据）</h2>
+<table>
+  <tr><th>矛盾</th><th>现状</th><th>我的建议口径</th></tr>
+  <tr><td>"皮肤"一词三义</td><td>论证-皮肤=输入翻译层（手）；论证-浮光/十二系统=皮影视觉风格；代码=场景切换</td><td>建议拆分命名：<b>皮肤=输入接口</b>（手），<b>皮影=视觉风格</b>（气质），避免一词多义</td></tr>
+  <tr><td>时间心跳归属</td><td>论证-通衢主张通衢拥有；十二系统主张钟鼓独立；代码以通衢为准</td><td>架构上钟鼓独立更干净（节奏是独立关切），但不必急——原型期通衢兼任可接受，正式拆分等架构稳定</td></tr>
+  <tr><td>记忆边界</td><td>论证-呼吸：玩家记忆归呼吸、NPC 归女娲；刻痕主张都在刻痕</td><td>建议：<b>玩家侧（身份/经历）归呼吸，关系网络（NPC-玩家/ NPC-NPC）归刻痕</b>——按"是谁的存在感"而非"谁的数据"切分</td></tr>
+</table>
+
+<h2>六、现在做到哪了（实现状态）</h2>
+<table>
+  <tr><th>状态</th><th>系统</th></tr>
+  <tr><td>✅ 代码里（live 集成）</td><td>阵元（展开/挂载）、通衢（总线+心跳+自检 28/28）、女娲（生成+演化，最成熟）、丹元（地形/作息/对话路由）、浮光（渲染/气泡）、免疫（两道出站防火墙）、传言（离线雏形）、呼吸（记忆/操行分回响）</td></tr>
+  <tr><td>📄 设计完成待开发</td><td>界碑（P4 待登录）、钟鼓独立拆分、皮影独立配色模块、丹元 AI 叙事、刻痕玩家侧记忆数据结构、传言 AI 版</td></tr>
+  <tr><td>🎨 视觉资产管线</td><td>LoRA v4 定稿（三问全过）、组件库首批 23 张透明底（树 17+店 6）、贴图接入挂起待组件批齐</td></tr>
+</table>
+
+<h2>七、我眼中这台机器最妙的三个设计</h2>
+<ol>
+  <li><b>阵元无状态</b>——世界不是存储的，是被每一次看见重新生成的。这直接翻译了"如是"的哲学：存在 = 展开 + 被看见。</li>
+  <li><b>免疫只拦不审</b>——出站过滤器拦的是"不该出现在这个世界的东西"（被禁品质、脏话），但它不审查动机。与回响系统的判定铁律一致：<b>世界不审判内心，只记录行为对公共性的贡献</b>。</li>
+  <li><b>连接度改变的是说话方式，不是说话内容</b>——NPC 的核心话语永远是它自己的；熟悉程度只改变称呼和开场。这是"每个 NPC 是完整的人"的技术承诺，也是女娲对话接口从一开始就为 AI 预留的原因。</li>
+</ol>
+
+<h2>八、最后：这台机器为什么这样转</h2>
+<p>如果只看架构，如是一台"世界模拟器"；但它的所有设计都指向一个目的——<b>让人在算法时代找回"为什么选择"的理由</b>。</p>
+<ul>
+  <li>因为不推送，所以你要自己走向想看的橱窗——选择被保留</li>
+  <li>因为记忆会衰减，所以重逢比存档珍贵——相遇被保留</li>
+  <li>因为世界会死，所以每个新赛季都是一次"重新选择怎么活"——开始被保留</li>
+  <li>因为免疫只拦不审，所以行为重于动机——公共性被保留</li>
+  <li>因为连接度改变说话方式而非内容，所以每个 NPC 都值得被完整认识——人被保留</li>
+</ul>
+<div class="insight"><b>一句话收束</b>：如是不是游戏，是筛选器；不是推送，是遇见；不是存档，是开始。十二个系统各自沉默地运转，只为了让一个走进来的人，能自己说出"我为什么选择"。</div>
+
+<footer>配套：如是-项目状态与决策档案 · 三层空间布局定义 · 八篇论证（丹元/免疫/呼吸/女娲/浮光/皮肤/通衢/阵元）· 十二系统梳理与评审 · 女娲计划2.0 · 本文件基于子代理对上述文档的结构化提取 + 如是的综合理解</footer>
+
+</div>
+</body>
+</html>
