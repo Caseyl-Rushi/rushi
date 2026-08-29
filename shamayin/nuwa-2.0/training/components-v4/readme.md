@@ -99,3 +99,24 @@
 | lantern-v4-stone-pillar-01 | ✅ 石座小柱灯（基座契合） |
 
 **组件库总计：43 张透明底（树 18 / 店 7 / 场景件 8 / 人物 6 / 灯 4）**
+
+## P1 信物入库（2026-08-29 · 9 张）
+
+| 语义名 | 物件 | 状态 |
+|---|---|---|
+| keepsake-v4-celadon-bowl-01 | 青瓷碗 | ✅ 35分 |
+| keepsake-v4-folding-fan-01 | 折扇（墨笔扇面） | ✅ 35分 |
+| keepsake-v4-brass-key-01 | 铜钥匙 | ✅ 35分 |
+| keepsake-v4-cloth-shoes-01 | 蓝白板鞋 | ✅ low-poly 纯正 |
+| keepsake-v4-teapot-01 | 陶土茶壶 | ✅ 35分 |
+| keepsake-v4-access-card-01 | 门卡（含 RUSII 字样小瑕疵，可接受） | ⚠️ 可用 |
+| keepsake-v4-earphones-01 | 耳机+充电盒 | ✅ 38分 |
+| keepsake-v4-radio-01 | 橄榄绿收音机 | ✅ 35分 |
+| keepsake-v4-umbrella-01 | 明黄雨伞 | ✅ 38分 |
+
+### 重出清单（P1 补）
+- x2 旧书：高模平滑无切面（刻度 5-10）→ 按生成目录 X2 重出
+- x9 复古相机：高精度写实无 low-poly 特征 → 按 X9 重出
+- （x12 木梳未出，可后补）
+
+**组件库总计：51 张透明底（树 18 / 店 7 / 场景件 8 / 人物 6 / 灯 4 / 信物 9）**
