@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>萤火巷 · 阵元蓝图预览 v1</title>
+<style>
+  body { margin:0; background:#14120e; color:#e8e4d8; font-family:"Microsoft YaHei",sans-serif; }
+  #bar { position:fixed; top:0; left:0; right:0; padding:8px 16px; background:rgba(20,18,14,.92); border-bottom:1px solid #3a352c; font-size:13px; z-index:9; }
+  #bar b { color:#d8b878; }
+  #wrap { padding:52px 0 20px; overflow-x:auto; }
+  canvas { display:block; }
+  .seg { position:absolute; top:56px; font-size:11px; color:#b8a878; writing-mode:vertical-lr; letter-spacing:2px; opacity:.8; }
+</style>
+</head>
+<body>
+<div id="bar">萤火巷 · 阵元蓝图预览 v1 —— <b>右端 = 契约壁（入口）</b>，向左展开（卷轴向左拉出）。分区：<span id="seginfo"></span> · 刷新页面即按最新蓝图重渲染</div>
+<div id="wrap"><canvas id="cv" width="6480" height="1200"></canvas></div>
+<script>
+// ===== 资产清单（43 条中性基底组件，content rect 归一化）=====
+const COMPONENT_MANIFEST = {"tree/tree-v4-amber-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0938,0.8984,0.8359]},"tree/tree-v4-ash-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0566,0.916,0.8555]},"tree/tree-v4-brown-01.png":{"cat":"tree","worldH":1.4,"rect":[0.0996,0.0215,0.8984,0.9336]},"tree/tree-v4-darkgreen-01.png":{"cat":"tree","worldH":1.4,"rect":[0.0723,0.0371,0.8555,0.9609]},"tree/tree-v4-darkgreen-02.png":{"cat":"tree","worldH":1.4,"rect":[0.0957,0.0527,0.9023,0.9102]},"tree/tree-v4-gold-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0293,0.8887,0.9336]},"tree/tree-v4-gold-02.png":{"cat":"tree","worldH":1.4,"rect":[0.041,0.0762,0.8848,0.8418]},"tree/tree-v4-green-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0527,0.8984,0.8809]},"tree/tree-v4-green-02.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0371,0.9707,0.9316]},"tree/tree-v4-grey-01.png":{"cat":"tree","worldH":1.4,"rect":[0.0605,0.1465,0.9375,0.7285]},"tree/tree-v4-lightgreen-01.png":{"cat":"tree","worldH":1.4,"rect":[0.0273,0.0684,0.8516,0.8652]},"tree/tree-v4-maroon-01.png":{"cat":"tree","worldH":1.4,"rect":[0.0488,0.0215,0.9492,0.9316]},"tree/tree-v4-olive-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0742,0.8555,0.8301]},"tree/tree-v4-red-01.png":{"cat":"tree","worldH":1.4,"rect":[0.0859,0.1035,0.9121,0.8027]},"tree/tree-v4-red-02.png":{"cat":"tree","worldH":1.4,"rect":[0.1406,0.043,0.7207,0.9258]},"tree/tree-v4-teal-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0977,0.9648,0.9004]},"tree/tree-v4-warm-01.png":{"cat":"tree","worldH":1.4,"rect":[0.1348,0.0684,0.7246,0.8652]},"tree/tree-v4-yellowgreen-01.png":{"cat":"tree","worldH":1.4,"rect":[0,0.0313,0.9082,0.9258]},"lamp/lantern-v4-faceted-01.png":{"cat":"lamp","worldH":1,"rect":[0.3184,0.248,0.4336,0.5254]},"lamp/lantern-v4-faceted-02.png":{"cat":"lamp","worldH":1,"rect":[0.3145,0.0625,0.3828,0.8867]},"lamp/lantern-v4-stone-pillar-01.png":{"cat":"lamp","worldH":1,"rect":[0.3164,0.0918,0.4434,0.8105]},"lamp/lantern-v4-warm-01.png":{"cat":"lamp","worldH":1,"rect":[0.1836,0.0781,0.5293,0.8691]},"scene/scene-v4-bamboo-basket-01.png":{"cat":"scene","worldH":0.8,"rect":[0.0645,0.2402,0.7031,0.5137]},"scene/scene-v4-mailbox-01.png":{"cat":"scene","worldH":0.8,"rect":[0.3438,0.0918,0.5625,0.8145]},"scene/scene-v4-potted-plant-01.png":{"cat":"scene","worldH":0.8,"rect":[0.0449,0.123,0.8203,0.7637]},"scene/scene-v4-stone-bench-01.png":{"cat":"scene","worldH":0.8,"rect":[0,0.2207,0.998,0.6934]},"scene/scene-v4-stone-table-01.png":{"cat":"scene","worldH":0.8,"rect":[0.0762,0.0625,0.8594,0.8828]},"scene/scene-v4-street-lamp-01.png":{"cat":"scene","worldH":0.8,"rect":[0.3516,0.0469,0.3105,0.9121]},"scene/scene-v4-vending-machine-01.png":{"cat":"scene","worldH":0.8,"rect":[0.1836,0.0703,0.668,0.8848]},"scene/scene-v4-well-01.png":{"cat":"scene","worldH":0.8,"rect":[0.1191,0.2441,0.7773,0.5879]},"character/character-v4-elder-01.png":{"cat":"character","worldH":0.75,"rect":[0.3301,0.127,0.4336,0.75]},"character/character-v4-farmer-01.png":{"cat":"character","worldH":0.75,"rect":[0.25,0.0586,0.5586,0.873]},"character/character-v4-middle-aged-worker-01.png":{"cat":"character","worldH":0.75,"rect":[0.3438,0.0977,0.3809,0.8203]},"character/character-v4-woman-bun-01.png":{"cat":"character","worldH":0.75,"rect":[0.2773,0.0723,0.6074,0.8691]},"character/character-v4-woman-scarf-01.png":{"cat":"character","worldH":0.75,"rect":[0.2949,0.0898,0.4277,0.8203]},"character/character-v4-young-man-hoodie-01.png":{"cat":"character","worldH":0.75,"rect":[0.3242,0.0547,0.4824,0.8789]},"shop/shop-v4-blue-01.png":{"cat":"shop","worldH":1.6,"rect":[0,0.0508,0.9414,0.8984]},"shop/shop-v4-brown-01.png":{"cat":"shop","worldH":1.6,"rect":[0,0.0449,0.8965,0.8223]},"shop/shop-v4-orange-01.png":{"cat":"shop","worldH":1.6,"rect":[0,0.0469,0.9707,0.8906]},"shop/shop-v4-red-01.png":{"cat":"shop","worldH":1.6,"rect":[0,0.1191,0.9453,0.7441]},"shop/shop-v4-red-02.png":{"cat":"shop","worldH":1.6,"rect":[0.0879,0.0664,0.9102,0.8496]},"shop/shop-v4-warm-01.png":{"cat":"shop","worldH":1.6,"rect":[0.0508,0.0742,0.9004,0.8164]},"shop/shop-v4-yellow-01.png":{"cat":"shop","worldH":1.6,"rect":[0,0.1172,0.998,0.8086]}}
+// ===== 分区表（col 0-107，右端=契约壁）=====
+const SEGS = [
+  { from: 0, to: 19, name: '留白尾段', main: 'N' },
+  { from: 20, to: 39, name: '河岸自然段', main: 'N' },
+  { from: 40, to: 53, name: '居民巷', main: 'B' },
+  { from: 54, to: 65, name: '茶馆段', main: 'B' },
+  { from: 66, to: 83, name: '公园段', main: 'N' },
+  { from: 84, to: 91, name: '手艺人巷', main: 'B' },
+  { from: 92, to: 103, name: '主街市集', main: 'B' },
+  { from: 104, to: 107, name: '契约壁广场', main: 'P' },
+];
+const SPOTS = [
+  { col: 8, row: 13, note: '小井' }, { col: 29, row: 6, note: '河岸井' },
+  { col: 58, row: 13, note: '茶馆小广场' }, { col: 75, row: 6, note: '石桌区' },
+  { col: 76, row: 14, note: '公园井' }, { col: 105, row: 9, note: '契约壁' }, { col: 106, row: 10, note: '契约壁' },
+];
+const CELL = 60, W = 108, H = 20;
+function segAt(col) { return SEGS.find(s => col >= s.from && col <= s.to); }
+function rnd(a, b, salt) { let h = (a * 374761393 + b * 668265263 + salt * 1274126177) >>> 0; h = (h ^ (h >> 13)) * 1274126177 >>> 0; return ((h >>> 16) % 1000) / 1000; }
+function cellPlan(col, row) {
+  const seg = segAt(col);
+  const band = row <= 2 ? 'far' : row <= 7 ? 'north' : row <= 8 ? 'edgeN' : row <= 10 ? 'street' : row === 11 ? 'edgeS' : row <= 16 ? 'south' : 'near';
+  const isB = (seg.main === 'B'); const r1 = rnd(col, row, 1);
+  if (band === 'street') return { kind: 'road' };
+  if (band === 'north' || band === 'south' || band === 'edgeN' || band === 'edgeS') {
+    if (isB) return { kind: 'shop' };
+    if (seg.main === 'N') return { kind: r1 < 0.5 ? 'tree' : 'none' };
+    if (seg.main === 'P') return { kind: r1 < 0.4 ? 'scene' : 'none' };
+    return { kind: 'none' };
+  }
+  if (band === 'far') return { kind: r1 < 0.25 ? 'tree-far' : 'none' };
+  if (band === 'near') return { kind: r1 < 0.18 ? 'tree' : 'none' };
+  return { kind: 'none' };
+}
+// ===== 加载组件 =====
+const byCat = {};
+for (const [name, m] of Object.entries(MANIFEST)) (byCat[m.cat] = byCat[m.cat] || []).push({ name, m });
+const IMG = {}; let loaded = 0;
+const keys = Object.keys(MANIFEST);
+keys.forEach(name => {
+  const img = new Image();
+  img.onload = () => { IMG[name] = img; if (++loaded === keys.length) draw(); };
+  img.src = 'components-v4-t/' + name;
+});
+function draw() {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  for (let row = 0; row < H; row++) {
+    const t = row / H;
+    const base = [236 - Math.round(14 * (1 - t)), 232 - Math.round(12 * (1 - t)), 220 - Math.round(8 * (1 - t))];
+    ctx.fillStyle = 'rgb(' + base.join(',') + ')'; ctx.fillRect(0, row * CELL, W * CELL, CELL);
+  }
+  for (let row = 0; row < H; row++) for (let col = 0; col < W; col++) {
+    const x0 = col * CELL, y0 = row * CELL;
+    const plan = cellPlan(col, row);
+    if (plan.kind === 'road') { ctx.fillStyle = '#cdc4b2'; ctx.fillRect(x0, y0, CELL, CELL); if ((col + row) % 2) { ctx.fillStyle = '#c4bb9f'; ctx.fillRect(x0 + CELL - 3, y0, 3, CELL); } continue; }
+    if (segAt(col).main === 'P' && plan.kind === 'scene') { ctx.fillStyle = '#d6d0c0'; ctx.fillRect(x0, y0, CELL, CELL); }
+    const cx = x0 + CELL / 2, bottom = y0 + CELL * 0.92;
+    let cat = null, h = 0;
+    if (plan.kind === 'shop') { cat = 'shop'; h = CELL * 1.5; }
+    if (plan.kind === 'tree') { cat = 'tree'; h = CELL * (1.2 + 0.3 * rnd(col, row, 7)); }
+    if (plan.kind === 'tree-far') { cat = 'tree'; h = CELL * 0.9; }
+    if (plan.kind === 'scene') { cat = 'scene'; h = CELL * 0.8; }
+    if (!cat) continue;
+    const list = byCat[cat]; const it = list[(col * 7 + row * 3 + (cat === 'tree' ? 5 : cat === 'shop' ? 1 : cat === 'scene' ? 9 : 2)) % list.length];
+    const img = IMG[it.name]; if (!img) continue;
+    const m = it.m;
+    const dw = h * (m.rect[2] / Math.max(m.rect[3], 0.0001));
+    const sx = m.rect[0] * img.width, sy = m.rect[1] * img.height, sw = m.rect[2] * img.width, sh = m.rect[3] * img.height;
+    const dy = plan.kind === 'tree-far' ? y0 + CELL * 0.9 - h : bottom - h;
+    ctx.drawImage(img, sx, sy, sw, sh, cx - dw / 2, dy, dw, h);
+  }
+  // 契约壁标记
+  ctx.fillStyle = 'rgba(216,184,120,.9)'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('契约壁', 105.5 * CELL, 8.6 * CELL);
+}
+document.getElementById('seginfo').textContent = SEGS.map(s => s.name).join(' → ');
+</script>
+</body>
+</html>
