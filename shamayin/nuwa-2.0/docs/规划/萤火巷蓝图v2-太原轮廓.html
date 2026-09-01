@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>萤火巷 · 太原轮廓版蓝图 v2</title>
+<style>body{margin:0;background:#14120e;color:#e8e4d8;font-family:"Microsoft YaHei",sans-serif}
+#bar{position:fixed;top:0;left:0;right:0;padding:8px 16px;background:rgba(20,18,14,.92);border-bottom:1px solid #3a352c;font-size:13px;z-index:9}
+#bar b{color:#d8b878}
+#wrap{padding:52px 0 20px;overflow:auto}
+canvas{display:block}
+.legend{position:fixed;right:16px;top:52px;background:rgba(20,18,14,.9);border:1px solid #3a352c;border-radius:8px;padding:10px 14px;font-size:12px;line-height:1.9;z-index:9}
+.legend i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:6px}</style></head>
+<body>
+<div id="bar">萤火巷 · <b>太原轮廓版蓝图 v2</b> —— 行政区划轮廓（low-poly 化）· 蓝线=汾河近似 · 道路骨架为近似折线<b>待你修正</b>（你是太原人，哪里不对直接说）</div>
+<div class="legend">
+  <b>图例</b><br>
+  <span style="color:#d8b878">◆ 轮廓</span> = 太原市行政区划<br>
+  <i style="background:#4a7a9a"></i>汾河（近似）<br>
+  <i style="background:#c8b88a"></i>主干道路（近似）<br>
+  深色区 = 轮廓外（山脉树林填充带）
+</div>
+<div id="wrap"><canvas id="cv" width="6480" height="2640"></canvas></div>
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const POLY = [[4065,1317],[4139,1225],[4169,1170],[4216,1184],[4312,1192],[4389,1195],[4431,1137],[4509,1164],[4550,1108],[4527,1068],[4621,1042],[4589,994],[4543,967],[4474,923],[4432,858],[4375,830],[4363,777],[4395,721],[4419,685],[4450,627],[4536,555],[4587,515],[4626,464],[4670,430],[4734,410],[4793,377],[4795,256],[4782,182],[4691,158],[4662,218],[4588,246],[4546,294],[4519,335],[4458,332],[4426,334],[4360,371],[4286,410],[4194,448],[4141,526],[4076,575],[3994,591],[3922,587],[3872,586],[3834,610],[3782,672],[3691,665],[3673,599],[3633,559],[3599,523],[3551,597],[3487,571],[3434,491],[3357,523],[3275,471],[3196,421],[3120,412],[3075,490],[3101,524],[3056,619],[3087,698],[3092,781],[3030,823],[2999,847],[2903,809],[2843,825],[2790,767],[2717,753],[2627,732],[2567,737],[2482,744],[2402,693],[2345,652],[2298,619],[2290,656],[2235,664],[2205,700],[2164,717],[2108,727],[2059,776],[1974,856],[1866,930],[1733,965],[1685,1017],[1695,1076],[1687,1161],[1715,1222],[1743,1301],[1790,1357],[1770,1426],[1766,1466],[1793,1537],[1873,1511],[1935,1519],[1992,1502],[2061,1475],[2114,1485],[2152,1568],[2213,1605],[2253,1666],[2333,1671],[2398,1659],[2429,1708],[2454,1772],[2499,1813],[2539,1867],[2644,1849],[2726,1862],[2801,1867],[2867,1925],[2932,1960],[2929,2042],[2986,2109],[3035,2187],[3136,2222],[3138,2290],[3161,2331],[3196,2369],[3150,2406],[3206,2445],[3243,2475],[3282,2419],[3347,2468],[3410,2482],[3450,2434],[3514,2443],[3571,2404],[3637,2338],[3725,2349],[3794,2309],[3755,2256],[3742,2159],[3703,2123],[3728,2046],[3778,2014],[3767,1963],[3793,1915],[3828,1877],[3863,1812],[3860,1752],[3874,1698],[3886,1618],[3943,1555],[3986,1520],[4049,1461],[4077,1439],[4082,1357]];
+const FENHE = [[3398.546979076419,1123.5273952816508],[3474.9238748426797,1268.791856386272],[3532.2065466673885,1365.6348304560138],[3560.847882579743,1486.6885480432038],[3579.942106521321,1607.7422656303768],[3608.583442433676,1704.5852397001186],[3637.2247783460302,1801.4282137698603]];
+const ROADS = {"迎泽大街":[[112.44,37.857],[112.58,37.858]],"长风街":[[112.495,37.808],[112.615,37.806]],"府东府西街":[[112.47,37.879],[112.585,37.881]],"南内环街":[[112.475,37.832],[112.59,37.833]],"滨河东路":[[112.492,38],[112.505,37.9],[112.515,37.82],[112.53,37.77]],"滨河西路":[[112.475,38],[112.488,37.9],[112.497,37.82],[112.512,37.77]],"解放路":[[112.552,37.895],[112.558,37.83]],"五一路":[[112.568,37.888],[112.575,37.83]],"建设路":[[112.605,37.9],[112.612,37.8]],"并州路→坞城路":[[112.565,37.83],[112.585,37.79],[112.605,37.765]]};
+// 底色：山林树林填充（整画布深绿黑）
+ctx.fillStyle = '#1a2016'; ctx.fillRect(0, 0, cv.width, cv.height);
+// 山脉质感（轮廓外的随机山脊三角）
+ctx.fillStyle = 'rgba(60,80,50,.35)';
+for (let i = 0; i < 400; i++) {
+  const x = Math.random() * cv.width, y = Math.random() * cv.height, r = 20 + Math.random() * 60;
+  ctx.beginPath(); ctx.moveTo(x - r, y + r * .5); ctx.lineTo(x, y - r * .4); ctx.lineTo(x + r, y + r * .5); ctx.closePath(); ctx.fill();
+}
+// 轮廓内：城市底色（宣纸暖米偏暗）
+ctx.beginPath(); POLY.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+ctx.fillStyle = '#2e2a20'; ctx.fill();
+ctx.strokeStyle = '#d8b878'; ctx.lineWidth = 5; ctx.stroke();  // 轮廓描边（low-poly 金边）
+// 轮廓裁剪内绘制汾河与道路
+ctx.save(); ctx.clip();
+// 汾河（宽笔蓝）
+ctx.beginPath(); FENHE.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+ctx.strokeStyle = '#4a7a9a'; ctx.lineWidth = 26; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+ctx.strokeStyle = '#6a9ab8'; ctx.lineWidth = 12; ctx.stroke();
+// 道路骨架
+for (const name in ROADS) {
+  const line = ROADS[name].map(([a, b]) => P(a, b));
+  ctx.beginPath(); line.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.strokeStyle = '#c8b88a'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.stroke();
+  ctx.strokeStyle = '#8a7a58'; ctx.lineWidth = 6; ctx.stroke();
+}
+ctx.restore();
+// 标注
+ctx.fillStyle = '#e8e4d8'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+for (const name in ROADS) { const line = ROADS[name].map(([a, b]) => P(a, b)); const mid = line[Math.floor(line.length / 2)]; ctx.fillText(name, mid[0], mid[1] - 16); }
+ctx.fillStyle = '#9ab8d8'; ctx.font = 'bold 24px sans-serif';
+const fm = FENHE[Math.floor(FENHE.length / 2)]; ctx.fillText('汾 河', fm[0] - 60, fm[1]);
+</script></body></html>
