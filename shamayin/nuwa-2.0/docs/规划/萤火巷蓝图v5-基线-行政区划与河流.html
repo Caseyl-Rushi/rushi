@@ -46,7 +46,7 @@ function draw(cv, sf){
   c.lineJoin='round';
   c.strokeStyle='rgba(216,184,120,.18)'; c.lineWidth=16; c.stroke();
   c.strokeStyle='#d8b878'; c.lineWidth=5; c.stroke();
-  for (const seg of fenSegs) { smoothPath(c, seg, false); c.strokeStyle='rgba(96,156,176,.75)'; c.lineWidth=9; c.lineCap='round'; c.lineJoin='round'; c.stroke(); }
+  for (const seg of fenSegs) { smoothPath(c, seg, false); c.strokeStyle='rgba(96,156,176,.75)'; c.lineWidth=18; c.lineCap='round'; c.lineJoin='round'; c.stroke(); }
   const fm = fenSegs[0][2];
   c.fillStyle='rgba(140,190,205,.9)'; c.font = Math.round(34*sf)+'px "Microsoft YaHei"';
   c.fillText('汾河', fm[0]-40, fm[1]-16);
