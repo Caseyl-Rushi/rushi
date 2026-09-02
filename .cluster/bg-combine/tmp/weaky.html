@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" class="io-grey-mode">
+<head> 
+<meta charset="UTF-8">
+<meta name="renderer" content="webkit"/>
+<meta name="force-rendering" content="webkit"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge, chrome=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>触手AI-面向专业创作者的国产AI绘画与模型训练平台 | 威客网</title>
+<meta name="theme-color" content="#f9f9f9" />
+<meta name="keywords" content="触手AI,AI绘画,文生图,图生图,模型训练,ControlNet,插画生成,角色设计,风格化,Lora模型,水母智能,创作者平台" />
+<meta name="description" content="触手AI是水母智能旗下的一款面向插画师、漫画师、设计师等专业创作者的AI绘画平台。它提供文生图、图生图、参考生图（ControlNet）等核心生成功能，并集成了无需本地显卡的在线模型训练能力，支持用户自制和叠加使用Lora模型。平台拥有丰富的模型广场和活跃的创作者社区，旨在通过AI技术提升专业用户的创作效率和质量，实现个性化风格生成。" />
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.weaky.cn/tools/293"/> 
+<meta property="og:title" content="触手AI-面向专业创作者的国产AI绘画与模型训练平台 | 威客网">
+<meta property="og:description" content="触手AI是水母智能旗下的一款面向插画师、漫画师、设计师等专业创作者的AI绘画平台。它提供文生图、图生图、参考生图（ControlNet）等核心生成功能，并集成了无需本地显卡的在线模型训练能力，支持用户自制和叠加使用Lora模型。平台拥有丰富的模型广场和活跃的创作者社区，旨在通过AI技术提升专业用户的创作效率和质量，实现个性化风格生成。">
+<meta property="og:image" content="https://www.weaky.cn/wp-content/uploads/2026/04/11dbb3de-6731-4e18-899f-af263f4ed43f.png">
+<meta property="og:site_name" content="威客网">
+<link rel="shortcut icon" href="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_2.jpg">
+<link rel="apple-touch-icon" href="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_2.jpg">
+<!--[if IE]><script src="https://www.weaky.cn/wp-content/themes/onenav/js/html5.min.js"></script><![endif]-->
+<meta name='robots' content='max-image-preview:large' />
+<link rel='dns-prefetch' href='//www.weaky.cn' />
+<link rel='dns-prefetch' href='//at.alicdn.com' />
+<link rel="alternate" title="oEmbed (JSON)" type="application/json+oembed" href="https://www.weaky.cn/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fwww.weaky.cn%2Ftools%2F293" />
+<link rel="alternate" title="oEmbed (XML)" type="text/xml+oembed" href="https://www.weaky.cn/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fwww.weaky.cn%2Ftools%2F293&#038;format=xml" />
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<style id="classic-theme-styles-inline-css">
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+/*# sourceURL=/wp-includes/css/classic-themes.min.css */
+</style>
+<!-- <link rel='stylesheet' id='iconfont-css' href='https://www.weaky.cn/wp-content/themes/onenav/css/iconfont.css?ver=4.1602' media='all' /> -->
+<link rel="stylesheet" type="text/css" href="//www.weaky.cn/wp-content/cache/wpfc-minified/7yzuarfh/9nml5.css" media="all"/>
+<link rel='stylesheet' id='iconfont-io-1-css' href='//at.alicdn.com/t/c/font_5148719_i7564t51yjc.css' media='all' />
+<!-- <link rel='stylesheet' id='bootstrap-css' href='https://www.weaky.cn/wp-content/themes/onenav/css/bootstrap.min.css?ver=4.1602' media='all' /> -->
+<!-- <link rel='stylesheet' id='lightbox-css' href='https://www.weaky.cn/wp-content/themes/onenav/css/jquery.fancybox.min.css?ver=4.1602' media='all' /> -->
+<!-- <link rel='stylesheet' id='style-css' href='https://www.weaky.cn/wp-content/themes/onenav/css/style.min.css?ver=4.1602' media='all' /> -->
+<link rel="stylesheet" type="text/css" href="//www.weaky.cn/wp-content/cache/wpfc-minified/jpxdjkrs/9nml5.css" media="all"/>
+<script id="jquery-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/jquery.min.js?ver=4.1602"></script>
+<script id="jquery-js-after">
+/* <![CDATA[ */ 
+        function loadFunc(func) {if (document.all){window.attachEvent("onload",func);}else{window.addEventListener("load",func,false);}}   
+        /* ]]> */
+//# sourceURL=jquery-js-after
+</script>
+<link rel="canonical" href="https://www.weaky.cn/tools/293" />
+<style>.bcj-embed-root,
+    .bcj-embed-root * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    .bcj-embed-root {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      line-height: 1.7;
+      color: #1f2937;
+      background: linear-gradient(135deg, #ffffff 0%, #f0f4f8 100%);
+      display: block;
+    }
+
+    .bcj-embed-root .bcj-header {
+      background: linear-gradient(135deg, #111827 0%, #1f2937 100%);
+      color: #ffffff;
+      padding: 45px 20px 30px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .bcj-embed-root .bcj-header h1 {
+      font-size: 2.5em;
+      margin-bottom: 5px;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+
+    .bcj-embed-root .bcj-header p {
+      font-size: 1.1em;
+      opacity: 0.9;
+      font-weight: 300;
+    }
+
+    .bcj-embed-root .bcj-content {
+      padding: 0 16px 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .bcj-embed-root .bcj-section {
+      background: #ffffff;
+      padding: 24px 28px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .bcj-embed-root .bcj-section h2 {
+      font-size: 1.8em;
+      margin-bottom: 15px;
+      color: #111827;
+      font-weight: 700;
+      background: linear-gradient(135deg, #111827 0%, #374151 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .bcj-embed-root .bcj-section h3 {
+      font-size: 1.3em;
+      margin-top: 20px;
+      margin-bottom: 12px;
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .bcj-embed-root .bcj-section p {
+      line-height: 1.8;
+      color: #4b5563;
+      margin-bottom: 15px;
+    }
+
+    .bcj-embed-root .bcj-feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .bcj-embed-root .bcj-feature-card {
+      border: 1px solid #e5e7eb;
+      padding: 20px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+      transition: all 0.3s ease;
+    }
+
+    .bcj-embed-root .bcj-feature-card:hover {
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
+      transform: translateY(-6px);
+      border-top-color: #374151;
+    }
+
+    .bcj-embed-root .bcj-feature-card h4 {
+      color: #111827;
+      margin-bottom: 10px;
+      font-size: 1.1em;
+      font-weight: 600;
+    }
+
+    .bcj-embed-root .bcj-feature-card p {
+      font-size: 0.9em;
+      color: #6b7280;
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+
+    .bcj-embed-root .bcj-scene-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .bcj-embed-root .bcj-scene-card {
+      border: 2px solid #e5e7eb;
+      padding: 20px;
+      border-radius: 12px;
+      background: #ffffff;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bcj-embed-root .bcj-scene-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .bcj-embed-root .bcj-scene-card:hover {
+      border-color: #111827;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
+      transform: translateY(-4px);
+    }
+
+    .bcj-embed-root .bcj-scene-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 45px;
+      height: 45px;
+      background: #111827;
+      color: #ffffff;
+      border-radius: 50%;
+      font-weight: bold;
+      font-size: 1.2em;
+      flex: 0 0 45px;
+    }
+
+    .bcj-embed-root .bcj-scene-card h4 {
+      margin: 0;
+      color: #111827;
+      font-weight: 600;
+      font-size: 1.1em;
+    }
+
+    .bcj-embed-root .bcj-scene-card p {
+      font-size: 0.95em;
+      color: #6b7280;
+      margin-bottom: 0;
+    }
+
+    .bcj-embed-root .bcj-balance-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-top: 20px;
+    }
+
+    .bcj-embed-root .bcj-balance-grid > div {
+      padding: 30px;
+      border-radius: 10px;
+      background: #f9fafb;
+    }
+
+    .bcj-embed-root .bcj-merit-list,
+    .bcj-embed-root .bcj-demerit-list {
+      list-style: none;
+    }
+
+    .bcj-embed-root .bcj-merit-list li,
+    .bcj-embed-root .bcj-demerit-list li {
+      margin-bottom: 12px;
+      padding-left: 28px;
+      position: relative;
+      color: #4b5563;
+      line-height: 1.6;
+      font-size: 0.95em;
+    }
+
+    .bcj-embed-root .bcj-merit-list li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      color: #059669;
+      font-weight: bold;
+      font-size: 1.3em;
+    }
+
+    .bcj-embed-root .bcj-demerit-list li::before {
+      content: "✕";
+      position: absolute;
+      left: 0;
+      color: #dc2626;
+      font-weight: bold;
+      font-size: 1.3em;
+    }
+
+    .bcj-embed-root .bcj-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      font-size: 0.9em;
+    }
+
+    .bcj-embed-root .bcj-table th {
+      background: #111827;
+      color: #ffffff;
+      padding: 12px 14px;
+      text-align: left;
+      font-weight: 600;
+      border: none;
+    }
+
+    .bcj-embed-root .bcj-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #e5e7eb;
+      color: #4b5563;
+      vertical-align: top;
+    }
+
+    .bcj-embed-root .bcj-table tr:hover {
+      background: #f9fafb;
+    }
+
+    .bcj-embed-root .bcj-table tr td.bcj-cell-spotlight {
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .bcj-embed-root .bcj-faq-card {
+      margin-bottom: 15px;
+      padding: 20px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);
+      transition: all 0.3s ease;
+    }
+
+    .bcj-embed-root .bcj-faq-card:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .bcj-embed-root .bcj-faq-card strong {
+      color: #111827;
+      display: block;
+      margin-bottom: 12px;
+      font-size: 1.05em;
+    }
+
+    .bcj-embed-root .bcj-faq-card p {
+      color: #6b7280;
+      font-size: 0.95em;
+      margin-bottom: 0;
+    }
+
+    .bcj-embed-root .bcj-footer {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6b7280;
+      font-size: 0.9em;
+      margin-top: 50px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    @media (max-width: 768px) {
+      .bcj-embed-root .bcj-header h1 {
+        font-size: 2em;
+      }
+
+      .bcj-embed-root .bcj-balance-grid {
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      .bcj-embed-root .bcj-section {
+        padding: 20px;
+      }
+    }.customize-width{max-width:1900px}.sidebar-nav{width:220px}@media (min-width: 768px){.main-content{margin-left:220px;}.main-content .page-header{left:220px;}}</style><link rel="icon" href="https://www.weaky.cn/wp-content/uploads/2026/04/cropped-wk_logo_2-32x32.jpg" sizes="32x32" />
+<link rel="icon" href="https://www.weaky.cn/wp-content/uploads/2026/04/cropped-wk_logo_2-192x192.jpg" sizes="192x192" />
+<link rel="apple-touch-icon" href="https://www.weaky.cn/wp-content/uploads/2026/04/cropped-wk_logo_2-180x180.jpg" />
+<meta name="msapplication-TileImage" content="https://www.weaky.cn/wp-content/uploads/2026/04/cropped-wk_logo_2-270x270.jpg" />
+<!-- 自定义代码 -->
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?d729913c47578e504382083903025ceb";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script><!-- end 自定义代码 -->
+</head> 
+<body class="wp-singular sites-template-default single single-sites postid-293 wp-theme-onenav sidebar_no sites">
+        <div id="sidebar" class="sticky sidebar-nav fade">
+            <div class="modal-dialog h-100  sidebar-nav-inner">
+                <div class="sidebar-logo border-bottom border-color">
+                    <!-- logo -->
+                    <div class="logo overflow-hidden">
+                                                <a href="https://www.weaky.cn" class="logo-expanded" data-wpel-link="internal">
+                            <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_1.jpg" height="40" class="logo-light" alt="威客网">
+                            <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_1.jpg" height="40" class="logo-dark d-none" alt="威客网">
+                        </a>
+                        <a href="https://www.weaky.cn" class="logo-collapsed" data-wpel-link="internal">
+                            <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_2.jpg" height="40" class="logo-light" alt="威客网">
+                            <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_2.jpg" height="40" class="logo-dark d-none" alt="威客网">
+                        </a>
+                    </div>
+                    <!-- logo end -->
+                </div>
+                <div class="sidebar-menu flex-fill">
+                    <div class="sidebar-scroll" >
+                        <div class="sidebar-menu-inner">
+                            <ul> 
+                                                                                                        <li class="sidebar-item">
+                                                                                        <a href="https://www.weaky.cn/#term-14" class="" data-change="https://www.weaky.cn/#term-14">
+                                                <i class="io io-tupianshengcheng icon-fw icon-lg"></i>
+                                                <span>做图片</span>
+                                            </a>
+                                            <i class="iconfont icon-arrow-r-m sidebar-more text-sm"></i>
+                                            <ul >
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-14-15" class=""><span>图片生成</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-14-16" class=""><span>海报制作</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-14-17" class=""><span>商品图制作</span></a>
+                                                </li>
+                                                                                        </ul>
+                                        </li>
+                                                                        <li class="sidebar-item">
+                                                                                        <a href="https://www.weaky.cn/#term-18" class="" data-change="https://www.weaky.cn/#term-18">
+                                                <i class="io io-icon_shipinshengcheng icon-fw icon-lg"></i>
+                                                <span>做视频</span>
+                                            </a>
+                                            <i class="iconfont icon-arrow-r-m sidebar-more text-sm"></i>
+                                            <ul >
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-18-19" class=""><span>视频制作</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-18-21" class=""><span>视频剪辑</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-18-20" class=""><span>配音字幕</span></a>
+                                                </li>
+                                                                                        </ul>
+                                        </li>
+                                                                        <li class="sidebar-item">
+                                                                                        <a href="https://www.weaky.cn/#term-6" class="" data-change="https://www.weaky.cn/#term-6">
+                                                <i class="io io-zhinengxiezuo icon-fw icon-lg"></i>
+                                                <span>写东西</span>
+                                            </a>
+                                            <i class="iconfont icon-arrow-r-m sidebar-more text-sm"></i>
+                                            <ul >
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-6-7" class=""><span>写论文</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-6-8" class=""><span>写小说</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-6-9" class=""><span>写标书</span></a>
+                                                </li>
+                                                                                        </ul>
+                                        </li>
+                                                                        <li class="sidebar-item">
+                                                                                        <a href="https://www.weaky.cn/#term-10" class="" data-change="https://www.weaky.cn/#term-10">
+                                                <i class="io io-zhinengbangong icon-fw icon-lg"></i>
+                                                <span>帮办公</span>
+                                            </a>
+                                            <i class="iconfont icon-arrow-r-m sidebar-more text-sm"></i>
+                                            <ul >
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-10-11" class=""><span>做PPT</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-10-12" class=""><span>会议纪要</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-10-13" class=""><span>表格分析</span></a>
+                                                </li>
+                                                                                        </ul>
+                                        </li>
+                                                                        <li class="sidebar-item">
+                                                                                        <a href="https://www.weaky.cn/#term-22" class="" data-change="https://www.weaky.cn/#term-22">
+                                                <i class="io io-icon_zhinengti icon-fw icon-lg"></i>
+                                                <span>搭应用</span>
+                                            </a>
+                                            <i class="iconfont icon-arrow-r-m sidebar-more text-sm"></i>
+                                            <ul >
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-22-24" class=""><span>写代码</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-22-25" class=""><span>工作流编排</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-22-23" class=""><span>搭知识库客服</span></a>
+                                                </li>
+                                                                                        </ul>
+                                        </li>
+                                                                        <li class="sidebar-item">
+                                                                                        <a href="https://www.weaky.cn/#term-2" class="" data-change="https://www.weaky.cn/#term-2">
+                                                <i class="io io-damoxing icon-fw icon-lg"></i>
+                                                <span>查资料</span>
+                                            </a>
+                                            <i class="iconfont icon-arrow-r-m sidebar-more text-sm"></i>
+                                            <ul >
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-2-4" class=""><span>深度搜索</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-2-3" class=""><span>日常问答</span></a>
+                                                </li>
+                                             
+                                                <li>
+                                                    <a href="https://www.weaky.cn/#term-2-5" class=""><span>文献管理</span></a>
+                                                </li>
+                                                                                        </ul>
+                                        </li>
+                                 
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="border-top py-2 border-color">
+                    <div class="flex-bottom">
+                        <ul> 
+                             
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="main-content flex-fill">    <div class=" header-nav">
+        <div id="header" class="page-header sticky">
+            <div class="navbar navbar-expand-md">
+                <div class="container-fluid p-0 position-relative">
+                    <div class="position-absolute w-100 text-center">
+                        <a href="https://www.weaky.cn" class="navbar-brand d-md-none m-0" title="威客网" data-wpel-link="internal">
+                            <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_1.jpg" class="logo-light" alt="威客网" height="30">
+                            <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_1.jpg" class="logo-dark d-none" alt="威客网" height="30">
+                        </a>
+                    </div>
+                    <div class="nav-item d-md-none mobile-menu py-2 position-relative"><a href="javascript:" id="sidebar-switch" data-toggle="modal" data-target="#sidebar" data-wpel-link="internal"><i class="iconfont icon-classification icon-lg"></i></a></div>                    <div class="collapse navbar-collapse order-2 order-md-1">
+                        <div class="header-mini-btn">
+                            <label>
+                                <input id="mini-button" type="checkbox" checked="checked">
+                                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"> 
+                                    <path class="line--1" d="M0 40h62c18 0 18-20-17 5L31 55"></path>
+                                    <path class="line--2" d="M0 50h80"></path>
+                                    <path class="line--3" d="M0 60h62c18 0 18 20-17-5L31 45"></path>
+                                </svg>
+                            </label>
+                        
+                        </div>
+                                                <ul class="navbar-nav navbar-top site-menu mr-4">
+                             
+                        </ul>
+                    </div>
+                    <ul class="nav navbar-menu text-xs order-1 order-md-2 position-relative">
+                                                                            <li class="nav-login ml-3 ml-md-4">
+                                <a href="https://www.weaky.cn/wp-login.php?redirect_to=https%3A%2F%2Fwww.weaky.cn%2Ftools%2F293" title="登录" data-wpel-link="internal"><i class="iconfont icon-user icon-lg"></i></a>
+                            </li>
+                                                                                            </ul>
+                </div>
+            </div>
+        </div>
+        <div class="placeholder"></div>
+            </div>
+  <div id="content" class="container my-4 my-md-5">
+    <div class="background-fx"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-01.svg" class="shape-01"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-02.svg" class="shape-02"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-03.svg" class="shape-03"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-04.svg" class="shape-04"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-05.svg" class="shape-05"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-06.svg" class="shape-06"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-07.svg" class="shape-07"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-08.svg" class="shape-08"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-09.svg" class="shape-09"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-10.svg" class="shape-10"><img src="https://www.weaky.cn/wp-content/themes/onenav/images/fx/shape-11.svg" class="shape-11"></div><div class="row site-content py-4 py-md-5 mb-xl-5 mb-0 mx-xxxl-n5"><!-- 网址信息 --><div class="col-12 col-sm-5 col-md-4 col-lg-3"><div class="siteico"><div class="blur blur-layer" style="background: transparent url(https://www.weaky.cn/wp-content/uploads/2026/04/11dbb3de-6731-4e18-899f-af263f4ed43f.png) no-repeat center center;-webkit-background-size: cover;-moz-background-size: cover;-o-background-size: cover;background-size: cover;animation: rotate 30s linear infinite;"></div><img class="img-cover lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/t.png" data-src="https://www.weaky.cn/wp-content/uploads/2026/04/11dbb3de-6731-4e18-899f-af263f4ed43f.png"  height="auto" width="auto"  alt="触手AI"><div id="country" class="text-xs custom-piece_c_b country-piece" style="display:none;"><i class="iconfont icon-loading icon-spin"></i></div><div class="tool-actions text-center mt-md-4">
+                <a href="javascript:;" data-action="post_like" data-id="293" class=" btn btn-like btn-icon btn-light rounded-circle p-2 mx-3 mx-md-2 " data-toggle="tooltip" data-placement="top" title="点赞">
+                <span class="flex-column text-height-xs">
+                    <i class="icon-lg iconfont icon-like"></i>
+                    <small class="like-count text-xs mt-1">0</small>
+                </span>
+                </a><a href="javascript:;" class="btn-share-toggler btn btn-icon btn-light rounded-circle p-2 mx-3 mx-md-2" data-toggle="tooltip" data-placement="top" title="浏览" data-wpel-link="internal"><span class="flex-column text-height-xs"><i class="icon-lg iconfont icon-chakan"></i><small class="share-count text-xs mt-1">0</small></span></a></div></div></div><div class="col mt-4 mt-sm-0"><div class="site-body text-sm"><a class="btn-cat custom_btn-d mr-1" href="https://www.weaky.cn/wiki/tool-category/image" data-wpel-link="internal">做图片</a><i class="iconfont icon-arrow-r-m custom-piece_c" style="font-size:50%;color:#f1404b;vertical-align:0.075rem"></i><a class="btn-cat custom_btn-d mr-1" href="https://www.weaky.cn/wiki/tool-category/tupianshengcheng" data-wpel-link="internal">图片生成</a><h1 class="site-name h3 my-3">触手AI</h1><div class="mt-2"><p class="mb-2">触手AI是水母智能旗下的一款面向插画师、漫画师、设计师等专业创作者的AI绘画平台。它提供文生图、图生图、参考生图（ControlNet）等核心生成功能，并集成了无需本地显卡的在线模...</p>标签：<span class="mr-2"><a href="https://www.weaky.cn/wiki/tool-category/tupianshengcheng" rel="tag" data-wpel-link="internal">图片生成</a><i class="iconfont icon-wailian text-ss"></i></span><div class="site-go mt-3"><div id="security_check_img"></div><span class="site-go-url"><a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly9tLnNtYWxsZC5jbi8%3D" title="触手AI" target="_blank" style="background:#333;color:#fff;" rel="nofollow" class="btn btn-arrow mr-2" data-wpel-link="internal"><span>链接直达<i class="iconfont icon-arrow-r-m"></i></span></a></span></div></div></div></div><!-- 网址信息 end --></div>    <main class="content" role="main">
+        <div class="content-wrap">
+            <div class="content-layout">
+                    <div class="panel site-content card transparent"> 
+        <div class="card-body p-0">
+            <div class="apd-bg">
+                            </div> 
+            <div class="panel-body single my-4 ">
+                <div class="bcj-embed-root">
+<div class="bcj-content">
+<section class="bcj-section">
+<h2>产品概述</h2>
+<p>触手AI专业版是洛可可创新设计集团孵化的智能设计公司水母智能旗下的AI绘画产品，于2023年正式上线公测。该产品旨在解决专业创作者在内容生产中面临的高成本、低效率以及风格统一性难以把控等核心痛点。</p>
+<p>其核心差异化优势在于集成了强大的在线模型训练功能，允许用户在云端训练专属的Lora模型，并结合丰富的模型广场进行风格叠加，为角色设计和风格化插画生成提供了高度可控且个性化的解决方案。</p>
+<p>平台明确定位于服务职业动漫创作者、设计师、插画师等专业用户群体，在市场中以“国产专业AI绘图工具”为核心定位，致力于成为赋能创作者、提升内容生产效率的新一代AIGC工具。</p>
+<div class="td-screenshot-grid">
+<div class="td-screenshot-item">
+          <img decoding="async" data-src="https://www.weaky.cn/wp-content/uploads/2026/04/5e2a1dfb-f841-4f57-820c-debf109469a5.jpg" src="https://www.weaky.cn/wp-content/themes/onenav/images/t.png" alt="触手AI" alt="触手 AI" /><br />
+          <span class="td-screenshot-caption">触手 AI</span>
+        </div>
+</p></div>
+</section>
+<section class="bcj-section">
+<h2>核心功能特性</h2>
+<div class="bcj-feature-grid">
+<div class="bcj-feature-card">
+<h4>文生图</h4>
+<p>用户通过输入关键词文本描述，选择基础风格模型和调整绘画比例、张数等参数，AI即可生成相应的画作。该功能支持调用系统推荐、社区分享及用户自训练的多种模型，并允许模型叠加使用，极大地拓展了创作的可能性，是进行概念设计和快速构思的核心工具。</p>
+</p></div>
+<div class="bcj-feature-card">
+<h4>图生图</h4>
+<p>支持用户上传参考图片，AI将结合图片内容与用户输入的关键词描述生成新的图像。此功能特别适用于在现有构图基础上进行二次创作或风格转换，为设计师提供了高效的灵感延伸和方案迭代手段。</p>
+</p></div>
+<div class="bcj-feature-card">
+<h4>参考生图 (ControlNet)</h4>
+<p>基于ControlNet技术，用户上传特征参考图后，可选择让AI识别并参考其姿势、线稿、景深、区块轮廓等特定条件进行生成。此功能能精确控制生成图像的构图、姿态和结构，对于需要保持角色一致性或特定画面构图的漫画、插画创作至关重要。</p>
+</p></div>
+<div class="bcj-feature-card">
+<h4>局部修改 (Inpainting)</h4>
+<p>提供神奇涂抹功能，允许用户在图生图或已有生成图上对特定区域进行涂抹，并输入新的描述词进行局部重绘。这使创作者能够对画面细节进行精细化调整和修复，无需重新生成整张图，提升了作品修改的效率和可控性。</p>
+</p></div>
+<div class="bcj-feature-card">
+<h4>在线模型训练</h4>
+<p>平台的核心功能之一，用户无需本地显卡服务器，只需上传至少8张目标风格或角色的高清图片，设置名称、基础模型和训练步数等参数，即可在云端训练属于自己的私有Lora模型。这大幅降低了个性化模型训练的门槛，让创作者能快速打造专属画风或IP形象。</p>
+</p></div>
+<div class="bcj-feature-card">
+<h4>模型叠加与广场</h4>
+<p>支持在基础风格模型之上，叠加使用一个或多个Lora模型，以融合不同风格特征，创造出独一无二的作品。平台内置模型广场，汇集了海量由社区贡献的画风、IP、场景、人物等各类模型，用户可收藏并直接调用，极大地丰富了创作素材库。</p>
+</p></div>
+</p></div>
+</section>
+<section class="bcj-section">
+<h2>应用场景</h2>
+<div class="bcj-scene-grid">
+<div class="bcj-scene-card">
+<div class="bcj-scene-head">
+<div class="bcj-scene-index">1</div>
+<h4>角色设计与IP孵化</h4>
+</p></div>
+<p>适用于动漫、游戏行业的角色原画师和IP创作者。用户可先训练特定角色的Lora模型，然后通过文生图或参考生图功能，批量生成该角色在不同场景、姿势下的设定图，高效完成角色三视图、表情包、宣传插画等，确保角色形象的高度统一，加速IP视觉化进程。</p>
+</p></div>
+<div class="bcj-scene-card">
+<div class="bcj-scene-head">
+<div class="bcj-scene-index">2</div>
+<h4>漫画批量分镜绘制</h4>
+</p></div>
+<p>服务于漫画工作室和独立漫画师。创作者可将小说文本拆分为分镜描述，利用AI进行批量分镜绘制，快速生成20张甚至更多的连贯画面草稿。结合参考生图功能控制人物姿势和场景构图，能大幅缩短传统勾线、上色的周期，将漫画创作效率提升数倍，尤其适合网络漫画的快速更新。</p>
+</p></div>
+<div class="bcj-scene-card">
+<div class="bcj-scene-head">
+<div class="bcj-scene-index">3</div>
+<h4>商业插画与风格化设计</h4>
+</p></div>
+<p>面向商业插画师和品牌设计师。设计师可根据项目需求，训练或调用特定的艺术风格模型（如国风、赛博朋克、扁平插画等），快速生成符合品牌调性的海报、 Banner、产品插图等视觉素材。利用图生图功能可在客户提供的草图或旧稿基础上进行风格化重绘和优化，满足高效的商业提案和修改需求。</p>
+</p></div>
+</p></div>
+</section>
+<section class="bcj-section">
+<h2>优势与劣势</h2>
+<div class="bcj-balance-grid">
+<div>
+<h3>优势</h3>
+<ul class="bcj-merit-list">
+<li>集成在线模型训练功能，无需高性能硬件即可打造个性化画风，门槛低。</li>
+<li>提供丰富的ControlNet参考生图控件，对角色姿势、线稿等元素控制精准。</li>
+<li>拥有活跃的模型广场和创作者社区，素材和风格模型资源丰富且更新快。</li>
+<li>支持模型叠加使用，创作灵活度高，能融合多种风格特征生成独特作品。</li>
+<li>作为国产专业工具，针对中文用户和国内市场优化，访问和使用便捷。</li>
+</ul></div>
+<div>
+<h3>劣势</h3>
+<ul class="bcj-demerit-list">
+<li>风格模型数量众多，新手用户可能难以直观判断每种风格的实际生成效果，选择成本较高。</li>
+<li>部分高级功能（如某些参考条件参数）的交互布局可能不够直观，需要学习成本。</li>
+<li>在极简模式下，部分深度参数配置功能可能被简化，专业用户有时需切换至专业模式。</li>
+<li>与海外顶尖工具相比，在超写实等特定领域的模型生成细节和质感上仍有提升空间。</li>
+</ul></div>
+</p></div>
+</section>
+<section class="bcj-section">
+<h2>产品对比分析</h2>
+<table class="bcj-table">
+<thead>
+<tr>
+<th>产品名称</th>
+<th>核心定位</th>
+<th>模型训练</th>
+<th>ControlNet/参考生图</th>
+<th>主要平台</th>
+<th>免费权益</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="bcj-cell-spotlight">触手AI</td>
+<td>面向专业创作者的国产AI绘画与模型训练平台</td>
+<td>支持在线云端训练Lora模型，无需本地显卡</td>
+<td>支持，提供姿势、线稿、景深、区块等多种参考条件</td>
+<td>Web端、移动端App、各平台小程序</td>
+<td>专业版开放公测，可免费体验核心生成与训练功能</td>
+</tr>
+<tr>
+<td class="">Midjourney</td>
+<td>专注于生成高质量艺术图像的海外AI工具</td>
+<td>不支持用户自定义训练模型，依赖官方模型迭代</td>
+<td>不支持类似ControlNet的精细控件，主要通过提示词和参数调整</td>
+<td>主要通过Discord机器人使用</td>
+<td>有免费生成次数限制，之后需订阅付费计划</td>
+</tr>
+<tr>
+<td class="">Stable Diffusion WebUI</td>
+<td>开源的本地部署AI绘画解决方案，高度自定义</td>
+<td>支持本地训练各类模型，需用户自有显卡且技术门槛高</td>
+<td>通过插件支持完整的ControlNet等功能，控制能力极强</td>
+<td>本地部署，无官方在线平台</td>
+<td>完全免费开源，但需自行解决硬件、部署和运维成本</td>
+</tr>
+<tr>
+<td class="">文心一格</td>
+<td>百度推出的面向大众及创作者的AI艺术生成平台</td>
+<td>不支持用户自定义模型训练</td>
+<td>支持有限的风格参考和图片融合，精细控制能力较弱</td>
+<td>Web端、移动端App</td>
+<td>提供免费生成额度，超出需购买电量</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="bcj-section">
+<h2>常见问题</h2>
+<div class="bcj-faq-card">
+        <strong>Q: 触手AI是免费的吗？</strong></p>
+<p>触手AI专业版目前处于开放公测阶段，用户可以免费注册并体验其核心的AI绘画生成、模型训练等功能。具体的长期商业化定价策略需关注官方后续公告。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: 训练自己的模型需要准备什么？</strong></p>
+<p>需要准备至少8张（建议50张左右）高清、高质量的目标风格或角色图片。图片应尽量清晰、角度多样、特征一致，上传后在线选择基础模型并设置参数即可开始训练，无需本地显卡。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: 触手AI支持哪些绘画风格？</strong></p>
+<p>平台内置了CG综合、原画场景、日漫、韩漫、美漫、人物写真、超写实、写实等8大基础风格模型，同时模型广场拥有由社区创作的数千种细分画风、IP、场景Lora模型，风格覆盖非常广泛。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: 生成的作品可以用于商业用途吗？</strong></p>
+<p>关于生成作品的版权和商用权限，用户需仔细阅读触手AI平台的用户协议。通常，基于平台自有模型生成的作品，用户拥有使用权，但若涉及第三方训练模型或特定IP，可能需要额外授权。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: 触手AI有移动端吗？</strong></p>
+<p>有的。除了PC网页专业版，触手AI也提供了移动端App（可在应用商店搜索“触手AI”），以及接入微信、抖音等平台的小程序版本，满足用户多端创作和体验的需求。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: 如何控制生成角色的一致性？</strong></p>
+<p>最佳方式是先为特定角色训练一个专属的Lora模型。在生成时，固定使用该角色模型，并结合参考生图（ControlNet）功能来锁定角色的姿势、面部特征等，即可在多张图中保持角色形象稳定。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: “参考生图”和“图生图”有什么区别？</strong></p>
+<p>图生图会继承参考图的整体内容和风格进行再创作；而参考生图（ControlNet）则允许用户指定只参考原图的某类特征（如姿势、线稿），AI会依据该特征结合新的描述词生成内容完全不同的图片，控制更精准。</p>
+</p></div>
+<div class="bcj-faq-card">
+        <strong>Q: 平台生成的图片分辨率如何？</strong></p>
+<p>触手AI支持生成不同比例的图像，并提供了高清修复、放大等后处理功能，可以提升输出图像的分辨率和细节。最高支持输出的分辨率需以创作时平台提供的实际参数为准。</p>
+</p></div>
+</section></div>
+</p></div>
+            </div>
+        </div>
+    </div>
+                    <h2 class="text-gray text-lg my-4"><i class="site-tag iconfont icon-tag icon-lg mr-1" ></i>相关导航</h2>
+                <div class="row mb-n4"> 
+                                    <div class="url-card  col-sm-6 col-md-4 ">
+                
+        <div class="url-body default ">    
+            <a href="https://www.weaky.cn/tools/300" target="_blank"  data-id="300" data-url="https://www.wheecn.com" class="card no-c  mb-4 site-300" data-toggle="tooltip" data-placement="bottom"    title="WHEE是美图公司基于其自研视觉大模型MiracleVision推出的AI视觉创作平台。它集成了文生图、图生图、风格模型训练、AI修图与视频生成等多项功能，提供从创意生成到后期处理的一站式解决方案。该产品以高质量输出、易用性强和集成化工作流为核心特点，旨在满足从普通用户到专业设计师的全场景视觉创作需求。"
+            >
+                <div class="card-body url-content d-flex align-items-center"> 
+                                        <div class="url-img rounded-circle mr-2 d-flex align-items-center justify-content-center">
+                        <img class=" lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/favicon.png" data-src="https://www.weaky.cn/wp-content/uploads/2026/04/22da99b1-a196-4c44-b71a-09f3c81dd51b.png"  height="auto" width="auto"  alt="WHEE"> 
+                    </div>
+                                        <div class="url-info flex-fill">
+                        <div class="text-sm overflowClip_1">
+                        <strong>WHEE</strong>
+                        </div>
+                        <p class="overflowClip_1 m-0 text-muted text-xs">WHEE是美图公司基于其自研视觉大模型MiracleVision推出的AI视觉创作平台。它集成了文生图、图生图、风格模型训练、AI修图与视频生成等多项功能，提供从创意生成到后期处理的一站式解决方案。该产品以高质量输出、易用性强和集成化工作流为核心特点，旨在满足从普通用户到专业设计师的全场景视觉创作需求。</p>
+                    </div>
+                </div> 
+            </a> 
+                        <a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly93d3cud2hlZWNuLmNvbS8%3D" target="_blank" rel="external nofollow noopener noreferrer" title="直达" class="togo text-center text-muted is-views" data-id="300" data-toggle="tooltip" data-placement="right" data-wpel-link="external"><i class="iconfont icon-goto"></i></a>
+                    </div>
+                </div>
+                            <div class="url-card  col-sm-6 col-md-4 ">
+                
+        <div class="url-body default ">    
+            <a href="https://www.weaky.cn/tools/287" target="_blank"  data-id="287" data-url="https://www.liblib.art" class="card no-c  mb-4 site-287" data-toggle="tooltip" data-placement="bottom"    title="LiblibAI是国内知名的AI绘画社区与在线创作平台，提供海量Stable Diffusion模型资源、便捷的在线WebUI与ComfyUI创作环境，以及活跃的创作者交流社区。平台专注于降低AI绘画使用门槛，支持ControlNet等精准控制功能，适合设计师、插画师及AI绘画爱好者进行风格化图像生成与商业应用。"
+            >
+                <div class="card-body url-content d-flex align-items-center"> 
+                                        <div class="url-img rounded-circle mr-2 d-flex align-items-center justify-content-center">
+                        <img class=" lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/favicon.png" data-src="https://www.weaky.cn/wp-content/uploads/2026/04/f69bd915-3efd-4891-857e-2beaed7b0127.png"  height="auto" width="auto"  alt="LiblibAI（哩布哩布AI）"> 
+                    </div>
+                                        <div class="url-info flex-fill">
+                        <div class="text-sm overflowClip_1">
+                        <strong>LiblibAI（哩布哩布AI）</strong>
+                        </div>
+                        <p class="overflowClip_1 m-0 text-muted text-xs">LiblibAI是国内知名的AI绘画社区与在线创作平台，提供海量Stable Diffusion模型资源、便捷的在线WebUI与ComfyUI创作环境，以及活跃的创作者交流社区。平台专注于降低AI绘画使用门槛，支持ControlNet等精准控制功能，适合设计师、插画师及AI绘画爱好者进行风格化图像生成与商业应用。</p>
+                    </div>
+                </div> 
+            </a> 
+                        <a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly93d3cubGlibGliLmFydC8%3D" target="_blank" rel="external nofollow noopener noreferrer" title="直达" class="togo text-center text-muted is-views" data-id="287" data-toggle="tooltip" data-placement="right" data-wpel-link="external"><i class="iconfont icon-goto"></i></a>
+                    </div>
+                </div>
+                            <div class="url-card  col-sm-6 col-md-4 ">
+                
+        <div class="url-body default ">    
+            <a href="https://www.weaky.cn/tools/296" target="_blank"  data-id="296" data-url="https://6pen.art" class="card no-c  mb-4 site-296" data-toggle="tooltip" data-placement="bottom"    title="6pen Art是由北京毛线球科技有限公司开发的AI绘画平台，于2022年上线。它允许用户通过输入中文文字描述，快速生成涵盖水墨、油画、素描等多种风格的图像。该平台集成了Stable Diffusion、Disco Diffusion等主流AI模型，并提供免费使用额度，以低门槛和本土化体验著称，适合概念图创作和艺术灵感探索。"
+            >
+                <div class="card-body url-content d-flex align-items-center"> 
+                                        <div class="url-img rounded-circle mr-2 d-flex align-items-center justify-content-center">
+                        <img class=" lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/favicon.png" data-src="https://www.weaky.cn/wp-content/uploads/2026/04/ff7575b4-0bdf-45de-a1c0-57efec6be100.png"  height="auto" width="auto"  alt="6pen Art"> 
+                    </div>
+                                        <div class="url-info flex-fill">
+                        <div class="text-sm overflowClip_1">
+                        <strong>6pen Art</strong>
+                        </div>
+                        <p class="overflowClip_1 m-0 text-muted text-xs">6pen Art是由北京毛线球科技有限公司开发的AI绘画平台，于2022年上线。它允许用户通过输入中文文字描述，快速生成涵盖水墨、油画、素描等多种风格的图像。该平台集成了Stable Diffusion、Disco Diffusion等主流AI模型，并提供免费使用额度，以低门槛和本土化体验著称，适合概念图创作和艺术灵感探索。</p>
+                    </div>
+                </div> 
+            </a> 
+                        <a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly82cGVuLmFydC8%3D" target="_blank" rel="external nofollow noopener noreferrer" title="直达" class="togo text-center text-muted is-views" data-id="296" data-toggle="tooltip" data-placement="right" data-wpel-link="external"><i class="iconfont icon-goto"></i></a>
+                    </div>
+                </div>
+                            <div class="url-card  col-sm-6 col-md-4 ">
+                
+        <div class="url-body default ">    
+            <a href="https://www.weaky.cn/tools/278" target="_blank"  data-id="278" data-url="https://jimeng.jianying.com" class="card no-c  mb-4 site-278" data-toggle="tooltip" data-placement="bottom"    title="即梦 AI 是字节跳动旗下专注于AI图像生成与创作的平台。其核心模型已迭代至即梦图片4.0，首次实现了多模态生图能力，将文生图、图像编辑和组图生成三大功能整合于同一模型中。该平台特别优化了对中文提示词的理解和中文文本的生成能力，支持用户使用自然语言（“大白话”）灵活控制画面细节，可生成最高4K分辨率的图像，适用于插画设计、海报制作、概念图生成等多种创意场景。"
+            >
+                <div class="card-body url-content d-flex align-items-center"> 
+                                        <div class="url-img rounded-circle mr-2 d-flex align-items-center justify-content-center">
+                        <img class=" lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/favicon.png" data-src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPg0KICAgICAgICAgICAgICAgIDxyZWN0IGZpbGw9InJnYigyMDMsMjI5LDEzNykiIHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48L3JlY3Q+DQogICAgICAgICAgICAgICAgPGNpcmNsZSBmaWxsPSJyZ2IoMjI5LDE3NSwxMTQpIiBjeD0iNDIiIGN5PSIyMSIgcj0iNjAiICBvcGFjaXR5PSIuNCI+PC9jaXJjbGU+DQogICAgICAgICAgICAgICAgPGNpcmNsZSBmaWxsPSJyZ2IoMTE0LDIyOSwxMTgpIiBjeD0iMTciIGN5PSIzNCIgcj0iNTAiICBvcGFjaXR5PSIuNiI+PC9jaXJjbGU+DQogICAgICAgICAgICAgICAgPHRleHQgeD0iNTAiIHk9IjUwIiBmb250LXNpemU9IjUwIiB0ZXh0LWNvcHk9ImZhc3QiIGZpbGw9IiNmZmZmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIHRleHQtcmlnaHRzPSJhZG1pbiIgYWxpZ25tZW50LWJhc2VsaW5lPSJjZW50cmFsIiBmb250LWZhbWlseT0iJ1BpbmdGYW5nIFNDJywnTWljcm9zb2Z0IFlhaGVpJyI+5Y2zPC90ZXh0Pjwvc3ZnPg=="  height="auto" width="auto"  alt="即梦 AI"> 
+                    </div>
+                                        <div class="url-info flex-fill">
+                        <div class="text-sm overflowClip_1">
+                        <strong>即梦 AI</strong>
+                        </div>
+                        <p class="overflowClip_1 m-0 text-muted text-xs">即梦 AI 是字节跳动旗下专注于AI图像生成与创作的平台。其核心模型已迭代至即梦图片4.0，首次实现了多模态生图能力，将文生图、图像编辑和组图生成三大功能整合于同一模型中。该平台特别优化了对中文提示词的理解和中文文本的生成能力，支持用户使用自然语言（“大白话”）灵活控制画面细节，可生成最高4K分辨率的图像，适用于插画设计、海报制作、概念图生成等多种创意场景。</p>
+                    </div>
+                </div> 
+            </a> 
+                        <a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly9qaW1lbmcuamlhbnlpbmcuY29tLw%3D%3D" target="_blank" rel="external nofollow noopener noreferrer" title="直达" class="togo text-center text-muted is-views" data-id="278" data-toggle="tooltip" data-placement="right" data-wpel-link="external"><i class="iconfont icon-goto"></i></a>
+                    </div>
+                </div>
+                            <div class="url-card  col-sm-6 col-md-4 ">
+                
+        <div class="url-body default ">    
+            <a href="https://www.weaky.cn/tools/297" target="_blank"  data-id="297" data-url="https://www.yjai.art" class="card no-c  mb-4 site-297" data-toggle="tooltip" data-placement="bottom"    title="意间AI绘画是由上海亘聪信息科技有限公司推出的国产智能绘画工具，旨在为用户提供简单易用的数字化艺术创作体验。该平台基于先进的深度学习算法，支持通过输入文字描述或上传参考图片快速生成多种风格的数字艺术作品，涵盖水墨、油画、二次元等类型。它提供了丰富的模型和风格选择，并设有作品社区供用户分享交流，适合从专业设计师到普通爱好者的广泛人群进行创意探索。"
+            >
+                <div class="card-body url-content d-flex align-items-center"> 
+                                        <div class="url-img rounded-circle mr-2 d-flex align-items-center justify-content-center">
+                        <img class=" lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/favicon.png" data-src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZlcnNpb249IjEuMSIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiPg0KICAgICAgICAgICAgICAgIDxyZWN0IGZpbGw9InJnYigxMzcsMTkyLDIyOSkiIHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48L3JlY3Q+DQogICAgICAgICAgICAgICAgPGNpcmNsZSBmaWxsPSJyZ2IoMTE0LDIyOSwxODkpIiBjeD0iNjciIGN5PSIzMy41IiByPSI2MCIgIG9wYWNpdHk9Ii40Ij48L2NpcmNsZT4NCiAgICAgICAgICAgICAgICA8Y2lyY2xlIGZpbGw9InJnYigxMzEsMTE0LDIyOSkiIGN4PSIwNCIgY3k9IjgiIHI9IjUwIiAgb3BhY2l0eT0iLjYiPjwvY2lyY2xlPg0KICAgICAgICAgICAgICAgIDx0ZXh0IHg9IjUwIiB5PSI1MCIgZm9udC1zaXplPSI1MCIgdGV4dC1jb3B5PSJmYXN0IiBmaWxsPSIjZmZmZmZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiB0ZXh0LXJpZ2h0cz0iYWRtaW4iIGFsaWdubWVudC1iYXNlbGluZT0iY2VudHJhbCIgZm9udC1mYW1pbHk9IidQaW5nRmFuZyBTQycsJ01pY3Jvc29mdCBZYWhlaSciPuaEjzwvdGV4dD48L3N2Zz4="  height="auto" width="auto"  alt="意间AI绘画"> 
+                    </div>
+                                        <div class="url-info flex-fill">
+                        <div class="text-sm overflowClip_1">
+                        <strong>意间AI绘画</strong>
+                        </div>
+                        <p class="overflowClip_1 m-0 text-muted text-xs">意间AI绘画是由上海亘聪信息科技有限公司推出的国产智能绘画工具，旨在为用户提供简单易用的数字化艺术创作体验。该平台基于先进的深度学习算法，支持通过输入文字描述或上传参考图片快速生成多种风格的数字艺术作品，涵盖水墨、油画、二次元等类型。它提供了丰富的模型和风格选择，并设有作品社区供用户分享交流，适合从专业设计师到普通爱好者的广泛人群进行创意探索。</p>
+                    </div>
+                </div> 
+            </a> 
+                        <a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly93d3cueWphaS5hcnQv" target="_blank" rel="external nofollow noopener noreferrer" title="直达" class="togo text-center text-muted is-views" data-id="297" data-toggle="tooltip" data-placement="right" data-wpel-link="external"><i class="iconfont icon-goto"></i></a>
+                    </div>
+                </div>
+                            <div class="url-card  col-sm-6 col-md-4 ">
+                
+        <div class="url-body default ">    
+            <a href="https://www.weaky.cn/tools/290" target="_blank"  data-id="290" data-url="https://www.wujieai.com" class="card no-c  mb-4 site-290" data-toggle="tooltip" data-placement="bottom"    title="无界AI是由杭州超节点信息科技有限公司开发的AIGC创作平台，专注于图像与视频内容的AI生成。平台集成了文生图、图生图、视频生视频等核心功能，提供超过200种预置模型，尤其以二次元、国风、3D等风格见长。其特色在于通过简洁的中文界面、丰富的咒语生成器、ControlNet等高阶可控生成工具，降低AI创作门槛，并致力于构建包含作品分享、一键同款功能的创作者社区，同时为企业提供API接口与模型训练等解决方案。"
+            >
+                <div class="card-body url-content d-flex align-items-center"> 
+                                        <div class="url-img rounded-circle mr-2 d-flex align-items-center justify-content-center">
+                        <img class=" lazy unfancybox" src="https://www.weaky.cn/wp-content/themes/onenav/images/favicon.png" data-src="https://www.weaky.cn/wp-content/uploads/2026/04/dec07812-257e-485a-a853-545ad78ffcb0.png"  height="auto" width="auto"  alt="无界AI"> 
+                    </div>
+                                        <div class="url-info flex-fill">
+                        <div class="text-sm overflowClip_1">
+                        <strong>无界AI</strong>
+                        </div>
+                        <p class="overflowClip_1 m-0 text-muted text-xs">无界AI是由杭州超节点信息科技有限公司开发的AIGC创作平台，专注于图像与视频内容的AI生成。平台集成了文生图、图生图、视频生视频等核心功能，提供超过200种预置模型，尤其以二次元、国风、3D等风格见长。其特色在于通过简洁的中文界面、丰富的咒语生成器、ControlNet等高阶可控生成工具，降低AI创作门槛，并致力于构建包含作品分享、一键同款功能的创作者社区，同时为企业提供API接口与模型训练等解决方案。</p>
+                    </div>
+                </div> 
+            </a> 
+                        <a href="https://www.weaky.cn/go/?url=aHR0cHM6Ly93d3cud3VqaWVhaS5jb20v" target="_blank" rel="external nofollow noopener noreferrer" title="直达" class="togo text-center text-muted is-views" data-id="290" data-toggle="tooltip" data-placement="right" data-wpel-link="external"><i class="iconfont icon-goto"></i></a>
+                    </div>
+                </div>
+                            </div>
+                
+<!-- comments -->
+            </div><!-- content-layout end -->
+        </div><!-- content-wrap end -->
+        </main>
+</div><!-- container end -->
+ 
+<div class="main-footer footer-stick container container-fluid customize-width pt-4 pb-3 footer-type-big">
+
+    <div class="footer-inner card rounded-xl m-0">
+        <div class="footer-text card-body text-muted text-center text-md-left">
+                        <div class="row my-4">
+                                <div class="col-12 col-md-4 mb-4 mb-md-0">
+                    <a class="footer-logo" href="https://www.weaky.cn" title="威客网" data-wpel-link="internal">
+                        <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_1.jpg" class="logo-light mb-3" alt="威客网" height="40">
+                        <img src="https://www.weaky.cn/wp-content/uploads/2026/04/wk_logo_1.jpg" class="logo-dark d-none mb-3" alt="威客网" height="40">
+                    </a>
+                    <div class="text-sm">威客网专注收录中国用户可直接使用的国产 AI 工具，涵盖 AI 对话助手、AI 搜索、AI 写作、AI 办公、AI 绘画、AI 视频、AI 配音、AI 编程、AI 智能体等核心场景，提供分类导航、能力对比、使用门槛说明和场景化选型建议。</div>
+                </div>
+                                <div class="col-12 col-md-5 mb-4 mb-md-0"> 
+                    <p class="footer-links text-sm mb-3"><a href="https://www.weaky.cn/sitemap.xml" data-wpel-link="internal">站点地图</a></p>                                        <!--footer-social-->
+                </div>
+                                <div class="col-12 col-md-3 text-md-right mb-4 mb-md-0">
+                                    <div class="footer-mini-img" data-toggle="tooltip" title="扫码加QQ群">
+                        <p class="bg-light rounded-lg p-1">
+                            <img class=" " src="" alt="扫码加QQ群威客网">
+                        </p>
+                        <span class="text-muted text-ss mt-2">扫码加QQ群</span>
+                    </div>
+                                    <div class="footer-mini-img" data-toggle="tooltip" title="扫码加微信">
+                        <p class="bg-light rounded-lg p-1">
+                            <img class=" " src="" alt="扫码加微信威客网">
+                        </p>
+                        <span class="text-muted text-ss mt-2">扫码加微信</span>
+                    </div>
+                                </div>
+                            </div>
+                        <div class="footer-copyright text-xs">
+            Copyright © 2026 <a href="https://www.weaky.cn" title="威客网" class="" rel="home">威客网</a>&nbsp;<a href="https://beian.miit.gov.cn/" target="_blank" class="" rel="link noopener">皖ICP备2026007291号-1</a>&nbsp;            </div>
+        </div>
+    </div>
+</div>
+</div><!-- main-content end -->
+<!--footer-tools-->
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/wp-content/uploads/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/onenav/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+<script id="popper-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/popper.min.js?ver=4.1602"></script>
+<script id="bootstrap-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/bootstrap.min.js?ver=4.1602"></script>
+<script id="sidebar-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/theia-sticky-sidebar.js?ver=4.1602"></script>
+<script id="lazyload-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/lazyload.min.js?ver=4.1602"></script>
+<script id="lightbox-js-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/jquery.fancybox.min.js?ver=4.1602"></script>
+<script id="appjs-js-extra">
+var theme = {"ajaxurl":"https://www.weaky.cn/wp-admin/admin-ajax.php","uri":"https://www.weaky.cn/wp-content/themes/onenav","loginurl":"https://www.weaky.cn/wp-login.php?redirect_to=https%3A%2F%2Fwww.weaky.cn%2Ftools%2F293","sitesName":"\u5a01\u5ba2\u7f51","addico":"https://www.weaky.cn/wp-content/themes/onenav/images/add.png","order":"asc","formpostion":"top","defaultclass":"io-grey-mode","isCustomize":"","icourl":"https://api.iowen.cn/favicon/","icopng":".png","urlformat":"0","customizemax":"10","newWindow":"1","lazyload":"1","minNav":"","loading":"","hotWords":"baidu","classColumns":" col-2a col-sm-2a col-md-2a col-lg-4a col-xl-4a col-xxl-5a ","apikey":"WyJNakF5TVRJMk16Z3hNalkzIiwiTVRJeiJd","isHome":"","version":"4.1602"};
+var localize = {"liked":"\u60a8\u5df2\u7ecf\u8d5e\u8fc7\u4e86!","like":"\u8c22\u8c22\u70b9\u8d5e!","networkerror":"\u7f51\u7edc\u9519\u8bef --.","selectCategory":"\u4e3a\u4ec0\u4e48\u4e0d\u9009\u5206\u7c7b\u3002","addSuccess":"\u6dfb\u52a0\u6210\u529f\u3002","timeout":"\u8bbf\u95ee\u8d85\u65f6\uff0c\u8bf7\u518d\u8bd5\u8bd5\uff0c\u6216\u8005\u624b\u52a8\u586b\u5199\u3002","lightMode":"\u65e5\u95f4\u6a21\u5f0f","nightMode":"\u591c\u95f4\u6a21\u5f0f","editBtn":"\u7f16\u8f91","okBtn":"\u786e\u5b9a","urlExist":"\u8be5\u7f51\u5740\u5df2\u7ecf\u5b58\u5728\u4e86 --.","cancelBtn":"\u53d6\u6d88","successAlert":"\u6210\u529f","infoAlert":"\u4fe1\u606f","warningAlert":"\u8b66\u544a","errorAlert":"\u9519\u8bef","extractionCode":"\u7f51\u76d8\u63d0\u53d6\u7801\u5df2\u590d\u5236\uff0c\u70b9\u201c\u786e\u5b9a\u201d\u8fdb\u5165\u4e0b\u8f7d\u9875\u9762\u3002","wait":"\u8bf7\u7a0d\u5019","loading":"\u6b63\u5728\u5904\u7406\u8bf7\u7a0d\u540e...","userAgreement":"\u8bf7\u5148\u9605\u8bfb\u5e76\u540c\u610f\u7528\u6237\u534f\u8bae","reSend":"\u79d2\u540e\u91cd\u65b0\u53d1\u9001","weChatPay":"\u5fae\u4fe1\u652f\u4ed8","alipay":"\u652f\u4ed8\u5b9d","scanQRPay":"\u8bf7\u626b\u7801\u652f\u4ed8","payGoto":"\u652f\u4ed8\u6210\u529f\uff0c\u9875\u9762\u8df3\u8f6c\u4e2d"};
+//# sourceURL=appjs-js-extra
+</script>
+<script id="appjs-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/app.min.js?ver=4.1602"></script>
+<script id="appjs-js-after">
+/* <![CDATA[ */ 
+    $(document).ready(function(){if($("#search-text")[0]){$("#search-text").focus();}});
+    /* ]]> */
+//# sourceURL=appjs-js-after
+</script>
+<script async data-wp-strategy="async" fetchpriority="low" id="comment-reply-js" src="https://www.weaky.cn/wp-includes/js/comment-reply.min.js?ver=7.0.2"></script>
+<script id="comments-ajax-js" src="https://www.weaky.cn/wp-content/themes/onenav/js/comments-ajax.js?ver=4.1602"></script>
+    <script type="text/javascript">
+        console.log("数据库查询：36次 | 页面生成耗时：0.319801s");
+    </script>
+ 
+<!-- 自定义代码 -->
+<!-- end 自定义代码 -->
+</body>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?7648a607b17f93140d32b914ff698e30";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</html><!-- WP Fastest Cache file was created in 0.190 seconds, on 2026年7月29日 @ pm7:42 --><!-- via php -->

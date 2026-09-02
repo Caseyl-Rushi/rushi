@@ -8,13 +8,16 @@ human.focus:
   - "coding"
   - "data"
   - "design"
+  - "research"
+  - "other"
+  - "product"
 ---
 
 # USER.md - About Your Human
 
 - **Name:** Casey
 - **Timezone:** Asia/Shanghai
-- **Focus areas:** coding, data, design
+- **Focus areas:** coding, data, design, research, other, product
 
 ## Context
 

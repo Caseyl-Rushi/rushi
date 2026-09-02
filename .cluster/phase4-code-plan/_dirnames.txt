@@ -1,0 +1,9 @@
+﻿DIR: A:\如是AI\shamayin\nuwa-2.0\archive
+DIR: A:\如是AI\shamayin\nuwa-2.0\assets
+DIR: A:\如是AI\shamayin\nuwa-2.0\docs
+DIR: A:\如是AI\shamayin\nuwa-2.0\live
+DIR: A:\如是AI\shamayin\nuwa-2.0\prototype
+DIR: A:\如是AI\shamayin\nuwa-2.0\rushiyuanxing
+DIR: A:\如是AI\shamayin\nuwa-2.0\scripts
+DIR: A:\如是AI\shamayin\nuwa-2.0\training
+DIR: A:\如是AI\shamayin\nuwa-2.0\展示
