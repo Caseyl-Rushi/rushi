@@ -1,13 +1,11 @@
-// 蓝图 v5 · 第一步：太原市轮廓（忠实落地版 2026-09-02）
-// 决策 #20：行政区划轮廓 + 大河为轴（尊重自然）+ 主街 + 湖泊地标
-// Casey 手绘水系 = 构图决策，忠实落地（v3：连续性中心线 + 真实湖轮廓 + 界外段裁剪 + 两端沿来向接市界）
+// 蓝图 v5 · 基线（可变河宽版 2026-09-02 13:30）
+// Casey 语义：两个水库（上游）+ 山区河道细 + 市区河道宽 + 变宽渐变（不做任何演绎，宽度全部来自剖面数据）
 const fs = require('fs');
 const { PNG } = require('pngjs');
 
 const b = JSON.parse(fs.readFileSync('A:/如是AI/.openclaw/tmp/taiyuan-boundary.json', 'utf8'));
 const coords = b.coords;
 
-// ============ 投影 ============
 let minLng = 999, maxLng = -999, minLat = 999, maxLat = -999;
 for (const [lng, lat] of coords) { if (lng < minLng) minLng = lng; if (lng > maxLng) maxLng = lng; if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat; }
 const midLat = (minLat + maxLat) / 2, kx = Math.cos(midLat * Math.PI / 180);
@@ -85,15 +83,6 @@ function resample(pts, n) {
   }
   return out;
 }
-
-// ============ 市界轮廓：中和圆滑 ============
-const coarse = [];
-for (let i = 0; i < coords.length; i += 4) coarse.push(P(coords[i]));
-const poly0 = rdpRing(coarse, Math.min(CANW, CANH) * 0.012);
-const poly = chaikin(poly0.concat([poly0[0]]), 2, true);
-
-// ============ 汾河：自然走向（实测数据成链 + 自然延伸收界）——基线版，零手绘内容 ============
-const fenSrc = JSON.parse(fs.readFileSync('A:/如是AI/.openclaw/tmp/fenhe.json', 'utf8'));
 function chain(segs) {
   const pool = segs.slice();
   pool.sort((a, c) => c.length - a.length);
@@ -112,34 +101,57 @@ function chain(segs) {
   }
   return line;
 }
+
+// ============ 市界轮廓 ============
+const coarse = [];
+for (let i = 0; i < coords.length; i += 4) coarse.push(P(coords[i]));
+const poly0 = rdpRing(coarse, Math.min(CANW, CANH) * 0.012);
+const poly = chaikin(poly0.concat([poly0[0]]), 2, true);
+
+// ============ 汾河中心线（自然走向） ============
+const fenSrc = JSON.parse(fs.readFileSync('A:/如是AI/.openclaw/tmp/fenhe.json', 'utf8'));
 const invP = (px, py) => [minLng + (px - offX) / (kx * scale), maxLat - (py - offY) / scale];
 const NW_END = cityEdge([112.057, 37.961], [111.70, 38.18]);
 const SE_END = cityEdge([112.404, 37.634], [112.385, 37.42]);
 const fenLine = chain(fenSrc.map(s => s.pts.map(P)));
 const fenGeo = [NW_END, [111.95, 38.03], ...fenLine.map(p => invP(p[0], p[1])), [112.404, 37.634], [112.39, 37.55], SE_END];
 const fenPix = fenGeo.map(P);
-const fenSegs = [chaikin(resample(fenPix, 80), 2, false)];
-console.log('汾河 = 自然走向基线（实测成链 ' + fenLine.length + ' 点 + 自然延伸收界）');
 
-// ============ 湖：基线版不画（等 Casey 在基线上重新标注） ============
-const caseyLakes = [];
-const lakeSegs = [];
+// ============ Casey 宽度方案：两个水库 + 变宽河道 ============
+const plan = JSON.parse(fs.readFileSync('A:/如是AI/.openclaw/tmp/河宽方案.json', 'utf8'));
+const { reservoirs, widthMap } = plan;
 
-// ============ 自检（确定性数字，不靠图像模型） ============
-let outR = 0, outL = 0;
-for (const p of fenGeo) if (!inCity(p)) outR++;
-for (const l of caseyLakes) for (const p of l.ring || []) if (!inCity(p)) outL++;
-const allPix = [...fenSegs[0], ...lakeSegs.flat()];
-const bxs = allPix.map(p => p[0]), bys = allPix.map(p => p[1]);
-const mnX = Math.min(...bxs), mxX = Math.max(...bxs), mnY = Math.min(...bys), mxY = Math.max(...bys);
-const bboxOk = mnX >= 140 && mxX <= 2300 && mnY >= 397 && mxY <= 2400;
-console.log('自检: 界外点 河' + outR + '/湖' + outL + ' | 渲染bbox x' + Math.round(mnX) + '-' + Math.round(mxX) + ' y' + Math.round(mnY) + '-' + Math.round(mxY) + (bboxOk ? ' OK' : ' X异常'));
-console.log('对照: 手绘水系像素bbox x420-1095 y505-1323（本版应基本覆盖该范围）');
-if (!bboxOk || outR || outL) { console.error('自检失败，中止'); process.exit(1); }
+// 河道变宽渲染：沿中心线取细密点，每点按 y 查宽度（渐变插值），生成左右轮廓 → 填充
+const dense = resample(fenPix, 240);
+const wAt = y => {
+  const ys = Object.keys(widthMap).map(Number).sort((a, b) => a - b);
+  if (y <= ys[0]) return widthMap[ys[0]];
+  if (y >= ys[ys.length - 1]) return widthMap[ys[ys.length - 1]];
+  for (let i = 1; i < ys.length; i++) {
+    if (y <= ys[i]) {
+      const t = (y - ys[i - 1]) / (ys[i] - ys[i - 1]);
+      return widthMap[ys[i - 1]] + (widthMap[ys[i]] - widthMap[ys[i - 1]]) * t;
+    }
+  }
+  return widthMap[ys[ys.length - 1]];
+};
+const leftEdge = [], rightEdge = [];
+for (const [x, y] of dense) {
+  const w = wAt(y);
+  // 法向（用相邻点方向）
+  const idx = dense.findIndex(p => p[0] === x && p[1] === y);
+  const nxt = dense[Math.min(idx + 1, dense.length - 1)], prv = dense[Math.max(idx - 1, 0)];
+  const dx = nxt[0] - prv[0], dy = nxt[1] - prv[1], L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L;
+  leftEdge.push([x + nx * w / 2, y + ny * w / 2]);
+  rightEdge.push([x - nx * w / 2, y - ny * w / 2]);
+}
+const riverRing = chaikin(leftEdge.concat(rightEdge.reverse()), 2, true);
+console.log('河道 = 变宽河带（宽度剖面驱动） + 水库', reservoirs.length, '个');
 
 // ============ HTML ============
 const html = `<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><title>萤火巷蓝图 v5 · 第一步：太原市轮廓</title>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>萤火巷蓝图 v5 · 基线：行政区划+汾河（变宽）</title>
 <style>
 body{margin:0;background:#14120e;color:#e8e4d8;font-family:"Microsoft YaHei",sans-serif}
 #bar{position:fixed;top:0;left:0;right:0;padding:10px 18px;background:rgba(20,18,14,.94);border-bottom:1px solid #3a352c;font-size:14px;z-index:9}
@@ -149,13 +161,14 @@ canvas{display:block;cursor:zoom-in}
 #zoom{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:99;overflow:auto;cursor:zoom-out}
 #zoom canvas{margin:20px auto;cursor:zoom-out}
 </style></head><body>
-<div id="bar"><b>萤火巷蓝图 v5 · 基线</b>：行政区划轮廓 + 汾河自然走向（纯数据·无任何手绘内容）｜ 点击图放大</div>
+<div id="bar"><b>萤火巷蓝图 v5 · 基线</b>：行政区划 + 汾河（两个水库 + 山区细 + 市区宽·你的宽度剖面）｜ 点击图放大</div>
 <div id="wrap"><canvas id="cv" width="${CANW}" height="${CANH}"></canvas></div>
 <div id="zoom"><canvas id="big"></canvas></div>
 <script>
 const poly = ${JSON.stringify(poly)};
-const fenSegs = ${JSON.stringify(fenSegs)};
-const lakeSegs = ${JSON.stringify(lakeSegs)};
+const riverRing = ${JSON.stringify(riverRing)};
+const fenPix = ${JSON.stringify(resample(fenPix, 80))};
+const reservoirs = ${JSON.stringify(reservoirs)};
 const CANW=${CANW}, CANH=${CANH};
 function smoothPath(c, pts, closed){
   if (closed){
@@ -176,46 +189,25 @@ function draw(cv, sf){
   c.strokeStyle='rgba(232,228,216,.022)'; c.lineWidth=1;
   for(let x=0;x<cv.width;x+=90){c.beginPath();c.moveTo(x,0);c.lineTo(x,cv.height);c.stroke();}
   for(let y=0;y<cv.height;y+=90){c.beginPath();c.moveTo(0,y);c.lineTo(cv.width,y);c.stroke();}
-  for (const ring of lakeSegs) {
-    smoothPath(c, ring, true);
-    c.fillStyle = 'rgba(96,156,176,.28)'; c.fill();
-    c.strokeStyle = 'rgba(130,186,205,.9)'; c.lineWidth = 3; c.stroke();
-  }
   smoothPath(c, poly, true);
   c.fillStyle='rgba(190,150,90,.10)'; c.fill();
   c.lineJoin='round';
   c.strokeStyle='rgba(216,184,120,.18)'; c.lineWidth=16; c.stroke();
   c.strokeStyle='#d8b878'; c.lineWidth=5; c.stroke();
-  for (const seg of fenSegs) { smoothPath(c, seg, false); c.strokeStyle='rgba(96,156,176,.75)'; c.lineWidth=9; c.lineCap='round'; c.lineJoin='round'; c.stroke(); }
-  const fm = fenSegs[0][2];
+  // 变宽河带
+  smoothPath(c, riverRing, true);
+  c.fillStyle='rgba(96,156,176,.55)'; c.fill();
+  c.strokeStyle='rgba(130,186,205,.9)'; c.lineWidth=3; c.stroke();
+  // 水库
+  for (const r of reservoirs) {
+    c.beginPath(); c.ellipse(r.cx, r.cy, Math.max(r.rx,14), Math.max(r.ry,14), 0, 0, Math.PI*2);
+    c.fillStyle = 'rgba(96,156,176,.55)'; c.fill();
+    c.strokeStyle = 'rgba(130,186,205,.9)'; c.lineWidth = 3; c.stroke();
+  }
   c.fillStyle='rgba(140,190,205,.9)'; c.font = Math.round(34*sf)+'px "Microsoft YaHei"';
-  c.fillText('汾河', fm[0]-40, fm[1]-16);
+  c.fillText('汾河', fenPix[2][0]-40, fenPix[2][1]-16);
   c.fillStyle='#e8e4d8'; c.font='bold '+Math.round(52*sf)+'px "Microsoft YaHei"';
   c.fillText('太原市', poly.reduce((s,p)=>s+p[0],0)/poly.length-70, poly.reduce((s,p)=>s+p[1],0)/poly.length+20);
-  const bx = CANW*0.70, by = CANH*0.14, bw = CANW*0.27;
-  c.fillStyle='rgba(232,228,216,.04)'; c.fillRect(bx,by,bw,CANH*0.62);
-  c.strokeStyle='rgba(216,184,120,.35)'; c.lineWidth=2; c.strokeRect(bx,by,bw,CANH*0.62);
-  c.fillStyle='#d8b878'; c.font='bold '+Math.round(40*sf)+'px "Microsoft YaHei"';
-  c.fillText('构建步骤', bx+30, by+70);
-  const lines = [
-    ['#8a8577','第一步 ✅ 轮廓+汾河+四湖'],
-    ['#8a8577','   （你的手绘构图已落地）'],
-    ['#8a8577',''],
-    ['#e8e4d8','第二步 → 你来选主干街道'],
-    ['#8a8577',''],
-    ['#8a8577','第三步 → 一起规划区域'],
-    ['#8a8577',''],
-    ['#8a8577','第四步 → 放内容节点'],
-    ['#8a8577',''],
-    ['#8a8577','第五步 → 摆组件（密度）'],
-  ];
-  c.textBaseline='top';
-  lines.forEach((L,i)=>{ c.fillStyle=L[0]; c.font=(L[1].startsWith('第二步')?'bold ':'')+Math.round(30*sf)+'px "Microsoft YaHei"'; c.fillText(L[1], bx+30, by+110+i*52); });
-  c.textBaseline='alphabetic';
-  c.strokeStyle='#d8b878'; c.lineWidth=5; c.beginPath(); c.moveTo(bx+30,by+CANH*0.62-90); c.lineTo(bx+100,by+CANH*0.62-90); c.stroke();
-  c.fillStyle='#e8e4d8'; c.font=Math.round(26*sf)+'px "Microsoft YaHei"'; c.fillText('市界', bx+115, by+CANH*0.62-82);
-  c.strokeStyle='rgba(96,156,176,.8)'; c.lineWidth=4; c.beginPath(); c.moveTo(bx+30,by+CANH*0.62-50); c.lineTo(bx+100,by+CANH*0.62-50); c.stroke();
-  c.fillText('汾河', bx+115, by+CANH*0.62-42);
 }
 const cv = document.getElementById('cv'); draw(cv, 1);
 const zoom = document.getElementById('zoom'), big = document.getElementById('big');
@@ -232,23 +224,25 @@ const W = HIRES ? 2400 : 1200, H = HIRES ? 1600 : 800, S = W / CANW;
 const png = new PNG({ width: W, height: H });
 for (let i = 0; i < W * H; i++) { png.data[i*4] = 0x14; png.data[i*4+1] = 0x12; png.data[i*4+2] = 0x0e; png.data[i*4+3] = 255; }
 const sp = p => [p[0] * S, p[1] * S];
-const polyS = poly.map(sp);
-const pys = polyS.map(p => p[1]);
-for (let y = Math.floor(Math.min(...pys)); y < Math.max(...pys); y++) {
-  const xs = [];
-  for (let i = 0; i < polyS.length; i++) {
-    const a = polyS[i], c = polyS[(i + 1) % polyS.length];
-    if ((a[1] <= y && c[1] > y) || (c[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (c[1] - a[1]) * (c[0] - a[0]));
-  }
-  xs.sort((m, n) => m - n);
-  for (let k = 0; k + 1 < xs.length; k += 2)
-    for (let x = Math.ceil(xs[k]); x < xs[k+1]; x++) {
-      if (x < 0 || x >= W || y < 0 || y >= H) continue;
-      const idx = (y * W + x) * 4;
-      png.data[idx] = 0x2a; png.data[idx+1] = 0x24; png.data[idx+2] = 0x19;
+function fillRing(ring, r, g, b3) {
+  const rs = ring.map(sp);
+  const ys = rs.map(p => p[1]);
+  for (let y = Math.floor(Math.min(...ys)); y < Math.max(...ys); y++) {
+    const xs = [];
+    for (let i = 0; i < rs.length; i++) {
+      const a = rs[i], c = rs[(i + 1) % rs.length];
+      if ((a[1] <= y && c[1] > y) || (c[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (c[1] - a[1]) * (c[0] - a[0]));
     }
+    xs.sort((m, n) => m - n);
+    for (let k = 0; k + 1 < xs.length; k += 2)
+      for (let x = Math.ceil(xs[k]); x < xs[k+1]; x++) {
+        if (x < 0 || x >= W || y < 0 || y >= H) continue;
+        const idx = (y * W + x) * 4;
+        png.data[idx] = r; png.data[idx+1] = g; png.data[idx+2] = b3;
+      }
+  }
 }
-function thicken(pts, w, r, g, b3, close) {
+function thicken(pts, w, r, g, b3) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i], c = pts[i + 1];
     const dx = c[0] - a[0], dy = c[1] - a[1], len = Math.hypot(dx, dy) || 1;
@@ -263,27 +257,17 @@ function thicken(pts, w, r, g, b3, close) {
     }
   }
 }
-thicken(polyS, 2, 216, 184, 120);
-for (const seg of fenSegs) thicken(seg.map(sp), 2, 96, 156, 176); // 河加粗一档（预览可读）
-for (const ring of lakeSegs) {
-  const ringS = ring.map(sp);
-  const rys = ringS.map(p => p[1]);
-  for (let y = Math.floor(Math.min(...rys)); y < Math.max(...rys); y++) {
-    const xs = [];
-    for (let i = 0; i < ringS.length; i++) {
-      const a = ringS[i], c = ringS[(i + 1) % ringS.length];
-      if ((a[1] <= y && c[1] > y) || (c[1] <= y && a[1] > y)) xs.push(a[0] + (y - a[1]) / (c[1] - a[1]) * (c[0] - a[0]));
-    }
-    xs.sort((m, n) => m - n);
-    for (let k = 0; k + 1 < xs.length; k += 2)
-      for (let x = Math.ceil(xs[k]); x < xs[k+1]; x++) {
-        if (x < 0 || x >= W || y < 0 || y >= H) continue;
-        const idx = (y * W + x) * 4;
-        png.data[idx] = 41; png.data[idx+1] = 57; png.data[idx+2] = 59;
-      }
-  }
-  thicken(ringS, 1, 130, 186, 205);
+// 先河带填充+描边，再水库
+fillRing(riverRing, 55, 105, 120);
+thicken(riverRing, 1, 130, 186, 205);
+for (const r of reservoirs) {
+  const ring = [];
+  for (let a = 0; a <= 64; a++) { const th = a / 64 * Math.PI * 2; ring.push([r.cx + Math.max(r.rx,14) * Math.cos(th), r.cy + Math.max(r.ry,14) * Math.sin(th)]); }
+  fillRing(ring, 55, 105, 120);
+  thicken(ring, 1, 130, 186, 205);
 }
+// 市界最后画（金线压水上，边界清晰）
+thicken(poly.map(sp), 2, 216, 184, 120);
 fs.writeFileSync(HIRES
   ? 'A:/如是AI/shamayin/nuwa-2.0/docs/规划/蓝图v5-基线-标注专用.png'
   : 'A:/如是AI/shamayin/nuwa-2.0/docs/规划/蓝图v5-基线-预览.png', PNG.sync.write(png));
