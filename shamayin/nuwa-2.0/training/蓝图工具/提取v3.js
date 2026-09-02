@@ -20,7 +20,7 @@ const midLat = (minLat + maxLat) / 2, kx = Math.cos(midLat * Math.PI / 180);
 const CANW = 3600, CANH = 2400, mapW = CANW * 0.60, mapH = CANH * 0.88;
 const scale = Math.min(mapW / ((maxLng - minLng) * kx), mapH / (maxLat - minLat));
 const offX = 140, offY = (CANH - (maxLat - minLat) * scale) / 2;
-const invP = (px, py) => [minLng + (px - offX) / (kx * scale), maxLat - (py - offY) / scale];
+const invP = (px, py) => [minLng + (px * CANW / W - offX) / (kx * scale), maxLat - (py * CANH / H - offY) / scale]; // 图片像素×(CANW/W=1.5)→画布坐标→经纬度
 function inCity(pt) {
   let inside = false;
   for (let i = 0, j = coords.length - 1; i < coords.length; j = i++) {
@@ -99,10 +99,10 @@ const lakeOut = lakes.map(c => {
   return { n: c.n, ring };
 });
 
-// 反算经纬度 + 界外最小位移
-const riverGeo = riverPts.map(p => pushInside(invP(p[0], p[1])));
+// 反算经纬度：河只保留界内段（界外起点段丢弃，由生成器从市界沿来向接入）；湖轮廓界外点最小位移推回
+const riverGeo = riverPts.map(p => invP(p[0], p[1])).filter(inCity);
 let outCnt = 0; for (const p of riverGeo) if (!inCity(p)) outCnt++;
-console.log('河反算后仍界外点:', outCnt);
+console.log('河中心线(界内):', riverGeo.length, '点（原', riverPts.length, '，裁界外', riverPts.length - riverGeo.length, '）');
 const lakesGeo = lakeOut.map(l => ({ n: l.n, ring: l.ring.map(p => pushInside(invP(p[0], p[1]))) }));
 
 fs.writeFileSync('A:/如是AI/.openclaw/tmp/casey-river-v3.json', JSON.stringify(riverGeo));
