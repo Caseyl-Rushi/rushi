@@ -31,3 +31,5 @@ desktop.ini
 credentials/
 *.pem
 *.key
+# AI组件资产不入库(决策#4): 55张透明底组件2026-09-02误commit,撤出git跟踪(盘上文件保留)
+shamayin/nuwa-2.0/live/assets/components/
