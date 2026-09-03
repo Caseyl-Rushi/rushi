@@ -144,7 +144,23 @@ function bakeBlueprint(bp) {
   return t;
 }
 function loadBlueprint() {         // 预加载蓝图；失败不阻塞——哈希兜底照常跑
-  const finish = (bp) => { BLUEPRINT = bp; BP_TABLE = bakeBlueprint(bp); console.log('[BP] 蓝图已加载烘焙：区块' + bp.zones.length + ' 节点' + bp.nodes.length + ' 道路' + bp.roads.length + ' → 覆盖 ' + BP_TABLE.size + ' 格'); render(); };
+  const finish = (bp) => {
+    BLUEPRINT = bp; BP_TABLE = bakeBlueprint(bp);
+    console.log('[BP] 蓝图已加载烘焙：区块' + bp.zones.length + ' 节点' + bp.nodes.length + ' 齿路' + bp.roads.length + ' → 覆盖 ' + BP_TABLE.size + ' 格');
+    // 蓝图就位 → 作废已注入的哈希地形（只清 blueprint 能覆盖的卷内格子，保住 edge/landmark 等特殊格）
+    if (typeof contentRegistry !== 'undefined' && BP_TABLE.size) {
+      let cleared = 0;
+      // 注册表 key 格式 = cellId = 's{grain}_{col}_{row}'（grain = max(1, floor(scale))，放大时 >1）
+      // 遍历注册表按 col_row 反查蓝图表，命中才清——比遍历蓝图表再拼 key 更稳（grain 未知）
+      contentRegistry.forEach((c, k) => {
+        const mch = k.match(/^s(\d+)_(\-?\d+)_(\-?\d+)$/); if (!mch) return;
+        const col = +mch[2], row = +mch[3];
+        if (col >= 0 && col <= STREET_END_COL && row >= -STREET_ROWS / 2 && row < STREET_ROWS / 2 && BP_TABLE.has(col + '_' + row)) { c.terrain = null; cleared++; }
+      });
+      console.log('[BP] 已作废旧地形 ' + cleared + ' 格 → 视口重展开时蓝图接管');
+    }
+    render();
+  };
   if (location.protocol === 'file:') {  // file:// 直开：fetch 被浏览器安全策略禁止 → 走内嵌兜底
     try { finish(JSON.parse(document.getElementById('blueprint-json').textContent)); console.log('[BP] file:// 模式：使用内嵌蓝图副本'); return; } catch (e) { console.warn('[BP] 内嵌蓝图解析失败，哈希兜底', e); return; }
   }
@@ -1782,6 +1798,36 @@ const FG = (() => {
           ctx.fillRect(fx - fs2 / 2, fy - fs2 / 2, fs2, fs2);
         }
       }
+    }
+    // ===== 蓝图可视化层（?bp=1 才显示）：区块描边 + 金点标牌 + 道路连线 =====
+    if (sceneMode === 'street' && window.location.search.includes('bp=1') && BLUEPRINT) {
+      const zoneColors = { '府城': 'rgba(212,165,116,.9)', '迎泽核心': 'rgba(220,120,90,.95)', '小店新区': 'rgba(140,180,120,.9)', '河西': 'rgba(150,150,200,.9)', '东山': 'rgba(120,170,160,.9)', '西山': 'rgba(180,160,110,.9)' };
+      // 道路连线（画在区块底下）
+      ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+      BLUEPRINT.roads.forEach(r => {
+        ctx.strokeStyle = 'rgba(240,220,150,.55)'; ctx.beginPath();
+        r.pts.forEach((p, idx) => { const px = worldToScreenX(bpMapX(p[0]) * STEP + STEP / 2), py = worldToScreenY(bpMapY(p[1]) * STEP + STEP / 2); idx ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      // 区块多边形描边
+      BLUEPRINT.zones.forEach(z => {
+        ctx.strokeStyle = zoneColors[z.name.replace(/\s/g, '')] || 'rgba(255,255,255,.6)'; ctx.lineWidth = 2.5; ctx.beginPath();
+        z.poly.forEach((p, idx) => { const px = worldToScreenX(bpMapX(p[0]) * STEP + STEP / 2), py = worldToScreenY(bpMapY(p[1]) * STEP + STEP / 2); idx ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+        ctx.closePath(); ctx.stroke();
+        // 区块名（多边形质心）
+        let cx = 0, cy = 0; z.poly.forEach(p => { cx += bpMapX(p[0]); cy += bpMapY(p[1]); }); cx /= z.poly.length; cy /= z.poly.length;
+        ctx.fillStyle = zoneColors[z.name.replace(/\s/g, '')] || '#fff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(z.name.replace(/\s/g, ''), worldToScreenX(cx * STEP + STEP / 2), worldToScreenY(cy * STEP + STEP / 2));
+      });
+      // 金点：圆点 + 名字
+      BLUEPRINT.nodes.forEach(n => {
+        const px = worldToScreenX(bpMapX(n.xy[0]) * STEP + STEP / 2), py = worldToScreenY(bpMapY(n.xy[1]) * STEP + STEP / 2);
+        ctx.fillStyle = 'rgba(255,215,100,.95)'; ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,235,170,1)'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(n.name, px, py - 10);
+      });
     }
     // Step0b（2026-08-30）：行序分桶——按行远→近、行内按列排序（painter 算法）
     // 贴图组件（树/店）向上伸展覆盖上方格，行序天然正确；n≤712 全景 sort 亚毫秒级
