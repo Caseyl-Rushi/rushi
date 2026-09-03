@@ -33,3 +33,5 @@ credentials/
 *.key
 # AI组件资产不入库(决策#4): 55张透明底组件2026-09-02误commit,撤出git跟踪(盘上文件保留)
 shamayin/nuwa-2.0/live/assets/components/
+# 训练集zip不入库(决策#4同源): 2026-09-02发现误commit
+shamayin/nu台-2.0/training/_zips/
