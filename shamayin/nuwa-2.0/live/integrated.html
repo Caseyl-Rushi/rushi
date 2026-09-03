@@ -105,6 +105,7 @@ const STREET_ROWS = 20;  // 街道纵向定宽 20 行（-10~9）——正式版�
 let BLUEPRINT = null;                 // 原始蓝图数据（阶段2阵元树直接用）
 let BP_TABLE = null;                  // 烘焙查表：Map 'col_row' -> {terrain, zone, node, road}
 const BP_TERRAIN_BY_ZONE = { '府城': 'teahouse', '迎泽核心': 'shop', '小店新区': 'building', '河西': 'building', '东山': 'park', '西山': 'park' };
+const ZONE_WASH = { '府城': '#2f2820', '迎泽核心': '#332822', '小店新区': '#282e28', '河西': '#282c33', '东山': '#253029', '西山': '#2d2b23' };  // 街区底色带（浮光·街道感：远处读出六街区，不是马赛克）
 function bpKey(col, row) { return col + '_' + row; }
 function bpMapX(nx) { return Math.round(nx * STREET_END_COL); }             // 蓝图归一化 → 卷轴 col
 function bpMapY(ny) { return Math.round(ny * (STREET_ROWS - 1) - STREET_ROWS / 2); }  // → row（-10~9）
@@ -1794,8 +1795,10 @@ const FG = (() => {
           const fy = ((fr * STEP + STEP / 2) - viewY) * visualScale + vh / 2;
           const fs2 = STEP * visualScale;
           if (fx < -fs2 || fx > vw + fs2 || fy < -fs2 || fy > vh + fs2) continue;
-          ctx.fillStyle = FB_COLORS[ft] || '#1A1812';
-          ctx.fillRect(fx - fs2 / 2, fy - fs2 / 2, fs2, fs2);
+          // 浮光·街道感：兜底格也读蓝图区块底色（无蓝图处才用旧地形色）——连续观感不因兜底破功
+          const fbp = BP_TABLE && BP_TABLE.get(fc + '_' + fr);
+          ctx.fillStyle = fbp ? (fbp.road ? '#3a3220' : (fbp.zone ? (ZONE_WASH[fbp.zone.replace(/\s/g, '')] || FB_COLORS[ft] || '#1A1812') : (FB_COLORS[fbp.terrain] || '#1A1812'))) : (FB_COLORS[ft] || '#1A1812');
+          ctx.fillRect(fx - fs2 / 2, fy - fs2 / 2, fs2 + 0.6, fs2 + 0.6);
         }
       }
     }
@@ -1828,6 +1831,32 @@ const FG = (() => {
         ctx.fillStyle = 'rgba(255,235,170,1)'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(n.name, px, py - 10);
       });
+    }
+    // ===== 浮光·街道感 Pass A（2026-09-03）：连续底色——街道的格子时代结束于此 =====
+    // 街道场景：全幅铺底（无内缩/无圆角/无描边），相邻格无缝拼成连续街区；阳台保持房间格子（房间=格子合理）
+    if (sceneMode === 'street') {
+      for (const cell of cells) {
+        const worldPX = cell.space.col * STEP + STEP / 2, worldPY = cell.space.row * STEP + STEP / 2;
+        const ax = worldToScreenX(worldPX), ay = worldToScreenY(worldPY);
+        const sST = STEP * visualScale;
+        if (ax < -sST || ax > vw + sST || ay < -sST || ay > vh + sST) continue;
+        const bpe = BP_TABLE && BP_TABLE.get(cell.space.col + '_' + cell.space.row);
+        let fill;
+        if (bpe) fill = bpe.road ? '#3a3220' : (bpe.zone ? (ZONE_WASH[bpe.zone.replace(/\s/g, '')] || clrs[cell.attached.terrain] || '#1a1810') : clrs[cell.attached.terrain] || '#1a1810');
+        else fill = clrs[cell.attached.terrain] || clrs['empty'] || '#1a1810';
+        ctx.fillStyle = fill;
+        ctx.fillRect(ax - sST / 2, ay - sST / 2, sST + 0.6, sST + 0.6);  // +0.6 防亚像素缝
+      }
+      // Pass B：主干道连续路带（ polyline 抹平格链阶梯边缘 + 路缘微光线）
+      if (BLUEPRINT) {
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        BLUEPRINT.roads.forEach(r => {
+          ctx.beginPath();
+          r.pts.forEach((p, idx) => { const px = worldToScreenX(bpMapX(p[0]) * STEP + STEP / 2), py = worldToScreenY(bpMapY(p[1]) * STEP + STEP / 2); idx ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+          ctx.strokeStyle = 'rgba(200,178,130,0.13)'; ctx.lineWidth = CELL * visualScale * 0.92 + 2.5; ctx.stroke();  // 路缘
+          ctx.strokeStyle = '#3a3220'; ctx.lineWidth = CELL * visualScale * 0.92; ctx.stroke();                        // 路面
+        });
+      }
     }
     // Step0b（2026-08-30）：行序分桶——按行远→近、行内按列排序（painter 算法）
     // 贴图组件（树/店）向上伸展覆盖上方格，行序天然正确；n≤712 全景 sort 亚毫秒级
@@ -1942,13 +1971,11 @@ const FG = (() => {
       // 地形未注入：占位色用 empty 的稳定暗色（不透明）——和真实地形同属一个明暗范围，
       // nightTint 全屏压暗时整屏一致，滑动时不会出现"新格子亮/旧格子暗"的闪烁
       if (!cell.attached.terrain) {
-        ctx.fillStyle = clrs['empty']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
-        ctx.strokeStyle = 'rgba(37,35,24,0.6)'; ctx.lineWidth = 1; ctx.stroke();
-        return;
+        if (sceneMode !== 'street') { ctx.fillStyle = clrs['empty']; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill(); ctx.strokeStyle = 'rgba(37,35,24,0.6)'; ctx.lineWidth = 1; ctx.stroke(); }
+        return;  // 街道模式：Pass A 已铺底，未注入格不画格子框
       }
-      ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill();
-      // 装饰线：格子内缩 4px 描边，用二次装饰色（漫画感的淡线条）
-      ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke();
+      // 浮光·街道感（2026-09-03）：街道底色与描边已由 Pass A/B 铺连续层——此处跳过格子化绘制；阳台仍走格子（房间=格子合理）
+      if (sceneMode !== 'street') { ctx.fillStyle = clrs[t] || '#1a1810'; round(ctx, x - sCELL / 2 + 2, y - sCELL / 2 + 2, sCELL - 4, sCELL - 4, 8); ctx.fill(); ctx.strokeStyle = accentClrs[t] || '#252318'; ctx.lineWidth = 1.2; ctx.stroke(); }
       // 道路的斑驳纹：半透明短线（模拟石板路质感）
       if (t === 'landmark') { ctx.fillStyle = 'rgba(250,220,140,0.3)'; ctx.beginPath(); ctx.moveTo(x, y - sCELL*0.35); ctx.lineTo(x + sCELL*0.25, y); ctx.lineTo(x, y + sCELL*0.35); ctx.lineTo(x - sCELL*0.25, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = accentClrs['landmark']; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#d4a574'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('萤火巷', x, y - sCELL*0.45); }
       if (t === 'notice') {
@@ -2088,16 +2115,17 @@ const FG = (() => {
         const isRoad = (t === 'road' || t === 'crossroad');
         const hv = hsh(cell.space.col, cell.space.row, 20) % 100;
         let picked = null;
-        if (isBuilding) {
+        // 浮光·街道感密度调优（2026-09-03）：贴图是街区的点睛不是铺满——建筑格 55%/公园树 65%/路灯 14%/空地件 22%
+        if (isBuilding && hv < 55) {
           const shops = Object.keys(COMPONENT_MANIFEST).filter(n => COMPONENT_MANIFEST[n].cat === 'shop');
           picked = shops[hv % shops.length];
-        } else if (isPark) {
+        } else if (isPark && hv < 65) {
           const trees = Object.keys(COMPONENT_MANIFEST).filter(n => COMPONENT_MANIFEST[n].cat === 'tree');
           picked = trees[hv % trees.length];
-        } else if (isRoad && hv < 25) {
+        } else if (isRoad && hv < 14) {
           const lamps = Object.keys(COMPONENT_MANIFEST).filter(n => COMPONENT_MANIFEST[n].cat === 'lamp');
           picked = lamps[hv % lamps.length];
-        } else if ((isRoad && hv >= 25 && hv < 35) || (t === 'empty' && hv < 45)) {
+        } else if ((isRoad && hv >= 14 && hv < 24) || (t === 'empty' && hv < 22)) {
           const scenes = Object.keys(COMPONENT_MANIFEST).filter(n => COMPONENT_MANIFEST[n].cat === 'scene');
           picked = scenes[hv % scenes.length];
         }
