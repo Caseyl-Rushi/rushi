@@ -1,0 +1,97 @@
+# 如是 · 磁盘整理总账（2026-09-02）
+
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>如是·磁盘整理总账 2026-09-02</title>
+<style>
+body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:960px;margin:0 auto;padding:32px 24px;color:#2d2a26;background:#faf8f4;line-height:1.7}
+h1{font-size:24px;border-bottom:3px solid #c8a24b;padding-bottom:8px}
+h2{font-size:18px;margin-top:32px;color:#7a5c1e}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f0e8d8;text-align:left;padding:8px 10px;border:1px solid #ddd0b8}
+td{padding:8px 10px;border:1px solid #e5dcc8}
+.ok{color:#2e7d32;font-weight:bold}
+.warn{color:#b0791a;font-weight:bold}
+.tag{display:inline-block;background:#eef3e8;color:#3d6b40;border-radius:4px;padding:1px 8px;font-size:12px;margin-right:4px}
+.card{background:#fff;border:1px solid #e5dcc8;border-radius:8px;padding:16px 20px;margin:14px 0}
+.metric{display:inline-block;text-align:center;margin:8px 22px 8px 0}
+.metric .num{font-size:26px;font-weight:bold;color:#8a6d2f}
+.metric .lbl{font-size:12px;color:#8a8578}
+.note{background:#fdf6e3;border-left:4px solid #c8a24b;padding:10px 14px;font-size:14px;border-radius:0 6px 6px 0}
+ul{padding-left:22px}
+li{margin:4px 0}
+code{background:#f0ede6;padding:1px 5px;border-radius:3px;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>如是 · 磁盘整理总账</h1>
+<p>2026-09-02 16:02 Casey 指令「本地盘内文件夹，有冗余或不需要的文件，即刻开始一轮整理」——本总账为执行结果。</p>
+
+<div class="card">
+<div>
+<span class="metric"><div class="num">141 MB</div><div class="lbl">已释放（盘上删除）</div></span>
+<span class="metric"><div class="num">508 MB</div><div class="lbl">归档入 _legacy（不再散落）</div></span>
+<span class="metric"><div class="num">180 MB</div><div class="lbl">撤出 git 跟踪（盘上保留）</div></span>
+<span class="metric"><div class="num">0</div><div class="lbl">误删（全量哈希校验）</div></span>
+</div>
+</div>
+
+<h2>一、删了什么（全部经过哈希/逐字节校验）</h2>
+<table>
+<tr><th>项</th><th>体积</th><th>安全依据</th></tr>
+<tr><td>training/train-set-v4b-final/</td><td>134.5 MB</td><td>48 文件与 train-set-v4b 逐字节对比：47 张完全一致，仅红灯笼一图为 final 内高分辨率版（2652107 字节）——且与 _zips/train-set-v4b-final.zip 内该图逐字节一致，zip 留档覆盖</td></tr>
+<tr><td>docs/规划/yinghuoxiang-blueprint-v1.png</td><td>33 KB</td><td>MD5 与「萤火巷蓝图预览v1.png」完全相同——重命名残留</td></tr>
+<tr><td>.openclaw/tmp/ 全部</td><td>6.6 MB</td><td>sophon 七核心 8 文件在 docs/设计决策/ 有同 MD5 正式归档；node_modules 可再生</td></tr>
+</table>
+
+<h2>二、撤出 git 跟踪（盘上文件原样保留）</h2>
+<table>
+<tr><th>项</th><th>体积</th><th>依据</th></tr>
+<tr><td>live/assets/components/（55 张组件）</td><td>47.8 MB</td><td>决策 #4：AI 资产不入库。9-2 晨被误 commit（808004e），撤出跟踪</td></tr>
+<tr><td>training/_zips/train-set-v4b-final.zip</td><td>132.9 MB</td><td>同上；批次 3 曾被 git add -A 带回，批次 4 已修正 .gitignore 并再次撤出</td></tr>
+</table>
+<div class="note">.gitignore 整体重写：修复 PowerShell 追加造成的乱码与坏路径（nu台→nuwa），补 <code>*.safetensors</code> 规则。终检 git 跟踪的资产文件 = 0。</div>
+
+<h2>三、归档组织（不删除，移入 training/_legacy/）</h2>
+<table>
+<tr><th>目录</th><th>体积</th><th>说明</th></tr>
+<tr><td>train-set-v1/</td><td>28.5 MB</td><td>第一代训练集，已被 v4b 取代</td></tr>
+<tr><td>train-set-clean/</td><td>94.8 MB</td><td>v1 清洗版</td></tr>
+<tr><td>train-set-v4/</td><td>117 MB</td><td>v4 初版，已被 v4b（48 张定稿）取代</td></tr>
+<tr><td>components-v1-raw/</td><td>84 MB</td><td>v1 原始出图（哈希文件名）</td></tr>
+<tr><td>components-v1-transparent/</td><td>129 MB</td><td>v1 透明底组件</td></tr>
+<tr><td>v4-参考池/</td><td>55 MB</td><td>Qwen 参考图池，v4b 已吸收所需 20 张</td></tr>
+</table>
+<p>现役区只剩：<code>models/ · train-set-v4b/ · components-v4/（原始出图）· components-v4-t/（55 张母库）· _docs/ · _scripts/ · _zips/ · 如是组件图块集.tsx</code>。目录说明落档 <code>training/README-目录结构.md</code>。</p>
+
+<h2>四、查清但没动的重要资产</h2>
+<div class="card">
+<ul>
+<li><span class="tag">母库</span><b>components-v4-t = 55 张透明底完整母库</b>：与 live 内 43 张逐文件 MD5 全一致；<b>12 张信物只存在于母库</b>（live 未接入）——母库是唯一完整副本，永久保留。</li>
+<li><span class="tag">模型</span><b>models/ 五个 safetensors（966MB）</b>：v4 正式版 + v1/v3 历史版本；两个 copy 文件与主文件哈希不同（疑为 epoch1/epoch2 双存档，符合 LiblibAI 出 2 存档的已知行为）。待 Casey 决定去留。</li>
+<li><span class="tag">evolution</span>evolution-drafts/pending/ 6 个旧草稿：与 approved 版仅元数据头差异（Status/时间戳），但该目录归桌面端 Hermes 流程管理，本轮不碰。</li>
+</ul>
+</div>
+
+<h2>五、待 Casey 决定（三件，都是一句话）</h2>
+<table>
+<tr><th>#</th><th>事项</th><th>影响</th><th>建议</th></tr>
+<tr><td>1</td><td>models/ 里 v1、v3 四个文件（773MB）删还是留</td><td>释放 773MB</td><td>v4 已定稿无需重训——可删；犹豫则移 _legacy/models/</td></tr>
+<tr><td>2</td><td>.git 体积 462MB（历史提交含资产快照）是否重写历史</td><td>彻底瘦身需 filter-branch/filter-repo，有风险</td><td><b>不动</b>；将来推远端前再处理</td></tr>
+<tr><td>3</td><td>「如是训练集-26张-2026-08-21.zip」（26.6MB）删否</td><td>v1 时期产物</td><td>v1 全线退役即可删</td></tr>
+</table>
+
+<h2>六、数字总账</h2>
+<table>
+<tr><th>项</th><th>整理前</th><th>整理后</th></tr>
+<tr><td>工作区（不含 .git）</td><td>≈2.19 GB</td><td>2.03 GB</td></tr>
+<tr><td>git 新增提交的资产体积</td><td>风险敞口（add -A 会带进资产）</td><td>0（.gitignore 三条规则封死）</td></tr>
+<tr><td>training/ 顶层目录数</td><td>14 个混杂</td><td>8 个现役 + _legacy 归档区</td></tr>
+</table>
+
+<p style="color:#8a8578;font-size:13px">执行记录：commits 010ef34 / d08d1ee / f7f645f / d8d0bc1 · 全程哈希校验零误删 · 2026-09-02</p>
+
+</body>
+</html>
