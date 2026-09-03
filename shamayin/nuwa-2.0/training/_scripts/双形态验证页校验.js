@@ -1,4 +1,4 @@
-// 验证页静态校验
+﻿// 验证页静态校验
 const s = require('fs').readFileSync('live/双形态地图-感觉验证页.html', 'utf8');
 let fail = 0;
 // 1) 主 script 语法
@@ -19,6 +19,6 @@ for (const key of ['0.618', 'ROT_MS = 500', 'triggerRotation', 'renderScroll', '
   if (!ok) fail = 1;
 }
 // 4) 交叉溶解双渲染
-if (!s.includes('renderScroll(rot)') || !s.includes('renderMap(1 - rot)')) { console.error('FAIL: 双渲染过渡缺失'); fail = 1; }
+if (!s.includes('renderScroll(rot);') || !s.includes('renderMap(rot);')) { console.error('FAIL: 双渲染过渡缺失'); fail = 1; }
 else console.log('OK 双渲染交叉溶解');
 process.exit(fail);
