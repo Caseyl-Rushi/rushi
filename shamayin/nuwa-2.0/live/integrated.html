@@ -314,6 +314,68 @@ const D = (() => {
   }
 
   // 规则：道路优先连接、建筑块状聚集、孤立格位校正
+  // ===== 世界蓝图层（2026-09-03 渲染改造阶段1：结构先行版）=====
+  // 加载 live/assets/blueprint.json（蓝图 v4 导出）。加载失败不阻塞游戏——哈希兜底照常跑。
+  // 烘焙查表：加载时一次性把 zones/nodes/roads 换算成 217×20 查找表，热路径（terrainFor/fbTerrainFor）零开销。
+  let BLUEPRINT = null;                 // 原始蓝图数据（阶段2阵元树直接用）
+  let BP_TABLE = null;                  // 烘焙查表：Map "col_row" -> {terrain, zone, node, road}
+  const BP_TERRAIN_BY_ZONE = { '府城': 'teahouse', '迎泽核心': 'shop', '小店新区': 'building', '河西': 'building', '东山': 'park', '西山': 'park' };
+  function bpKey(col, row) { return col + '_' + row; }
+  function bpPointInPoly(px, py, poly) {
+    // 射线法：归一化坐标 → 卷轴坐标后判断
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = bpMapX(poly[i][0]), yi = bpMapY(poly[i][1]);
+      const xj = bpMapX(poly[j][0]), yj = bpMapY(poly[j][1]);
+      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function bpMapX(nx) { return Math.round(nx * STREET_END_COL); }            // 归一化 → col
+  function bpMapY(ny) { return Math.round(ny * (STREET_ROWS - 1) - STREET_ROWS / 2); } // 归一化 → row（-10~9）
+  function bakeBlueprint(bp) {
+    const t = new Map();
+    // 1) 区块：落在多边形内的格子 → 区块地形 + 区块名（后写的覆盖先写的：无重叠时无影响）
+    bp.zones.forEach(z => {
+      for (let col = 0; col <= STREET_END_COL; col++) {
+        for (let row = -STREET_ROWS / 2; row < STREET_ROWS / 2; row++) {
+          if (bpPointInPoly(col, row, z.poly)) t.set(bpKey(col, row), { terrain: BP_TERRAIN_BY_ZONE[z.name.replace(/\s/g, '')] || 'building', zone: z.name, node: null });
+        }
+      }
+    });
+    // 2) 金点：以金点为中心 3×3 格标记为节点（阶段2阵元树的根）
+    bp.nodes.forEach(n => {
+      const nc = bpMapX(n.xy[0]), nr = bpMapY(n.xy[1]);
+      const terr = n.type === '可进建筑' ? 'teahouse' : n.type === '市集' ? 'crossroad' : 'building';
+      for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+        t.set(bpKey(nc + dc, nr + dr), { terrain: terr, zone: null, node: n.name });
+      }
+    });
+    // 3) 道路：折线插值成格链（步长 0.5 格），宽度 1 格（卷轴尺度路=1格）
+    bp.roads.forEach(r => {
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        const x0 = bpMapX(r.pts[i][0]), y0 = bpMapY(r.pts[i][1]);
+        const x1 = bpMapX(r.pts[i + 1][0]), y1 = bpMapY(r.pts[i + 1][1]);
+        const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
+        for (let s = 0; s <= steps; s++) {
+          const cx = Math.round(x0 + (x1 - x0) * s / steps), cy = Math.round(y0 + (y1 - y0) * s / steps);
+          const k = bpKey(cx, cy);
+          const cur = t.get(k);
+          if (!cur || cur.node === null) t.set(k, { terrain: 'road', zone: cur?.zone || null, node: cur?.node || null, road: r.name });
+        }
+      }
+    });
+    return t;
+  }
+  function loadBlueprint() {
+    fetch('assets/blueprint.json').then(r => r.json()).then(bp => {
+      BLUEPRINT = bp;
+      BP_TABLE = bakeBlueprint(bp);
+      console.log('[BP] 蓝图已加载烘焙：区块' + bp.zones.length + ' 节点' + bp.nodes.length + ' 道路' + bp.roads.length + ' → 覆盖 ' + BP_TABLE.size + ' 格');
+      render();   // 通知重绘（事件总线纪律：数据变更方主动触发）
+    }).catch(e => console.warn('[BP] 蓝图加载失败，哈希兜底运行中', e));
+  }
+
   function terrainFor(col, row) {
     if (col < 0) return 'edge';  // 卷首呼吸边：地标（col 0）右侧 4 格起
     if (col > STREET_END_COL) return 'edge';  // 卷终呼吸边：第二段结束（col 216）后立即留白 4 格（217-220 全 edge）——画卷有边界
@@ -321,6 +383,13 @@ const D = (() => {
     if (col === 0 && row === 0) return 'landmark';  // 萤火巷地标（卷轴第一列·最右）
     if (row === 0 && col > 0 && (col - 1) % 108 === 0) return 'notice';  // 拾光板：每段一块，段起点右边一格
     if (isEavesCell(col, row)) return 'eaves';  // 檐下格（交换·物候）
+    // ── 蓝图层（2026-09-03 阶段1）：查烘焙表，命中即蓝图接管 ──
+    const bpc = BP_TABLE && BP_TABLE.get(col + '_' + row);
+    if (bpc) {
+      if (window.location.search.includes('bp=1')) console.log('[BP] 蓝图接管', col + ',' + row, JSON.stringify(bpc));
+      return bpc.terrain;
+    }
+    // ── 哈希兜底：蓝图未覆盖区照常跑（阶段3拆脚手架时一并拆）──
     const t = baseTerrain(col, row);
     const left = baseTerrain(col - 1, row);
     const right = baseTerrain(col + 1, row);
@@ -1512,6 +1581,7 @@ const FG = (() => {
     requestAnimationFrame(() => { resize(); });  // 二次校准：确保 DOM 布局完成后 canvas 尺寸精确
     loadBgAssets();  // 预加载背景贴图（61-64），失败降级纯色
     loadComponentAssets();  // Step0a：预加载组件贴图（43 张中性基底），失败回退几何
+    loadBlueprint();        // 阶段1：预加载世界蓝图（assets/blueprint.json），失败哈希兜底照常跑
   }
 
   let lastReqAt = 0;  // 展开请求节流（缩放动画 60fps 时约每秒 4 次强制请求，防阵元压力）

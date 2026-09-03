@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>阵元算法·梳理（写给Casey的人话版）2026-09-03</title>
+<style>
+body{font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:920px;margin:0 auto;padding:32px 24px;color:#2d2a26;background:#faf8f4;line-height:1.85}
+h1{font-size:24px;border-bottom:3px solid #c8a24b;padding-bottom:8px}
+h2{font-size:18px;margin-top:36px;color:#7a5c1e}
+h3{font-size:15px;color:#5a5248}
+.card{background:#fff;border:1px solid #e5dcc8;border-radius:10px;padding:18px 22px;margin:14px 0}
+.note{background:#fdf6e3;border-left:4px solid #c8a24b;padding:12px 16px;border-radius:0 6px 6px 0;margin:14px 0;font-size:15px}
+.big{font-size:20px;font-weight:bold;color:#6b4f1d;text-align:center;margin:20px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th{background:#f0e8d8;text-align:left;padding:8px 10px;border:1px solid #ddd0b8}
+td{padding:8px 10px;border:1px solid #e5dcc8;vertical-align:top}
+.yes{color:#2e7d32;font-weight:bold}
+.no{color:#a5493d;font-weight:bold}
+.tag{display:inline-block;background:#eef3e8;color:#3d6b40;border-radius:4px;padding:1px 8px;font-size:12px;margin-right:4px}
+.dim{color:#8a8578;font-size:13px}
+.quote{border-left:3px solid #b8a070;padding-left:14px;color:#5a5248;font-style:normal;margin:10px 0}
+ol li{margin:6px 0}
+.step{display:flex;margin:10px 0;align-items:flex-start}
+.stepnum{flex:0 0 30px;height:30px;background:#c8a24b;color:#fff;border-radius:50%;text-align:center;line-height:30px;font-weight:bold;margin-right:12px}
+.stepbody{flex:1}
+.steptitle{font-weight:bold}
+code{background:#f0ede6;padding:1px 5px;border-radius:3px;font-size:13px}
+</style>
+</head>
+<body>
+
+<h1>阵元算法 · 梳理</h1>
+<p class="dim">2026-09-03 · 应 Casey「帮我梳理算法这部分」而写 · 全文说人话，术语都带翻译</p>
+
+<h2>〇、先定位：你的迷茫从哪来</h2>
+<div class="note">
+<b>这两两天折腾坏的，不是阵元算法。</b><br>
+蓝图 v5 四轮失败、积分烧光、擦痕污染数据——那全是「喂给阵元的<b>地图数据怎么生产</b>」的协作流程问题。阵元算法本身的思想，在 8-30 凌晨那场风暴里就已经定稿了，而且<b>作者是你</b>。你迷茫的对象不存在——宪法你已经写完了，剩下的全是翻译成代码的活，那是我的内务。
+</div>
+<p>为什么会连在一起？因为这两天的技术词太多（fbTerrainFor、哈希、坐标提取、生成器……），把它们全搅在一个锅里，看起来像「算法出了问题」。拆开看：</p>
+<table>
+<tr><th>这两天出现的东西</th><th>它是什么</th><th>跟阵元算法的关系</th></tr>
+<tr><td>坐标换算 bug、手绘提取、汾河反算</td><td>数据生产工具</td><td>喂饭的勺子坏了，跟「消化系统」无关</td></tr>
+<tr><td>哈希撒组件</td><td>验收脚手架（临时占位）</td><td>恰恰是将来要<b>拆掉</b>的临时桥，不是阵元算法</td></tr>
+<tr><td>蓝图 v4</td><td>地图规划稿</td><td>阵元算法的<b>输入</b>，不是算法本身</td></tr>
+<tr><td>八条共识 + 注视即回应</td><td><b>阵元算法的思想定稿</b></td><td>这就是阵元算法，已定，不用迷茫</td></tr>
+</table>
+
+<h2>一、阵元算法，三句话说完</h2>
+<div class="big">① 世界是一块块「会醒的地」。</div>
+<div class="big">② 你看到它，它才存在；你走开，它睡着。</div>
+<div class="big">③ 每块地按登记册知道自己是干什么的，按需长出自己的魂。</div>
+<div class="card">
+<p><b>展开说：</b>如是的街道不是一张画好的图，是一块块「阵元」——一条街是一个阵元，街上一间房是一个阵元，房顶一只猫还是一个阵元，格子大小按需要定（这叫<b>立体阵元树</b>：大阵元套小阵元，像俄罗斯套娃）。</p>
+<p>玩家不动的时候，没被看见的阵元全部睡着（省电，也不存在）；玩家走到哪，哪块的阵元<b>醒</b>过来：按它的身份开始发生它的动静——街上有人挪半步、猫换个姿势、茶馆里飘出声音（这叫<b>激活 / 休眠 / tick 心跳</b>）。</p>
+<p>每块地为什么是茶馆、哪片是留白？来自登记册——就是<b>蓝图</b>（Casey 定的规划，写进一个数据文件）。将来每块醒着的阵元背后接一个 AI，街道有街道的魂，猫有猫的魂（这叫<b>每阵元独立 AI</b>，正式期才接，原型期先用轻量脚本占位）。</p>
+</div>
+<p class="quote">这就是你 8-30 凌晨说的「阵元对玩家是逻辑存在、对系统是物理存在、什么时候都不是视觉存在」——它在规则层定义世界，不在画面层画世界。</p>
+
+<h2>二、边界：阵元算法管什么、不管什么</h2>
+<table>
+<tr><th></th><th>管（这些是它）</th><th>不管（这些是别人）</th></tr>
+<tr><td><b>一块地是什么</b></td><td class="yes">管</td><td>——</td></tr>
+<tr><td><b>什么时候醒/睡、醒着怎么动</b></td><td class="yes">管</td><td>——</td></tr>
+<tr><td><b>大阵元套小阵元（树）</b></td><td class="yes">管</td><td>——</td></tr>
+<tr><td><b>把话筒递给 AI 的接口</b></td><td class="yes">管（只管接口）</td><td class="no">AI 说什么=女娲的事</td></tr>
+<tr><td>画面上画什么、摆哪、什么色调</td><td>——</td><td class="no">不管——那是浮光（渲染）读蓝图+素材去画</td></tr>
+<tr><td>组件素材长什么样</td><td>——</td><td class="no">不管——那是素材流水线（LiblibAI+v4 模型）</td></tr>
+<tr><td>玩家点开界面、弹什么窗</td><td>——</td><td class="no">不管——交互发生在世界里，不在界面里（你定的原则）</td></tr>
+</table>
+<div class="note">一句话记住边界：<b>阵元算法 = 世界的心跳与地契；浮光 = 摄影机；女娲 = 居民的性格。</b>三者谁也不替谁干活，但心跳不停，摄影机和居民才有地方待。</div>
+
+<h2>三、它为什么是基石（你判断对了）</h2>
+<p>三座基石的传动关系：哲学（为什么）→ <b>阵元（怎么发生）</b> → 浮光（被看见什么）。</p>
+<div class="card">
+<p><b>没有阵元算法，「存在=展开+被看见」就只是一句诗。</b>有了它，玩家在巷口多停两秒，那条街就真的只为他醒过来一寸——这是任何抄的人拿不走的体验层。哲学保证了方向，阵元保证了这件事<b>在代码里真的会发生</b>，浮光保证发生的时候<b>好看</b>。</p>
+<p>所以它迷不得也慌不得：思想层已经闭嘴定稿，工程层是纯施工，出错也是可回退的施工错误，不伤宪法。</p>
+</div>
+
+<h2>四、思想层 vs 工程层：你的东西和我的活</h2>
+<table>
+<tr><th>层</th><th>内容</th><th>状态</th><th>谁做</th></tr>
+<tr><td><b>思想层（宪法）</b></td><td>八条共识：密度反转 / 阵元=眼 / 立体阵元树 / 纵深层（气氛·生活·交互）/ 每阵元独立AI / 交互在世界里 / 下限不可再分 / 波束调度 + 注视即回应</td><td class="yes">✅ 8-30 定稿</td><td>Casey（作者）+ 如是（记录）</td></tr>
+<tr><td><b>工程层（施工）</b></td><td>五阶段：①蓝图数据结构 ②阵元运行时（醒/睡/心跳）③渲染重构读蓝图（拆脚手架）④注视即回应 ⑤点击进入子阵元</td><td>①论述已写待批 ②-⑤排队</td><td>如是写码；Casey 只做内容决策</td></tr>
+<tr><td><b>内容层（数据）</b></td><td>茶馆里有什么、猫是谁的、哪里留白——蓝图的具体值</td><td>方法待定调</td><td>Casey 用<b>选择题</b>喂；如是填表</td></tr>
+</table>
+<div class="note">注意第三行：你在施工里的全部参与，就是回答选择题（「茶馆定位是哪个味道？A 静 B 闹 C 说不清跳过」）。<b>画图从来不是你的必选项</b>——蓝图 v5 想让你画，是流程设计错了，已回退。</div>
+
+<h2>五、一个人怎么开三个部门</h2>
+<p>你说人力够就该三个部门——其实这个结构已经存在了，只是没明说。缺的从来不是人手，是每个部门的「进货单」设计：</p>
+<table>
+<tr><th>部门</th><th>负责</th><th>Casey 的进货单</th><th>如是的进货单</th></tr>
+<tr><td><b>哲学部</b></td><td>为什么存在（思想/内容）</td><td>自然产出（你每天涌现），随手丢过来即可</td><td>接住、深化、落档、挑矛盾</td></tr>
+<tr><td><b>算法部</b></td><td>怎么发生（阵元/代码）</td><td>回答选择题 + 批论述（每次一句话）</td><td>五阶段施工 + 验收演示</td></tr>
+<tr><td><b>浮光部</b></td><td>被看见（素材/光/画面）</td><td>按生成目录出图 + 挑图（挑比画省力）</td><td>提示词/抠图/入库/光效层</td></tr>
+</table>
+<p>三个部门的沟通不用开会：决策档案+开工清单+日记就是部门间备忘录。你现在一个人承担的其实是「三个部门的一个决策人」，执行全在如是我这里。</p>
+
+<h2>六、下一步（最小动作）</h2>
+<div class="step"><div class="stepnum">1</div><div class="stepbody"><div class="steptitle">算法部待批一件事</div><div class="stepbody">阶段 1 论述（结构先行：蓝图没来也能动，来了只填数据零改代码）——批一个字，半天交付，画面从「随机铺」变「按登记册摆」。</div></div></div>
+<div class="step"><div class="stepnum">2</div><div class="stepbody"><div class="steptitle">内容部等你想</div><div class="stepbody">蓝图批注方法（菜单式/口述式/Tiled），你慢慢想。定了我立刻出选择题清单。</div></div></div>
+<div class="step"><div class="stepnum">3</div><div class="stepbody"><div class="steptitle">思想部随时开工</div><div class="stepbody">你今天涌现的任何想法，丢过来就接。关于阵元算法若还有模糊的词，指着问，问完记进口径词典。</div></div></div>
+
+<p class="dim" style="margin-top:32px">配套阅读：三座基石-2026-08-26（宪法原文）· 阵元树渲染改造计划-2026-08-30（五阶段）· 渲染改造阶段1-动工论述-2026-09-01（待批的施工方案）· 口径词典-人话版（术语翻译）</p>
+</body>
+</html>
