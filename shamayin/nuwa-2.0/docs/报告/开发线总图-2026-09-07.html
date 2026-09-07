@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>开发线总图 · 全部线索整理 — 如是 2026-09-07</title>
+<style>
+:root{--paper:#faf9f5;--ink:#1a1815;--muted:#6b655a;--hair:#e5dfd2;--accent:#a4713a;--accent-ink:#7d5426;--wash:#f3efe6;--ok:#4a7a52;--okbg:#eef4ef;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--paper);color:var(--ink);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15.5px;line-height:1.75;}
+.sheet{max-width:960px;margin:0 auto;padding:56px 40px 80px;}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--accent-ink);text-transform:uppercase;margin-bottom:14px;}
+h1{font-family:Georgia,"KaiTi","STKaiti",serif;font-weight:600;font-size:32px;line-height:1.3;margin-bottom:10px;}
+.meta{font-size:12.5px;color:var(--muted);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:8px 0;margin:24px 0 32px;display:flex;gap:18px;flex-wrap:wrap;}
+h2{font-family:Georgia,"KaiTi","STKaiti",serif;font-weight:600;font-size:21px;margin:42px 0 6px;padding-top:18px;border-top:1px solid var(--hair);}
+h2 .sub{font-size:13px;font-family:"Segoe UI","PingFang SC",sans-serif;font-weight:400;color:var(--muted);margin-left:10px;}
+p{margin:0 0 14px;max-width:74ch;}
+strong{font-weight:600;}
+em{font-style:normal;color:var(--accent-ink);}
+table{width:100%;border-collapse:collapse;margin:14px 0 24px;font-size:13.8px;}
+th{font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap;}
+td{padding:8px 10px;border-bottom:1px solid var(--hair);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+.tag{display:inline-block;font-size:11.5px;padding:1px 8px;border:1px solid var(--hair);border-radius:2px;white-space:nowrap;}
+.tag.done{background:var(--okbg);color:var(--ok);border-color:#cdddd1;}
+.tag.wait{background:var(--wash);color:var(--accent-ink);}
+.tag.hold{color:var(--muted);}
+.note{background:var(--wash);border-left:3px solid var(--accent);padding:14px 18px;margin:20px 0;font-size:14.5px;}
+.note p{margin-bottom:0;}
+.three{border:1px solid var(--ink);padding:22px 26px;margin:28px 0;}
+.three .vk{font-size:12px;letter-spacing:.2em;color:var(--accent-ink);margin-bottom:12px;}
+.three ol{margin-left:1.4em;}
+.three li{margin-bottom:10px;font-weight:500;}
+.three li span{font-weight:400;color:var(--muted);display:block;font-size:13.5px;}
+.footer{margin-top:56px;padding-top:14px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+@media (max-width:640px){.sheet{padding:32px 20px 60px;}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="kicker">如是 · 开发状态总图</div>
+  <h1>线索整理：你手里其实只有一条主线和三个决定</h1>
+  <div class="meta"><span>2026-09-07 20:22</span><span>应 Casey「代码的线太多了，我有点乱」</span><span>覆盖 8-30 以来的全部开发线</span></div>
+
+  <div class="note"><p><strong>先给结论：看起来有十几条线，其实只有一条主序。</strong>心象传递（定灵魂）→ 视觉基准（街角实验）→ 引擎决策（定载体）→ 然后才是功能建设（店铺/路书/NPC）。其他所有线都处于"已归档、schema 可先行、或排队等前置"状态——<em>它们不占你的脑子，只占我的硬盘。</em></p></div>
+
+  <div class="three">
+    <div class="vk">Casey 需要记住的全部 — 三个决定</div>
+    <ol>
+      <li>心象传递继续（随时，说几分钟算几分钟）<span>它是所有内容的母矿，也是你状态成本最低的活</span></li>
+      <li>引擎双轨：批不批轨道 A（浏览器街角）<span>回一句"轨道A批"即可；B 轨（Godot）等你想清楚</span></li>
+      <li>002《关系的本质是陪伴》过目<span>改到点头为止，不急</span></li>
+    </ol>
+  </div>
+
+  <h2>线一 · 视觉线<span class="sub">从"看不见的格子"走到"有那个感觉的街角"</span></h2>
+  <table>
+    <tr><th>线索</th><th>是什么</th><th>状态</th><th>等谁</th></tr>
+    <tr><td>感觉验证页</td><td>双形态地图骨架：放大=沿河长卷，缩小=城市地图，0.5s 旋转</td><td><span class="tag done">已验收</span>"可以了"（9-3）</td><td>—</td></tr>
+    <tr><td>M4 内容回填页</td><td>往骨架里填贴图（店/树/金点建筑）</td><td><span class="tag hold">视觉被否</span>降级为数据预览器</td><td>等视觉基准</td></tr>
+    <tr><td>骨架图生成器</td><td>我编的假骨架喂 liblib</td><td><span class="tag hold">已退役</span>（数据不真）</td><td>—</td></tr>
+    <tr><td>liblib 整图生成</td><td>真源地图→图生图→整幅画</td><td><span class="tag hold">路线失败</span>（整图=构图与质感互斥）</td><td>—</td></tr>
+    <tr><td>真源地图</td><td>OSM 实测的太原地理（913 地块+1918 道路）</td><td><span class="tag done">现役底座</span></td><td>内容回填 v2 时复用</td></tr>
+    <tr><td>混元 3D 单件</td><td>你在混元世界看到的好内容</td><td><span class="tag wait">采集ing</span>你随手存截图</td><td>你（玩着采）</td></tr>
+    <tr><td>街角实验·双轨</td><td>A=浏览器 Three.js 街角（测感觉）；B=Godot 编辑器上手（测工作流）</td><td><span class="tag wait">待批</span></td><td>你一句话</td></tr>
+    <tr><td>引擎决策</td><td>留 Web 栈 vs 迁 Godot（只换表现层，资产数据全带走）</td><td><span class="tag wait">你在考虑</span></td><td>你（不设期限）</td></tr>
+    <tr><td>M5 旧坐标退役</td><td>删 217×20 老代码，world.json 成唯一数据源</td><td><span class="tag hold">排队</span>最后做</td><td>等新视觉立住</td></tr>
+  </table>
+  <p><strong>这条线的因果链（为什么乱，其实不乱）：</strong>双形态立住了→但往里填内容时发现"组装得不到感觉"（M4 被否）→试 AI 整图也不行→但混元单件你看了说好→结论：先在最小单位（一个街角）上把"感觉"测出来，再决定引擎，再批量生产。<em>每一次失败都收窄了一次选择，这不是乱，是收敛。</em></p>
+
+  <h2>线二 · 内容与哲学线<span class="sub">药先于引</span></h2>
+  <table>
+    <tr><th>线索</th><th>是什么</th><th>状态</th><th>等谁</th></tr>
+    <tr><td>心象传递</td><td>你脑子里的如是倒出来，落成心象卡（带版本）</td><td><span class="tag done">第一场8卡</span>（9-7 下午）</td><td>你，随时开第二场</td></tr>
+    <tr><td>002 发声稿</td><td>《关系的本质是陪伴》你的原话为骨架</td><td><span class="tag wait">首稿在库</span></td><td>你过目</td></tr>
+    <tr><td>引子纪律</td><td>对外发声五纪律+药先于引红线</td><td><span class="tag done">成文</span>（9-7 晨）</td><td>你评审（低优先）</td></tr>
+    <tr><td>语录种子包</td><td>契约壁12/檐下8/NPC口头禅10/议题3</td><td><span class="tag done">成文</span>（9-4）</td><td>如是可用之日即插即用</td></tr>
+  </table>
+
+  <h2>线三 · 功能设计线<span class="sub">全部 schema 先行，等心象与视觉，不占主线</span></h2>
+  <table>
+    <tr><th>线索</th><th>是什么</th><th>状态</th><th>等谁</th></tr>
+    <tr><td>玩家创作模块</td><td>皮影人物部件→店铺（外观+室内）→建筑套件；地块申请+公开坐标权（realWorldLink）</td><td><span class="tag done">论证v2</span></td><td>你批 schema（半天活）</td></tr>
+    <tr><td>路书</td><td>双层：玩家私人收藏+如是本身是路书；行前/行中/行后</td><td><span class="tag done">概念v1</span>+你已给双层定义</td><td>心象传递逛到街道时细化</td></tr>
+    <tr><td>女娲 NPC / 阵元 / 事件总线</td><td>既有架构，全部保留，引擎无关</td><td><span class="tag hold">冻结待命</span></td><td>等视觉+引擎定</td></tr>
+    <tr><td>即时通讯 / 栖息地功能</td><td>同频人不经算法平台的关系通道</td><td><span class="tag hold">思想已立</span>（9-4 总纲十章）</td><td>单独论述，运营期前不動</td></tr>
+  </table>
+
+  <h2>线外 · 公司线<span class="sub">今天的照片清了两张卡</span></h2>
+  <table>
+    <tr><th>事项</th><th>状态</th></tr>
+    <tr><td>房产证用途栏</td><td><span class="tag done">✓ 其他商服用地/办公</span>——商用！直注册，无住改商</td></tr>
+    <tr><td>共有情况</td><td><span class="tag done">✓ 单独所有</span>——无需共有人同意书</td></tr>
+    <tr><td>章程+妈妈签字</td><td><span class="tag wait">待办</span>——把"1%=只出名字，不经营不分红"说透再签</td></tr>
+    <tr><td>定监事</td><td><span class="tag wait">待办</span>——不能是你；对方需配合线上刷脸</td></tr>
+  </table>
+  <p>后两件办完 → 一网通办：账号实名→核名→填报→三人电子签名→1-3 日审核→领照→刻章→税务→银行→代账。</p>
+
+  <h2>主序图（一屏版）</h2>
+  <p style="font-family:Consolas,Menlo,monospace;font-size:13px;background:var(--wash);padding:16px 18px;line-height:2;">
+    <strong>现在</strong>──心象传递（你）＋ 街角A轨/schema（我，等你一句话）<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;│<br>
+    <strong>视觉立住</strong>──街角"感觉对了" → 引擎决策自然落定<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;│<br>
+    <strong>建设期</strong>──店铺/地块/路书/NPC 按既定 schema 逐个落地 → 内容回填 v2 → M5 退役旧码<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;│<br>
+    <strong>发声</strong>──002+引子3-5篇试探 → 公众号（原型完成度跟上后）<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;│<br>
+    <strong>公司</strong>──并行推进，与代码线零耦合
+  </p>
+
+  <div class="footer">
+    <span>如是 · 开发线总图 · 2026-09-07 20:22</span>
+    <span>下次乱的时候：说"重新摊线"，我更新此图</span>
+  </div>
+</div>
+</body>
+</html>
