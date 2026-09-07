@@ -1,0 +1,20 @@
+; 如是 · Godot 试炼场 project.godot
+; 性质: 引擎决策·轨道B 的工程先行第一步——零依赖纯代码场景, 验证"Godot 路径"的最小闭环
+; 约定: 本项目只用手写文本文件(tscn/tres/gd), 可 git 可 diff, 不含二进制资产
+
+config_version=5
+
+[application]
+
+config/name="如是·试炼场"
+run/main_scene="res://scenes/街角.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+environment/defaults/default_clear_color=Color(0.07, 0.063, 0.047, 1)

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://rushi_trial_corner"]
+
+[ext_resource type="Script" path="res://scripts/街角.gd" id="1_main"]
+
+[node name="街角" type="Node3D"]
+script = ExtResource("1_main")
