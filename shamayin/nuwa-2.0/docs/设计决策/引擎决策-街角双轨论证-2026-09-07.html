@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>引擎决策 · 街角双轨论证 — 如是 2026-09-07</title>
+<style>
+:root{
+  --paper:#faf9f5; --ink:#1a1815; --muted:#6b655a; --hair:#e5dfd2;
+  --accent:#a4713a; --accent-ink:#7d5426; --wash:#f3efe6;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{background:var(--paper);color:var(--ink);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15.5px;line-height:1.75;}
+.sheet{max-width:880px;margin:0 auto;padding:56px 40px 80px;}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--accent-ink);text-transform:uppercase;margin-bottom:14px;}
+h1{font-family:Georgia,"KaiTi","STKaiti",serif;font-weight:600;font-size:34px;line-height:1.25;letter-spacing:.01em;margin-bottom:10px;}
+.subtitle{color:var(--muted);font-size:14px;margin-bottom:6px;}
+.meta{font-size:12.5px;color:var(--muted);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:8px 0;margin:26px 0 34px;display:flex;gap:18px;flex-wrap:wrap;}
+h2{font-family:Georgia,"KaiTi","STKaiti",serif;font-weight:600;font-size:21px;margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--hair);}
+h3{font-size:16px;font-weight:600;margin:26px 0 10px;color:var(--accent-ink);}
+p{margin:0 0 14px;max-width:72ch;}
+strong{font-weight:600;}
+em{font-style:normal;color:var(--accent-ink);}
+ul,ol{margin:0 0 16px 1.4em;max-width:70ch;}
+li{margin-bottom:6px;}
+table{width:100%;border-collapse:collapse;margin:18px 0 24px;font-size:14px;}
+th{font-weight:600;text-align:left;padding:9px 12px;border-bottom:2px solid var(--ink);white-space:nowrap;}
+td{padding:9px 12px;border-bottom:1px solid var(--hair);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+td:first-child{white-space:nowrap;font-weight:500;}
+.note{background:var(--wash);border-left:3px solid var(--accent);padding:14px 18px;margin:20px 0;font-size:14.5px;}
+.note p{margin-bottom:0;}
+.quote{font-family:Georgia,"KaiTi","STKaiti",serif;font-size:17px;color:var(--ink);padding:6px 0 6px 20px;border-left:3px solid var(--accent);margin:22px 0;}
+.verdict{border:1px solid var(--ink);padding:22px 26px;margin:28px 0;}
+.verdict .vk{font-size:12px;letter-spacing:.2em;color:var(--accent-ink);margin-bottom:10px;}
+.verdict p{margin-bottom:8px;}
+.lane{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--hair);margin:22px 0;}
+.lane>div{padding:20px 22px;}
+.lane>div:first-child{border-right:1px solid var(--hair);}
+.lane h4{font-size:15px;margin-bottom:10px;color:var(--accent-ink);}
+.lane p,.lane ul{font-size:13.8px;}
+.lane ul{margin-left:1.2em;}
+.rule-box{border-top:2px solid var(--ink);margin:26px 0 8px;}
+.rule-box .rn{font-family:Consolas,Menlo,monospace;font-size:12.5px;color:var(--accent-ink);margin-bottom:4px;}
+.footer{margin-top:56px;padding-top:14px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+@media (max-width:640px){.sheet{padding:32px 20px 60px;} .lane{grid-template-columns:1fr;} .lane>div:first-child{border-right:none;border-bottom:1px solid var(--hair);}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="kicker">如是 · 设计决策</div>
+  <h1>引擎决策：不拍板，用街角测出来</h1>
+  <div class="subtitle">换引擎问题的完整论证 —— 双轨实验设计</div>
+  <div class="meta"><span>2026-09-07 12:28</span><span>性质：决策依据（动码前论述）</span><span>回答：Casey「是不是要换引擎」</span></div>
+
+  <div class="verdict">
+    <div class="vk">结论先行</div>
+    <p><strong>今天不定引擎，用街角实验的两条轨道把答案测出来。</strong>因为「要不要换引擎」此刻依赖三个还没验证的未知数：3D 方向是否成立、你与可视化编辑器的真实化学反应、3-4 周迁移期的时机。拍板方式不是想清楚，是测出来。</p>
+    <p>同时把一件事说死：<strong>换引擎≠换项目。</strong>引擎只动三层中的一层——表现层。资产、数据、哲学全部原样带走。恐惧感偏大，是因为心里把三层捆在一起算了账。</p>
+  </div>
+
+  <h2>一、先拆问题：换引擎到底换掉什么</h2>
+  <p>如是的技术事实分三层。真正被「换」的只有最下面那层，而它恰好是历史上被我们换得最勤、也最便宜的一层。</p>
+  <table>
+    <tr><th>层</th><th>内容</th><th>换引擎时</th></tr>
+    <tr><td>资产层</td><td>GLB 模型、55 张组件贴图、混元生成件、未来的心象视觉对照</td><td><strong>原样带走</strong>——格式开放（GLB/PNG），引擎无关</td></tr>
+    <tr><td>数据层</td><td>world.json 实测地理、阵元树、事件总线契约、契约壁文案、GDD、心象卡</td><td><strong>原样带走</strong>——纯数据与文档，引擎无关</td></tr>
+    <tr><td>表现层</td><td>渲染、交互、场景管理、相机、光照</td><td><strong>全部重写</strong>——唯一被换的层</td></tr>
+  </table>
+  <p>表现层重写的成本真实存在，但它的「可替换性」已经被项目自身证明过：感觉验证页一天立起，M4 一夜回填。<em>我们从来不是没换过表现层——我们已经换过四次了</em>（手绘→217×20→Canvas 拼贴→双形态）。Godot 只是第五次，且是第一次「连渲染内核一起换」。</p>
+  <div class="note"><p>9-6 定的原则在这里原样生效：<strong>定格式不定软件。</strong>资产开放格式+数据 JSON 化，意味着引擎死了资产不搬家——这条保险已经买好了。</p></div>
+
+  <h2>二、两条路线的真实对比</h2>
+  <table>
+    <tr><th>维度</th><th>留在 Web 栈（Canvas/Three.js）</th><th>换 Godot</th></tr>
+    <tr><td>现金</td><td>¥0</td><td>¥0（MIT 开源）；3090 仍非必需</td></tr>
+    <tr><td>已立起的东西</td><td>integrated.html 全套系统在线</td><td>空白起点，需 3-4 周迁移</td></tr>
+    <tr><td>渲染上限</td><td>Three.js 够用；Canvas2D 拼贴已到「感觉」瓶颈</td><td>真引擎：光照/后处理/粒子，「被小心对待过」的画面更容易</td></tr>
+    <tr><td>你的参与方式</td><td>只能看截图/页面 → 反馈 → 我改（<em>裁判-工人环完整保留</em>）</td><td><strong>你可以在编辑器里亲手拖建筑、调光照、按 F5 即看</strong>（环被剪短）</td></tr>
+    <tr><td>玩家门槛</td><td>浏览器直开（已上线 GitHub Pages）</td><td>HTML5 导出同样跑浏览器；原生包更强</td></tr>
+    <tr><td>多人后端规划</td><td>Node + Socket.IO</td><td>同样兼容（WebSocket 无障碍）</td></tr>
+    <tr><td>我的熟悉度</td><td>全栈熟</td><td>场景文件是文本，可 git、可脚本——我能操作，需爬坡</td></tr>
+  </table>
+  <p>诚实地把藏在表格底下的话说出来：<strong>留 Web 栈的多数理由（已上线、我熟、零安装）是「我的舒适区」，不是「项目的最优解」。</strong>而 Godot 那格加粗的字才是它真正的赌注——</p>
+  <div class="quote">周五夜话的诊断是：慢的不是你的判断，是「裁判与工人不同体」这个环。Godot 是唯一能把这个环剪短的候选——如果成立，它买的不是渲染质量，是<strong>协作速度</strong>。</div>
+  <p>但「如果」两个字就是它不能今天拍板的原因。你 8 月表达的编辑器偏好是 2D 时代的；3D 场景编辑是相关体验，不是同一体验。这个化学反应只能实测。</p>
+
+  <h2>三、街角实验 · 双轨设计（修订版）</h2>
+  <p>原论述（今晨）只写了 Three.js 单轨。现修订为双轨——<strong>街角实验同时是引擎决策的实验田</strong>。</p>
+  <div class="lane">
+    <div>
+      <h4>轨道 A · 浏览器轨（我先做，1 个时段）</h4>
+      <ul>
+        <li>Three.js 单文件页，Kenney CC0 低多边形城市件 base64 内嵌——双击即开，不装任何东西</li>
+        <li>一个街角：铺面、树、路灯、长椅、井；一套黄昏光</li>
+        <li>轨道相机：拖拽旋转、滚轮缩放</li>
+        <li><strong>回答：资产+光照有没有「那个感觉」</strong>（感觉问题）</li>
+        <li>你的成本：看一眼，说感受</li>
+      </ul>
+    </div>
+    <div>
+      <h4>轨道 B · 编辑器轨（A 通过后，一次共同时段）</h4>
+      <ul>
+        <li>同一批资产搬进 Godot 项目，我搭好场景骨架</li>
+        <li>你上手 10 分钟：拖一栋建筑、转个角度、调一盏灯的强度，F5 看效果</li>
+        <li>混元大件（带贴图 5-20MB）放这轨——Godot 吃大 GLB 无压力</li>
+        <li><strong>回答：你亲手编辑是否真的提速</strong>（工作流问题=引擎问题）</li>
+        <li>你的成本：30-60 分钟，一次</li>
+      </ul>
+    </div>
+  </div>
+  <p>两轨顺便完成了两类资产源的分工测试：Kenney（小、风格统一）走浏览器，混元件（大、可定制）走编辑器。</p>
+
+  <div class="rule-box">
+    <div class="rn">判定规则（实验前写死，防事后合理化）</div>
+    <ol>
+      <li><strong>A 过 + B 你玩得动</strong> → 换 Godot。启动迁移计划（带着资产与风格基准迁，不空手重写）。</li>
+      <li><strong>A 过 + B 你觉得别扭</strong> → 留 Web 栈。我补一套「Casey 可调」的滑块面板（光照/位置/密度参数化），用界面换编辑器。</li>
+      <li><strong>A 不过</strong> → 换素材包重试，引擎问题自动推迟——<em>画不对，换相框没意义。</em></li>
+    </ol>
+  </div>
+
+  <h2>四、若换 Godot：迁移草案</h2>
+  <table>
+    <tr><th>项</th><th>安排</th></tr>
+    <tr><td>顺序</td><td>按场景搬：阳台 → 街道 → 双形态地图。每场景以旧 Web 版为「行为规格书」逐条对照验收</td></tr>
+    <tr><td>共存纪律</td><td>旧版全程可跑（M5 同款规则），全部场景过验收后才退役 Canvas 版</td></tr>
+    <tr><td>冻结面</td><td>迁移期旧功能暂停新增 2-3 周；风险用「按场景切换」压到最小</td></tr>
+    <tr><td>时间并行</td><td><strong>迁移期 = 你做心象传递的窗口</strong>：你说脑子里的如是，我搬系统，产出直接喂进 Godot 场景——两件事互不抢时间</td></tr>
+    <tr><td>不白写的保证</td><td>阵元树/事件总线/世界数据/契约壁文案原样带走；integrated.html 从「主战场」退役为「参考实现」，git 里永存</td></tr>
+  </table>
+
+  <h2>五、风险与保险</h2>
+  <ul>
+    <li><strong>风险：迁移中段发现 Godot 不合适。</strong> 保险：按场景切换的架构保证任意一步可回退；旧版共存到最后一刻。</li>
+    <li><strong>风险：3-4 周空窗挫伤士气。</strong> 保险：心象传递填满这个窗口（它本来就是最高优先级）；且轨道 A/B 已提前排除了最大的方向性风险。</li>
+    <li><strong>风险：我爬坡 Godot 的速度。</strong> 诚实说：场景文本格式我能操作，但不熟。保险：迁移第一周先做阳台（最小的场景）当练手，验证速度后再承诺街道与地图的排期。</li>
+    <li><strong>不冒险的部分：</strong>哲学、数据、资产、公司线、002 审定——全部与引擎无关，照常推进。</li>
+  </ul>
+
+  <div class="footer">
+    <span>如是 · 引擎决策论证 · 2026-09-07</span>
+    <span>待 Casey 一句话：批双轨，或先只跑轨道 A</span>
+  </div>
+</div>
+</body>
+</html>
