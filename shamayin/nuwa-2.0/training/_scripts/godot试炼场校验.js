@@ -38,7 +38,7 @@ chk('无中文标点进代码(注释外)', (() => {
 chk('Godot 4 API 用法(sanity)', (() => {
   const codeOnly = lines.map(l => l.split('#')[0]).join('\n');
   return gd.includes('rad_to_deg') && gd.includes('_unhandled_input') && gd.includes('MOUSE_BUTTON_WHEEL_UP') && !codeOnly.includes('get_last_mouse_velocity') && !codeOnly.includes('ui_zoom');
-})();
+})());
 
 console.log('== 4. readme ==');
 chk('readme 存在且含运行说明', fs.readFileSync(path.join(ROOT, 'readme.md'), 'utf8').includes('F5'));
