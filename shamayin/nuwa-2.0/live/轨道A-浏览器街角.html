@@ -3709,6 +3709,13 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 // ── GLB 资产装载与摆位 ──
+// base64 → ArrayBuffer(先定义后使用——v2 修复: 昨版定义在调用后, 启动即 TypeError→黑屏)
+THREE.Utils = THREE.Utils || {};
+THREE.Utils.base64ToArrayBuffer = function(b64) {
+  const bin = atob(b64), len = bin.length, buf = new Uint8Array(len);
+  for (let i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+};
 const loader = new THREE.GLTFLoader();
 const LAYOUT = [
   // [资产名, x, z, 旋转°, (可选)缩放]
@@ -3737,13 +3744,6 @@ for (const [name, x, z, ry, sc] of LAYOUT) {
     if (loaded === LAYOUT.length) console.log('[A] ' + loaded + ' 件全部就位');
   }, (e) => console.warn('[A] 装载失败', name, e));
 }
-// base64 → ArrayBuffer(loader.parse 需要)
-THREE.Utils = THREE.Utils || {};
-THREE.Utils.base64ToArrayBuffer = function(b64) {
-  const bin = atob(b64), len = bin.length, buf = new Uint8Array(len);
-  for (let i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
-  return buf.buffer;
-};
 
 // ── 昼夜应用(与 Godot 同款逻辑: 底色+灯效) ──
 function applyDaylight() {
