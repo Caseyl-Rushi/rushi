@@ -34,8 +34,8 @@ chk('无中文标点进代码(注释外)', (() => {
   const codeOnly = lines.map(l => l.split('#')[0]).join('\n');
   return !cjkMarks.test(codeOnly);
 })(), '字符串字面量以外的中文标点会炸解析');
-// 常见 API 拼写(4.x)
-chk('Godot 4 API 用法(sanity)', gd.includes('rad_to_deg') && gd.includes('Input.is_mouse_button_pressed') && !gd.includes('Input.is_key_pressed'));
+// 常见 API 拼写(4.x)——v2 修复后的正确形态
+chk('Godot 4 API 用法(sanity)', gd.includes('rad_to_deg') && gd.includes('_unhandled_input') && gd.includes('MOUSE_BUTTON_WHEEL_UP') && !gd.includes('get_last_mouse_velocity') && !gd.includes('ui_zoom'));
 
 console.log('== 4. readme ==');
 chk('readme 存在且含运行说明', fs.readFileSync(path.join(ROOT, 'readme.md'), 'utf8').includes('F5'));
