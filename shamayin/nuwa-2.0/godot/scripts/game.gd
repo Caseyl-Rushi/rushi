@@ -64,5 +64,10 @@ func _swap_scene(path: String) -> void:
 		return
 	var inst := ps.instantiate()
 	root.add_child(inst)
-	# 通知总线(依赖方如 UI/音效可监听)
+	# 通知总线(安全版: 只发给活着的连接; scene_entered 在新场景 _ready 之后发,
+	# 旧场景的连接已在 _swap_scene 释放前由 _exit_tree 清理——不再有悬挂 emit)
+	await get_tree().process_frame   # 等新场景完整初始化一帧
+	for node in EventBus._registry.keys():
+		if not is_instance_valid(node):
+			EventBus.safe_disconnect_all(node)
 	EventBus.scene_entered.emit(current_scene)

@@ -92,6 +92,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
 		Game.goto_scene("阳台")
 
+func _exit_tree() -> void:
+	# 场景销毁时清信号连接(悬挂 emit 崩溃事故的修复纪律)
+	EventBus.safe_disconnect_all(self)
+
 func _process(_delta: float) -> void:
 	# 只有当前场景才驱动相机(防新旧场景竞态抢相机——卡死事故修复点)
 	if Game.current_scene != "街道":

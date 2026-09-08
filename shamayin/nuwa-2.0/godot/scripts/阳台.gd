@@ -35,3 +35,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
 		Game.goto_scene("街道")
+
+func _exit_tree() -> void:
+	# 场景销毁时清信号连接(悬挂 emit 崩溃事故的修复纪律)
+	EventBus.safe_disconnect_all(self)
