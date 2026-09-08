@@ -100,12 +100,12 @@ func _build_water() -> void:
 	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.18, 0.29, 0.32)
-	mat.metallic = 0.6
-	mat.roughness = 0.25
+	mat.albedo_color = Color(0.24, 0.38, 0.42)
+	mat.metallic = 0.10   # 修复: 金属 0.6 无环境贴图时发黑(上一版'河看不见'原因)
+	mat.roughness = 0.30
 	mat.emission_enabled = true
-	mat.emission = Color(0.07, 0.13, 0.15)
-	mat.emission_energy_multiplier = 0.6
+	mat.emission = Color(0.09, 0.17, 0.19)
+	mat.emission_energy_multiplier = 0.8
 	mi.mesh = _apply_mat(mesh, mat)
 	mi.position = Vector3(0, 0.05, 0)
 	_world_root.add_child(mi)
@@ -163,9 +163,10 @@ func _build_heros() -> void:
 			var obj := _load_glb(String(kit[j]))
 			if obj == null:
 				continue
-			obj.position = Vector3(-14.0 + j * 16.0, 0.0, (j % 2) * 8.0 - 4.0)
+			# 微缩模型比例: ×22(对齐 web 版'1 格=0.32km'的世界观——金点是纪念碑尺度的存在)
+			obj.position = Vector3(-320.0 + j * 360.0, 0.0, (j % 2) * 180.0 - 90.0)
 			obj.rotation_degrees.y = 180.0 + (j - 1) * 12.0   # 面向河
-			var sc: float = 0.9 + 0.1 * j
+			var sc: float = (20.0 + 2.0 * j)
 			obj.scale = Vector3.ONE * sc
 			group.add_child(obj)
 		_world_root.add_child(group)
@@ -206,19 +207,21 @@ func _build_lamp_positions() -> Array:
 
 func _setup_camera() -> void:
 	_cam = Camera3D.new()
+	_cam.far = 60000.0   # 关键修复: 默认 far=4000 裁掉 19km 河段远半(上一版'上半屏全黑'主因)
+	_cam.near = 0.5
 	add_child(_cam)
 	_cam.make_current()
 
-# 长卷相机: 看向河站 s_center, 河线压画面 61.8%(竖直构图由相机俯角实现)
+# 长卷相机: 看向河站 s_center, 河线压画面下方黄金分割(61.8%)
+# 高度 400m/zoom · 俯角 42°——构图: 天空上 1/3, 城市中 1/3, 河与近岸下 1/3
 func _cam_scroll() -> void:
-	var w := get_viewport().get_visible_rect().size
 	var km_w: float = 1.6 / _zoom   # 视野宽(km)
 	var s_c: float = clampf(_s0 + km_w / WorldData.river_length_km() / 2.0, 0.0, 1.0)
-	var center := project(s_c, 0.9)   # 看向河与东岸之间
-	# 相机在河的东南上方, 望向西北(河横过画面下部)
-	var cam_pos := center + Vector3(0.0, 620.0 * (1.0 / maxf(_zoom, 0.35)), 760.0 * (1.0 / maxf(_zoom, 0.35)))
+	var center := project(s_c, 1.2)   # 视觉重心: 河与东岸街区之间
+	var z := maxf(_zoom, 0.3)
+	var cam_pos := center + Vector3(0.0, 400.0 / z, 520.0 / z)
 	_cam.position = cam_pos
-	_cam.rotation_degrees = Vector3(-39.0, 0.0, 0.0)   # 俯角使河线落在画面偏下
+	_cam.rotation_degrees = Vector3(-42.0, 0.0, 0.0)   # 俯角: 河线落画面下部
 
 # 地图相机: 高空俯瞰全河段(上北下南)
 func _cam_map() -> void:
@@ -239,14 +242,13 @@ func _rotate_to(target: int) -> void:
 		_rot = lerpf(from_a, to_a, t)
 		_apply_rot()
 	, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-
 func _apply_rot() -> void:
 	# 交叉混合: 0=长卷机位, 1=地图机位(位置/角度插值)
-	var w := get_viewport().get_visible_rect().size
 	var km := WorldData.river_length_km()
 	var s_c: float = clampf(_s0 + 0.8 / WorldData.river_length_km() / 2.0, 0.0, 1.0)
-	var scroll_pos := project(s_c, 0.9) + Vector3(0.0, 620.0, 760.0)
-	var scroll_rot := Vector3(-39.0, 0.0, 0.0)
+	var z := maxf(_zoom, 0.3)
+	var scroll_pos := project(s_c, 1.2) + Vector3(0.0, 400.0 / z, 520.0 / z)
+	var scroll_rot := Vector3(-42.0, 0.0, 0.0)
 	var mid := project(0.5, 0.0)
 	var map_pos := Vector3(mid.x, 26000.0, mid.z + 10.0)
 	var map_rot := Vector3(-90.0, 0.0, 0.0)
