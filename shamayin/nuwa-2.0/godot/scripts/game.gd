@@ -1,8 +1,8 @@
 # Game.gd — 全局单例: 场景切换 + 全局状态
-# 挂法: Autoload(project.godot [autoload] 段, 名字=Game)
-# 职责: 阳台/街道/地图三场景切换(带过渡), 全局状态(当前场景名)
-# v2 修复(卡死事故): ①切换加锁防连点 ②场景树暂停时也能过渡(输入清锁)
-#   ③change_scene_to_file 改为手动释放旧场景——异步竞态(旧场景还在 _process 抢相机)是卡死主因
+# v3 修复(连环崩溃真凶): 旧版释放"root 下除自己外的所有子节点"——
+#   把 Autoload 单例(EventBus/WorldData)也杀了! 单例也是 root 的孩子。
+#   症状链: 第一次换场后单例变尸体 → 任何触发 emit/访问都崩。
+#   正解: 用 get_tree().current_scene 精确释放"当前场景", 单例永不清。
 extends Node
 
 # 当前场景名(只读用): "阳台" / "街道"
@@ -35,7 +35,7 @@ func goto_scene(scene_name: String) -> void:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE   # 遮罩不挡输入
 	fade.add_child(rect)
 	add_child(fade)
-	# 0.15s 淡入黑 → 手动切换(释放旧场景树, 消灭竞态) → 0.15s 淡出 → 解锁
+	# 0.15s 淡入黑 → 只换场景(不碰单例) → 0.15s 淡出 → 解锁
 	var tw := create_tween()
 	tw.tween_property(rect, "color:a", 1.0, 0.15)
 	tw.tween_callback(func(): _swap_scene(path))
@@ -46,28 +46,17 @@ func goto_scene(scene_name: String) -> void:
 		_switching = false
 	)
 
-# 手动换场: 逐个释放当前场景的所有子节点, 再实例化新场景
-# (change_scene_to_file 是"排队延迟换"——过渡期间新旧两棵树并存竞态, 卡死主因)
+# 精确换场: 只释放当前场景节点(v3——单例是 root 的孩子但绝不能碰)
 func _swap_scene(path: String) -> void:
 	var tree := get_tree()
-	var root := tree.root
-	# 释放根下除单例/过渡层以外的所有场景(Autoload 挂在 root 下最前, 本单例除外)
-	for child in root.get_children():
-		if child == self:
-			continue
-		if child is CanvasLayer and child.layer == 100:
-			continue   # 过渡遮罩留着
-		child.queue_free()
+	var old := tree.current_scene
+	if old != null:
+		old.queue_free()          # 只杀场景, Autoload(EventBus/WorldData/Game)全保
 	var ps: PackedScene = load(path)
 	if ps == null:
 		push_error("[Game] 场景加载失败: " + path)
 		return
 	var inst := ps.instantiate()
-	root.add_child(inst)
-	# 通知总线(安全版: 只发给活着的连接; scene_entered 在新场景 _ready 之后发,
-	# 旧场景的连接已在 _swap_scene 释放前由 _exit_tree 清理——不再有悬挂 emit)
-	await get_tree().process_frame   # 等新场景完整初始化一帧
-	for node in EventBus._registry.keys():
-		if not is_instance_valid(node):
-			EventBus.safe_disconnect_all(node)
+	tree.root.add_child(inst)
+	tree.current_scene = inst     # 挂上"当前场景"标记, 下次换场由它被释放
 	EventBus.scene_entered.emit(current_scene)
