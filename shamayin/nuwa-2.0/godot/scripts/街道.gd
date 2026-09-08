@@ -51,12 +51,19 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.make_current()
-	# 光(占位——G2 换昼夜系统)
+	# 光(占位——G2 换昼夜系统): Godot 无 HemisphereLight3D(three.js 概念),
+	# 半球环境光用 WorldEnvironment 的 ambient 承担
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-45, 30, 0)
 	add_child(sun)
-	var hemi := HemisphereLight3D.new()
-	add_child(hemi)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.55, 0.53, 0.5)
+	env.ambient_light_energy = 0.7
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
 	# UI
 	var ui := CanvasLayer.new()
 	var btn := Button.new()
