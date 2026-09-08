@@ -50,5 +50,8 @@ func zones() -> Array:
 func nodes() -> Array:
 	return data.get("nodes", [])
 
+func river_point_count() -> int:
+	return _river_pts.size()
+
 func river_length_km() -> float:
 	return float(data.get("river", {}).get("lengthKm", 19.1))

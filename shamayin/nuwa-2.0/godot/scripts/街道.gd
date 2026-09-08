@@ -25,6 +25,10 @@ var _zoom: float = 1.0         # 1.0 = 1km≈100m 视野宽(基准)
 var _mode: int = 0             # 0=长卷 1=地图
 var _rot: float = 0.0          # 旋转进度 0~1
 var _dragging: bool = false
+var _orbit_mode: bool = false   # 直升机环绕模式: 右键/中键按住
+var _orbit_yaw: float = 0.0     # 环绕水平角(弧度)
+var _orbit_pitch: float = 0.733  # 环绕俯角(≈42°)
+var _orbit_dist: float = 650.0  # 环绕半径(m)
 var _rot_tween: Tween = null
 
 # ---- 世界节点引用 ----
@@ -90,8 +94,8 @@ func _build_water() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var pts: Array = []
-	for i in range(WorldData._river_pts.size()):
-		var s: float = float(i) / float(WorldData._river_pts.size() - 1)
+	for i in range(WorldData.river_point_count()):
+		var s: float = float(i) / float(WorldData.river_point_count() - 1)
 		var c: Vector3 = project(s, 0.0)
 		var e: Vector3 = project(s, 0.18)    # 东缘
 		var w: Vector3 = project(s, -0.17)   # 西缘
