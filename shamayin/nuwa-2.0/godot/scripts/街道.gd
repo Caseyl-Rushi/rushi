@@ -1,68 +1,259 @@
-# 街道.gd — G1 骨架版: Kenney 建筑沿街 + 轨道相机 + 返回阳台
-# G3 会重写为河轴长卷(world.json 投影), 现在验证: 资产能进、相机能转、场景能回
+# 街道.gd — G3 河轴长卷: world.json 投影进 Godot(双形态的引擎版)
+# ────────────────────────────────────────────
+# 心象与宪法:
+#   横向滑动 = 沿河走(宪法交互语言) / 河在画面下方黄金分割(61.8%)
+#   缩到头旋转成地图(0.5s, 同一份数据两种投影) / 六金点立 Kenney 建筑
+# 数据: world.json(59 点实测河中心线 + dy 河势 + 六金点河站坐标)
+# 资产: Kenney 11 件(占位贴图——风格基准定后逐件换'如是件')
+# ────────────────────────────────────────────
 extends Node3D
 
-const LAYOUT := [
-	# [文件名, x, z, 旋转°, (可选)缩放]——与轨道A同摆位(对照验收用)
-	["building-a.glb", -4.5, -4.2, 0, 1.0],
-	["building-b.glb", -1.2, -4.4, 4, 1.0],
-	["building-c.glb", 2.1, -4.2, -3, 1.0],
-	["building-d.glb", 5.6, -4.5, 6, 1.0],
-	["low-detail-building-a.glb", -6.8, 1.8, 12, 1.0],
-	["low-detail-building-b.glb", 7.4, 1.2, -8, 1.0],
-	["low-detail-building-c.glb", 3.9, 2.6, 30, 1.0],
-	["detail-awning.glb", -1.2, -2.2, 0, 1.4],
-	["detail-awning-wide.glb", 2.1, -2.2, 0, 1.4],
-	["detail-parasol-a.glb", 0.8, 2.2, 0, 1.2],
-	["detail-parasol-b.glb", -3.6, 2.4, 20, 1.2],
-]
+const M_PER_KM := 1000.0
+const ZONE_WASH := {   # 六区块底色(与 web ZONE_WASH 同源——两岸色带的 Godot 版)
+	"府城": Color(0.18, 0.16, 0.13),
+	"迎泽核心": Color(0.20, 0.16, 0.13),
+	"小店新区": Color(0.16, 0.18, 0.16),
+	"河西": Color(0.16, 0.17, 0.20),
+	"东山": Color(0.15, 0.19, 0.16),
+	"西山": Color(0.18, 0.17, 0.14),
+}
 
-var _dist: float = 14.0
-var _yaw: float = 0.6
-var _pitch: float = 0.38
+# ---- 视图状态 ----
+var _s0: float = 0.30          # 画面左边缘的河站(0~1)
+var _zoom: float = 1.0         # 1.0 = 1km≈100m 视野宽(基准)
+var _mode: int = 0             # 0=长卷 1=地图
+var _rot: float = 0.0          # 旋转进度 0~1
 var _dragging: bool = false
+var _rot_tween: Tween = null
+
+# ---- 世界节点引用 ----
+var _world_root: Node3D        # 河轴内容根(旋转/缩放都转它)
+var _cam: Camera3D
+var _water: MeshInstance3D
+var _bank_e: MeshInstance3D
+var _bank_w: MeshInstance3D
+var _hero_nodes: Dictionary = {}   # 金点 id -> Node3D
 
 func _ready() -> void:
-	print("[街道] G1 骨架就绪——Kenney 11 件, 拖拽旋转/滚轮缩放/空格回阳台")
-	# 地面
-	var g := CSGBox3D.new()
-	g.size = Vector3(30, 0.2, 30)
-	g.position = Vector3(0, -0.1, 0)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.42, 0.38, 0.33)
-	g.material = m
-	add_child(g)
-	# Kenney 资产(GLB 直接 load——Godot 原生吃 glTF, 贴图 colormap.png 同目录自动解析)
-	for item in LAYOUT:
-		var name: String = item[0]
-		var loader := GLTFDocument.new()
-		var state := GLTFState.new()
-		var err := loader.append_from_file("res://assets/components/" + name, state)
-		if err != OK:
-			push_warning("[街道] 资产加载失败: " + name)
-			continue
-		var obj: Node3D = loader.generate_scene(state)
-		obj.position = Vector3(item[1], 0.0, item[2])
-		obj.rotation_degrees.y = item[3]
-		if item[4] != 1.0:
-			obj.scale = Vector3.ONE * item[4]
-		add_child(obj)
-	# 相机
-	var cam := Camera3D.new()
-	add_child(cam)
-	cam.make_current()
-	# 昼夜 rig(DayNight 单例注入: 底色+太阳弧线+两盏街灯)
-	DayNight.create_rig(self)
-	# UI
-	var ui := CanvasLayer.new()
-	var btn := Button.new()
-	btn.text = "回阳台"
-	btn.position = Vector2(40, 40)
-	btn.pressed.connect(func(): Game.goto_scene("阳台"))
-	ui.add_child(btn)
-	add_child(ui)
-	# WorldData 就绪自检(G1 验收点之一: 数据层通)
-	print("[街道] WorldData: 河=", WorldData.river_length_km(), "km 区块=", WorldData.zones().size(), " 金点=", WorldData.nodes().size())
+	Game.current_scene = "街道"
+	print("[街道] G3 河轴长卷就绪——拖动沿河走, 滚轮缩放, 缩到头转地图")
+	_build_world()
+	_setup_camera()
+	DayNight.create_rig(self, _build_lamp_positions())
+
+# ═══════════ 世界搭建 ═══════════
+
+# 河站坐标 → Godot 世界坐标(米制, 东=x 正, 北=-z)
+# 长卷投影: s → x, cross → z(东岸负 z 靠近相机), dy 河势 → y 微起伏
+func s_to_x(s: float) -> float:
+	return s * WorldData.river_length_km() * M_PER_KM
+
+func project(s: float, cross_km: float) -> Vector3:
+	var x := s_to_x(s)
+	var dy_m: float = WorldData.dy_at(s) * 60.0    # 河势放大系数(视觉起伏)
+	var z := -cross_km * M_PER_KM                   # 东正 → z 负(靠相机)
+	return Vector3(x, dy_m, z)
+
+func _build_world() -> void:
+	_world_root = Node3D.new()
+	_world_root.name = "河轴世界"
+	add_child(_world_root)
+	_build_banks()
+	_build_water()
+	_build_zones()
+	_build_heros()
+	_build_roads()
+
+# 两岸绿地带(空城底: 大平面两块, 东岸 61.8% 纵深 / 西岸 38.2%)
+func _build_banks() -> void:
+	var km := WorldData.river_length_km()
+	# 东岸(主城侧): cross 0.2~+7km; 西岸: cross -0.4~-6km
+	bank_e = _make_ground_plane(km * M_PER_KM + 600.0, 6.8 * M_PER_KM, Color(0.13, 0.17, 0.11), Vector3(km * M_PER_KM / 2.0, -0.5, -(0.2 + 3.4) * M_PER_KM))
+	bank_w = _make_ground_plane(km * M_PER_KM + 600.0, 5.6 * M_PER_KM, Color(0.11, 0.15, 0.10), Vector3(km * M_PER_KM / 2.0, -0.5, (0.4 + 2.8) * M_PER_KM))
+
+func _make_ground_plane(w: float, d: float, col: Color, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(w, d)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 1.0
+	pm.material = mat
+	mi.mesh = pm
+	mi.position = pos
+	_world_root.add_child(mi)
+	return mi
+
+# 河道: 沿 59 点中心线的带状 Mesh(宽 0.35km, 微发光水面)
+func _build_water() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var pts: Array = []
+	for i in range(WorldData._river_pts.size()):
+		var s: float = float(i) / float(WorldData._river_pts.size() - 1)
+		var c: Vector3 = project(s, 0.0)
+		var e: Vector3 = project(s, 0.18)    # 东缘
+		var w: Vector3 = project(s, -0.17)   # 西缘
+		st.set_color(Color(0.18, 0.29, 0.32))
+		st.add_vertex(Vector3(w.x, 0.0, w.z))
+		st.add_vertex(Vector3(e.x, 0.0, e.z))
+	var mesh := st.commit()
+	var mi := MeshInstance3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.18, 0.29, 0.32)
+	mat.metallic = 0.6
+	mat.roughness = 0.25
+	mat.emission_enabled = true
+	mat.emission = Color(0.07, 0.13, 0.15)
+	mat.emission_energy_multiplier = 0.6
+	mi.mesh = _apply_mat(mesh, mat)
+	mi.position = Vector3(0, 0.05, 0)
+	_world_root.add_child(mi)
+	_water = mi
+
+func _apply_mat(mesh: Mesh, mat: Material) -> Mesh:
+	var arr := mesh.surface_get_arrays(0)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP, arrays)
+	m.surface_set_material(0, mat)
+	return m
+
+# 六区块色带: 沿河的椭圆底色(色斑弱化版——用薄圆盘表达气场)
+func _build_zones() -> void:
+	for z in WorldData.zones():
+		var name: String = z.get("name", "")
+		var pos := project(float(z.get("s", 0.5)), float(z.get("cross", 0.0)))
+		var mi := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(2600.0, 1900.0)
+		var mat := StandardMaterial3D.new()
+		var wash: Color = ZONE_WASH.get(name, Color(0.2, 0.2, 0.2))
+		mat.albedo_color = Color(wash.r + 0.06, wash.g + 0.06, wash.b + 0.06, 0.55)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		qm.material = mat
+		mi.mesh = qm
+		mi.rotation_degrees.x = -90.0
+		mi.position = Vector3(pos.x, 0.02, pos.z)
+		_world_root.add_child(mi)
+
+# 六金点建筑群: 每金点 2-3 件 Kenney 建筑(占位——将来换如是件/混元件)
+const HERO_KIT := [
+	["building-a.glb", "building-c.glb", "detail-awning.glb"],           # 主市集(红铺+青铺+篷)
+	["building-b.glb", "detail-parasol-a.glb"],                          # 茶馆(暖铺+伞)
+	["building-d.glb", "detail-awning-wide.glb"],                        # 书铺
+	["building-a.glb", "detail-parasol-b.glb"],                          # 老字号
+	["low-detail-building-a.glb", "low-detail-building-b.glb"],          # 新区市集(轻建筑)
+	["low-detail-building-c.glb", "building-b.glb"],                     # 河西工坊
+]
+
+func _build_heros() -> void:
+	var nodes: Array = WorldData.nodes()
+	for i in range(nodes.size()):
+		var n: Dictionary = nodes[i]
+		var pos := project(float(n.get("s", 0.5)), float(n.get("cross", 0.0)))
+		var group := Node3D.new()
+		group.name = String(n.get("name", "金点")) + "_" + String(n.get("id", ""))
+		group.position = pos
+		var kit: Array = HERO_KIT[i % HERO_KIT.size()]
+		for j in range(kit.size()):
+			var obj := _load_glb(String(kit[j]))
+			if obj == null:
+				continue
+			obj.position = Vector3(-14.0 + j * 16.0, 0.0, (j % 2) * 8.0 - 4.0)
+			obj.rotation_degrees.y = 180.0 + (j - 1) * 12.0   # 面向河
+			var sc: float = 0.9 + 0.1 * j
+			obj.scale = Vector3.ONE * sc
+			group.add_child(obj)
+		_world_root.add_child(group)
+		_hero_nodes[String(n.get("id", ""))] = group
+
+func _load_glb(fname: String) -> Node3D:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var err := doc.append_from_file("res://assets/components/" + fname, state)
+	if err != OK:
+		push_warning("[街道] 资产加载失败: " + fname)
+		return null
+	return doc.generate_scene(state)
+
+# 滨河路两条(窄长条, 沿 cross=+0.3 与 -0.68)
+func _build_roads() -> void:
+	var km := WorldData.river_length_km()
+	for rc in [0.30, -0.68]:
+		var pos := project(0.5, float(rc))
+		var mi := _make_ground_plane(km * M_PER_KM + 600.0, 70.0, Color(0.23, 0.20, 0.13), Vector3(km * M_PER_KM / 2.0, 0.01, pos.z))
+		mi.get_active_material(0).roughness = 0.9
+
+# 街灯灯位: 沿滨河路每 1.2km 一盏, 两岸交替
+func _build_lamp_positions() -> Array:
+	var out: Array = []
+	var km := WorldData.river_length_km()
+	var i := 0
+	var s := 0.02
+	while s < 1.0:
+		var cross: float = 0.30 if i % 2 == 0 else -0.68
+		var p := project(s, cross)
+		out.append([p.x, 4.2, p.z])
+		s += 1.2 / km
+		i += 1
+	return out
+
+# ═══════════ 相机: 长卷态 / 地图态 / 旋转过渡 ═══════════
+
+func _setup_camera() -> void:
+	_cam = Camera3D.new()
+	add_child(_cam)
+	_cam.make_current()
+
+# 长卷相机: 看向河站 s_center, 河线压画面 61.8%(竖直构图由相机俯角实现)
+func _cam_scroll() -> void:
+	var w := get_viewport().get_visible_rect().size
+	var km_w: float = 1.6 / _zoom   # 视野宽(km)
+	var s_c: float = clampf(_s0 + km_w / WorldData.river_length_km() / 2.0, 0.0, 1.0)
+	var center := project(s_c, 0.9)   # 看向河与东岸之间
+	# 相机在河的东南上方, 望向西北(河横过画面下部)
+	var cam_pos := center + Vector3(0.0, 620.0 * (1.0 / maxf(_zoom, 0.35)), 760.0 * (1.0 / maxf(_zoom, 0.35)))
+	_cam.position = cam_pos
+	_cam.rotation_degrees = Vector3(-39.0, 0.0, 0.0)   # 俯角使河线落在画面偏下
+
+# 地图相机: 高空俯瞰全河段(上北下南)
+func _cam_map() -> void:
+	var km := WorldData.river_length_km()
+	var mid := project(0.5, 0.0)
+	_cam.position = Vector3(mid.x, 26000.0, mid.z + 10.0)
+	_cam.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+
+# 旋转过渡(0.5s, Casey 定调: 渐变旋转不超半秒)
+func _rotate_to(target: int) -> void:
+	if _rot_tween != null:
+		_rot_tween.kill()
+	_mode = target
+	var from_a: float = _rot
+	var to_a: float = 1.0 if target == 1 else 0.0
+	_rot_tween = create_tween()
+	_rot_tween.tween_method(func(t: float):
+		_rot = lerpf(from_a, to_a, t)
+		_apply_rot()
+	, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func _apply_rot() -> void:
+	# 交叉混合: 0=长卷机位, 1=地图机位(位置/角度插值)
+	var w := get_viewport().get_visible_rect().size
+	var km := WorldData.river_length_km()
+	var s_c: float = clampf(_s0 + 0.8 / WorldData.river_length_km() / 2.0, 0.0, 1.0)
+	var scroll_pos := project(s_c, 0.9) + Vector3(0.0, 620.0, 760.0)
+	var scroll_rot := Vector3(-39.0, 0.0, 0.0)
+	var mid := project(0.5, 0.0)
+	var map_pos := Vector3(mid.x, 26000.0, mid.z + 10.0)
+	var map_rot := Vector3(-90.0, 0.0, 0.0)
+	_cam.position = scroll_pos.lerp(map_pos, _rot)
+	_cam.rotation_degrees = scroll_rot.lerp(map_rot, _rot)
+
+# ═══════════ 输入: 拖动沿河滑 / 滚轮缩放 / 旋转触发 ═══════════
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -71,30 +262,40 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if event.pressed:
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-				_dist = clampf(_dist - 1.2, 3.0, 30.0)
+				_zoom = clampf(_zoom * 1.15, 0.24, 8.0)
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				_dist = clampf(_dist + 1.2, 3.0, 30.0)
+				_zoom = clampf(_zoom / 1.15, 0.24, 8.0)
+			_check_rotation()
 		return
 	if event is InputEventMouseMotion and _dragging:
-		_yaw -= event.relative.x * 0.005
-		_pitch = clampf(_pitch + event.relative.y * 0.005, 0.08, 1.35)
+		if _mode == 0:
+			var km_w: float = 1.6 / _zoom
+			_s0 -= event.relative.x * 0.0012 * km_w   # 拖右=向下游走
+			_s0 = clampf(_s0, -0.02, 1.0)
+		else:
+			# 地图态: 平移(以 _s0 平移实现)
+			_s0 += event.relative.x * 0.002
+			_s0 = clampf(_s0, -0.02, 1.0)
 	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
 		Game.goto_scene("阳台")
 
-func _exit_tree() -> void:
-	# 场景销毁时清信号连接(悬挂 emit 崩溃事故的修复纪律)
-	EventBus.safe_disconnect_all(self)
+func _check_rotation() -> void:
+	# 旋转触发: 缩到长卷整体宽≈视野宽(细条)那一刻——web 版同款阈值
+	var scroll_w_km: float = WorldData.river_length_km() * _zoom * 0.21
+	if _mode == 0 and _zoom < 0.30:
+		_rotate_to(1)
+	elif _mode == 1 and _zoom > 0.36:
+		_rotate_to(0)
 
 func _process(_delta: float) -> void:
-	# 只有当前场景才驱动相机(防新旧场景竞态抢相机——卡死事故修复点)
 	if Game.current_scene != "街道":
 		return
-	var cam := get_viewport().get_camera_3d()
-	if cam == null:
-		return
-	cam.position = Vector3(
-		_dist * cos(_pitch) * sin(_yaw),
-		_dist * sin(_pitch),
-		_dist * cos(_pitch) * cos(_yaw)
-	)
-	cam.look_at(Vector3.ZERO, Vector3.UP)
+	if _rot_tween != null and _rot_tween.is_valid():
+		return   # 过渡中由 tween 控制
+	if _mode == 0:
+		_cam_scroll()
+	else:
+		_cam_map()
+
+func _exit_tree() -> void:
+	EventBus.safe_disconnect_all(self)

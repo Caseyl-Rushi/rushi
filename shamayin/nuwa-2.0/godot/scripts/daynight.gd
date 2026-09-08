@@ -72,7 +72,8 @@ func current_hour() -> float:
 	return world_time * 24.0
 
 # 场景接入: 一行装好环境+太阳+街灯(场景销毁时 rig 随之消亡)
-func create_rig(parent: Node3D) -> void:
+# lamp_positions: 可选灯位数组 [[x,y,z],...]——G3 街道沿河传灯位; 不传则无街灯
+func create_rig(parent: Node3D, lamp_positions: Array = []) -> void:
 	_rig_env = null
 	_rig_sun = null
 	_rig_lamps = []
@@ -91,11 +92,11 @@ func create_rig(parent: Node3D) -> void:
 	sun.rotation_degrees = Vector3(-45, 30, 0)
 	parent.add_child(sun)
 	_rig_sun = sun
-	# 街灯两盏(G3 河轴重摆位, 先立效果)
-	for lp in [[2.2, 2.7, 1.4], [-5.5, 2.7, -2.0]]:
+	# 街灯(仅在调用方传灯位时创建——G3 起灯位由场景决定)
+	for lp in lamp_positions:
 		var l := OmniLight3D.new()
 		l.position = Vector3(lp[0], lp[1], lp[2])
-		l.omni_range = 7.0
+		l.omni_range = 8.0
 		l.light_color = Color(1.0, 0.80, 0.55)
 		parent.add_child(l)
 		_rig_lamps.append(l)

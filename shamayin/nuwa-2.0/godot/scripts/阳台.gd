@@ -19,7 +19,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 1.6, 3)
 	add_child(cam)
 	cam.make_current()
-	# 昼夜 rig(G2: 阳台也吃同一套底色——真实时间从进游戏第一秒就开始演)
+	# 昼夜 rig(G2: 阳台也吃同一套底色——真实时间从进游戏第一秒就开始演; 阳台无街灯)
 	DayNight.create_rig(self)
 	# UI: 进街道按钮(G4 换成契约壁翻书过渡)
 	var ui := CanvasLayer.new()
