@@ -1,0 +1,27 @@
+; 如是 · Godot 正式项目(G1 项目地基)
+; 引擎决策: 2026-09-08 Casey 批准迁 Godot(双轨实验数据: 整体感/参与感/全平台三胜)
+; 结构: scenes(场景)/scripts(全局单例与逻辑)/assets(资产)/data(world.json 等数据)
+; 旧 web 版(integrated.html)共存到 G6 验收后才退役
+
+config_version=5
+
+[application]
+
+config/name="如是"
+run/main_scene="res://scenes/阳台.tscn"
+config/features=PackedStringArray("4.6", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+environment/defaults/default_clear_color=Color(0.07, 0.063, 0.047, 1)
+
+[autoload]
+
+Game="*res://scripts/Game.gd"
+EventBus="*res://scripts/EventBus.gd"
+WorldData="*res://scripts/WorldData.gd"

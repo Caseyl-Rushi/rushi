@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://rushi_g1_balcony"]
+
+[ext_resource type="Script" path="res://scripts/阳台.gd" id="1_balcony"]
+
+[node name="阳台" type="Node3D"]
+script = ExtResource("1_balcony")
