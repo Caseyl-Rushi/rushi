@@ -260,17 +260,36 @@ func _apply_rot() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
+		# 右键/中键 = 直升机环绕(轨道相机): 按住拖动绕目标转, 机头始终对准目标
+		if event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
+			_orbit_mode = event.pressed
+			if event.pressed:
+				_orbit_yaw = 0.0
+				_orbit_pitch = deg_to_rad(42.0)
+				_orbit_dist = 650.0 / maxf(_zoom, 0.3)
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
 			return
 		if event.pressed:
 			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-				_zoom = clampf(_zoom * 1.15, 0.24, 8.0)
+				if _orbit_mode:
+					_orbit_dist = clampf(_orbit_dist * 0.88, 40.0, 12000.0)
+				else:
+					_zoom = clampf(_zoom * 1.15, 0.24, 8.0)
 			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-				_zoom = clampf(_zoom / 1.15, 0.24, 8.0)
+				if _orbit_mode:
+					_orbit_dist = clampf(_orbit_dist * 1.14, 40.0, 12000.0)
+				else:
+					_zoom = clampf(_zoom / 1.15, 0.24, 8.0)
 			_check_rotation()
 		return
-	if event is InputEventMouseMotion and _dragging:
+	if event is InputEventMouseMotion and (_dragging or _orbit_mode):
+		if _orbit_mode:
+			# 直升机: 右键拖=水平转+俯仰, 滚轮=拉近拉远
+			_orbit_yaw -= event.relative.x * 0.005
+			_orbit_pitch = clampf(_orbit_pitch + event.relative.y * 0.005, 0.12, 1.45)
+			return
 		if _mode == 0:
 			var km_w: float = 1.6 / _zoom
 			_s0 -= event.relative.x * 0.0012 * km_w   # 拖右=向下游走
@@ -297,10 +316,24 @@ func _process(_delta: float) -> void:
 		return
 	if _rot_tween != null and _rot_tween.is_valid():
 		return   # 过渡中由 tween 控制
-	if _mode == 0:
+	if _orbit_mode:
+		_orbit_cam()   # 直升机环绕(右键/中键)
+	elif _mode == 0:
 		_cam_scroll()
 	else:
 		_cam_map()
+
+# 轨道相机(直升机): 绕注视点球坐标转, 机头始终面向目标
+func _orbit_cam() -> void:
+	var km_w: float = 1.6 / _zoom
+	var s_c: float = clampf(_s0 + km_w / WorldData.river_length_km() / 2.0, 0.0, 1.0)
+	var target := project(s_c, _view_cross)
+	_cam.position = target + Vector3(
+		_orbit_dist * cos(_orbit_pitch) * sin(_orbit_yaw),
+		_orbit_dist * sin(_orbit_pitch),
+		_orbit_dist * cos(_orbit_pitch) * cos(_orbit_yaw)
+	)
+	_cam.look_at(target, Vector3.UP)
 
 func _exit_tree() -> void:
 	EventBus.safe_disconnect_all(self)
