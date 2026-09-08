@@ -20,6 +20,7 @@ const ZONE_WASH := {   # 六区块底色(与 web ZONE_WASH 同源——两岸色
 
 # ---- 视图状态 ----
 var _s0: float = 0.30          # 画面左边缘的河站(0~1)
+var _view_cross: float = 1.2    # 视觉重心离岸(km)——拖动上下改变它(看东岸街区/看河西)
 var _zoom: float = 1.0         # 1.0 = 1km≈100m 视野宽(基准)
 var _mode: int = 0             # 0=长卷 1=地图
 var _rot: float = 0.0          # 旋转进度 0~1
@@ -217,7 +218,7 @@ func _setup_camera() -> void:
 func _cam_scroll() -> void:
 	var km_w: float = 1.6 / _zoom   # 视野宽(km)
 	var s_c: float = clampf(_s0 + km_w / WorldData.river_length_km() / 2.0, 0.0, 1.0)
-	var center := project(s_c, 1.2)   # 视觉重心: 河与东岸街区之间
+	var center := project(s_c, _view_cross)   # 视觉重心: 可上下移(1.2 河岸→4 东岸腹地→-1 河西)
 	var z := maxf(_zoom, 0.3)
 	var cam_pos := center + Vector3(0.0, 400.0 / z, 520.0 / z)
 	_cam.position = cam_pos
@@ -247,7 +248,7 @@ func _apply_rot() -> void:
 	var km := WorldData.river_length_km()
 	var s_c: float = clampf(_s0 + 0.8 / WorldData.river_length_km() / 2.0, 0.0, 1.0)
 	var z := maxf(_zoom, 0.3)
-	var scroll_pos := project(s_c, 1.2) + Vector3(0.0, 400.0 / z, 520.0 / z)
+	var scroll_pos := project(s_c, _view_cross) + Vector3(0.0, 400.0 / z, 520.0 / z)
 	var scroll_rot := Vector3(-42.0, 0.0, 0.0)
 	var mid := project(0.5, 0.0)
 	var map_pos := Vector3(mid.x, 26000.0, mid.z + 10.0)
@@ -274,6 +275,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var km_w: float = 1.6 / _zoom
 			_s0 -= event.relative.x * 0.0012 * km_w   # 拖右=向下游走
 			_s0 = clampf(_s0, -0.02, 1.0)
+			_view_cross += event.relative.y * 0.0016 * km_w  # 拖下=看向河东腹地, 拖上=看向河与河西
+			_view_cross = clampf(_view_cross, -1.6, 5.2)    # 河西带到东山麓(web 版两岸限位同源)
 		else:
 			# 地图态: 平移(以 _s0 平移实现)
 			_s0 += event.relative.x * 0.002
