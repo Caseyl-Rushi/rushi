@@ -44,7 +44,7 @@ chk('阳台.tscn→阳台.gd', balcony.includes('res://scripts/阳台.gd'));
 chk('街道.tscn→街道.gd', street.includes('res://scripts/街道.gd'));
 
 console.log('== 4. 单例契约 ==');
-chk('Game: goto_scene + 渐黑过渡', gdFiles['Game.gd'].includes('goto_scene') && gdFiles['Game.gd'].includes('change_scene_to_file'));
+chk('Game: goto_scene + 只释放 current_scene(v5 契约)', gdFiles['Game.gd'].includes('goto_scene') && gdFiles['Game.gd'].includes('current_scene') && !gdFiles['Game.gd'].includes('change_scene_to_file'));
 chk('EventBus: 信号与 web 版对齐', gdFiles['EventBus.gd'].includes('render_refresh') && gdFiles['EventBus.gd'].includes('npc_talked'));
 chk('WorldData: dy_at 与 web 同算法(线性插值)', gdFiles['WorldData.gd'].includes('dy_at') && gdFiles['WorldData.gd'].includes('river_point'));
 chk('WorldData: world.json 从 data/ 加载', gdFiles['WorldData.gd'].includes('res://data/world.json'));
