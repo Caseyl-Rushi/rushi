@@ -68,8 +68,8 @@ func _build_world() -> void:
 func _build_banks() -> void:
 	var km := WorldData.river_length_km()
 	# 东岸(主城侧): cross 0.2~+7km; 西岸: cross -0.4~-6km
-	bank_e = _make_ground_plane(km * M_PER_KM + 600.0, 6.8 * M_PER_KM, Color(0.13, 0.17, 0.11), Vector3(km * M_PER_KM / 2.0, -0.5, -(0.2 + 3.4) * M_PER_KM))
-	bank_w = _make_ground_plane(km * M_PER_KM + 600.0, 5.6 * M_PER_KM, Color(0.11, 0.15, 0.10), Vector3(km * M_PER_KM / 2.0, -0.5, (0.4 + 2.8) * M_PER_KM))
+	_bank_e = _make_ground_plane(km * M_PER_KM + 600.0, 6.8 * M_PER_KM, Color(0.13, 0.17, 0.11), Vector3(km * M_PER_KM / 2.0, -0.5, -(0.2 + 3.4) * M_PER_KM))
+	_bank_w = _make_ground_plane(km * M_PER_KM + 600.0, 5.6 * M_PER_KM, Color(0.11, 0.15, 0.10), Vector3(km * M_PER_KM / 2.0, -0.5, (0.4 + 2.8) * M_PER_KM))
 
 func _make_ground_plane(w: float, d: float, col: Color, pos: Vector3) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
