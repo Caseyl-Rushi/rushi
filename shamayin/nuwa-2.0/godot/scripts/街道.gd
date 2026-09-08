@@ -26,6 +26,7 @@ var _mode: int = 0             # 0=长卷 1=地图
 var _rot: float = 0.0          # 旋转进度 0~1
 var _dragging: bool = false
 var _orbit_mode: bool = false   # 直升机环绕模式: 右键/中键按住
+var _orbit_hold: bool = false   # 松开后保持环绕姿态(左键拖动才回长卷机位)
 var _orbit_yaw: float = 0.0     # 环绕水平角(弧度)
 var _orbit_pitch: float = 0.733  # 环绕俯角(≈42°)
 var _orbit_dist: float = 650.0  # 环绕半径(m)
@@ -271,6 +272,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_orbit_yaw = 0.0
 				_orbit_pitch = deg_to_rad(42.0)
 				_orbit_dist = 650.0 / maxf(_zoom, 0.3)
+			else:
+				# 松开时: 保持当前环绕姿态(不弹回)——_orbit_hold=true 让 _process 继续用轨道机位
+				_orbit_hold = true
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
@@ -293,6 +297,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			# 直升机: 右键拖=水平转+俯仰, 滚轮=拉近拉远
 			_orbit_yaw -= event.relative.x * 0.005
 			_orbit_pitch = clampf(_orbit_pitch + event.relative.y * 0.005, 0.12, 1.45)
+			return
+		if _dragging and _orbit_hold:
+			# 保持姿态下左键拖动: 仅平移注视点(沿河走/看两岸), 不回正面
+			var km_w2: float = 1.6 / _zoom
+			_s0 -= event.relative.x * 0.0012 * km_w2
+			_s0 = clampf(_s0, -0.02, 1.0)
+			_view_cross += event.relative.y * 0.0016 * km_w2
+			_view_cross = clampf(_view_cross, -1.6, 5.2)
 			return
 		if _mode == 0:
 			var km_w: float = 1.6 / _zoom
@@ -320,8 +332,8 @@ func _process(_delta: float) -> void:
 		return
 	if _rot_tween != null and _rot_tween.is_valid():
 		return   # 过渡中由 tween 控制
-	if _orbit_mode:
-		_orbit_cam()   # 直升机环绕(右键/中键)
+	if _orbit_mode or _orbit_hold:
+		_orbit_cam()   # 直升机环绕(右键) / 松开后的姿态保持
 	elif _mode == 0:
 		_cam_scroll()
 	else:
