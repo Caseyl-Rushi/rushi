@@ -4,6 +4,8 @@ extends Node3D
 
 func _ready() -> void:
 	print("[阳台] G1 骨架就绪——按 空格 进街道(或右下按钮)")
+	# 防旧场景残留相机驱动(卡死事故修复点): 本场景激活时置当前场景名
+	Game.current_scene = "阳台"
 	# 简单地面(占位)
 	var g := CSGBox3D.new()
 	g.size = Vector3(8, 0.2, 8)
