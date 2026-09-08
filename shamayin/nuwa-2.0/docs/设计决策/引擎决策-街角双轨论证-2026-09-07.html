@@ -139,6 +139,18 @@ td:first-child{white-space:nowrap;font-weight:500;}
     <li><strong>不冒险的部分：</strong>哲学、数据、资产、公司线、002 审定——全部与引擎无关，照常推进。</li>
   </ul>
 
+  <h2>七、双轨首测数据（2026-09-08 08:06 Casey 实测）</h2>
+  <p><strong>Casey 原话：</strong>“单用视觉去对比，区别很小，二者都实现了基本功能，唯一的感觉是 godot 像一块整体，而网页像拼凑。”</p>
+  <table>
+    <tr><th>维度</th><th>Godot 试炼场</th><th>网页轨道A</th></tr>
+    <tr><td>资产</td><td>纯代码色块（更低）</td><td>Kenney CC0 真模型（更高）</td></tr>
+    <tr><td>整体感</td><td><strong>像一块整体</strong></td><td>像拼凑</td></tr>
+  </table>
+  <p><strong>技术解读——整体感差在渲染管线，不在资产：</strong>Godot 4 的 Forward+ 渲染器默认自带统一色调映射、正确色彩管线、环境光一体化、雾效——这一层“胶水”把色块粘成了一个世界。Three.js 的每一克胶水都是手搓的（本次仅半球光+平行光+点光，无色调映射/无环境反射/无后期），粘不严就散。</p>
+  <p><strong>推论修正：</strong>不是“网页对贴图模型要求高”，而是“网页对管线工程要求高”——资产相同，差在胶水。且方向反转：<em>Godot 用纯色块就有整体感，说明它对资产质量的要求更低</em>——正好匹配无画师+AI造件的资产现状。</p>
+  <p><strong>感觉旋钮的归属：</strong>Godot 里曝光/色调/环境光是编辑器滑块（Casey 可亲手调）；web 里锁在如是的代码里（每调一次过一轮裁判-工人环）。引擎选择也是“谁握感觉旋钮”的选择。</p>
+  <p><strong>待测：</strong>B 轨工作流（10 分钟亲手改 + 环境滑块体验）。</p>
+
   <div class="footer">
     <span>如是 · 引擎决策论证 · 2026-09-07</span>
     <span>待 Casey 一句话：批双轨，或先只跑轨道 A</span>
