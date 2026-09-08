@@ -9,7 +9,7 @@ console.log('== 1. 项目结构 ==');
 chk('project.godot 存在', fs.existsSync(path.join(ROOT, 'project.godot')));
 const proj = fs.readFileSync(path.join(ROOT, 'project.godot'), 'utf8');
 chk('主场景=阳台', proj.includes('res://scenes/阳台.tscn'));
-chk('三个 Autoload(Game/EventBus/WorldData)', proj.includes('Game=') && proj.includes('EventBus=') && proj.includes('WorldData='));
+chk('四个 Autoload(Game/EventBus/WorldData/DayNight)', proj.includes('Game=') && proj.includes('EventBus=') && proj.includes('WorldData=') && proj.includes('DayNight='));
 chk('4.6 + Forward Plus', proj.includes('"4.6"') && proj.includes('Forward Plus'));
 for (const d of ['scenes', 'scripts', 'assets/components', 'data']) {
   chk('目录 ' + d, fs.existsSync(path.join(ROOT, d)));
@@ -24,7 +24,7 @@ chk('world.json 完整(59点/6区块/6金点)', wd.river.centerline.length === 5
 
 console.log('== 3. 脚本规则 ==');
 const gdFiles = {};
-for (const f of ['Game.gd', 'EventBus.gd', 'WorldData.gd', '阳台.gd', '街道.gd']) {
+for (const f of ['Game.gd', 'EventBus.gd', 'WorldData.gd', 'DayNight.gd', '阳台.gd', '街道.gd']) {
   gdFiles[f] = fs.readFileSync(path.join(ROOT, 'scripts', f), 'utf8');
 }
 // 缩进(tab, 无混用)
@@ -47,6 +47,8 @@ console.log('== 4. 单例契约 ==');
 chk('Game: goto_scene + 只释放 current_scene(v5 契约)', gdFiles['Game.gd'].includes('goto_scene') && gdFiles['Game.gd'].includes('current_scene') && !gdFiles['Game.gd'].includes('change_scene_to_file'));
 chk('EventBus: 信号与 web 版对齐', gdFiles['EventBus.gd'].includes('render_refresh') && gdFiles['EventBus.gd'].includes('npc_talked'));
 chk('WorldData: dy_at 与 web 同算法(线性插值)', gdFiles['WorldData.gd'].includes('dy_at') && gdFiles['WorldData.gd'].includes('river_point'));
+chk('DayNight: 九键曲线+真实时钟+四季+街灯', gdFiles['DayNight.gd'].includes('SKY_KEYS') && gdFiles['DayNight.gd'].includes('get_time_dict_from_system') && gdFiles['DayNight.gd'].includes('SEASON_TINT') && gdFiles['DayNight.gd'].includes('lamp_on'));
+chk('DayNight: 两场景接入', gdFiles['街道.gd'].includes('DayNight.create_rig') && gdFiles['阳台.gd'].includes('DayNight.create_rig'));
 chk('WorldData: world.json 从 data/ 加载', gdFiles['WorldData.gd'].includes('res://data/world.json'));
 chk('街道: GLTFDocument 装载 + WorldData 自检', gdFiles['街道.gd'].includes('GLTFDocument') && gdFiles['街道.gd'].includes('WorldData.river_length_km()'));
 chk('双向切换(阳台→街道→阳台)', gdFiles['阳台.gd'].includes('goto_scene("街道")'.replace('"', '\u201C')) || gdFiles['阳台.gd'].includes('goto_scene("街道")') || /goto_scene\("街道"\)/.test(gdFiles['阳台.gd']));

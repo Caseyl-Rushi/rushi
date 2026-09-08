@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 Game="*res://scripts/Game.gd"
 EventBus="*res://scripts/EventBus.gd"
 WorldData="*res://scripts/WorldData.gd"
+DayNight="*res://scripts/DayNight.gd"
 
 [display]
 
@@ -28,3 +29,4 @@ window/size/viewport_height=720
 [rendering]
 
 environment/defaults/default_clear_color=Color(0.07, 0.063, 0.047, 1)
+WorldData="*res://scripts/WorldData.gd"
