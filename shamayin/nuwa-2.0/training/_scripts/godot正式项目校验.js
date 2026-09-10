@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '../../godot');
 let pass = 0, fail = 0;
-const chk = (n, c, d) => { if (c) { pass++; console.log('  ✓ ' + n + (d ? ' — ' + d : '')); } else { fail++; console.log('  ✗ ' + n + (d ? ' — ' + d : '')); } };
+const failList = [];
+const chk = (n, c, d) => { if (c) { pass++; console.log('  ✓ ' + n + (d ? ' — ' + d : '')); } else { fail++; failList.push(n); console.log('  ✗ ' + n + (d ? ' — ' + d : '')); } };
 
 console.log('== 1. 项目结构 ==');
 chk('project.godot 存在', fs.existsSync(path.join(ROOT, 'project.godot')));
@@ -33,7 +34,7 @@ for (const [f, src] of Object.entries(gdFiles)) {
   let mixed = 0;
   for (const l of lines) { if (/^\t* {1,4}\S/.test(l)) mixed++; }
   chk(f + ' 缩进纯tab', mixed === 0, '可疑行 ' + mixed);
-  const codeOnly = lines.map(l => l.split('#')[0]).join('\n');
+  const codeOnly = lines.map(l => l.split('#')[0]).join('\n').replace(/"[^"]*"/g, '""');
   const cjk = /[\uFF0C\u3002\uFF1B\uFF1A\u201C\u201D\u2018\u2019\uFF08\uFF09\u3010\u3011\u3001\uFF01\uFF1F]/;
   chk(f + ' 代码区无中文标点', !cjk.test(codeOnly));
 }
@@ -55,11 +56,12 @@ chk('双向切换(阳台→街道→阳台)', /Game\.goto_scene\("街道"\)/.tes
 
 // API 黑名单(4.x 已废弃/不存在——昨日事故类型)
 for (const [f, src] of Object.entries(gdFiles)) {
-  const codeOnly = src.split('\n').map(l => l.split('#')[0]).join('\n');
+  const codeOnly = src.split('\n').map(l => l.split('#')[0]).join('\n').replace(/"[^"]*"/g, '""');
   const banned = ['get_last_mouse_velocity', 'ui_zoom', 'instance(', '.empty()', 'OS.get_ticks_msec'];
   const hit = banned.filter(b => codeOnly.includes(b));
   chk(f + ' 无禁用API', hit.length === 0, hit.length ? '命中: ' + hit.join(',') : '');
 }
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+require('fs').writeFileSync(__dirname + '/_fails.json', JSON.stringify(failList));
 process.exit(fail ? 1 : 0);
