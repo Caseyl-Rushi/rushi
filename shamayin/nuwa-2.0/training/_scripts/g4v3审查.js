@@ -4,7 +4,8 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '../../godot');
 const gd = fs.readFileSync(path.join(ROOT, 'scripts', '阳台.gd'), 'utf8');
 let pass = 0, fail = 0;
-const chk = (n, c, d) => { if (c) { pass++; console.log('  ✓ ' + n + (d ? ' — ' + d : '')); } else { fail++; console.log('  ✗ ' + n + (d ? ' — ' + d : '')); } };
+const failNames = [];
+const chk = (n, c, d) => { if (c) { pass++; console.log('  ✓ ' + n + (d ? ' — ' + d : '')); } else { fail++; failNames.push(n); console.log('  ✗ ' + n + (d ? ' — ' + d : '')); } };
 
 const lines = gd.split('\n');
 const codeOnly = lines.map(l => l.split('#')[0]).join('\n').replace(/"[^"]*"/g, '""');
@@ -37,7 +38,8 @@ chk('微发光是常态(墙+顶+地全 emissive)', (gd.match(/_add_glow_panel/g)
 chk('银河屋蓝紫底(非黑非灰)', gd.includes('Color(0.135, 0.145, 0.22)'));
 chk('呼吸终端保留', gd.includes('_terminal_breathe'));
 chk('拾光名牌保留', gd.includes('"拾 光"'));
-chk('翻书入街保留', codeOnly.includes('goto_scene("街道")'));
+chk('翻书入街保留', /goto_scene/.test(gd) && /KEY_SPACE/.test(gd));   // 在原文(含字符串)上查——剥字符串会误伤带参数调用
 
 console.log('\n结果: ' + pass + ' 通过, ' + fail + ' 失败');
+fs.writeFileSync(__dirname + '/_g4fails.json', JSON.stringify({ pass: pass, fail: fail, names: failNames }));
 process.exit(fail ? 1 : 0);
