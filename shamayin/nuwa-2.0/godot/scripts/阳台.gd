@@ -52,13 +52,25 @@ func _ready() -> void:
 func _build_room() -> void:
 	# 地板
 	_add_box(Vector3(ROOM_HALF * 2.0 + 0.4, 0.2, ROOM_HALF * 2.0 + 0.4), Vector3(0, -0.1, 0), Color(0.16, 0.15, 0.14), false)
+	# 暖色地毯(生活痕迹①: 家的地面不是冰冷的工业板——屋子中央一块旧毯)
+	var rug := MeshInstance3D.new()
+	var rmp := PlaneMesh.new()
+	rmp.size = Vector2(3.2, 2.2)
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(0.32, 0.22, 0.16)   # 旧毯暖褐
+	rmat.roughness = 1.0
+	rmp.material = rmat
+	rug.mesh = rmp
+	rug.rotation_degrees.x = -90.0
+	rug.position = Vector3(0.3, 0.005, 0.2)
+	add_child(rug)
 	# 三面墙(北契约壁单独建, 南开口)——银河屋暗光: 低发射深蓝灰
+	# 首验修正: 墙色提亮一档(宗教感修正④: 暗光≠阴沉, 是'傍晚开灯前的家')
 	_add_wall(Vector3(ROOM_HALF * 2.0, WALL_H, 0.2), Vector3(0, WALL_H / 2.0, -ROOM_HALF))            # 北(契约壁底板)
 	_add_wall(Vector3(0.2, WALL_H, ROOM_HALF * 2.0), Vector3(ROOM_HALF, WALL_H / 2.0, 0))             # 东(工作面后墙)
 	_add_wall(Vector3(0.2, WALL_H, ROOM_HALF * 2.0), Vector3(-ROOM_HALF, WALL_H / 2.0, 0))            # 西(格子架后墙)
-	# 暗光微差(卡15 '琢磨不透'——三墙能量略不同, 不均匀才有生命)
-	_east_wall_glow(0.10)
-	_west_wall_glow(0.16)
+	_east_wall_glow(0.13)
+	_west_wall_glow(0.20)
 
 var _wall_mats: Array = []
 
@@ -104,27 +116,39 @@ func _add_box(size: Vector3, pos: Vector3, col: Color, emissive: bool) -> MeshIn
 # ═══════════ 契约壁: 星光文字流(卡13) ═══════════
 
 func _build_contract_wall() -> void:
-	# 名牌「拾光」(2026-09-09: 默认名, 玩家可改)
+	# 名牌「拾光」(家的门牌: 门边小字, 不悬墙顶——首验反馈'宗教感'修正: 匾额式高悬→门牌式低置)
 	var nameplate := Label3D.new()
 	nameplate.text = "拾 光"
-	nameplate.font_size = 64
-	nameplate.modulate = Color(0.85, 0.78, 0.60)
-	nameplate.position = Vector3(0, WALL_H - 0.45, -ROOM_HALF + 0.25)
+	nameplate.font_size = 40
+	nameplate.modulate = Color(0.80, 0.74, 0.58)
+	nameplate.position = Vector3(-ROOM_HALF + 1.3, 1.05, -ROOM_HALF + 0.25)
 	nameplate.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	add_child(nameplate)
-	# 三通道流动文字(8-14 规则: 横竖随机/贯通/跑马灯/小字暗光)
-	var axes := ["h", "v", "h"]
-	var speeds := [0.35, 0.22, 0.28]
-	for i in range(3):
+	# 门牌旁一枚小光点(像门牌灯, 不照亮任何东西, 只是'这是家门'的记号)
+	var door_lamp := OmniLight3D.new()
+	door_lamp.position = Vector3(-ROOM_HALF + 1.3, 1.5, -ROOM_HALF + 0.4)
+	door_lamp.omni_range = 1.6
+	door_lamp.light_color = Color(0.9, 0.78, 0.55)
+	door_lamp.light_energy = 0.5
+	add_child(door_lamp)
+	# 三通道文字流——首验修正: 从居中祭坛式改贴壁散布(8-14'显示位置不固定'+错落的活气)
+	# 通道位置: 左上横流/右侧竖流/左下横流——不对称, 不居中
+	var chans := [
+		{ "axis": "h", "x": -1.2, "y": 2.6, "speed": 0.35 },
+		{ "axis": "v", "x": 2.9, "y": 1.4, "speed": 0.22 },
+		{ "axis": "h", "x": -0.6, "y": 0.7, "speed": 0.28 },
+	]
+	for i in range(chans.size()):
+		var c: Dictionary = chans[i]
 		var lb := Label3D.new()
 		lb.text = WALL_QUOTES[i % WALL_QUOTES.size()]
 		lb.font_size = 30
 		lb.modulate = Color(0.72, 0.64, 0.44)
-		lb.position = Vector3(0, 1.2 + i * 0.8, -ROOM_HALF + 0.22)
-		if axes[i] == "v":
-			lb.rotation_degrees.z = 90.0   # 竖排(旋转文字带)
+		lb.position = Vector3(c["x"], c["y"], -ROOM_HALF + 0.22)
+		if c["axis"] == "v":
+			lb.rotation_degrees.z = 90.0
 		add_child(lb)
-		_channels.append({ "label": lb, "axis": axes[i], "speed": speeds[i], "offset": i * 2.4, "span": 9.6 })
+		_channels.append({ "label": lb, "axis": c["axis"], "x0": float(c["x"]), "speed": float(c["speed"]), "offset": i * 2.4, "span": 9.6 })
 
 func _flow_channels(delta: float) -> void:
 	# 卡13 光的交接: 天越暗, 字越亮(energy↓ → 亮度↑)
@@ -134,9 +158,10 @@ func _flow_channels(delta: float) -> void:
 		var lb: Label3D = ch["label"]
 		lb.modulate = Color(0.72 * glow, 0.64 * glow, 0.44 * glow)
 		if ch["axis"] == "h":
-			lb.position = Vector3(-4.8 + float(ch["offset"]), lb.position.y, lb.position.z)
+			# 横流: 绕各自的错落基线流动(不居中)
+			lb.position = Vector3(float(ch["x0"]) - 2.4 + float(ch["offset"]), lb.position.y, lb.position.z)
 		else:
-			lb.position = Vector3(lb.position.x, 0.5 + float(ch["offset"]) * 0.28, lb.position.z)
+			lb.position = Vector3(lb.position.x, float(ch["offset"]) * 0.28 + 0.3, lb.position.z)
 
 # ═══════════ 工作面: 桌 + 月白全息终端(卡14) ═══════════
 
@@ -145,6 +170,29 @@ func _build_workdesk() -> void:
 	_add_box(Vector3(2.2, 0.08, 1.0), Vector3(ROOM_HALF - 0.7, 0.78, 0), Color(0.22, 0.21, 0.19), false)
 	for lp in [[-0.9, -0.4], [0.9, -0.4], [-0.9, 0.4], [0.9, 0.4]]:
 		_add_box(Vector3(0.06, 0.78, 0.06), Vector3(ROOM_HALF - 0.7 + lp[0], 0.39, lp[1]), Color(0.18, 0.17, 0.16), false)
+	# 椅子(生活痕迹②: 可坐=可生活——工作面不是展台)
+	var chair := MeshInstance3D.new()
+	var cb := BoxMesh.new()
+	cb.size = Vector3(0.45, 0.06, 0.45)
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color(0.30, 0.24, 0.18)   # 木色
+	cb.material = cmat
+	chair.mesh = cb
+	chair.position = Vector3(ROOM_HALF - 1.6, 0.45, 0)
+	add_child(chair)
+	for lp2 in [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]:
+		_add_box(Vector3(0.05, 0.45, 0.05), Vector3(ROOM_HALF - 1.6 + lp2[0], 0.22, lp2[1]), Color(0.26, 0.20, 0.15), false)
+	# 桌上手作物(生活痕迹③: 写满故事的物件不在架上才对——桌上正做一半的那件)
+	var craft := MeshInstance3D.new()
+	var cs := SphereMesh.new()
+	cs.radius = 0.055
+	cs.height = 0.11
+	var csm := StandardMaterial3D.new()
+	csm.albedo_color = Color(0.62, 0.50, 0.34)
+	cs.material = csm
+	craft.mesh = cs
+	craft.position = Vector3(ROOM_HALF - 0.5, 0.85, 0.3)
+	add_child(craft)
 	# 全息面板: 月白荧光(卡14: 灰白如月光——不是赛博蓝)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.82, 0.84, 0.88)
