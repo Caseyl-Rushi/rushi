@@ -51,7 +51,7 @@ chk('DayNight: 九键曲线+真实时钟+四季+街灯', gdFiles['DayNight.gd'].
 chk('DayNight: 两场景接入', gdFiles['街道.gd'].includes('DayNight.create_rig') && gdFiles['阳台.gd'].includes('DayNight.create_rig'));
 chk('WorldData: world.json 从 data/ 加载', gdFiles['WorldData.gd'].includes('res://data/world.json'));
 chk('街道: GLTFDocument 装载 + WorldData 自检', gdFiles['街道.gd'].includes('GLTFDocument') && gdFiles['街道.gd'].includes('WorldData.river_length_km()'));
-chk('双向切换(阳台→街道→阳台)', gdFiles['阳台.gd'].includes('goto_scene("街道")'.replace('"', '\u201C')) || gdFiles['阳台.gd'].includes('goto_scene("街道")') || /goto_scene\("街道"\)/.test(gdFiles['阳台.gd']));
+chk('双向切换(阳台→街道→阳台)', /Game\.goto_scene\("街道"\)/.test(gdFiles['阳台.gd']) && /Game\.goto_scene\("阳台"\)/.test(gdFiles['街道.gd']));
 
 // API 黑名单(4.x 已废弃/不存在——昨日事故类型)
 for (const [f, src] of Object.entries(gdFiles)) {

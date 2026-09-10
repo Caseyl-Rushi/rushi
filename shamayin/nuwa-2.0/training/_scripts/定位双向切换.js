@@ -1,11 +1,12 @@
-// 定位双向切换检查为何失败
+// 定位双向切换检查
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '../../godot');
 const src = fs.readFileSync(path.join(ROOT, 'scripts', '阳台.gd'), 'utf8');
-const t1 = src.includes('goto_scene("街道")');
-const re = /goto_scene\("街道"\)/;
-console.log('includes 直配:', t1);
-console.log('正则匹配:', re.test(src));
-// 校验脚本里 gdFiles 的键是 '阳台.gd' —— 但磁盘上文件可能是别的名字?
-console.log('scripts/ 目录:', fs.readdirSync(path.join(ROOT, 'scripts')));
+console.log('includes("goto_scene"):', src.includes('goto_scene'));
+const m = src.match(/goto_scene\((..)街道(..)\)/);
+console.log('调用形式:', m ? JSON.stringify(m[0]) : '无');
+if (m) {
+  console.log('前引号码点:', m[1].codePointAt(0).toString(16));
+  console.log('后引号码点:', m[2].codePointAt(0).toString(16));
+}
