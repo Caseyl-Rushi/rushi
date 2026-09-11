@@ -239,10 +239,10 @@ func _build_workzone() -> void:
 
 func _build_shelf_wall() -> void:
 	var wall_x := -HALF_W + 0.14
-	var cols := 12
-	var rows := 6
-	var cw := 0.72
-	var ch := 0.62
+	var cols := 10
+	var rows := 5
+	var cw := 0.9
+	var ch := 0.45
 	_add_box(Vector3(0.06, rows * ch + 0.3, cols * cw + 0.2), Vector3(wall_x - 0.03, rows * ch / 2.0 + 0.35, 0), Color(0.11, 0.12, 0.17), 0.0, 0.9)
 	for r in range(rows):
 		var y := 0.35 + r * ch

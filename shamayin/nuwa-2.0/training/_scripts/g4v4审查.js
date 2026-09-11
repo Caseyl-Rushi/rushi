@@ -25,7 +25,7 @@ chk('睡眠角(低榻+枕+边几)', gd.includes('睡眠角') && gd.includes('2.0
 chk('植物两株(向光而生)', gd.includes('植物两株') && gd.includes('4.8, 3.2'));
 chk('矮柜', gd.includes('矮柜'));
 chk('中央大地毯', gd.includes('4.2, 3.0'));
-chk('格子架扩为 6×12(12m 宽墙)', gd.includes('cols := 12'));
+chk('格子架 5x10(总高2.6在墙内, 格0.9x0.45展示比例)', gd.includes('cols := 10') && gd.includes('rows := 5') && gd.includes('cw := 0.9') && gd.includes('ch := 0.45'));
 
 console.log('== 保留项 ==');
 chk('微发光壳(8面板: 顶/地/北/东/西/柱x2/梁)', (gd.match(/^\t_add_glow_panel/gm) || []).length === 8);
