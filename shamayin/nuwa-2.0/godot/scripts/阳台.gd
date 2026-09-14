@@ -171,24 +171,82 @@ func _build_roof() -> void:
 # ═══════════ 尖角: 刺向天空(卡32) ═══════════
 
 func _build_spike() -> void:
-	# 四棱锥: 骑在南端屋面——底边嵌入斜顶面 0.08m, 尖 10.2 略南倾(刺向时间海)
-	# (v6-fix 15:05: 旧版底面悬空穿出屋顶+越墙悬在窗上方=Casey 报的'异常突起'——根因: 底面未贴合斜顶)
+	# 天窗塔(15:11 Casey: 尖角改小天窗): 四面起脊的塔, 顶上一扇透光窗
+	# 光从最高处灌下来——尖角的方向感保留, 但从'刺'变成'接'（接天光）
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(_glow_mat(WALL_BASE, Color(0.36, 0.40, 0.58), 0.46))
-	var b1 := Vector3(-2.2, _roof_y(3.6) - 0.08, 3.6)
-	var b2 := Vector3(2.2, _roof_y(3.6) - 0.08, 3.6)
-	var b3 := Vector3(2.2, _roof_y(5.3) - 0.08, 5.3)
-	var b4 := Vector3(-2.2, _roof_y(5.3) - 0.08, 5.3)
-	var tip := Vector3(0.0, SPIKE_H, 5.0)
-	# 四个侧面三角
-	st.add_vertex(b1); st.add_vertex(b2); st.add_vertex(tip)
-	st.add_vertex(b2); st.add_vertex(b3); st.add_vertex(tip)
-	st.add_vertex(b3); st.add_vertex(b4); st.add_vertex(tip)
-	st.add_vertex(b4); st.add_vertex(b1); st.add_vertex(tip)
+	var w := 2.0
+	var d := 1.4
+	var y0 := _roof_y(3.8) - 0.08
+	var y1 := 8.2   # 塔顶(脊线)
+	# 塔身四坡(底骑屋面, 顶收到脊线)
+	var b1 := Vector3(-w, y0, 3.8)
+	var b2 := Vector3(w, y0, 3.8)
+	var b3 := Vector3(w, _roof_y(5.4) - 0.08, 5.4)
+	var b4 := Vector3(-w, _roof_y(5.4) - 0.08, 5.4)
+	var t1 := Vector3(-w, y1, 4.35)
+	var t2 := Vector3(w, y1, 4.35)
+	var t3 := Vector3(w, y1, 4.85)
+	var t4 := Vector3(-w, y1, 4.85)
+	# 四侧面(梯形=两三角)
+	st.add_vertex(b1); st.add_vertex(b2); st.add_vertex(t2)
+	st.add_vertex(b1); st.add_vertex(t2); st.add_vertex(t1)
+	st.add_vertex(b2); st.add_vertex(b3); st.add_vertex(t3)
+	st.add_vertex(b2); st.add_vertex(t3); st.add_vertex(t2)
+	st.add_vertex(b3); st.add_vertex(b4); st.add_vertex(t4)
+	st.add_vertex(b3); st.add_vertex(t4); st.add_vertex(t3)
+	st.add_vertex(b4); st.add_vertex(b1); st.add_vertex(t1)
+	st.add_vertex(b4); st.add_vertex(t1); st.add_vertex(t4)
 	var mm := MeshInstance3D.new()
 	mm.mesh = st.commit()
 	add_child(mm)
+	# 天窗(塔顶开口): 脊线间一块月白微透的面——白天接天光, 夜里亮者星空
+	var sky := MeshInstance3D.new()
+	var sp := PlaneMesh.new()
+	sp.size = Vector2(2.6, 0.9)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.82, 0.86, 0.92)
+	sm.albedo_color.a = 0.32
+	sm.emission_enabled = true
+	sm.emission = Color(0.55, 0.62, 0.78)   # 月白系微光
+	sm.emission_energy_multiplier = 0.9
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sp.material = sm
+	sky.mesh = sp
+	sky.rotation_degrees.x = -90.0
+	sky.position = Vector3(0.0, y1 - 0.06, 4.6)
+	add_child(sky)
+	# 天窗灌下的光(室内上方一柱月白微光——夜里是星空的接引)
+	var shaft := OmniLight3D.new()
+	shaft.position = Vector3(0.0, y1 - 0.8, 4.6)
+	shaft.omni_range = 9.0
+	shaft.light_color = Color(0.62, 0.68, 0.82)
+	shaft.light_energy = 0.55
+	add_child(shaft)
+	# 星点(天窗夜空: 确定性 6 粒)
+	var rng := 29
+	for i: int in range(6):
+		rng = (rng * 1103515245 + 12345) & 0x7fffffff
+		var sx := float(rng % 160) / 100.0 - 0.8
+		rng = (rng * 1103515245 + 12345) & 0x7fffffff
+		var sz := 4.6 + float(rng % 40) / 100.0 - 0.2
+		var star := MeshInstance3D.new()
+		var ss := SphereMesh.new()
+		ss.radius = 0.02
+		ss.height = 0.04
+		var stm := StandardMaterial3D.new()
+		stm.albedo_color = Color(0.84, 0.88, 0.92)
+		stm.emission_enabled = true
+		stm.emission = Color(0.84, 0.90, 0.94)
+		stm.emission_energy_multiplier = 1.3
+		stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ss.material = stm
+		star.mesh = ss
+		star.position = Vector3(sx, y1 + 0.25, sz)
+		add_child(star)
 
 # 主斜顶面高度(屋顶几何统一来源: 北 -3.3 处 3.7 → 南 5.5 处 7.8)
 func _roof_y(z: float) -> float:
