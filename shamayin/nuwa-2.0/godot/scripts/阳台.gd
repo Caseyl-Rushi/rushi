@@ -356,7 +356,8 @@ func _wall_h_at(z: float) -> float:
 func _build_shelf_tower() -> void:
 	var wall_x := -HALF_W + 0.14
 	var cw := 0.82                 # 列宽
-	var cols := int(HALF_D * 2.0 / cw)   # 铺满整墙 ≈13 列
+	var cols := int(HALF_D / cw)   # 只铺南半(渐高区 z 0~5.5)——Casey 14:22: 床边平直段去掉, 渐高处保留
+	var col_z0 := 0.0              # 架子起点(墙开始渐高处)
 	var ch := 0.58                 # 层高
 	# 背板: 与墙同形的梯形(SurfaceTool, 双面)
 	var st := SurfaceTool.new()
@@ -367,8 +368,8 @@ func _build_shelf_tower() -> void:
 	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	st.set_material(bm)
 	var bx := wall_x - 0.03
-	var a := Vector3(bx, 0.0, -HALF_D)
-	var b := Vector3(bx, _wall_h_at(-HALF_D), -HALF_D)
+	var a := Vector3(bx, 0.0, col_z0)
+	var b := Vector3(bx, _wall_h_at(col_z0), col_z0)
 	var c := Vector3(bx, _wall_h_at(HALF_D), HALF_D)
 	var d := Vector3(bx, 0.0, HALF_D)
 	st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
@@ -382,7 +383,7 @@ func _build_shelf_tower() -> void:
 		skip_below = 100
 	var rng_seed := 7
 	for col: int in range(cols):
-		var z0 := -HALF_D + col * cw
+		var z0 := col_z0 + col * cw
 		var z1 := z0 + cw
 		var zc := (z0 + z1) / 2.0
 		var local_h := _wall_h_at(zc) - 0.25   # 顶部留 0.25 呼吸
