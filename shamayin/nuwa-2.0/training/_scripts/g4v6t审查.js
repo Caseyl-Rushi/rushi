@@ -11,7 +11,7 @@ const lines = gd.split('\n');
 const codeStripped = lines.map(l => l.split('#')[0]).join('\n').replace(/"[^"]*"/g, '""');
 
 console.log('== 天窗塔 ==');
-chk('塔身四坡(8三角=24顶点)', (gd.match(/st\.add_vertex/g) || []).length === 24);
+chk('塔身四坡(8三角=24顶点)', (() => { const seg = gd.slice(gd.indexOf('func _build_spike'), gd.indexOf('# 主斜顶面高度')); return (seg.match(/st\.add_vertex/g) || []).length === 24; })());
 chk('底骑屋面(_roof_y 嵌入)', gd.includes('_roof_y(3.8) - 0.08') && gd.includes('_roof_y(5.4) - 0.08'));
 chk('塔顶脊线 8.2', gd.includes('y1 := 8.2'));
 chk('天窗面板(月白微透 a=0.32)', gd.includes('a = 0.32') && gd.includes('0.55, 0.62, 0.78'));
