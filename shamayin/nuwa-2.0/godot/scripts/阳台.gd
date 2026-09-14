@@ -39,6 +39,11 @@ var _term_mat: StandardMaterial3D = null
 var _lamp_mat: StandardMaterial3D = null
 var _time_acc: float = 0.0
 
+# ── 视觉密度系统(2026-09-14 Casey 批准) ──
+# 0=素(只剩结构+光+契约壁+终端) / 1=居(生活物件, 默认) / 2=丰(细节满盈)
+# 风格不分叉: 三档共用同一套九色/光/空间——密度只动物件数量
+@export var density: int = 1
+
 func _ready() -> void:
 	Game.current_scene = "阳台"
 	print("[拾光] v4 大开间+半开放 就绪——南向敞口, 云卷云舒")
@@ -249,12 +254,15 @@ func _build_shelf_wall() -> void:
 		_add_box(Vector3(0.5, 0.05, cols * cw + 0.2), Vector3(wall_x + 0.22, y, 0), Color(0.24, 0.25, 0.32), 0.0, 0.8)
 		for c in range(cols + 1):
 			_add_box(Vector3(0.5, ch, 0.05), Vector3(wall_x + 0.22, y + ch / 2.0, -cols * cw / 2.0 + c * cw), Color(0.24, 0.25, 0.32), 0.0, 0.8)
-	# 摆件(确定性哈希, 42% 格有物, 三源色)
+	# 摆件(确定性哈希; 密度分档: 素=空架 / 居=42%格有物 / 丰=70%)
+	var skip_below := 58 if density <= 1 else 30
+	if density == 0:
+		skip_below = 100
 	var rng_seed := 7
 	for r in range(rows):
 		for c in range(cols):
 			rng_seed = (rng_seed * 1103515245 + 12345) & 0x7fffffff
-			if rng_seed % 100 < 58:
+			if rng_seed % 100 < skip_below:
 				continue
 			var y := 0.35 + r * ch + 0.18
 			var z := -cols * cw / 2.0 + c * cw + cw / 2.0
@@ -282,9 +290,17 @@ func _build_shelf_wall() -> void:
 			mi.position = Vector3(wall_x + 0.26, y, z)
 			add_child(mi)
 
-# ═══════════ 生活分区(内容多一点——大开间的血肉) ═══════════
+# ═══════════ 生活分区(密度分档: 素/居/丰) ═══════════
 
 func _build_living_zones() -> void:
+	# 密度系统(2026-09-14): 居档=生活物件, 丰档=细节满盈, 素档=全收
+	if density >= 1:
+		_build_living_core()
+	if density >= 2:
+		_build_living_extras()
+
+# 居档: 生活物件(茶席/阅读角/睡眠角/植物/矮柜/毯)
+func _build_living_core() -> void:
 	# 中央大地毯(家的地面)
 	var rug := MeshInstance3D.new()
 	var rmp := PlaneMesh.new()
@@ -371,6 +387,52 @@ func _build_living_zones() -> void:
 	# 矮柜(北墙西段: 生活杂物收容)
 	_add_box(Vector3(1.8, 0.5, 0.45), Vector3(-3.8, 0.25, -HALF_D + 0.35), Color(0.26, 0.25, 0.30), 0.1, 0.6)
 	_add_box(Vector3(0.15, 0.12, 0.15), Vector3(-3.8, 0.56, -HALF_D + 0.35), Color(0.60, 0.48, 0.32), 0.0, 0.7)
+
+# 丰档: 细节满盈(书堆/杯盏/织物/窗台小物)
+func _build_living_extras() -> void:
+	# 书堆(桌角: 三本叠放, 微歪=有手的痕迹)
+	for i in range(3):
+		_add_box(Vector3(0.22, 0.035, 0.16), Vector3(HALF_W - 0.75, 0.80 + i * 0.038, -0.1),
+			Color(0.42, 0.34, 0.30) if i % 2 == 0 else Color(0.50, 0.44, 0.36), 0.0, 0.9)
+	# 地上书堆(阅读角旁: 随手摞的)
+	for i in range(2):
+		_add_box(Vector3(0.26, 0.04, 0.20), Vector3(2.1, 0.02 + i * 0.042, 1.35), Color(0.46, 0.38, 0.32), 0.0, 0.9)
+	# 杯盏两只(茶席上: 一只有水的蓝, 一只空的赭)
+	var cup1 := MeshInstance3D.new()
+	var cc1 := CylinderMesh.new()
+	cc1.top_radius = 0.05
+	cc1.bottom_radius = 0.04
+	cc1.height = 0.07
+	var cm1 := StandardMaterial3D.new()
+	cm1.albedo_color = Color(0.35, 0.48, 0.55)   # 天青系
+	cc1.material = cm1
+	cup1.mesh = cc1
+	cup1.position = Vector3(-2.5, 0.335, 1.75)
+	add_child(cup1)
+	var cup2 := MeshInstance3D.new()
+	var cc2 := CylinderMesh.new()
+	cc2.top_radius = 0.05
+	cc2.bottom_radius = 0.04
+	cc2.height = 0.07
+	var cm2 := StandardMaterial3D.new()
+	cm2.albedo_color = Color(0.58, 0.40, 0.28)   # 赭石系
+	cc2.material = cm2
+	cup2.mesh = cc2
+	cup2.position = Vector3(-1.9, 0.335, 1.45)
+	add_child(cup2)
+	# 织物挂饰(西墙北段: 一块搭着的布——生活的软)
+	var cloth := MeshInstance3D.new()
+	var clb := BoxMesh.new()
+	clb.size = Vector3(0.06, 0.8, 0.5)
+	var clm := StandardMaterial3D.new()
+	clm.albedo_color = Color(0.48, 0.32, 0.28)   # 赭红系织物
+	clm.roughness = 1.0
+	clb.material = clm
+	cloth.mesh = clb
+	cloth.position = Vector3(-HALF_W + 0.3, 1.7, -3.2)
+	add_child(cloth)
+	# 窗台小物(平台栏杆边: 一颗拾来的石头)
+	_add_box(Vector3(0.12, 0.10, 0.10), Vector3(3.2, 0.05, HALF_D + 1.6), Color(0.42, 0.36, 0.28), 0.0, 0.9)
 
 # ═══════════ 户外平台 + 金属栏杆 + 苍茫大地 ═══════════
 
