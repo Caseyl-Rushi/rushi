@@ -30,6 +30,7 @@ const WALL_QUOTES := [
 ]
 
 var _cam: Camera3D
+var _cam_pos := Vector3(0, 1.6, 1.5)   # 相机位置(自由行走: WASD)
 var _yaw: float = 180.0
 var _pitch: float = 0.0
 var _dragging: bool = false
@@ -117,13 +118,29 @@ func _build_roof() -> void:
 	back.mesh = bb
 	back.position = Vector3(0, H_N + 0.17, -HALF_D + 1.1)
 	add_child(back)
-	# 主斜顶: 从北(H_N+2.2m 处上沿)升到南(H_S)——SurfaceTool quad, 轻透感(略低亮度)
+	# 主斜顶: 从北(H_N+2.2m 处上沿)升到南(H_S)——四块拼出天窗塔洞口(z 3.6~5.6, x -2.3~2.3)
+	# (15:16 修正: 屋顶开洞——天窗塔从洞里长出来, 室内仰望可见)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(_glow_mat(CEIL_BASE, GLOW_C, 0.40))
+	var hl := -2.3   # 洞左(x)
+	var hr := 2.3    # 洞右(x)
+	# 北条(x 全宽, z -3.3~3.6)
 	_quad(st,
 		Vector3(-HALF_W, H_N + 0.3, -HALF_D + 2.2), Vector3(HALF_W, H_N + 0.3, -HALF_D + 2.2),
+		Vector3(HALF_W, _roof_y(3.6), 3.6), Vector3(-HALF_W, _roof_y(3.6), 3.6))
+	# 南条(x 全宽, z 5.4~5.5 收边条)
+	_quad(st,
+		Vector3(-HALF_W, _roof_y(5.4), 5.4), Vector3(HALF_W, _roof_y(5.4), 5.4),
 		Vector3(HALF_W, H_S, HALF_D), Vector3(-HALF_W, H_S, HALF_D))
+	# 西条(x -7.5~-2.3, z 3.6~5.4)
+	_quad(st,
+		Vector3(-HALF_W, _roof_y(3.6), 3.6), Vector3(hl, _roof_y(3.6), 3.6),
+		Vector3(hl, _roof_y(5.4), 5.4), Vector3(-HALF_W, _roof_y(5.4), 5.4))
+	# 东条(x 2.3~7.5, z 3.6~5.4)
+	_quad(st,
+		Vector3(hr, _roof_y(3.6), 3.6), Vector3(HALF_W, _roof_y(3.6), 3.6),
+		Vector3(HALF_W, _roof_y(5.4), 5.4), Vector3(hr, _roof_y(5.4), 5.4))
 	var mm := MeshInstance3D.new()
 	mm.mesh = st.commit()
 	add_child(mm)
@@ -171,20 +188,18 @@ func _build_roof() -> void:
 # ═══════════ 尖角: 刺向天空(卡32) ═══════════
 
 func _build_spike() -> void:
-	# 天窗塔(15:11 Casey: 尖角改小天窗): 四面起脊的塔, 顶上一扇透光窗
-	# 光从最高处灌下来——尖角的方向感保留, 但从'刺'变成'接'（接天光）
+	# 天窗塔(15:11 尖角改天窗; 15:16 再修: 从屋顶洞里长出来, 室内仰望可见)
+	# 塔身穿过屋面: 底在屋内(y≈5.9, 洞口下), 顶在屋外 8.2 脊线——四坡塔+透明天窗面
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(_glow_mat(WALL_BASE, Color(0.36, 0.40, 0.58), 0.46))
-	var w := 2.0
-	var d := 1.4
-	var y0 := _roof_y(3.8) - 0.08
-	var y1 := 8.2   # 塔顶(脊线)
-	# 塔身四坡(底骑屋面, 顶收到脊线)
-	var b1 := Vector3(-w, y0, 3.8)
-	var b2 := Vector3(w, y0, 3.8)
-	var b3 := Vector3(w, _roof_y(5.4) - 0.08, 5.4)
-	var b4 := Vector3(-w, _roof_y(5.4) - 0.08, 5.4)
+	var w := 2.25   # 塔半宽(填满洞口 2.3)
+	var y_bottom := 5.9   # 塔底(屋内可见的下沿——探进屋内)
+	var y1 := 8.2         # 塔顶(脊线)
+	var b1 := Vector3(-w, y_bottom, 3.65)
+	var b2 := Vector3(w, y_bottom, 3.65)
+	var b3 := Vector3(w, y_bottom, 5.35)
+	var b4 := Vector3(-w, y_bottom, 5.35)
 	var t1 := Vector3(-w, y1, 4.35)
 	var t2 := Vector3(w, y1, 4.35)
 	var t3 := Vector3(w, y1, 4.85)
@@ -201,15 +216,15 @@ func _build_spike() -> void:
 	var mm := MeshInstance3D.new()
 	mm.mesh = st.commit()
 	add_child(mm)
-	# 天窗(塔顶开口): 脊线间一块月白微透的面——白天接天光, 夜里亮者星空
+	# 天窗(塔顶开口): 月白微透面——白天接天光, 夜里亮着星空
 	var sky := MeshInstance3D.new()
 	var sp := PlaneMesh.new()
-	sp.size = Vector2(2.6, 0.9)
+	sp.size = Vector2(3.6, 0.9)
 	var sm := StandardMaterial3D.new()
 	sm.albedo_color = Color(0.82, 0.86, 0.92)
 	sm.albedo_color.a = 0.32
 	sm.emission_enabled = true
-	sm.emission = Color(0.55, 0.62, 0.78)   # 月白系微光
+	sm.emission = Color(0.55, 0.62, 0.78)
 	sm.emission_energy_multiplier = 0.9
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -219,14 +234,28 @@ func _build_spike() -> void:
 	sky.rotation_degrees.x = -90.0
 	sky.position = Vector3(0.0, y1 - 0.06, 4.6)
 	add_child(sky)
-	# 天窗灌下的光(室内上方一柱月白微光——夜里是星空的接引)
+	# 塔内发光带(塔身屋内段一圈月白——从屋里看: 屋顶洞的边缘在亮)
+	var inner_glow := MeshInstance3D.new()
+	var ig := BoxMesh.new()
+	ig.size = Vector3(4.2, 0.12, 1.7)
+	var igm := StandardMaterial3D.new()
+	igm.albedo_color = Color(0.70, 0.75, 0.86)
+	igm.emission_enabled = true
+	igm.emission = Color(0.60, 0.66, 0.80)   # 月白系
+	igm.emission_energy_multiplier = 0.8
+	igm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ig.material = igm
+	inner_glow.mesh = ig
+	inner_glow.position = Vector3(0.0, y_bottom + 0.15, 4.6)
+	add_child(inner_glow)
+	# 灌光(从塔顶向下)
 	var shaft := OmniLight3D.new()
 	shaft.position = Vector3(0.0, y1 - 0.8, 4.6)
-	shaft.omni_range = 9.0
+	shaft.omni_range = 10.0
 	shaft.light_color = Color(0.62, 0.68, 0.82)
-	shaft.light_energy = 0.55
+	shaft.light_energy = 0.6
 	add_child(shaft)
-	# 星点(天窗夜空: 确定性 6 粒)
+	# 星点(天窗夜空: 6 粒)
 	var rng := 29
 	for i: int in range(6):
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
@@ -823,13 +852,46 @@ func _build_balcony_deck() -> void:
 func _setup_camera() -> void:
 	_cam = Camera3D.new()
 	_cam.far = 3000.0
-	_cam.position = Vector3(0, 1.6, 1.5)
 	add_child(_cam)
 	_cam.make_current()
 	_apply_cam()
 
 func _apply_cam() -> void:
+	_cam.position = _cam_pos
 	_cam.rotation_degrees = Vector3(_pitch, _yaw, 0.0)
+
+# 自由行走(15:16 Casey 要室外视角): WASD 平移(朝向相对), 限屋内外范围
+func _walk(delta: float) -> void:
+	var speed := 4.0
+	if Input.is_key_pressed(KEY_SHIFT):
+		speed = 9.0
+	var moved := false
+	var fwd := Vector3(sin(deg_to_rad(_yaw)) * -1.0, 0.0, cos(deg_to_rad(_yaw)) * -1.0)
+	var right := Vector3(cos(deg_to_rad(_yaw)), 0.0, -sin(deg_to_rad(_yaw)))
+	if Input.is_key_pressed(KEY_W):
+		_cam_pos += fwd * speed * delta
+		moved = true
+	if Input.is_key_pressed(KEY_S):
+		_cam_pos -= fwd * speed * delta
+		moved = true
+	if Input.is_key_pressed(KEY_A):
+		_cam_pos -= right * speed * delta
+		moved = true
+	if Input.is_key_pressed(KEY_D):
+		_cam_pos += right * speed * delta
+		moved = true
+	if Input.is_key_pressed(KEY_Q):
+		_cam_pos.y -= speed * delta
+		moved = true
+	if Input.is_key_pressed(KEY_E):
+		_cam_pos.y += speed * delta
+		moved = true
+	if moved:
+		# 边界: x ±14, z -8~+12(含平台), y 0.4~30(可飞高看塔)
+		_cam_pos.x = clampf(_cam_pos.x, -14.0, 14.0)
+		_cam_pos.z = clampf(_cam_pos.z, -8.0, 12.0)
+		_cam_pos.y = clampf(_cam_pos.y, 0.4, 30.0)
+		_apply_cam()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -841,7 +903,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and _dragging:
 		_yaw = fmod(_yaw - event.relative.x * 0.25 + 720.0, 360.0)
-		_pitch = clampf(_pitch - event.relative.y * 0.15, -20.0, 52.0)   # 仰角 52°: 尖角可仰望
+		_pitch = clampf(_pitch - event.relative.y * 0.15, -20.0, 78.0)   # 仰角 78°: 站塔下能看到塔顶天窗
 		if _snap_tween != null:
 			_snap_tween.kill()
 		_apply_cam()
@@ -861,6 +923,7 @@ func _snap_to_wall() -> void:
 func _process(delta: float) -> void:
 	if Game.current_scene != "阳台":
 		return
+	_walk(delta)
 	_flow_channels(delta)
 	_time_acc += delta
 	if _term_mat != null:
