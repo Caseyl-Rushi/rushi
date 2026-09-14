@@ -94,7 +94,7 @@ func _build_shell() -> void:
 	north.position = Vector3(0, H_N / 2.0, -HALF_D)
 	add_child(north)
 	# 东西梯形侧墙(北低南高——屋子的形状=情绪的形状)
-	for side in [-1.0, 1.0]:
+	for side: float in [-1.0, 1.0]:
 		var x := side * HALF_W
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
