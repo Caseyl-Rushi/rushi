@@ -348,72 +348,90 @@ func _build_workzone() -> void:
 	hang.position = Vector3(HALF_W - 0.12, 2.2, zw - 2.6)
 	add_child(hang)
 
-# ═══════════ 通顶格子架(卡27: 西墙南段高区, 记忆的锚) ═══════════
+# 斜顶整墙架函数(替换 _build_shelf_tower 段)——用 PowerShell 写入临时文件再拼
+# 卡27: 西墙整面铺满, 上沿跟随梯形墙斜线收形
+func _wall_h_at(z: float) -> float:
+	return H_N + (z + HALF_D) / (HALF_D * 2.0) * (H_S - H_N)
 
 func _build_shelf_tower() -> void:
 	var wall_x := -HALF_W + 0.14
-	var cols := 6          # 宽 5.1m——完整适配西墙南段(高区), 不越南墙(v6 反馈: 11列超界修正)
-	var rows := 9          # 高 0.30+9×0.60=5.7m——贴到斜顶下沿附近(通顶记忆锚)
-	var cw := 0.85
-	var ch := 0.60
-	var shelf_h := 0.30 + rows * ch   # 5.7m
-	var z_center := 2.6    # z 范围 0.05~5.15(墙 -5.5~5.5 内, 南段高区)
-	# 背板(通高一体)
-	_add_box(Vector3(0.06, shelf_h + 0.2, cols * cw + 0.2), Vector3(wall_x - 0.03, (shelf_h + 0.2) / 2.0, z_center), Color(0.11, 0.12, 0.17), 0.0, 0.9)
-	for r in range(rows):
-		var y := 0.30 + r * ch
-		_add_box(Vector3(0.5, 0.05, cols * cw + 0.2), Vector3(wall_x + 0.22, y, z_center), Color(0.24, 0.25, 0.32), 0.0, 0.8)
-		for c in range(cols + 1):
-			_add_box(Vector3(0.5, ch, 0.05), Vector3(wall_x + 0.22, y + ch / 2.0, z_center - cols * cw / 2.0 + c * cw), Color(0.24, 0.25, 0.32), 0.0, 0.8)
-		# 拓黄灯带(卡: 记忆在发光)
-		var strip := MeshInstance3D.new()
-		var sbm := BoxMesh.new()
-		sbm.size = Vector3(0.04, 0.025, cols * cw)
-		var slm := StandardMaterial3D.new()
-		slm.albedo_color = Color(0.90, 0.72, 0.42)
-		slm.emission_enabled = true
-		slm.emission = Color(0.90, 0.70, 0.40)
-		slm.emission_energy_multiplier = 0.55
-		slm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sbm.material = slm
-		strip.mesh = sbm
-		strip.position = Vector3(wall_x + 0.02, y + 0.06, z_center)
-		add_child(strip)
-	# 摆件(密度分档)
+	var cw := 0.82                 # 列宽
+	var cols := int(HALF_D * 2.0 / cw)   # 铺满整墙 ≈13 列
+	var ch := 0.58                 # 层高
+	# 背板: 与墙同形的梯形(SurfaceTool, 双面)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color(0.11, 0.12, 0.17)
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(bm)
+	var bx := wall_x - 0.03
+	var a := Vector3(bx, 0.0, -HALF_D)
+	var b := Vector3(bx, _wall_h_at(-HALF_D), -HALF_D)
+	var c := Vector3(bx, _wall_h_at(HALF_D), HALF_D)
+	var d := Vector3(bx, 0.0, HALF_D)
+	st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
+	st.add_vertex(a); st.add_vertex(c); st.add_vertex(d)
+	var back := MeshInstance3D.new()
+	back.mesh = st.commit()
+	add_child(back)
+	# 层板+灯带+摆件+竖隔: 逐列按该处墙高决定层数(沿上沿收形)
 	var skip_below := 58 if density <= 1 else 30
 	if density == 0:
 		skip_below = 100
 	var rng_seed := 7
-	for r in range(rows):
-		for c in range(cols):
+	for col: int in range(cols):
+		var z0 := -HALF_D + col * cw
+		var z1 := z0 + cw
+		var zc := (z0 + z1) / 2.0
+		var local_h := _wall_h_at(zc) - 0.25   # 顶部留 0.25 呼吸
+		var rows_here := int((local_h - 0.3) / ch)
+		if rows_here < 1:
+			continue
+		for r: int in range(rows_here):
+			var y := 0.30 + r * ch
+			_add_box(Vector3(0.5, 0.05, cw), Vector3(wall_x + 0.22, y, zc), Color(0.24, 0.25, 0.32), 0.0, 0.8)
+			var strip := MeshInstance3D.new()
+			var sbm := BoxMesh.new()
+			sbm.size = Vector3(0.04, 0.025, cw - 0.06)
+			var slm := StandardMaterial3D.new()
+			slm.albedo_color = Color(0.90, 0.72, 0.42)
+			slm.emission_enabled = true
+			slm.emission = Color(0.90, 0.70, 0.40)
+			slm.emission_energy_multiplier = 0.55
+			slm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			sbm.material = slm
+			strip.mesh = sbm
+			strip.position = Vector3(wall_x + 0.02, y + 0.06, zc)
+			add_child(strip)
 			rng_seed = (rng_seed * 1103515245 + 12345) & 0x7fffffff
-			if rng_seed % 100 < skip_below:
-				continue
-			var y := 0.30 + r * ch + 0.20
-			var z := z_center - cols * cw / 2.0 + c * cw + cw / 2.0
-			var kind := rng_seed % 3
-			var col := Color(0.5, 0.42, 0.30) if kind == 0 else (Color(0.55, 0.45, 0.35) if kind == 1 else Color(0.75, 0.58, 0.30))
-			var mi := MeshInstance3D.new()
-			if kind == 2:
-				var sph := SphereMesh.new()
-				sph.radius = 0.07
-				sph.height = 0.14
-				var sm2 := StandardMaterial3D.new()
-				sm2.albedo_color = col
-				sm2.emission_enabled = true
-				sm2.emission = col
-				sm2.emission_energy_multiplier = 0.5
-				sph.material = sm2
-				mi.mesh = sph
-			else:
-				var bx := BoxMesh.new()
-				bx.size = Vector3(0.12, 0.18, 0.12)
-				var bm2 := StandardMaterial3D.new()
-				bm2.albedo_color = col
-				bx.material = bm2
-				mi.mesh = bx
-			mi.position = Vector3(wall_x + 0.26, y, z)
-			add_child(mi)
+			if rng_seed % 100 >= skip_below:
+				var kind := rng_seed % 3
+				var col2 := Color(0.5, 0.42, 0.30) if kind == 0 else (Color(0.55, 0.45, 0.35) if kind == 1 else Color(0.75, 0.58, 0.30))
+				var mi := MeshInstance3D.new()
+				if kind == 2:
+					var sph := SphereMesh.new()
+					sph.radius = 0.07
+					sph.height = 0.14
+					var sm2 := StandardMaterial3D.new()
+					sm2.albedo_color = col2
+					sm2.emission_enabled = true
+					sm2.emission = col2
+					sm2.emission_energy_multiplier = 0.5
+					sph.material = sm2
+					mi.mesh = sph
+				else:
+					var bxm := BoxMesh.new()
+					bxm.size = Vector3(0.12, 0.18, 0.12)
+					var bmm := StandardMaterial3D.new()
+					bmm.albedo_color = col2
+					bxm.material = bmm
+					mi.mesh = bxm
+				mi.position = Vector3(wall_x + 0.26, y + 0.20, zc)
+				add_child(mi)
+		var seg_h := _wall_h_at(zc) - 0.25
+		_add_box(Vector3(0.5, seg_h, 0.05), Vector3(wall_x + 0.22, seg_h / 2.0, z0), Color(0.24, 0.25, 0.32), 0.0, 0.8)
 
 # ═══════════ 生活分区 ═══════════
 
