@@ -13,7 +13,7 @@ const HALF_W := 7.5     # 东西宽 15m
 const HALF_D := 5.5     # 南北深 11m
 const H_N := 3.4        # 北墙高(压低·温馨)
 const H_S := 7.8        # 南端高(展开·张力)
-const SPIKE_H := 10.0   # 尖角顶高(刺天)
+const SPIKE_H := 10.2   # 尖角顶高(刺天)
 const DECK_D := 2.4     # 户外平台深
 
 const WALL_BASE := Color(0.135, 0.145, 0.22)
@@ -171,18 +171,16 @@ func _build_roof() -> void:
 # ═══════════ 尖角: 刺向天空(卡32) ═══════════
 
 func _build_spike() -> void:
-	# 四棱锥: 底面骑南端屋顶, 尖向上偏南(刺向时间海方向)
+	# 四棱锥: 骑在南端屋面——底边嵌入斜顶面 0.08m, 尖 10.2 略南倾(刺向时间海)
+	# (v6-fix 15:05: 旧版底面悬空穿出屋顶+越墙悬在窗上方=Casey 报的'异常突起'——根因: 底面未贴合斜顶)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(_glow_mat(WALL_BASE, Color(0.36, 0.40, 0.58), 0.46))
-	var base_y := H_S - 0.3
-	var tip := Vector3(0.0, SPIKE_H, HALF_D + 0.8)   # 尖: 向上且探出南方
-	var w := 2.6   # 底半宽
-	var d := 1.8   # 底半深
-	var b1 := Vector3(-w, base_y, HALF_D - d)
-	var b2 := Vector3(w, base_y, HALF_D - d)
-	var b3 := Vector3(w, base_y, HALF_D + d)
-	var b4 := Vector3(-w, base_y, HALF_D + d)
+	var b1 := Vector3(-2.2, _roof_y(3.6) - 0.08, 3.6)
+	var b2 := Vector3(2.2, _roof_y(3.6) - 0.08, 3.6)
+	var b3 := Vector3(2.2, _roof_y(5.3) - 0.08, 5.3)
+	var b4 := Vector3(-2.2, _roof_y(5.3) - 0.08, 5.3)
+	var tip := Vector3(0.0, SPIKE_H, 5.0)
 	# 四个侧面三角
 	st.add_vertex(b1); st.add_vertex(b2); st.add_vertex(tip)
 	st.add_vertex(b2); st.add_vertex(b3); st.add_vertex(tip)
@@ -191,6 +189,10 @@ func _build_spike() -> void:
 	var mm := MeshInstance3D.new()
 	mm.mesh = st.commit()
 	add_child(mm)
+
+# 主斜顶面高度(屋顶几何统一来源: 北 -3.3 处 3.7 → 南 5.5 处 7.8)
+func _roof_y(z: float) -> float:
+	return (H_N + 0.3) + (z + HALF_D - 2.2) * ((H_S - H_N - 0.3) / (HALF_D * 2.0 - 2.2))
 
 # ═══════════ 契约壁(北·压低): 名牌 + 三通道文字流(适配 3.4) ═══════════
 
