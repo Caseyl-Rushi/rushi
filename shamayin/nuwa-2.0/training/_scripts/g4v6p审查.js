@@ -13,7 +13,7 @@ const codeStripped = codeOnly.replace(/"[^"]*"/g, '""');
 
 console.log('== 斜顶整墙架 ==');
 chk('墙高函数 _wall_h_at', gd.includes('func _wall_h_at(z: float)'));
-chk('梯形背板(SurfaceTool 同形)', gd.includes('_wall_h_at(-HALF_D)') && gd.includes('_wall_h_at(HALF_D)'));
+chk('梯形背板(SurfaceTool 同形, 渐高段)', gd.includes('_wall_h_at(col_z0)') && gd.includes('_wall_h_at(HALF_D)'));
 chk('只铺南半渐高区(6列 z 0~5.5, 床边平直段去)', gd.includes('cols := int(HALF_D / cw)') && gd.includes('col_z0 := 0.0'));
 chk('逐列收形(按墙高定层数)', gd.includes('rows_here := int((local_h - 0.3) / ch)'));
 chk('沿上沿(顶部留 0.25 呼吸)', gd.includes('- 0.25'));
