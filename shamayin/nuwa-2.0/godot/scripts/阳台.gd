@@ -352,12 +352,12 @@ func _build_workzone() -> void:
 
 func _build_shelf_tower() -> void:
 	var wall_x := -HALF_W + 0.14
-	var cols := 11
-	var rows := 8
+	var cols := 6          # 宽 5.1m——完整适配西墙南段(高区), 不越南墙(v6 反馈: 11列超界修正)
+	var rows := 9          # 高 0.30+9×0.60=5.7m——贴到斜顶下沿附近(通顶记忆锚)
 	var cw := 0.85
 	var ch := 0.60
-	var shelf_h := 0.30 + rows * ch   # ≈5.1m 通顶(南段高区 7.8 内)
-	var z_center := 1.8                # 南半段(高区)
+	var shelf_h := 0.30 + rows * ch   # 5.7m
+	var z_center := 2.6    # z 范围 0.05~5.15(墙 -5.5~5.5 内, 南段高区)
 	# 背板(通高一体)
 	_add_box(Vector3(0.06, shelf_h + 0.2, cols * cw + 0.2), Vector3(wall_x - 0.03, (shelf_h + 0.2) / 2.0, z_center), Color(0.11, 0.12, 0.17), 0.0, 0.9)
 	for r in range(rows):

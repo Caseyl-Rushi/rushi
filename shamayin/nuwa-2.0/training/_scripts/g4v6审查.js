@@ -22,7 +22,7 @@ chk('北段厚顶(融山体 2.2m)', gd.includes('0.35, 2.2'));
 chk('主斜顶(北 3.4→南 7.8)', /H_N \+ 0\.3, -HALF_D \+ 2\.2/.test(gd));
 
 console.log('== 卡27-31 ==');
-chk('通顶格子架(8行×11列 ≈5.1m 南段)', gd.includes('_build_shelf_tower') && gd.includes('rows := 8') && gd.includes('cols := 11'));
+chk('通顶格子架(9行x6列 5.7m 适配西墙南段)', gd.includes('rows := 9') && gd.includes('cols := 6') && gd.includes('z_center := 2.6'));
 chk('拓黄灯带', gd.includes('0.90, 0.70, 0.40'));
 chk('复合墙(工作区北段矮书立+挂画)', gd.includes('矮书立') && gd.includes('hang'));
 chk('窗边座(卡28 调剂)', gd.includes('窗边座') && gd.includes('cushion'));
