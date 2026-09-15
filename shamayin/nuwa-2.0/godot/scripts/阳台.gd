@@ -47,7 +47,7 @@ var _beam_mesh: MeshInstance3D = null       # 折光柱面
 var _rainbow_mat: StandardMaterial3D = null # 晨昏彩虹
 var _time_acc: float = 0.0
 
-@export var density: int = 1   # 0=素 / 1=居 / 2=丰
+@export var density: int = 0   # 0=素 / 1=居 / 2=丰
 
 func _ready() -> void:
 	Game.current_scene = "阳台"
@@ -413,59 +413,60 @@ func _add_box(size: Vector3, pos: Vector3, col: Color, metallic: float, rough: f
 
 func _build_workzone() -> void:
 	var zw := -0.8
-	var top := MeshInstance3D.new()
-	var tb := BoxMesh.new()
-	tb.size = Vector3(0.7, 0.06, 2.4)
-	var tmat := StandardMaterial3D.new()
-	tmat.albedo_color = Color(0.34, 0.35, 0.40)
-	tmat.metallic = 0.3
-	tmat.roughness = 0.4
-	tb.material = tmat
-	top.mesh = tb
-	top.position = Vector3(HALF_W - 0.55, 0.75, zw)
-	add_child(top)
-	_add_box(Vector3(0.62, 0.70, 2.3), Vector3(HALF_W - 0.62, 0.35, zw), Color(0.26, 0.27, 0.32), 0.1, 0.6)
-	var seat := MeshInstance3D.new()
-	var sb := BoxMesh.new()
-	sb.size = Vector3(0.5, 0.07, 0.5)
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(0.36, 0.37, 0.42)
-	smat.metallic = 0.2
-	smat.roughness = 0.5
-	sb.material = smat
-	seat.mesh = sb
-	seat.position = Vector3(HALF_W - 1.75, 0.46, zw)
-	add_child(seat)
-	var back := MeshInstance3D.new()
-	var bb := BoxMesh.new()
-	bb.size = Vector3(0.07, 0.55, 0.5)
-	back.mesh = bb
-	back.position = Vector3(HALF_W - 1.5, 0.78, zw)
-	back.rotation_degrees.z = 8.0
-	add_child(back)
-	var pedestal := MeshInstance3D.new()
-	var pcyl := CylinderMesh.new()
-	pcyl.top_radius = 0.05
-	pcyl.bottom_radius = 0.22
-	pcyl.height = 0.44
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.30, 0.31, 0.36)
-	pmat.metallic = 0.5
-	pmat.roughness = 0.35
-	pcyl.material = pmat
-	pedestal.mesh = pcyl
-	pedestal.position = Vector3(HALF_W - 1.75, 0.22, zw)
-	add_child(pedestal)
-	var craft := MeshInstance3D.new()
-	var cs := SphereMesh.new()
-	cs.radius = 0.055
-	cs.height = 0.11
-	var csm := StandardMaterial3D.new()
-	csm.albedo_color = Color(0.62, 0.50, 0.34)
-	cs.material = csm
-	craft.mesh = cs
-	craft.position = Vector3(HALF_W - 0.55, 0.81, zw + 1.3)
-	add_child(craft)
+	if density >= 2:
+		var top := MeshInstance3D.new()
+		var tb := BoxMesh.new()
+		tb.size = Vector3(0.7, 0.06, 2.4)
+		var tmat := StandardMaterial3D.new()
+		tmat.albedo_color = Color(0.34, 0.35, 0.40)
+		tmat.metallic = 0.3
+		tmat.roughness = 0.4
+		tb.material = tmat
+		top.mesh = tb
+		top.position = Vector3(HALF_W - 0.55, 0.75, zw)
+		add_child(top)
+		_add_box(Vector3(0.62, 0.70, 2.3), Vector3(HALF_W - 0.62, 0.35, zw), Color(0.26, 0.27, 0.32), 0.1, 0.6)
+		var seat := MeshInstance3D.new()
+		var sb := BoxMesh.new()
+		sb.size = Vector3(0.5, 0.07, 0.5)
+		var smat := StandardMaterial3D.new()
+		smat.albedo_color = Color(0.36, 0.37, 0.42)
+		smat.metallic = 0.2
+		smat.roughness = 0.5
+		sb.material = smat
+		seat.mesh = sb
+		seat.position = Vector3(HALF_W - 1.75, 0.46, zw)
+		add_child(seat)
+		var back := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(0.07, 0.55, 0.5)
+		back.mesh = bb
+		back.position = Vector3(HALF_W - 1.5, 0.78, zw)
+		back.rotation_degrees.z = 8.0
+		add_child(back)
+		var pedestal := MeshInstance3D.new()
+		var pcyl := CylinderMesh.new()
+		pcyl.top_radius = 0.05
+		pcyl.bottom_radius = 0.22
+		pcyl.height = 0.44
+		var pmat := StandardMaterial3D.new()
+		pmat.albedo_color = Color(0.30, 0.31, 0.36)
+		pmat.metallic = 0.5
+		pmat.roughness = 0.35
+		pcyl.material = pmat
+		pedestal.mesh = pcyl
+		pedestal.position = Vector3(HALF_W - 1.75, 0.22, zw)
+		add_child(pedestal)
+		var craft := MeshInstance3D.new()
+		var cs := SphereMesh.new()
+		cs.radius = 0.055
+		cs.height = 0.11
+		var csm := StandardMaterial3D.new()
+		csm.albedo_color = Color(0.62, 0.50, 0.34)
+		cs.material = csm
+		craft.mesh = cs
+		craft.position = Vector3(HALF_W - 0.55, 0.81, zw + 1.3)
+		add_child(craft)
 	# 月白全息(卡14)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.82, 0.84, 0.88)
@@ -596,10 +597,10 @@ func _build_shelf_tower() -> void:
 # ═══════════ 生活分区 ═══════════
 
 func _build_living_zones() -> void:
-	if density >= 1:
-		_build_living_core()
 	if density >= 2:
-		_build_living_extras()
+		_build_living_core()   # 居档(装饰期: 家具回来)
+	if density >= 3:
+		_build_living_extras()   # 丰档
 
 func _build_living_core() -> void:
 	# 中央大地毯
