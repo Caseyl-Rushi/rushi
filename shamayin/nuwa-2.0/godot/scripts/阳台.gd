@@ -38,7 +38,8 @@ func _build_ground() -> void:
 	m.roughness = 0.95
 	pm.material = m
 	g.mesh = pm
-	g.rotation_degrees.x = -90.0
+	g.name = "台地"
+	# PlaneMesh 默认就是水平的(FACE_Y 朝上)——不旋转! (本周最大乌龙: -90° 把水平面立成墙)
 	g.position = Vector3(0, GROUND_H, 0)   # 台地面在 y=3
 	add_child(g)
 	# 台地前缘(一条天青描边——台地尽头的记号)
@@ -53,6 +54,7 @@ func _build_ground() -> void:
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	eb.material = em
 	edge.mesh = eb
+	edge.name = "前缘描边"
 	edge.position = Vector3(0, GROUND_H - 0.05, GROUND_SIZE.y / 2.0)
 	add_child(edge)
 
@@ -69,7 +71,8 @@ func _build_sea() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.material = m
 	sea.mesh = pm
-	sea.rotation_degrees.x = -90.0   # 躺平, 朝上
+	sea.name = "海"
+	# 不旋转——PlaneMesh 默认水平躺平(FACE_Y); 之前的 -90° 是把它立起来的真凶
 	sea.position = Vector3(0, SEA_Y, (SEA_START + SEA_END) / 2.0)
 	add_child(sea)
 
