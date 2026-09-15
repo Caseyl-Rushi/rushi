@@ -27,9 +27,9 @@ const WALL_GLOW := Color(0.30, 0.34, 0.52)       # 室内微发光(紫棠系)
 const GLASS_TINT := Color(0.75, 0.82, 0.88)      # 玻璃(天青系)
 
 var _cam: Camera3D
-var _cam_pos := Vector3(0, 9.0, 42.0)   # 开局: 海上远观——山/房/海同框
-var _yaw: float = 180.0                  # 面向房子
-var _pitch: float = -8.0
+var _cam_pos := Vector3(-30.0, 10.0, 30.0)   # 开局: 西南侧望——房在中山面在后海在前(观沧海第一眼)
+var _yaw: float = 130.0                  # 西南望东北: 房+海同框
+var _pitch: float = -6.0
 var _dragging: bool = false
 var _snap_tween: Tween = null
 
@@ -75,7 +75,7 @@ func _build_mountain() -> void:
 	var w0 := 60.0   # 底半宽
 	var w1 := 23.0   # 顶半宽
 	var d0 := -55.0  # 底北缘
-	var d1 := -6.0   # 底南缘(包到基座后)
+	var d1 := 8.0   # 底南缘(包住整个基座到前缘)
 	var t1 := -14.0  # 顶北缘
 	var t2 := -20.0  # 顶南缘
 	# 前斜面(面向海——山被切了一个朝海的坡面)
@@ -94,12 +94,12 @@ func _build_mountain() -> void:
 	for side: float in [-1.0, 1.0]:
 		var guard := MeshInstance3D.new()
 		var gb := BoxMesh.new()
-		gb.size = Vector3(16.0, 9.0, 22.0)
+		gb.size = Vector3(13.0, 7.0, 18.0)
 		gb.material = mm
 		guard.mesh = gb
 		guard.rotation_degrees.z = side * 28.0   # 向两侧倾
 		guard.rotation_degrees.y = side * -18.0   # 微转向包基座
-		guard.position = Vector3(side * 13.5, 3.2, -13.0)
+		guard.position = Vector3(side * 14.5, 2.4, -14.0)
 		add_child(guard)
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
@@ -328,7 +328,7 @@ func _build_roof_ridge() -> void:
 	pole.mesh = pb
 	# 沿脊线方向旋转(绕 x 轴)
 	var angle := atan2(ridge_y1 - ridge_y0, ridge_z1 - ridge_z0)
-	pole.rotation_degrees.x = rad_to_deg(angle)
+	pole.rotation_degrees.x = -rad_to_deg(angle)   # 绕x负转: z+端(海向)上翘
 	var midZ := (ridge_z0 + ridge_z1) / 2.0
 	var midY := (ridge_y0 + ridge_y1) / 2.0
 	pole.position = Vector3(0, midY, midZ)
@@ -342,7 +342,7 @@ func _build_roof_ridge() -> void:
 	roof_m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	st.set_material(roof_m)
 	var roof_w := HALF_W - 0.8   # 屋面宽(山墙内收, 不做大出檐——比例修正)
-	# 沿脊线分 6 段铺两坡
+	# 沿脊线分 6 段铺两坡(每段: 脊点对 + 檐点对, 平行四边形保证共面)
 	var segs := 6
 	for i: int in range(segs):
 		var t0 := float(i) / float(segs)
@@ -351,10 +351,12 @@ func _build_roof_ridge() -> void:
 		var z1 := lerpf(ridge_z0, ridge_z1, t1)
 		var y0 := ridge_y0 + (ridge_y1 - ridge_y0) * t0
 		var y1 := ridge_y0 + (ridge_y1 - ridge_y0) * t1
-		# 西坡
-		_quad(st, Vector3(-roof_w, y0 - 2.6, z0), Vector3(0, y0, z0), Vector3(0, y1, z1), Vector3(-roof_w, y1 - 2.6, z1))
+		var e0 := y0 - 2.6   # 檐口高(该段)
+		var e1 := y1 - 2.6
+		# 西坡(平行四边形: 檐-脊-脊-檐, 四点共面)
+		_quad(st, Vector3(-roof_w, e0, z0), Vector3(0.0, y0, z0), Vector3(0.0, y1, z1), Vector3(-roof_w, e1, z1))
 		# 东坡
-		_quad(st, Vector3(0, y0, z0), Vector3(roof_w, y0 - 2.6, z0), Vector3(roof_w, y1 - 2.6, z1), Vector3(0, y1, z1))
+		_quad(st, Vector3(roof_w, e0, z0), Vector3(0.0, y0, z0), Vector3(0.0, y1, z1), Vector3(roof_w, e1, z1))
 	var roof := MeshInstance3D.new()
 	roof.mesh = st.commit()
 	add_child(roof)
