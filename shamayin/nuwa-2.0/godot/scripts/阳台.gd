@@ -13,10 +13,10 @@ const FLOOR_SIZE := Vector2(400.0, 400.0)   # 底: 400×400 大地(全覆盖)
 const SEA_LEVEL := 0.5                       # 海平面高度(薄水)
 const SEA_LINE := 10.0                       # 海岸线 z: z>10 是海, z<10 是干地(山脚区)
 const MOUNTAIN_H := 55.0                     # 山高
-const MOUNTAIN_R := 90.0                     # 山底半径
+const MOUNTAIN_R := 70.0                     # 山底半径(卡35: 山脚泡进海, 底收窄)
 
 var _cam: Camera3D
-var _cam_pos := Vector3(0, 3.0, 55.0)   # 开局: 海上望山(观沧海: 先看全景)
+var _cam_pos := Vector3(0, 5.0, 45.0)   # 开局: 海上望山——看山脚咬进海的关系(坐山观海)
 var _yaw: float = 0.0                  # 朝北(-z)看山(Godot 相机默认朝-z; 站海上望山)
 var _pitch: float = -3.0
 var _dragging: bool = false
@@ -66,7 +66,7 @@ func _build_mountain() -> void:
 		cm.height = float(L.get("h", 10.0))
 		cm.material = mat
 		layer.mesh = cm
-		layer.position = Vector3(0, float(L.get("y", 0.0)), -140.0)   # 山心在北远处
+		layer.position = Vector3(0, float(L.get("y", 0.0)), -45.0)   # 山心南移(卡35): 山脚 r90 压过海岸线 z=10, 山脚泡进海里——坐山观海
 		mtn.add_child(layer)
 
 # ── ③ 海平面(薄水铺在底上) ──
