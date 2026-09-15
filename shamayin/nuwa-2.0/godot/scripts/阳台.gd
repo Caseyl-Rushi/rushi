@@ -27,9 +27,9 @@ const WALL_GLOW := Color(0.30, 0.34, 0.52)       # 室内微发光(紫棠系)
 const GLASS_TINT := Color(0.75, 0.82, 0.88)      # 玻璃(天青系)
 
 var _cam: Camera3D
-var _cam_pos := Vector3(-30.0, 10.0, 30.0)   # 开局: 西南侧望——房在中山面在后海在前(观沧海第一眼)
-var _yaw: float = 130.0                  # 西南望东北: 房+海同框
-var _pitch: float = -6.0
+var _cam_pos := Vector3(0, 7.5, 14.0)   # 开局: 台地前缘上空——朝南看海(观沧海!)
+var _yaw: float = 0.0                    # 朝正南(+z): 面向大海
+var _pitch: float = -4.0
 var _dragging: bool = false
 var _snap_tween: Tween = null
 
@@ -72,8 +72,8 @@ func _build_mountain() -> void:
 	# 梯形台(简化为 5 面: 背/左/右/顶 + 前斜面)
 	var y0 := 0.0
 	var y1 := 22.0
-	var w0 := 60.0   # 底半宽
-	var w1 := 23.0   # 顶半宽
+	var w0 := 72.0   # 底半宽(加宽——替代护山的侧向围合)
+	var w1 := 30.0   # 顶半宽
 	var d0 := -55.0  # 底北缘
 	var d1 := 8.0   # 底南缘(包住整个基座到前缘)
 	var t1 := -14.0  # 顶北缘
@@ -90,17 +90,7 @@ func _build_mountain() -> void:
 	_quad(st, Vector3(-w1, y1, t1), Vector3(w1, y1, t1), Vector3(w1, y1, t2), Vector3(-w1, y1, t2))
 	m1.mesh = st.commit()
 	add_child(m1)
-	# 两侧护山(BoxMesh 斜放——不做手写 quad, 不会畸形)
-	for side: float in [-1.0, 1.0]:
-		var guard := MeshInstance3D.new()
-		var gb := BoxMesh.new()
-		gb.size = Vector3(13.0, 7.0, 18.0)
-		gb.material = mm
-		guard.mesh = gb
-		guard.rotation_degrees.z = side * 28.0   # 向两侧倾
-		guard.rotation_degrees.y = side * -18.0   # 微转向包基座
-		guard.position = Vector3(side * 14.5, 2.4, -14.0)
-		add_child(guard)
+	# (护山已删——两块斜立巨板=穿帮王; 侧向围合由主山加宽承担)
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)

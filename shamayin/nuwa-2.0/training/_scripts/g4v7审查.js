@@ -29,7 +29,7 @@ chk('明珠呼吸', gd.includes('_gem_mat') && gd.includes('sin(_time_acc * 0.9'
 chk('折光挂太阳', gd.includes('sun_t') && gd.includes('_beam_mesh.rotation_degrees.z'));
 chk('晨昏彩虹', gd.includes('0.42 - DayNight.energy'));
 chk('density 默认 0(盖房期)', gd.includes('@export var density: int = 0'));
-chk('开局镜头(西南望: 房+海同框)', gd.includes('Vector3(-30.0, 10.0, 30.0)') && gd.includes('_yaw: float = 130.0'));
+chk('开局镜头(台地前缘朝南看海)', gd.includes('Vector3(0, 7.5, 14.0)') && gd.includes('_yaw: float = 0.0'));
 
 console.log('== 通用 ==');
 let mixed = 0;
