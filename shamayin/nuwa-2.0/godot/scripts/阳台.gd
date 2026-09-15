@@ -57,7 +57,8 @@ func _ready() -> void:
 	_build_spike()
 	_build_contract_wall()
 	_build_workzone()
-	_build_shelf_tower()
+	if density >= 1:
+		_build_shelf_tower()
 	_build_living_zones()
 	_build_glass_wall()
 	_build_balcony_deck()
@@ -366,23 +367,24 @@ func _build_contract_wall() -> void:
 	door_lamp.light_color = Color(0.9, 0.78, 0.55)
 	door_lamp.light_energy = 0.5
 	add_child(door_lamp)
-	# 文字流(压低的温馨尺度: 0.6~2.9)
-	var chans := [
-		{ "axis": "h", "x": -3.0, "y": 2.75, "speed": 0.35 },
-		{ "axis": "v", "x": 5.6, "y": 1.5, "speed": 0.22 },
-		{ "axis": "h", "x": -1.5, "y": 0.65, "speed": 0.28 },
-	]
-	for i in range(chans.size()):
-		var c: Dictionary = chans[i]
-		var lb := Label3D.new()
-		lb.text = WALL_QUOTES[i % WALL_QUOTES.size()]
-		lb.font_size = 30
-		lb.modulate = Color(0.72, 0.64, 0.44)
-		lb.position = Vector3(c["x"], c["y"], -HALF_D + 0.22)
-		if c["axis"] == "v":
-			lb.rotation_degrees.z = 90.0
-		add_child(lb)
-		_channels.append({ "label": lb, "axis": c["axis"], "x0": float(c["x"]), "speed": float(c["speed"]), "offset": i * 2.4, "span": 9.6 })
+	if density >= 1:
+		# 文字流(压低的温馨尺度: 0.6~2.9)
+		var chans := [
+			{ "axis": "h", "x": -3.0, "y": 2.75, "speed": 0.35 },
+			{ "axis": "v", "x": 5.6, "y": 1.5, "speed": 0.22 },
+			{ "axis": "h", "x": -1.5, "y": 0.65, "speed": 0.28 },
+		]
+		for i in range(chans.size()):
+			var c: Dictionary = chans[i]
+			var lb := Label3D.new()
+			lb.text = WALL_QUOTES[i % WALL_QUOTES.size()]
+			lb.font_size = 30
+			lb.modulate = Color(0.72, 0.64, 0.44)
+			lb.position = Vector3(c["x"], c["y"], -HALF_D + 0.22)
+			if c["axis"] == "v":
+				lb.rotation_degrees.z = 90.0
+			add_child(lb)
+			_channels.append({ "label": lb, "axis": c["axis"], "x0": float(c["x"]), "speed": float(c["speed"]), "offset": i * 2.4, "span": 9.6 })
 
 func _flow_channels(delta: float) -> void:
 	var glow: float = 0.35 + 1.05 * (1.0 - clampf(DayNight.energy, 0.0, 1.0))
@@ -467,558 +469,559 @@ func _build_workzone() -> void:
 		craft.mesh = cs
 		craft.position = Vector3(HALF_W - 0.55, 0.81, zw + 1.3)
 		add_child(craft)
-	# 月白全息(卡14)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.82, 0.84, 0.88)
-	mat.albedo_color.a = 0.85
-	mat.emission_enabled = true
-	mat.emission = Color(0.72, 0.75, 0.80)
-	mat.emission_energy_multiplier = 1.1
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1.5, 0.95)
-	pm.material = mat
-	mi.mesh = pm
-	mi.rotation_degrees.y = -90.0
-	mi.position = Vector3(HALF_W - 0.15, 1.45, zw)
-	add_child(mi)
-	_terminal = mi
-	_term_mat = mat
-	var tag := Label3D.new()
-	tag.text = "如是 · 终端"
-	tag.font_size = 22
-	tag.modulate = Color(0.75, 0.77, 0.82)
-	tag.position = Vector3(HALF_W - 0.30, 1.45, zw)
-	tag.rotation_degrees.y = -90.0
-	add_child(tag)
-	# 卡30 复合墙: 工作区北段添矮书立+挂画(重点是主不是全部)
-	_add_box(Vector3(0.18, 0.40, 0.30), Vector3(HALF_W - 0.4, 0.20, zw - 2.6), Color(0.28, 0.23, 0.18), 0.0, 0.8)
-	var hang := MeshInstance3D.new()
-	var hp := PlaneMesh.new()
-	hp.size = Vector2(0.8, 0.55)
-	var hm2 := StandardMaterial3D.new()
-	hm2.albedo_color = Color(0.36, 0.30, 0.24)
-	hm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hp.material = hm2
-	hang.mesh = hp
-	hang.rotation_degrees.y = -90.0
-	hang.position = Vector3(HALF_W - 0.12, 2.2, zw - 2.6)
-	add_child(hang)
+	if density >= 1:
+		# 月白全息(卡14)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.82, 0.84, 0.88)
+		mat.albedo_color.a = 0.85
+		mat.emission_enabled = true
+		mat.emission = Color(0.72, 0.75, 0.80)
+		mat.emission_energy_multiplier = 1.1
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1.5, 0.95)
+		pm.material = mat
+		mi.mesh = pm
+		mi.rotation_degrees.y = -90.0
+		mi.position = Vector3(HALF_W - 0.15, 1.45, zw)
+		add_child(mi)
+		_terminal = mi
+		_term_mat = mat
+		var tag := Label3D.new()
+		tag.text = "如是 · 终端"
+		tag.font_size = 22
+		tag.modulate = Color(0.75, 0.77, 0.82)
+		tag.position = Vector3(HALF_W - 0.30, 1.45, zw)
+		tag.rotation_degrees.y = -90.0
+		add_child(tag)
+		# 卡30 复合墙: 工作区北段添矮书立+挂画(重点是主不是全部)
+		_add_box(Vector3(0.18, 0.40, 0.30), Vector3(HALF_W - 0.4, 0.20, zw - 2.6), Color(0.28, 0.23, 0.18), 0.0, 0.8)
+		var hang := MeshInstance3D.new()
+		var hp := PlaneMesh.new()
+		hp.size = Vector2(0.8, 0.55)
+		var hm2 := StandardMaterial3D.new()
+		hm2.albedo_color = Color(0.36, 0.30, 0.24)
+		hm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		hp.material = hm2
+		hang.mesh = hp
+		hang.rotation_degrees.y = -90.0
+		hang.position = Vector3(HALF_W - 0.12, 2.2, zw - 2.6)
+		add_child(hang)
 
-# 斜顶整墙架函数(替换 _build_shelf_tower 段)——用 PowerShell 写入临时文件再拼
-# 卡27: 西墙整面铺满, 上沿跟随梯形墙斜线收形
-func _wall_h_at(z: float) -> float:
-	return H_N + (z + HALF_D) / (HALF_D * 2.0) * (H_S - H_N)
+	# 斜顶整墙架函数(替换 _build_shelf_tower 段)——用 PowerShell 写入临时文件再拼
+	# 卡27: 西墙整面铺满, 上沿跟随梯形墙斜线收形
+	func _wall_h_at(z: float) -> float:
+		return H_N + (z + HALF_D) / (HALF_D * 2.0) * (H_S - H_N)
 
-func _build_shelf_tower() -> void:
-	var wall_x := -HALF_W + 0.14
-	var cw := 0.82                 # 列宽
-	var cols := int(HALF_D / cw)   # 只铺南半(渐高区 z 0~5.5)——Casey 14:22: 床边平直段去掉, 渐高处保留
-	var col_z0 := 0.0              # 架子起点(墙开始渐高处)
-	var ch := 0.58                 # 层高
-	# 背板: 与墙同形的梯形(SurfaceTool, 双面)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bm := StandardMaterial3D.new()
-	bm.albedo_color = Color(0.11, 0.12, 0.17)
-	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	st.set_material(bm)
-	var bx := wall_x - 0.03
-	var a := Vector3(bx, 0.0, col_z0)
-	var b := Vector3(bx, _wall_h_at(col_z0), col_z0)
-	var c := Vector3(bx, _wall_h_at(HALF_D), HALF_D)
-	var d := Vector3(bx, 0.0, HALF_D)
-	st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
-	st.add_vertex(a); st.add_vertex(c); st.add_vertex(d)
-	var back := MeshInstance3D.new()
-	back.mesh = st.commit()
-	add_child(back)
-	# 层板+灯带+摆件+竖隔: 逐列按该处墙高决定层数(沿上沿收形)
-	var skip_below := 58 if density <= 1 else 30
-	if density == 0:
-		skip_below = 100
-	var rng_seed := 7
-	for col: int in range(cols):
-		var z0 := col_z0 + col * cw
-		var z1 := z0 + cw
-		var zc := (z0 + z1) / 2.0
-		var local_h := _wall_h_at(zc) - 0.25   # 顶部留 0.25 呼吸
-		var rows_here := int((local_h - 0.3) / ch)
-		if rows_here < 1:
-			continue
-		for r: int in range(rows_here):
-			var y := 0.30 + r * ch
-			_add_box(Vector3(0.5, 0.05, cw), Vector3(wall_x + 0.22, y, zc), Color(0.24, 0.25, 0.32), 0.0, 0.8)
-			var strip := MeshInstance3D.new()
-			var sbm := BoxMesh.new()
-			sbm.size = Vector3(0.04, 0.025, cw - 0.06)
-			var slm := StandardMaterial3D.new()
-			slm.albedo_color = Color(0.90, 0.72, 0.42)
-			slm.emission_enabled = true
-			slm.emission = Color(0.90, 0.70, 0.40)
-			slm.emission_energy_multiplier = 0.55
-			slm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			sbm.material = slm
-			strip.mesh = sbm
-			strip.position = Vector3(wall_x + 0.02, y + 0.06, zc)
-			add_child(strip)
-			rng_seed = (rng_seed * 1103515245 + 12345) & 0x7fffffff
-			if rng_seed % 100 >= skip_below:
-				var kind := rng_seed % 3
-				var col2 := Color(0.5, 0.42, 0.30) if kind == 0 else (Color(0.55, 0.45, 0.35) if kind == 1 else Color(0.75, 0.58, 0.30))
-				var mi := MeshInstance3D.new()
-				if kind == 2:
-					var sph := SphereMesh.new()
-					sph.radius = 0.07
-					sph.height = 0.14
-					var sm2 := StandardMaterial3D.new()
-					sm2.albedo_color = col2
-					sm2.emission_enabled = true
-					sm2.emission = col2
-					sm2.emission_energy_multiplier = 0.5
-					sph.material = sm2
-					mi.mesh = sph
-				else:
-					var bxm := BoxMesh.new()
-					bxm.size = Vector3(0.12, 0.18, 0.12)
-					var bmm := StandardMaterial3D.new()
-					bmm.albedo_color = col2
-					bxm.material = bmm
-					mi.mesh = bxm
-				mi.position = Vector3(wall_x + 0.26, y + 0.20, zc)
-				add_child(mi)
-		var seg_h := _wall_h_at(zc) - 0.25
-		_add_box(Vector3(0.5, seg_h, 0.05), Vector3(wall_x + 0.22, seg_h / 2.0, z0), Color(0.24, 0.25, 0.32), 0.0, 0.8)
+	func _build_shelf_tower() -> void:
+		var wall_x := -HALF_W + 0.14
+		var cw := 0.82                 # 列宽
+		var cols := int(HALF_D / cw)   # 只铺南半(渐高区 z 0~5.5)——Casey 14:22: 床边平直段去掉, 渐高处保留
+		var col_z0 := 0.0              # 架子起点(墙开始渐高处)
+		var ch := 0.58                 # 层高
+		# 背板: 与墙同形的梯形(SurfaceTool, 双面)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var bm := StandardMaterial3D.new()
+		bm.albedo_color = Color(0.11, 0.12, 0.17)
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		st.set_material(bm)
+		var bx := wall_x - 0.03
+		var a := Vector3(bx, 0.0, col_z0)
+		var b := Vector3(bx, _wall_h_at(col_z0), col_z0)
+		var c := Vector3(bx, _wall_h_at(HALF_D), HALF_D)
+		var d := Vector3(bx, 0.0, HALF_D)
+		st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
+		st.add_vertex(a); st.add_vertex(c); st.add_vertex(d)
+		var back := MeshInstance3D.new()
+		back.mesh = st.commit()
+		add_child(back)
+		# 层板+灯带+摆件+竖隔: 逐列按该处墙高决定层数(沿上沿收形)
+		var skip_below := 58 if density <= 1 else 30
+		if density == 0:
+			skip_below = 100
+		var rng_seed := 7
+		for col: int in range(cols):
+			var z0 := col_z0 + col * cw
+			var z1 := z0 + cw
+			var zc := (z0 + z1) / 2.0
+			var local_h := _wall_h_at(zc) - 0.25   # 顶部留 0.25 呼吸
+			var rows_here := int((local_h - 0.3) / ch)
+			if rows_here < 1:
+				continue
+			for r: int in range(rows_here):
+				var y := 0.30 + r * ch
+				_add_box(Vector3(0.5, 0.05, cw), Vector3(wall_x + 0.22, y, zc), Color(0.24, 0.25, 0.32), 0.0, 0.8)
+				var strip := MeshInstance3D.new()
+				var sbm := BoxMesh.new()
+				sbm.size = Vector3(0.04, 0.025, cw - 0.06)
+				var slm := StandardMaterial3D.new()
+				slm.albedo_color = Color(0.90, 0.72, 0.42)
+				slm.emission_enabled = true
+				slm.emission = Color(0.90, 0.70, 0.40)
+				slm.emission_energy_multiplier = 0.55
+				slm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				sbm.material = slm
+				strip.mesh = sbm
+				strip.position = Vector3(wall_x + 0.02, y + 0.06, zc)
+				add_child(strip)
+				rng_seed = (rng_seed * 1103515245 + 12345) & 0x7fffffff
+				if rng_seed % 100 >= skip_below:
+					var kind := rng_seed % 3
+					var col2 := Color(0.5, 0.42, 0.30) if kind == 0 else (Color(0.55, 0.45, 0.35) if kind == 1 else Color(0.75, 0.58, 0.30))
+					var mi := MeshInstance3D.new()
+					if kind == 2:
+						var sph := SphereMesh.new()
+						sph.radius = 0.07
+						sph.height = 0.14
+						var sm2 := StandardMaterial3D.new()
+						sm2.albedo_color = col2
+						sm2.emission_enabled = true
+						sm2.emission = col2
+						sm2.emission_energy_multiplier = 0.5
+						sph.material = sm2
+						mi.mesh = sph
+					else:
+						var bxm := BoxMesh.new()
+						bxm.size = Vector3(0.12, 0.18, 0.12)
+						var bmm := StandardMaterial3D.new()
+						bmm.albedo_color = col2
+						bxm.material = bmm
+						mi.mesh = bxm
+					mi.position = Vector3(wall_x + 0.26, y + 0.20, zc)
+					add_child(mi)
+			var seg_h := _wall_h_at(zc) - 0.25
+			_add_box(Vector3(0.5, seg_h, 0.05), Vector3(wall_x + 0.22, seg_h / 2.0, z0), Color(0.24, 0.25, 0.32), 0.0, 0.8)
 
-# ═══════════ 生活分区 ═══════════
+	# ═══════════ 生活分区 ═══════════
 
-func _build_living_zones() -> void:
-	if density >= 2:
-		_build_living_core()   # 居档(装饰期: 家具回来)
-	if density >= 3:
-		_build_living_extras()   # 丰档
+	func _build_living_zones() -> void:
+		if density >= 2:
+			_build_living_core()   # 居档(装饰期: 家具回来)
+		if density >= 3:
+			_build_living_extras()   # 丰档
 
-func _build_living_core() -> void:
-	# 中央大地毯
-	var rug := MeshInstance3D.new()
-	var rmp := PlaneMesh.new()
-	rmp.size = Vector2(4.6, 3.4)
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(0.32, 0.22, 0.16)
-	rmat.roughness = 1.0
-	rmp.material = rmat
-	rug.mesh = rmp
-	rug.rotation_degrees.x = -90.0
-	rug.position = Vector3(0.5, 0.005, 1.0)
-	add_child(rug)
-	# 茶席+茶炉(拾光的心脏)
-	_add_box(Vector3(0.9, 0.26, 0.55), Vector3(-2.8, 0.13, 1.8), Color(0.30, 0.24, 0.18), 0.0, 0.7)
-	_add_box(Vector3(0.5, 0.10, 0.5), Vector3(-3.5, 0.05, 1.8), Color(0.38, 0.28, 0.20), 0.0, 0.9)
-	_add_box(Vector3(0.5, 0.10, 0.5), Vector3(-2.1, 0.05, 1.8), Color(0.38, 0.28, 0.20), 0.0, 0.9)
-	var pot := MeshInstance3D.new()
-	var ps := SphereMesh.new()
-	ps.radius = 0.075
-	ps.height = 0.15
-	var pm2 := StandardMaterial3D.new()
-	pm2.albedo_color = Color(0.55, 0.40, 0.28)
-	ps.material = pm2
-	pot.mesh = ps
-	pot.position = Vector3(-3.05, 0.30, 1.7)
-	add_child(pot)
-	var stove := MeshInstance3D.new()
-	var sc := CylinderMesh.new()
-	sc.top_radius = 0.13
-	sc.bottom_radius = 0.15
-	sc.height = 0.16
-	var scm := StandardMaterial3D.new()
-	scm.albedo_color = Color(0.16, 0.15, 0.14)
-	scm.roughness = 0.7
-	sc.material = scm
-	stove.mesh = sc
-	stove.position = Vector3(-2.6, 0.34, 1.9)
-	add_child(stove)
-	var ember := MeshInstance3D.new()
-	var es := SphereMesh.new()
-	es.radius = 0.08
-	es.height = 0.05
-	var em := StandardMaterial3D.new()
-	em.albedo_color = Color(0.95, 0.55, 0.20)
-	em.emission_enabled = true
-	em.emission = Color(1.0, 0.52, 0.18)
-	em.emission_energy_multiplier = 1.6
-	es.material = em
-	ember.mesh = es
-	ember.position = Vector3(-2.6, 0.40, 1.9)
-	add_child(ember)
-	_fire_light = OmniLight3D.new()
-	_fire_light.position = Vector3(-2.6, 0.55, 1.9)
-	_fire_light.omni_range = 7.0   # 自检修正: 光域放大(心脏地位)
-	_fire_light.light_color = Color(1.0, 0.62, 0.30)
-	_fire_light.light_energy = 1.2
-	add_child(_fire_light)
-	# 阅读角(呼吸落地灯+矮凳)
-	var pole := MeshInstance3D.new()
-	var pc2 := CylinderMesh.new()
-	pc2.top_radius = 0.03
-	pc2.bottom_radius = 0.03
-	pc2.height = 1.5
-	var pmat2 := StandardMaterial3D.new()
-	pmat2.albedo_color = Color(0.30, 0.31, 0.36)
-	pmat2.metallic = 0.5
-	pmat2.roughness = 0.4
-	pc2.material = pmat2
-	pole.mesh = pc2
-	pole.position = Vector3(2.4, 0.75, 1.6)
-	add_child(pole)
-	var shade := MeshInstance3D.new()
-	var ss := SphereMesh.new()
-	ss.radius = 0.16
-	ss.height = 0.32
-	var lamp_m := StandardMaterial3D.new()
-	lamp_m.albedo_color = Color(0.92, 0.80, 0.60)
-	lamp_m.emission_enabled = true
-	lamp_m.emission = Color(0.90, 0.72, 0.45)
-	lamp_m.emission_energy_multiplier = 0.9
-	ss.material = lamp_m
-	shade.mesh = ss
-	shade.position = Vector3(2.4, 1.62, 1.6)
-	add_child(shade)
-	_lamp_mat = lamp_m
-	_add_box(Vector3(0.4, 0.28, 0.4), Vector3(3.1, 0.14, 1.3), Color(0.32, 0.26, 0.20), 0.0, 0.8)
-	# 睡眠角(西北低顶区——压低的怀抱)
-	_add_box(Vector3(2.0, 0.20, 1.5), Vector3(-5.0, 0.10, -3.6), Color(0.28, 0.23, 0.19), 0.0, 0.8)
-	_add_box(Vector3(1.9, 0.10, 1.4), Vector3(-5.0, 0.25, -3.6), Color(0.42, 0.36, 0.30), 0.0, 0.9)
-	_add_box(Vector3(0.5, 0.10, 0.35), Vector3(-4.4, 0.35, -3.6), Color(0.50, 0.44, 0.36), 0.0, 0.9)
-	_add_box(Vector3(0.4, 0.40, 0.4), Vector3(-3.8, 0.20, -3.9), Color(0.30, 0.25, 0.20), 0.0, 0.7)
-	var blanket := MeshInstance3D.new()
-	var bl := BoxMesh.new()
-	bl.size = Vector3(0.9, 0.045, 1.1)
-	var blm := StandardMaterial3D.new()
-	blm.albedo_color = Color(0.48, 0.32, 0.28)
-	blm.roughness = 1.0
-	bl.material = blm
-	blanket.mesh = bl
-	blanket.position = Vector3(-5.3, 0.32, -3.5)
-	blanket.rotation_degrees.y = 9.0
-	add_child(blanket)
-	# 植物两株(东南近幕墙)
-	for pl in [[6.0, 4.0, 0.8, 0.32], [6.4, 3.4, 0.5, 0.22]]:
-		var trunk := MeshInstance3D.new()
-		var tc := CylinderMesh.new()
-		tc.top_radius = 0.05
-		tc.bottom_radius = 0.06
-		tc.height = float(pl[2])
-		var tm2 := StandardMaterial3D.new()
-		tm2.albedo_color = Color(0.24, 0.20, 0.14)
-		tc.material = tm2
-		trunk.mesh = tc
-		trunk.position = Vector3(float(pl[0]), float(pl[2]) / 2.0, float(pl[1]))
-		add_child(trunk)
-		var crown := MeshInstance3D.new()
-		var cr := SphereMesh.new()
-		cr.radius = float(pl[3])
-		cr.height = float(pl[3]) * 2.0
+	func _build_living_core() -> void:
+		# 中央大地毯
+		var rug := MeshInstance3D.new()
+		var rmp := PlaneMesh.new()
+		rmp.size = Vector2(4.6, 3.4)
+		var rmat := StandardMaterial3D.new()
+		rmat.albedo_color = Color(0.32, 0.22, 0.16)
+		rmat.roughness = 1.0
+		rmp.material = rmat
+		rug.mesh = rmp
+		rug.rotation_degrees.x = -90.0
+		rug.position = Vector3(0.5, 0.005, 1.0)
+		add_child(rug)
+		# 茶席+茶炉(拾光的心脏)
+		_add_box(Vector3(0.9, 0.26, 0.55), Vector3(-2.8, 0.13, 1.8), Color(0.30, 0.24, 0.18), 0.0, 0.7)
+		_add_box(Vector3(0.5, 0.10, 0.5), Vector3(-3.5, 0.05, 1.8), Color(0.38, 0.28, 0.20), 0.0, 0.9)
+		_add_box(Vector3(0.5, 0.10, 0.5), Vector3(-2.1, 0.05, 1.8), Color(0.38, 0.28, 0.20), 0.0, 0.9)
+		var pot := MeshInstance3D.new()
+		var ps := SphereMesh.new()
+		ps.radius = 0.075
+		ps.height = 0.15
+		var pm2 := StandardMaterial3D.new()
+		pm2.albedo_color = Color(0.55, 0.40, 0.28)
+		ps.material = pm2
+		pot.mesh = ps
+		pot.position = Vector3(-3.05, 0.30, 1.7)
+		add_child(pot)
+		var stove := MeshInstance3D.new()
+		var sc := CylinderMesh.new()
+		sc.top_radius = 0.13
+		sc.bottom_radius = 0.15
+		sc.height = 0.16
+		var scm := StandardMaterial3D.new()
+		scm.albedo_color = Color(0.16, 0.15, 0.14)
+		scm.roughness = 0.7
+		sc.material = scm
+		stove.mesh = sc
+		stove.position = Vector3(-2.6, 0.34, 1.9)
+		add_child(stove)
+		var ember := MeshInstance3D.new()
+		var es := SphereMesh.new()
+		es.radius = 0.08
+		es.height = 0.05
+		var em := StandardMaterial3D.new()
+		em.albedo_color = Color(0.95, 0.55, 0.20)
+		em.emission_enabled = true
+		em.emission = Color(1.0, 0.52, 0.18)
+		em.emission_energy_multiplier = 1.6
+		es.material = em
+		ember.mesh = es
+		ember.position = Vector3(-2.6, 0.40, 1.9)
+		add_child(ember)
+		_fire_light = OmniLight3D.new()
+		_fire_light.position = Vector3(-2.6, 0.55, 1.9)
+		_fire_light.omni_range = 7.0   # 自检修正: 光域放大(心脏地位)
+		_fire_light.light_color = Color(1.0, 0.62, 0.30)
+		_fire_light.light_energy = 1.2
+		add_child(_fire_light)
+		# 阅读角(呼吸落地灯+矮凳)
+		var pole := MeshInstance3D.new()
+		var pc2 := CylinderMesh.new()
+		pc2.top_radius = 0.03
+		pc2.bottom_radius = 0.03
+		pc2.height = 1.5
+		var pmat2 := StandardMaterial3D.new()
+		pmat2.albedo_color = Color(0.30, 0.31, 0.36)
+		pmat2.metallic = 0.5
+		pmat2.roughness = 0.4
+		pc2.material = pmat2
+		pole.mesh = pc2
+		pole.position = Vector3(2.4, 0.75, 1.6)
+		add_child(pole)
+		var shade := MeshInstance3D.new()
+		var ss := SphereMesh.new()
+		ss.radius = 0.16
+		ss.height = 0.32
+		var lamp_m := StandardMaterial3D.new()
+		lamp_m.albedo_color = Color(0.92, 0.80, 0.60)
+		lamp_m.emission_enabled = true
+		lamp_m.emission = Color(0.90, 0.72, 0.45)
+		lamp_m.emission_energy_multiplier = 0.9
+		ss.material = lamp_m
+		shade.mesh = ss
+		shade.position = Vector3(2.4, 1.62, 1.6)
+		add_child(shade)
+		_lamp_mat = lamp_m
+		_add_box(Vector3(0.4, 0.28, 0.4), Vector3(3.1, 0.14, 1.3), Color(0.32, 0.26, 0.20), 0.0, 0.8)
+		# 睡眠角(西北低顶区——压低的怀抱)
+		_add_box(Vector3(2.0, 0.20, 1.5), Vector3(-5.0, 0.10, -3.6), Color(0.28, 0.23, 0.19), 0.0, 0.8)
+		_add_box(Vector3(1.9, 0.10, 1.4), Vector3(-5.0, 0.25, -3.6), Color(0.42, 0.36, 0.30), 0.0, 0.9)
+		_add_box(Vector3(0.5, 0.10, 0.35), Vector3(-4.4, 0.35, -3.6), Color(0.50, 0.44, 0.36), 0.0, 0.9)
+		_add_box(Vector3(0.4, 0.40, 0.4), Vector3(-3.8, 0.20, -3.9), Color(0.30, 0.25, 0.20), 0.0, 0.7)
+		var blanket := MeshInstance3D.new()
+		var bl := BoxMesh.new()
+		bl.size = Vector3(0.9, 0.045, 1.1)
+		var blm := StandardMaterial3D.new()
+		blm.albedo_color = Color(0.48, 0.32, 0.28)
+		blm.roughness = 1.0
+		bl.material = blm
+		blanket.mesh = bl
+		blanket.position = Vector3(-5.3, 0.32, -3.5)
+		blanket.rotation_degrees.y = 9.0
+		add_child(blanket)
+		# 植物两株(东南近幕墙)
+		for pl in [[6.0, 4.0, 0.8, 0.32], [6.4, 3.4, 0.5, 0.22]]:
+			var trunk := MeshInstance3D.new()
+			var tc := CylinderMesh.new()
+			tc.top_radius = 0.05
+			tc.bottom_radius = 0.06
+			tc.height = float(pl[2])
+			var tm2 := StandardMaterial3D.new()
+			tm2.albedo_color = Color(0.24, 0.20, 0.14)
+			tc.material = tm2
+			trunk.mesh = tc
+			trunk.position = Vector3(float(pl[0]), float(pl[2]) / 2.0, float(pl[1]))
+			add_child(trunk)
+			var crown := MeshInstance3D.new()
+			var cr := SphereMesh.new()
+			cr.radius = float(pl[3])
+			cr.height = float(pl[3]) * 2.0
+			var cm2 := StandardMaterial3D.new()
+			cm2.albedo_color = Color(0.24, 0.36, 0.22)
+			cr.material = cm2
+			crown.mesh = cr
+			crown.position = Vector3(float(pl[0]), float(pl[2]) + float(pl[3]) * 0.8, float(pl[1]))
+			add_child(crown)
+		# 矮柜(北墙西段)
+		_add_box(Vector3(1.8, 0.5, 0.45), Vector3(-5.2, 0.25, -HALF_D + 0.35), Color(0.26, 0.25, 0.30), 0.1, 0.6)
+		_add_box(Vector3(0.15, 0.12, 0.15), Vector3(-5.2, 0.56, -HALF_D + 0.35), Color(0.60, 0.48, 0.32), 0.0, 0.7)
+
+	func _build_living_extras() -> void:
+		for i in range(3):
+			_add_box(Vector3(0.22, 0.035, 0.16), Vector3(HALF_W - 0.75, 0.80 + i * 0.038, -0.1),
+				Color(0.42, 0.34, 0.30) if i % 2 == 0 else Color(0.50, 0.44, 0.36), 0.0, 0.9)
+		for i in range(2):
+			_add_box(Vector3(0.26, 0.04, 0.20), Vector3(2.7, 0.02 + i * 0.042, 1.95), Color(0.46, 0.38, 0.32), 0.0, 0.9)
+		var cup1 := MeshInstance3D.new()
+		var cc1 := CylinderMesh.new()
+		cc1.top_radius = 0.05
+		cc1.bottom_radius = 0.04
+		cc1.height = 0.07
+		var cm1 := StandardMaterial3D.new()
+		cm1.albedo_color = Color(0.35, 0.48, 0.55)
+		cc1.material = cm1
+		cup1.mesh = cc1
+		cup1.position = Vector3(-3.15, 0.29, 1.95)
+		add_child(cup1)
+		var cup2 := MeshInstance3D.new()
+		var cc2 := CylinderMesh.new()
+		cc2.top_radius = 0.05
+		cc2.bottom_radius = 0.04
+		cc2.height = 0.07
 		var cm2 := StandardMaterial3D.new()
-		cm2.albedo_color = Color(0.24, 0.36, 0.22)
-		cr.material = cm2
-		crown.mesh = cr
-		crown.position = Vector3(float(pl[0]), float(pl[2]) + float(pl[3]) * 0.8, float(pl[1]))
-		add_child(crown)
-	# 矮柜(北墙西段)
-	_add_box(Vector3(1.8, 0.5, 0.45), Vector3(-5.2, 0.25, -HALF_D + 0.35), Color(0.26, 0.25, 0.30), 0.1, 0.6)
-	_add_box(Vector3(0.15, 0.12, 0.15), Vector3(-5.2, 0.56, -HALF_D + 0.35), Color(0.60, 0.48, 0.32), 0.0, 0.7)
+		cm2.albedo_color = Color(0.58, 0.40, 0.28)
+		cc2.material = cm2
+		cup2.mesh = cc2
+		cup2.position = Vector3(-2.45, 0.29, 1.65)
+		add_child(cup2)
+		var cloth := MeshInstance3D.new()
+		var clb := BoxMesh.new()
+		clb.size = Vector3(0.06, 0.8, 0.5)
+		var clm := StandardMaterial3D.new()
+		clm.albedo_color = Color(0.48, 0.32, 0.28)
+		clm.roughness = 1.0
+		clb.material = clm
+		cloth.mesh = clb
+		cloth.position = Vector3(-HALF_W + 0.3, 1.7, -1.6)
+		add_child(cloth)
+		# 窗边座(卡28: 视觉调剂——幕墙内侧矮凳面, 比例谨慎)
+		_add_box(Vector3(1.6, 0.32, 0.42), Vector3(1.2, 0.16, HALF_D - 0.35), Color(0.30, 0.25, 0.19), 0.0, 0.75)
+		var cushion := MeshInstance3D.new()
+		var cb2 := BoxMesh.new()
+		cb2.size = Vector3(1.5, 0.09, 0.38)
+		var cm3 := StandardMaterial3D.new()
+		cm3.albedo_color = Color(0.50, 0.40, 0.30)
+		cm3.roughness = 0.95
+		cb2.material = cm3
+		cushion.mesh = cb2
+		cushion.position = Vector3(1.2, 0.37, HALF_D - 0.35)
+		add_child(cushion)
+		_add_box(Vector3(0.12, 0.10, 0.10), Vector3(3.6, 0.05, HALF_D + 1.8), Color(0.42, 0.36, 0.28), 0.0, 0.9)
+		var lantern := MeshInstance3D.new()
+		var lc := CylinderMesh.new()
+		lc.top_radius = 0.06
+		lc.bottom_radius = 0.075
+		lc.height = 0.22
+		var lcm := StandardMaterial3D.new()
+		lcm.albedo_color = Color(0.15, 0.15, 0.16)
+		lcm.metallic = 0.6
+		lcm.roughness = 0.5
+		lc.material = lcm
+		lantern.mesh = lc
+		lantern.position = Vector3(-3.8, 0.51, -3.9)
+		add_child(lantern)
+		var flame := MeshInstance3D.new()
+		var fs := SphereMesh.new()
+		fs.radius = 0.025
+		fs.height = 0.05
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = Color(1.0, 0.75, 0.35)
+		fm.emission_enabled = true
+		fm.emission = Color(1.0, 0.72, 0.30)
+		fm.emission_energy_multiplier = 1.8
+		fs.material = fm
+		flame.mesh = fs
+		flame.position = Vector3(-3.8, 0.58, -3.9)
+		add_child(flame)
+		var jar := MeshInstance3D.new()
+		var jc := CylinderMesh.new()
+		jc.top_radius = 0.07
+		jc.bottom_radius = 0.05
+		jc.height = 0.18
+		var jm := StandardMaterial3D.new()
+		jm.albedo_color = Color(0.58, 0.33, 0.22)
+		jm.roughness = 0.9
+		jc.material = jm
+		jar.mesh = jc
+		jar.position = Vector3(-4.8, 0.65, -HALF_D + 0.35)
+		add_child(jar)
 
-func _build_living_extras() -> void:
-	for i in range(3):
-		_add_box(Vector3(0.22, 0.035, 0.16), Vector3(HALF_W - 0.75, 0.80 + i * 0.038, -0.1),
-			Color(0.42, 0.34, 0.30) if i % 2 == 0 else Color(0.50, 0.44, 0.36), 0.0, 0.9)
-	for i in range(2):
-		_add_box(Vector3(0.26, 0.04, 0.20), Vector3(2.7, 0.02 + i * 0.042, 1.95), Color(0.46, 0.38, 0.32), 0.0, 0.9)
-	var cup1 := MeshInstance3D.new()
-	var cc1 := CylinderMesh.new()
-	cc1.top_radius = 0.05
-	cc1.bottom_radius = 0.04
-	cc1.height = 0.07
-	var cm1 := StandardMaterial3D.new()
-	cm1.albedo_color = Color(0.35, 0.48, 0.55)
-	cc1.material = cm1
-	cup1.mesh = cc1
-	cup1.position = Vector3(-3.15, 0.29, 1.95)
-	add_child(cup1)
-	var cup2 := MeshInstance3D.new()
-	var cc2 := CylinderMesh.new()
-	cc2.top_radius = 0.05
-	cc2.bottom_radius = 0.04
-	cc2.height = 0.07
-	var cm2 := StandardMaterial3D.new()
-	cm2.albedo_color = Color(0.58, 0.40, 0.28)
-	cc2.material = cm2
-	cup2.mesh = cc2
-	cup2.position = Vector3(-2.45, 0.29, 1.65)
-	add_child(cup2)
-	var cloth := MeshInstance3D.new()
-	var clb := BoxMesh.new()
-	clb.size = Vector3(0.06, 0.8, 0.5)
-	var clm := StandardMaterial3D.new()
-	clm.albedo_color = Color(0.48, 0.32, 0.28)
-	clm.roughness = 1.0
-	clb.material = clm
-	cloth.mesh = clb
-	cloth.position = Vector3(-HALF_W + 0.3, 1.7, -1.6)
-	add_child(cloth)
-	# 窗边座(卡28: 视觉调剂——幕墙内侧矮凳面, 比例谨慎)
-	_add_box(Vector3(1.6, 0.32, 0.42), Vector3(1.2, 0.16, HALF_D - 0.35), Color(0.30, 0.25, 0.19), 0.0, 0.75)
-	var cushion := MeshInstance3D.new()
-	var cb2 := BoxMesh.new()
-	cb2.size = Vector3(1.5, 0.09, 0.38)
-	var cm3 := StandardMaterial3D.new()
-	cm3.albedo_color = Color(0.50, 0.40, 0.30)
-	cm3.roughness = 0.95
-	cb2.material = cm3
-	cushion.mesh = cb2
-	cushion.position = Vector3(1.2, 0.37, HALF_D - 0.35)
-	add_child(cushion)
-	_add_box(Vector3(0.12, 0.10, 0.10), Vector3(3.6, 0.05, HALF_D + 1.8), Color(0.42, 0.36, 0.28), 0.0, 0.9)
-	var lantern := MeshInstance3D.new()
-	var lc := CylinderMesh.new()
-	lc.top_radius = 0.06
-	lc.bottom_radius = 0.075
-	lc.height = 0.22
-	var lcm := StandardMaterial3D.new()
-	lcm.albedo_color = Color(0.15, 0.15, 0.16)
-	lcm.metallic = 0.6
-	lcm.roughness = 0.5
-	lc.material = lcm
-	lantern.mesh = lc
-	lantern.position = Vector3(-3.8, 0.51, -3.9)
-	add_child(lantern)
-	var flame := MeshInstance3D.new()
-	var fs := SphereMesh.new()
-	fs.radius = 0.025
-	fs.height = 0.05
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(1.0, 0.75, 0.35)
-	fm.emission_enabled = true
-	fm.emission = Color(1.0, 0.72, 0.30)
-	fm.emission_energy_multiplier = 1.8
-	fs.material = fm
-	flame.mesh = fs
-	flame.position = Vector3(-3.8, 0.58, -3.9)
-	add_child(flame)
-	var jar := MeshInstance3D.new()
-	var jc := CylinderMesh.new()
-	jc.top_radius = 0.07
-	jc.bottom_radius = 0.05
-	jc.height = 0.18
-	var jm := StandardMaterial3D.new()
-	jm.albedo_color = Color(0.58, 0.33, 0.22)
-	jm.roughness = 0.9
-	jc.material = jm
-	jar.mesh = jc
-	jar.position = Vector3(-4.8, 0.65, -HALF_D + 0.35)
-	add_child(jar)
+	# ═══════════ 玻璃幕墙(南·通高到 7.8 跟随形体) ═══════════
 
-# ═══════════ 玻璃幕墙(南·通高到 7.8 跟随形体) ═══════════
+	func _build_glass_wall() -> void:
+		var gz := HALF_D
+		var glass := MeshInstance3D.new()
+		var gp := BoxMesh.new()
+		gp.size = Vector3(HALF_W * 2.0, H_S - 0.1, 0.05)
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color(0.75, 0.82, 0.88)
+		gm.albedo_color.a = 0.10
+		gm.metallic = 0.8
+		gm.roughness = 0.05
+		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gp.material = gm
+		glass.mesh = gp
+		glass.position = Vector3(0, H_S / 2.0, gz)
+		add_child(glass)
+		var mull_mat := StandardMaterial3D.new()
+		mull_mat.albedo_color = Color(0.12, 0.12, 0.13)
+		mull_mat.metallic = 0.7
+		mull_mat.roughness = 0.35
+		for x in [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5]:
+			var post := MeshInstance3D.new()
+			var pm3 := BoxMesh.new()
+			pm3.size = Vector3(0.07, H_S, 0.07)
+			pm3.material = mull_mat
+			post.mesh = pm3
+			post.position = Vector3(x, H_S / 2.0, gz)
+			add_child(post)
+		for hy in [1.0, 2.5, 4.2, 5.8, H_S - 0.05]:
+			var rail := MeshInstance3D.new()
+			var rb := BoxMesh.new()
+			rb.size = Vector3(HALF_W * 2.0, 0.07, 0.07)
+			rb.material = mull_mat
+			rail.mesh = rb
+			rail.position = Vector3(0, hy, gz)
+			add_child(rail)
 
-func _build_glass_wall() -> void:
-	var gz := HALF_D
-	var glass := MeshInstance3D.new()
-	var gp := BoxMesh.new()
-	gp.size = Vector3(HALF_W * 2.0, H_S - 0.1, 0.05)
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.75, 0.82, 0.88)
-	gm.albedo_color.a = 0.10
-	gm.metallic = 0.8
-	gm.roughness = 0.05
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gp.material = gm
-	glass.mesh = gp
-	glass.position = Vector3(0, H_S / 2.0, gz)
-	add_child(glass)
-	var mull_mat := StandardMaterial3D.new()
-	mull_mat.albedo_color = Color(0.12, 0.12, 0.13)
-	mull_mat.metallic = 0.7
-	mull_mat.roughness = 0.35
-	for x in [-7.5, -6.0, -4.5, -3.0, -1.5, 0.0, 1.5, 3.0, 4.5, 6.0, 7.5]:
-		var post := MeshInstance3D.new()
-		var pm3 := BoxMesh.new()
-		pm3.size = Vector3(0.07, H_S, 0.07)
-		pm3.material = mull_mat
-		post.mesh = pm3
-		post.position = Vector3(x, H_S / 2.0, gz)
-		add_child(post)
-	for hy in [1.0, 2.5, 4.2, 5.8, H_S - 0.05]:
-		var rail := MeshInstance3D.new()
-		var rb := BoxMesh.new()
-		rb.size = Vector3(HALF_W * 2.0, 0.07, 0.07)
-		rb.material = mull_mat
-		rail.mesh = rb
-		rail.position = Vector3(0, hy, gz)
-		add_child(rail)
+	# ═══════════ 户外平台 + 栏杆 + 冷暖大地 + 远村灯 ═══════════
 
-# ═══════════ 户外平台 + 栏杆 + 冷暖大地 + 远村灯 ═══════════
+	func _build_balcony_deck() -> void:
+		_add_box(Vector3(HALF_W * 2.0 + 0.4, 0.18, DECK_D + 0.4), Vector3(0, -0.09, HALF_D + DECK_D / 2.0 - 0.2), Color(0.30, 0.24, 0.18), 0.0, 0.85)
+		var rail_mat := StandardMaterial3D.new()
+		rail_mat.albedo_color = Color(0.72, 0.74, 0.80)
+		rail_mat.metallic = 0.9
+		rail_mat.roughness = 0.18
+		var rz := HALF_D + DECK_D
+		for x in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:
+			var post := MeshInstance3D.new()
+			var pc3 := CylinderMesh.new()
+			pc3.top_radius = 0.045
+			pc3.bottom_radius = 0.045
+			pc3.height = 1.05
+			pc3.material = rail_mat
+			post.mesh = pc3
+			post.position = Vector3(x, 0.53, rz)
+			add_child(post)
+		for hy in [1.04, 0.55]:
+			var bar := MeshInstance3D.new()
+			var bb2 := BoxMesh.new()
+			bb2.size = Vector3(15.6, 0.06, 0.07)
+			bb2.material = rail_mat
+			bar.mesh = bb2
+			bar.position = Vector3(0, hy, rz)
+			add_child(bar)
+		var land := MeshInstance3D.new()
+		var lp := PlaneMesh.new()
+		lp.size = Vector2(600.0, 600.0)
+		var lm := StandardMaterial3D.new()
+		lm.albedo_color = Color(0.10, 0.12, 0.15)
+		lp.material = lm
+		land.mesh = lp
+		land.position = Vector3(0, -0.12, rz + 295.0)
+		add_child(land)
+		var rng := 41
+		for i in range(16):
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var lx := float(rng % 500) - 250.0
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var lz := rz + 60.0 + float(rng % 220)
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var ly := 0.5 + float(rng % 30) / 10.0
+			var dot := MeshInstance3D.new()
+			var ds := SphereMesh.new()
+			ds.radius = 0.22
+			ds.height = 0.44
+			var dm := StandardMaterial3D.new()
+			dm.albedo_color = Color(1.0, 0.78, 0.42)
+			dm.emission_enabled = true
+			dm.emission = Color(1.0, 0.76, 0.40)
+			dm.emission_energy_multiplier = 1.2
+			ds.material = dm
+			dot.mesh = ds
+			dot.position = Vector3(lx, ly, lz)
+			add_child(dot)
 
-func _build_balcony_deck() -> void:
-	_add_box(Vector3(HALF_W * 2.0 + 0.4, 0.18, DECK_D + 0.4), Vector3(0, -0.09, HALF_D + DECK_D / 2.0 - 0.2), Color(0.30, 0.24, 0.18), 0.0, 0.85)
-	var rail_mat := StandardMaterial3D.new()
-	rail_mat.albedo_color = Color(0.72, 0.74, 0.80)
-	rail_mat.metallic = 0.9
-	rail_mat.roughness = 0.18
-	var rz := HALF_D + DECK_D
-	for x in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:
-		var post := MeshInstance3D.new()
-		var pc3 := CylinderMesh.new()
-		pc3.top_radius = 0.045
-		pc3.bottom_radius = 0.045
-		pc3.height = 1.05
-		pc3.material = rail_mat
-		post.mesh = pc3
-		post.position = Vector3(x, 0.53, rz)
-		add_child(post)
-	for hy in [1.04, 0.55]:
-		var bar := MeshInstance3D.new()
-		var bb2 := BoxMesh.new()
-		bb2.size = Vector3(15.6, 0.06, 0.07)
-		bb2.material = rail_mat
-		bar.mesh = bb2
-		bar.position = Vector3(0, hy, rz)
-		add_child(bar)
-	var land := MeshInstance3D.new()
-	var lp := PlaneMesh.new()
-	lp.size = Vector2(600.0, 600.0)
-	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(0.10, 0.12, 0.15)
-	lp.material = lm
-	land.mesh = lp
-	land.position = Vector3(0, -0.12, rz + 295.0)
-	add_child(land)
-	var rng := 41
-	for i in range(16):
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var lx := float(rng % 500) - 250.0
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var lz := rz + 60.0 + float(rng % 220)
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var ly := 0.5 + float(rng % 30) / 10.0
-		var dot := MeshInstance3D.new()
-		var ds := SphereMesh.new()
-		ds.radius = 0.22
-		ds.height = 0.44
-		var dm := StandardMaterial3D.new()
-		dm.albedo_color = Color(1.0, 0.78, 0.42)
-		dm.emission_enabled = true
-		dm.emission = Color(1.0, 0.76, 0.40)
-		dm.emission_energy_multiplier = 1.2
-		ds.material = dm
-		dot.mesh = ds
-		dot.position = Vector3(lx, ly, lz)
-		add_child(dot)
+	# ═══════════ 相机与交互 ═══════════
 
-# ═══════════ 相机与交互 ═══════════
-
-func _setup_camera() -> void:
-	_cam = Camera3D.new()
-	_cam.far = 3000.0
-	add_child(_cam)
-	_cam.make_current()
-	_apply_cam()
-
-func _apply_cam() -> void:
-	_cam.position = _cam_pos
-	_cam.rotation_degrees = Vector3(_pitch, _yaw, 0.0)
-
-# 自由行走(15:16 Casey 要室外视角): WASD 平移(朝向相对), 限屋内外范围
-func _walk(delta: float) -> void:
-	var speed := 4.0
-	if Input.is_key_pressed(KEY_SHIFT):
-		speed = 9.0
-	var moved := false
-	var fwd := Vector3(sin(deg_to_rad(_yaw)) * -1.0, 0.0, cos(deg_to_rad(_yaw)) * -1.0)
-	var right := Vector3(cos(deg_to_rad(_yaw)), 0.0, -sin(deg_to_rad(_yaw)))
-	if Input.is_key_pressed(KEY_W):
-		_cam_pos += fwd * speed * delta
-		moved = true
-	if Input.is_key_pressed(KEY_S):
-		_cam_pos -= fwd * speed * delta
-		moved = true
-	if Input.is_key_pressed(KEY_A):
-		_cam_pos -= right * speed * delta
-		moved = true
-	if Input.is_key_pressed(KEY_D):
-		_cam_pos += right * speed * delta
-		moved = true
-	if Input.is_key_pressed(KEY_Q):
-		_cam_pos.y -= speed * delta
-		moved = true
-	if Input.is_key_pressed(KEY_E):
-		_cam_pos.y += speed * delta
-		moved = true
-	if moved:
-		# 边界: x ±14, z -8~+12(含平台), y 0.4~30(可飞高看塔)
-		_cam_pos.x = clampf(_cam_pos.x, -14.0, 14.0)
-		_cam_pos.z = clampf(_cam_pos.z, -8.0, 12.0)
-		_cam_pos.y = clampf(_cam_pos.y, 0.4, 30.0)
+	func _setup_camera() -> void:
+		_cam = Camera3D.new()
+		_cam.far = 3000.0
+		add_child(_cam)
+		_cam.make_current()
 		_apply_cam()
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = event.pressed
-			if not event.pressed:
-				_snap_to_wall()
+	func _apply_cam() -> void:
+		_cam.position = _cam_pos
+		_cam.rotation_degrees = Vector3(_pitch, _yaw, 0.0)
+
+	# 自由行走(15:16 Casey 要室外视角): WASD 平移(朝向相对), 限屋内外范围
+	func _walk(delta: float) -> void:
+		var speed := 4.0
+		if Input.is_key_pressed(KEY_SHIFT):
+			speed = 9.0
+		var moved := false
+		var fwd := Vector3(sin(deg_to_rad(_yaw)) * -1.0, 0.0, cos(deg_to_rad(_yaw)) * -1.0)
+		var right := Vector3(cos(deg_to_rad(_yaw)), 0.0, -sin(deg_to_rad(_yaw)))
+		if Input.is_key_pressed(KEY_W):
+			_cam_pos += fwd * speed * delta
+			moved = true
+		if Input.is_key_pressed(KEY_S):
+			_cam_pos -= fwd * speed * delta
+			moved = true
+		if Input.is_key_pressed(KEY_A):
+			_cam_pos -= right * speed * delta
+			moved = true
+		if Input.is_key_pressed(KEY_D):
+			_cam_pos += right * speed * delta
+			moved = true
+		if Input.is_key_pressed(KEY_Q):
+			_cam_pos.y -= speed * delta
+			moved = true
+		if Input.is_key_pressed(KEY_E):
+			_cam_pos.y += speed * delta
+			moved = true
+		if moved:
+			# 边界: x ±14, z -8~+12(含平台), y 0.4~30(可飞高看塔)
+			_cam_pos.x = clampf(_cam_pos.x, -14.0, 14.0)
+			_cam_pos.z = clampf(_cam_pos.z, -8.0, 12.0)
+			_cam_pos.y = clampf(_cam_pos.y, 0.4, 30.0)
+			_apply_cam()
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				_dragging = event.pressed
+				if not event.pressed:
+					_snap_to_wall()
+				return
 			return
-		return
-	if event is InputEventMouseMotion and _dragging:
-		_yaw = fmod(_yaw - event.relative.x * 0.25 + 720.0, 360.0)
-		_pitch = clampf(_pitch - event.relative.y * 0.15, -20.0, 78.0)   # 仰角 78°: 站塔下能看到塔顶天窗
+		if event is InputEventMouseMotion and _dragging:
+			_yaw = fmod(_yaw - event.relative.x * 0.25 + 720.0, 360.0)
+			_pitch = clampf(_pitch - event.relative.y * 0.15, -20.0, 78.0)   # 仰角 78°: 站塔下能看到塔顶天窗
+			if _snap_tween != null:
+				_snap_tween.kill()
+			_apply_cam()
+		if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+			Game.goto_scene("街道")   # 翻书入街
+
+	func _snap_to_wall() -> void:
+		var target: float = roundf(_yaw / 90.0) * 90.0
 		if _snap_tween != null:
 			_snap_tween.kill()
-		_apply_cam()
-	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
-		Game.goto_scene("街道")   # 翻书入街
+		_snap_tween = create_tween()
+		_snap_tween.tween_method(func(t: float):
+			_yaw = lerpf(_yaw, target, t)
+			_apply_cam()
+		, 0.0, 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-func _snap_to_wall() -> void:
-	var target: float = roundf(_yaw / 90.0) * 90.0
-	if _snap_tween != null:
-		_snap_tween.kill()
-	_snap_tween = create_tween()
-	_snap_tween.tween_method(func(t: float):
-		_yaw = lerpf(_yaw, target, t)
-		_apply_cam()
-	, 0.0, 1.0, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	func _process(delta: float) -> void:
+		if Game.current_scene != "阳台":
+			return
+		_walk(delta)
+		_flow_channels(delta)
+		_time_acc += delta
+		if _term_mat != null:
+			var night_boost: float = 1.0 + 0.5 * (1.0 - clampf(DayNight.energy, 0.0, 1.0))
+			_term_mat.emission_energy_multiplier = (1.0 + 0.12 * sin(_time_acc * 1.1)) * night_boost
+		if _lamp_mat != null:
+			_lamp_mat.emission_energy_multiplier = 0.75 + 0.18 * sin(_time_acc * 0.8 + 2.0)
+		if _fire_light != null:
+			_fire_light.light_energy = 1.1 + 0.28 * sin(_time_acc * 3.3) + 0.14 * sin(_time_acc * 7.1 + 1.0)
+		# 卡33: 折光柱随太阳移动(DayNight 太阳角度→光柱倾角) + 晨昏彩虹 + 明珠呼吸
+		if _beam_mesh != null:
+			var h := DayNight.current_hour()
+			# 太阳 6 点升 18 点落; 光柱倾角: 晨偏东(+25°)→正午垂直(0°)→昏偏西(-25°)
+			var sun_t := clampf((h - 6.0) / 12.0, 0.0, 1.0)
+			var lean := (0.5 - sun_t) * 50.0
+			_beam_mesh.rotation_degrees.z = lean
+			_beam_mesh.rotation_degrees.x = -90.0 + 12.0 * absf(sun_t - 0.5) * 2.0
+		if _rainbow_mat != null:
+			# 晨昏(太阳低角度=energy<0.42)彩虹现; 正午隐
+			var rb := clampf((0.42 - DayNight.energy) / 0.20, 0.0, 1.0)
+			_rainbow_mat.albedo_color.a = 0.28 * rb
+			_rainbow_mat.emission_energy_multiplier = 0.9 * rb
+		if _gem_mat != null:
+			_gem_mat.emission_energy_multiplier = 0.7 + 0.25 * sin(_time_acc * 0.9 + 1.7)
 
-func _process(delta: float) -> void:
-	if Game.current_scene != "阳台":
-		return
-	_walk(delta)
-	_flow_channels(delta)
-	_time_acc += delta
-	if _term_mat != null:
-		var night_boost: float = 1.0 + 0.5 * (1.0 - clampf(DayNight.energy, 0.0, 1.0))
-		_term_mat.emission_energy_multiplier = (1.0 + 0.12 * sin(_time_acc * 1.1)) * night_boost
-	if _lamp_mat != null:
-		_lamp_mat.emission_energy_multiplier = 0.75 + 0.18 * sin(_time_acc * 0.8 + 2.0)
-	if _fire_light != null:
-		_fire_light.light_energy = 1.1 + 0.28 * sin(_time_acc * 3.3) + 0.14 * sin(_time_acc * 7.1 + 1.0)
-	# 卡33: 折光柱随太阳移动(DayNight 太阳角度→光柱倾角) + 晨昏彩虹 + 明珠呼吸
-	if _beam_mesh != null:
-		var h := DayNight.current_hour()
-		# 太阳 6 点升 18 点落; 光柱倾角: 晨偏东(+25°)→正午垂直(0°)→昏偏西(-25°)
-		var sun_t := clampf((h - 6.0) / 12.0, 0.0, 1.0)
-		var lean := (0.5 - sun_t) * 50.0
-		_beam_mesh.rotation_degrees.z = lean
-		_beam_mesh.rotation_degrees.x = -90.0 + 12.0 * absf(sun_t - 0.5) * 2.0
-	if _rainbow_mat != null:
-		# 晨昏(太阳低角度=energy<0.42)彩虹现; 正午隐
-		var rb := clampf((0.42 - DayNight.energy) / 0.20, 0.0, 1.0)
-		_rainbow_mat.albedo_color.a = 0.28 * rb
-		_rainbow_mat.emission_energy_multiplier = 0.9 * rb
-	if _gem_mat != null:
-		_gem_mat.emission_energy_multiplier = 0.7 + 0.25 * sin(_time_acc * 0.9 + 1.7)
-
-func _exit_tree() -> void:
-	EventBus.safe_disconnect_all(self)
+	func _exit_tree() -> void:
+		EventBus.safe_disconnect_all(self)
