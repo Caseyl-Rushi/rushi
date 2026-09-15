@@ -41,6 +41,10 @@ var _terminal: MeshInstance3D = null
 var _term_mat: StandardMaterial3D = null
 var _lamp_mat: StandardMaterial3D = null
 var _fire_light: OmniLight3D = null
+var _gem_mat: StandardMaterial3D = null      # 皇冠明珠(卡33)
+var _shaft_light: OmniLight3D = null        # 折光柱光源
+var _beam_mesh: MeshInstance3D = null       # 折光柱面
+var _rainbow_mat: StandardMaterial3D = null # 晨昏彩虹
 var _time_acc: float = 0.0
 
 @export var density: int = 1   # 0=素 / 1=居 / 2=丰
@@ -187,15 +191,16 @@ func _build_roof() -> void:
 
 # ═══════════ 尖角: 刺向天空(卡32) ═══════════
 
+# 天窗塔 v3 函数段(三棱柱皇冠明珠+折光柱+晨昏彩虹)——替换 _build_spike 到 _roof_y 前
 func _build_spike() -> void:
-	# 天窗塔(15:11 尖角改天窗; 15:16 再修: 从屋顶洞里长出来, 室内仰望可见)
-	# 塔身穿过屋面: 底在屋内(y≈5.9, 洞口下), 顶在屋外 8.2 脊线——四坡塔+透明天窗面
+	# 天窗塔 v3(卡33: 皇冠明珠——塔顶三棱柱 + 折光柱 + 晨昏彩虹)
+	# 塔身: 四坡方塔(穿屋面, 底 5.9 屋内可见)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(_glow_mat(WALL_BASE, Color(0.36, 0.40, 0.58), 0.46))
-	var w := 2.25   # 塔半宽(填满洞口 2.3)
-	var y_bottom := 5.9   # 塔底(屋内可见的下沿——探进屋内)
-	var y1 := 8.2         # 塔顶(脊线)
+	var w := 2.25
+	var y_bottom := 5.9
+	var y1 := 8.2
 	var b1 := Vector3(-w, y_bottom, 3.65)
 	var b2 := Vector3(w, y_bottom, 3.65)
 	var b3 := Vector3(w, y_bottom, 5.35)
@@ -204,7 +209,6 @@ func _build_spike() -> void:
 	var t2 := Vector3(w, y1, 4.35)
 	var t3 := Vector3(w, y1, 4.85)
 	var t4 := Vector3(-w, y1, 4.85)
-	# 四侧面(梯形=两三角)
 	st.add_vertex(b1); st.add_vertex(b2); st.add_vertex(t2)
 	st.add_vertex(b1); st.add_vertex(t2); st.add_vertex(t1)
 	st.add_vertex(b2); st.add_vertex(b3); st.add_vertex(t3)
@@ -216,46 +220,112 @@ func _build_spike() -> void:
 	var mm := MeshInstance3D.new()
 	mm.mesh = st.commit()
 	add_child(mm)
-	# 天窗(塔顶开口): 月白微透面——白天接天光, 夜里亮着星空
-	var sky := MeshInstance3D.new()
-	var sp := PlaneMesh.new()
-	sp.size = Vector2(3.6, 0.9)
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.82, 0.86, 0.92)
-	sm.albedo_color.a = 0.32
-	sm.emission_enabled = true
-	sm.emission = Color(0.55, 0.62, 0.78)
-	sm.emission_energy_multiplier = 0.9
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sp.material = sm
-	sky.mesh = sp
-	sky.rotation_degrees.x = -90.0
-	sky.position = Vector3(0.0, y1 - 0.06, 4.6)
-	add_child(sky)
-	# 塔内发光带(塔身屋内段一圈月白——从屋里看: 屋顶洞的边缘在亮)
+	# ── 皇冠明珠: 塔顶横置三棱柱(卡33) ──
+	# 横置三棱柱: 轴向沿 x, 截面为 z-y 平面的三角形(脊线朝上)
+	var st2 := SurfaceTool.new()
+	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gem := _glow_mat(Color(0.16, 0.17, 0.24), Color(0.55, 0.62, 0.80), 0.85)
+	gem.metallic = 0.0
+	gem.roughness = 0.08
+	gem.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gem.albedo_color.a = 0.55
+	gem.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st2.set_material(gem)
+	var gx := 1.7          # 棱柱半长(x)
+	var gz0 := 4.25        # 三角底边(z)
+	var gz1 := 5.05
+	var gy := y1 + 0.85    # 脊顶(尖端朝上)
+	# 三棱柱三个矩形侧面 × 2 端面三角
+	# 底边两点起: A(z=gz0, y=y1+0.06), B(z=gz1, y=y1+0.06), C(脊: z=4.65, y=gy)
+	for side: float in [-1.0, 1.0]:
+		var ex := side * gx
+		var A := Vector3(ex, y1 + 0.06, gz0)
+		var B := Vector3(ex, y1 + 0.06, gz1)
+		var C := Vector3(ex, gy, 4.65)
+		st2.add_vertex(A); st2.add_vertex(B); st2.add_vertex(C)
+	# 三个纵长矩形面(两端的 A-B-C 各连)
+	var A0 := Vector3(-gx, y1 + 0.06, gz0)
+	var B0 := Vector3(-gx, y1 + 0.06, gz1)
+	var C0 := Vector3(-gx, gy, 4.65)
+	var A1 := Vector3(gx, y1 + 0.06, gz0)
+	var B1 := Vector3(gx, y1 + 0.06, gz1)
+	var C1 := Vector3(gx, gy, 4.65)
+	st2.add_vertex(A0); st2.add_vertex(B0); st2.add_vertex(B1)
+	st2.add_vertex(A0); st2.add_vertex(B1); st2.add_vertex(A1)
+	st2.add_vertex(B0); st2.add_vertex(C0); st2.add_vertex(C1)
+	st2.add_vertex(B0); st2.add_vertex(C1); st2.add_vertex(B1)
+	st2.add_vertex(C0); st2.add_vertex(A0); st2.add_vertex(A1)
+	st2.add_vertex(C0); st2.add_vertex(A1); st2.add_vertex(C1)
+	var gem_m := MeshInstance3D.new()
+	gem_m.mesh = st2.commit()
+	add_child(gem_m)
+	_gem_mat = gem
+	# 明珠内芯光(月白微光, 呼吸)
+	var gem_light := OmniLight3D.new()
+	gem_light.position = Vector3(0.0, y1 + 0.5, 4.65)
+	gem_light.omni_range = 6.0
+	gem_light.light_color = Color(0.70, 0.76, 0.88)
+	gem_light.light_energy = 0.8
+	add_child(gem_light)
+	# 塔内发光带(月白)
 	var inner_glow := MeshInstance3D.new()
 	var ig := BoxMesh.new()
 	ig.size = Vector3(4.2, 0.12, 1.7)
 	var igm := StandardMaterial3D.new()
 	igm.albedo_color = Color(0.70, 0.75, 0.86)
 	igm.emission_enabled = true
-	igm.emission = Color(0.60, 0.66, 0.80)   # 月白系
+	igm.emission = Color(0.60, 0.66, 0.80)
 	igm.emission_energy_multiplier = 0.8
 	igm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ig.material = igm
 	inner_glow.mesh = ig
 	inner_glow.position = Vector3(0.0, y_bottom + 0.15, 4.6)
 	add_child(inner_glow)
-	# 灌光(从塔顶向下)
+	# 灌光(基础)
 	var shaft := OmniLight3D.new()
 	shaft.position = Vector3(0.0, y1 - 0.8, 4.6)
 	shaft.omni_range = 10.0
 	shaft.light_color = Color(0.62, 0.68, 0.82)
 	shaft.light_energy = 0.6
 	add_child(shaft)
-	# 星点(天窗夜空: 6 粒)
+	_shaft_light = shaft
+	# ── 折光柱: 斜置的长条半透明面(方向由 _process 按太阳角度转) ──
+	var beam := MeshInstance3D.new()
+	var bp := PlaneMesh.new()
+	bp.size = Vector2(1.4, 4.2)
+	var bm2 := StandardMaterial3D.new()
+	bm2.albedo_color = Color(0.85, 0.88, 0.94)
+	bm2.albedo_color.a = 0.14
+	bm2.emission_enabled = true
+	bm2.emission = Color(0.72, 0.78, 0.90)
+	bm2.emission_energy_multiplier = 0.5
+	bm2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bp.material = bm2
+	beam.mesh = bp
+	beam.position = Vector3(0.0, y1 - 1.6, 4.5)
+	add_child(beam)
+	_beam_mesh = beam
+	# ── 晨昏彩虹: 地毯上的一小片微彩虹(太阳低角度才现) ──
+	var rainbow := MeshInstance3D.new()
+	var rp := PlaneMesh.new()
+	rp.size = Vector2(1.6, 0.9)
+	var rm := StandardMaterial3D.new()
+	rm.albedo_color = Color(0.95, 0.85, 0.75)
+	rm.albedo_color.a = 0.0
+	rm.emission_enabled = true
+	rm.emission = Color(0.90, 0.70, 0.60)
+	rm.emission_energy_multiplier = 0.0
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rp.material = rm
+	rainbow.mesh = rp
+	rainbow.rotation_degrees.x = -90.0
+	rainbow.position = Vector3(0.4, 0.02, 1.0)
+	add_child(rainbow)
+	_rainbow_mat = rm
+	# 星点(6 粒)
 	var rng := 29
 	for i: int in range(6):
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
@@ -933,6 +1003,21 @@ func _process(delta: float) -> void:
 		_lamp_mat.emission_energy_multiplier = 0.75 + 0.18 * sin(_time_acc * 0.8 + 2.0)
 	if _fire_light != null:
 		_fire_light.light_energy = 1.1 + 0.28 * sin(_time_acc * 3.3) + 0.14 * sin(_time_acc * 7.1 + 1.0)
+	# 卡33: 折光柱随太阳移动(DayNight 太阳角度→光柱倾角) + 晨昏彩虹 + 明珠呼吸
+	if _beam_mesh != null:
+		var h := DayNight.current_hour()
+		# 太阳 6 点升 18 点落; 光柱倾角: 晨偏东(+25°)→正午垂直(0°)→昏偏西(-25°)
+		var sun_t := clampf((h - 6.0) / 12.0, 0.0, 1.0)
+		var lean := (0.5 - sun_t) * 50.0
+		_beam_mesh.rotation_degrees.z = lean
+		_beam_mesh.rotation_degrees.x = -90.0 + 12.0 * absf(sun_t - 0.5) * 2.0
+	if _rainbow_mat != null:
+		# 晨昏(太阳低角度=energy<0.42)彩虹现; 正午隐
+		var rb := clampf((0.42 - DayNight.energy) / 0.20, 0.0, 1.0)
+		_rainbow_mat.albedo_color.a = 0.28 * rb
+		_rainbow_mat.emission_energy_multiplier = 0.9 * rb
+	if _gem_mat != null:
+		_gem_mat.emission_energy_multiplier = 0.7 + 0.25 * sin(_time_acc * 0.9 + 1.7)
 
 func _exit_tree() -> void:
 	EventBus.safe_disconnect_all(self)
