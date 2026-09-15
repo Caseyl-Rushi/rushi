@@ -199,7 +199,7 @@ func _build_spike() -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(_glow_mat(WALL_BASE, Color(0.36, 0.40, 0.58), 0.46))
 	var w := 2.25
-	var y_bottom := 5.9
+	var y_bottom := 6.9
 	var y1 := 8.2
 	var b1 := Vector3(-w, y_bottom, 3.65)
 	var b2 := Vector3(w, y_bottom, 3.65)
@@ -270,7 +270,7 @@ func _build_spike() -> void:
 	# 塔内发光带(月白)
 	var inner_glow := MeshInstance3D.new()
 	var ig := BoxMesh.new()
-	ig.size = Vector3(4.2, 0.12, 1.7)
+	ig.size = Vector3(4.7, 0.05, 1.9)
 	var igm := StandardMaterial3D.new()
 	igm.albedo_color = Color(0.70, 0.75, 0.86)
 	igm.emission_enabled = true
@@ -279,7 +279,7 @@ func _build_spike() -> void:
 	igm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ig.material = igm
 	inner_glow.mesh = ig
-	inner_glow.position = Vector3(0.0, y_bottom + 0.15, 4.6)
+	inner_glow.position = Vector3(0.0, 6.84, 4.6)
 	add_child(inner_glow)
 	# 灌光(基础)
 	var shaft := OmniLight3D.new()
