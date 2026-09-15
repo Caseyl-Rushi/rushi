@@ -115,15 +115,14 @@ func _build_shell() -> void:
 # ═══════════ 屋顶: 斜板(北厚重→南轻透) + 北段厚顶 ═══════════
 
 func _build_roof() -> void:
-	if density >= 1:   # 装修期: 山体厚重后身回来(盖房期极净)
-		# 北段厚顶(卡29: 融山体的厚重后身)——北墙内 2.2m 一块平顶
-		var back := MeshInstance3D.new()
-		var bb := BoxMesh.new()
-		bb.size = Vector3(HALF_W * 2.0 + 0.4, 0.35, 2.2)
-		bb.material = _glow_mat(CEIL_BASE, GLOW_C, 0.55)
-		back.mesh = bb
-		back.position = Vector3(0, H_N + 0.02, -HALF_D + 1.1)   # 下贴北墙(消悬浮方块感)
-		add_child(back)
+	# 北段厚顶(卡29: 融山体的厚重后身)——北墙内 2.2m 一块平顶
+	var back := MeshInstance3D.new()
+	var bb := BoxMesh.new()
+	bb.size = Vector3(HALF_W * 2.0 + 0.4, 0.35, 2.2)
+	bb.material = _glow_mat(CEIL_BASE, GLOW_C, 0.55)
+	back.mesh = bb
+	back.position = Vector3(0, H_N + 0.02, -HALF_D + 1.1)   # 下贴北墙(消悬浮方块感)
+	add_child(back)
 	# 主斜顶: 从北(H_N+2.2m 处上沿)升到南(H_S)——四块拼出天窗塔洞口(z 3.6~5.6, x -2.3~2.3)
 	# (15:16 修正: 屋顶开洞——天窗塔从洞里长出来, 室内仰望可见)
 	var st := SurfaceTool.new()
@@ -150,25 +149,26 @@ func _build_roof() -> void:
 	var mm := MeshInstance3D.new()
 	mm.mesh = st.commit()
 	add_child(mm)
-	# 天窗(睡眠角上方, 西北——躺在榻上看见银河): 斜顶西段开洞不好切, 用"夜空片"贴在斜顶下方
-	var sky := MeshInstance3D.new()
-	var sp := PlaneMesh.new()
-	sp.size = Vector2(2.6, 2.2)
-	var sm := StandardMaterial3D.new()
-	sm.albedo_color = Color(0.05, 0.06, 0.12)
-	sm.emission_enabled = true
-	sm.emission = Color(0.10, 0.13, 0.26)
-	sm.emission_energy_multiplier = 0.9
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sp.material = sm
-	sky.mesh = sp
-	# 贴合斜面: 西北段斜顶倾角 atan((H_S-H_N)/11≈0.4rad) 附近, 取局部高度
 	var tz := -3.4
 	var th := H_N + 0.3 + (tz - (-HALF_D + 2.2)) / (HALF_D * 2.0 - 2.2) * (H_S - H_N) * 0.55
-	sky.rotation_degrees.x = -68.0   # 近乎贴合斜顶
-	sky.position = Vector3(-4.2, th + 0.1, tz)
-	add_child(sky)
+	if density >= 1:   # 夜空片(装修期随星点回来——盖房期此角度是块黑板)
+		# 天窗(睡眠角上方, 西北——躺在榻上看见银河): 斜顶西段开洞不好切, 用"夜空片"贴在斜顶下方
+		var sky := MeshInstance3D.new()
+		var sp := PlaneMesh.new()
+		sp.size = Vector2(2.6, 2.2)
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(0.05, 0.06, 0.12)
+		sm.emission_enabled = true
+		sm.emission = Color(0.10, 0.13, 0.26)
+		sm.emission_energy_multiplier = 0.9
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sp.material = sm
+		sky.mesh = sp
+		# 贴合斜面: 西北段斜顶倾角 atan((H_S-H_N)/11≈0.4rad) 附近, 取局部高度
+		sky.rotation_degrees.x = -68.0   # 近乎贴合斜顶
+		sky.position = Vector3(-4.2, th + 0.1, tz)
+		add_child(sky)
 	if density >= 1:
 		# 星点(12 粒月白, 确定性散布)
 		var rng := 17
