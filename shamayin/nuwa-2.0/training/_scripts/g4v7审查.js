@@ -23,12 +23,13 @@ console.log('== 关键参数 ==');
 chk('脊坡度 tan0.5≈26.6°<30°', gd.includes('RIDGE_RISE := 0.5'));
 chk('脊末探出(ridge_z1 = HALF_D + PLAT_D + 3.5)', gd.includes('ridge_z1 := HALF_D + PLAT_D + 3.5'));
 chk('海(SEA 60m+海平线+岛影3无帆影)', gd.includes('SEA_Z := 60.0') && gd.includes('岛影×3') && !/帆/.test(codeStripped));
+chk('出檐收窄(roof_w=6.2 不做翼状)', gd.includes('HALF_W - 0.8'));
 chk('天暗示(薄云带3条)', gd.includes('_build_sky_hint'));
 chk('明珠呼吸', gd.includes('_gem_mat') && gd.includes('sin(_time_acc * 0.9'));
 chk('折光挂太阳', gd.includes('sun_t') && gd.includes('_beam_mesh.rotation_degrees.z'));
 chk('晨昏彩虹', gd.includes('0.42 - DayNight.energy'));
 chk('density 默认 0(盖房期)', gd.includes('@export var density: int = 0'));
-chk('开局镜头(从海上看房)', gd.includes('_cam_pos := Vector3(0, 6.0, 26.0)'));
+chk('开局镜头(海上远观 42m)', gd.includes('Vector3(0, 9.0, 42.0)'));
 
 console.log('== 通用 ==');
 let mixed = 0;
