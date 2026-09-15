@@ -27,7 +27,7 @@ const WALL_GLOW := Color(0.30, 0.34, 0.52)       # 室内微发光(紫棠系)
 const GLASS_TINT := Color(0.75, 0.82, 0.88)      # 玻璃(天青系)
 
 var _cam: Camera3D
-var _cam_pos := Vector3(0, 6.0, 26.0)   # 开局: 从海上看房子(观沧海的第一个镜头)
+var _cam_pos := Vector3(0, 9.0, 42.0)   # 开局: 海上远观——山/房/海同框
 var _yaw: float = 180.0                  # 面向房子
 var _pitch: float = -8.0
 var _dragging: bool = false
@@ -67,6 +67,7 @@ func _build_mountain() -> void:
 	var mm := StandardMaterial3D.new()
 	mm.albedo_color = Color(0.16, 0.15, 0.14)   # 玄色系岩体(占位)
 	mm.roughness = 0.95
+	mm.cull_mode = BaseMaterial3D.CULL_DISABLED   # 手写 quad 绕序不保证法线朝向——双面渲染兜底
 	st.set_material(mm)
 	# 梯形台(简化为 5 面: 背/左/右/顶 + 前斜面)
 	var y0 := 0.0
@@ -89,23 +90,17 @@ func _build_mountain() -> void:
 	_quad(st, Vector3(-w1, y1, t1), Vector3(w1, y1, t1), Vector3(w1, y1, t2), Vector3(-w1, y1, t2))
 	m1.mesh = st.commit()
 	add_child(m1)
-	# 两侧护山(矮一些, 包基座两侧)
+	# 两侧护山(BoxMesh 斜放——不做手写 quad, 不会畸形)
 	for side: float in [-1.0, 1.0]:
-		var m2 := MeshInstance3D.new()
-		var st2 := SurfaceTool.new()
-		st2.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st2.set_material(mm)
-		var sx := side * 16.0
-		var sw := 14.0
-		# 简化: 斜坡三角柱从主山斜向两侧海边
-		_quad(st2,
-			Vector3(sx - sw * 0.5 * side, 0.0, -6.0), Vector3(sx + sw * 0.5 * side, 0.0, -6.0),
-			Vector3(sx + 6.0 * side, 10.0, -16.0), Vector3(sx - 2.0 * side, 10.0, -16.0))
-		_quad(st2,
-			Vector3(sx - sw * 0.5 * side, 0.0, -6.0), Vector3(sx + sw * 0.5 * side, 0.0, -6.0),
-			Vector3(sx + 6.0 * side, 0.0, -22.0), Vector3(sx - 2.0 * side, 0.0, -22.0))
-		m2.mesh = st2.commit()
-		add_child(m2)
+		var guard := MeshInstance3D.new()
+		var gb := BoxMesh.new()
+		gb.size = Vector3(16.0, 9.0, 22.0)
+		gb.material = mm
+		guard.mesh = gb
+		guard.rotation_degrees.z = side * 28.0   # 向两侧倾
+		guard.rotation_degrees.y = side * -18.0   # 微转向包基座
+		guard.position = Vector3(side * 13.5, 3.2, -13.0)
+		add_child(guard)
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
@@ -346,7 +341,7 @@ func _build_roof_ridge() -> void:
 	roof_m.roughness = 0.8
 	roof_m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	st.set_material(roof_m)
-	var roof_w := HALF_W + 1.2   # 屋面出檐宽
+	var roof_w := HALF_W - 0.8   # 屋面宽(山墙内收, 不做大出檐——比例修正)
 	# 沿脊线分 6 段铺两坡
 	var segs := 6
 	for i: int in range(segs):
@@ -445,7 +440,7 @@ func _build_sea() -> void:
 	# 海面(大板, 静态渐变占位——靛蓝到玄色)
 	var sea := MeshInstance3D.new()
 	var sp := PlaneMesh.new()
-	sp.size = Vector2(900.0, 500.0)
+	sp.size = Vector2(900.0, 552.0)   # z 8~560
 	var sm := StandardMaterial3D.new()
 	sm.albedo_color = Color(0.09, 0.15, 0.20)   # 靛蓝系(占位, 将来接 DayNight 联动)
 	sm.emission_enabled = true
@@ -455,7 +450,7 @@ func _build_sea() -> void:
 	sp.material = sm
 	sea.mesh = sp
 	sea.rotation_degrees.x = -90.0
-	sea.position = Vector3(0, -1.5, SEA_Z + 250.0)
+	sea.position = Vector3(0, -1.5, (8.0 + SEA_Z + 500.0) / 2.0)   # 从基座前沿 z=8 铺到 z=560
 	add_child(sea)
 	_sea_mat = sm
 	# 海平线亮线(天青微光)
@@ -484,14 +479,16 @@ func _build_sea() -> void:
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
 		var ih := 6.0 + float(rng % 8)
 		var island := MeshInstance3D.new()
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ic := CylinderMesh.new()   # 锥形岛: 顶半径0
+		ic.top_radius = 0.0
+		ic.bottom_radius = iw / 2.0
+		ic.height = ih
 		var im := StandardMaterial3D.new()
 		im.albedo_color = Color(0.10, 0.11, 0.13)   # 剪影(玄色)
 		im.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		st.set_material(im)
-		_quad(st, Vector3(ix - iw / 2.0, -1.4, iz), Vector3(ix + iw / 2.0, -1.4, iz), Vector3(ix + iw * 0.25, -1.4 + ih, iz), Vector3(ix - iw * 0.15, -1.4 + ih * 0.4, iz))
-		island.mesh = st.commit()
+		ic.material = im
+		island.mesh = ic
+		island.position = Vector3(ix, -1.4 + ih / 2.0, iz)
 		add_child(island)
 
 # ═══════════ 天空暗示(云卷云舒的占位——薄云带) ═══════════
