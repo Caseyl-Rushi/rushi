@@ -1,3 +1,4 @@
+// [RETIRED 2026-09-15] 本审查针对 v6u 版(塔底5.9/面板3.6), 后被 v3gem(皇冠明珠)审查替代。保留仅作历史。
 // 天窗塔 v2 审查(室内可见+自由行走)
 const fs = require('fs');
 const path = require('path');
