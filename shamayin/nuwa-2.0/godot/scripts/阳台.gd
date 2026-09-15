@@ -16,7 +16,7 @@ const SEA_Y := 0.0                          # 海面高度(台地脚下 3m 以�
 
 var _cam: Camera3D
 var _cam_pos := Vector3(0, GROUND_H + 1.7, 10.0)   # 站台地上, 人眼高度
-var _yaw: float = 0.0    # 朝南(+z)看海
+var _yaw: float = 180.0   # 朝南(+z)看海(Godot 相机默认朝-z, 转身180°)
 var _pitch: float = 0.0
 var _dragging: bool = false
 
