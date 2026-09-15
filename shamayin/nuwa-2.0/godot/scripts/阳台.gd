@@ -514,7 +514,7 @@ func _build_workzone() -> void:
 	# 斜顶整墙架函数(替换 _build_shelf_tower 段)——用 PowerShell 写入临时文件再拼
 	# 卡27: 西墙整面铺满, 上沿跟随梯形墙斜线收形
 func _wall_h_at(z: float) -> float:
-return H_N + (z + HALF_D) / (HALF_D * 2.0) * (H_S - H_N)
+	return H_N + (z + HALF_D) / (HALF_D * 2.0) * (H_S - H_N)
 
 func _build_shelf_tower() -> void:
 	var wall_x := -HALF_W + 0.14
