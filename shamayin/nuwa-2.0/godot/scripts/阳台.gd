@@ -115,14 +115,15 @@ func _build_shell() -> void:
 # ═══════════ 屋顶: 斜板(北厚重→南轻透) + 北段厚顶 ═══════════
 
 func _build_roof() -> void:
-	# 北段厚顶(卡29: 融山体的厚重后身)——北墙内 2.2m 一块平顶
-	var back := MeshInstance3D.new()
-	var bb := BoxMesh.new()
-	bb.size = Vector3(HALF_W * 2.0 + 0.4, 0.35, 2.2)
-	bb.material = _glow_mat(CEIL_BASE, GLOW_C, 0.55)
-	back.mesh = bb
-	back.position = Vector3(0, H_N + 0.02, -HALF_D + 1.1)   # 下贴北墙(消悬浮方块感)
-	add_child(back)
+	if density >= 1:   # 装修期: 山体厚重后身回来(盖房期极净)
+		# 北段厚顶(卡29: 融山体的厚重后身)——北墙内 2.2m 一块平顶
+		var back := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(HALF_W * 2.0 + 0.4, 0.35, 2.2)
+		bb.material = _glow_mat(CEIL_BASE, GLOW_C, 0.55)
+		back.mesh = bb
+		back.position = Vector3(0, H_N + 0.02, -HALF_D + 1.1)   # 下贴北墙(消悬浮方块感)
+		add_child(back)
 	# 主斜顶: 从北(H_N+2.2m 处上沿)升到南(H_S)——四块拼出天窗塔洞口(z 3.6~5.6, x -2.3~2.3)
 	# (15:16 修正: 屋顶开洞——天窗塔从洞里长出来, 室内仰望可见)
 	var st := SurfaceTool.new()
