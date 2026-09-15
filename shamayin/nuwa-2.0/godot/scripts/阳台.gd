@@ -461,7 +461,7 @@ func _build_sea() -> void:
 	# 海平线亮线(天青微光)
 	var horizon := MeshInstance3D.new()
 	var hb := BoxMesh.new()
-	hb.size = Vector2(900.0, 0.12)
+	hb.size = Vector3(900.0, 0.12, 0.12)   # BoxMesh.size 是 Vector3(海平线亮线: 宽×细高×薄深)
 	var hm := StandardMaterial3D.new()
 	hm.albedo_color = Color(0.55, 0.62, 0.70)
 	hm.emission_enabled = true
