@@ -121,7 +121,7 @@ func _build_roof() -> void:
 	bb.size = Vector3(HALF_W * 2.0 + 0.4, 0.35, 2.2)
 	bb.material = _glow_mat(CEIL_BASE, GLOW_C, 0.55)
 	back.mesh = bb
-	back.position = Vector3(0, H_N + 0.17, -HALF_D + 1.1)
+	back.position = Vector3(0, H_N + 0.02, -HALF_D + 1.1)   # 下贴北墙(消悬浮方块感)
 	add_child(back)
 	# 主斜顶: 从北(H_N+2.2m 处上沿)升到南(H_S)——四块拼出天窗塔洞口(z 3.6~5.6, x -2.3~2.3)
 	# (15:16 修正: 屋顶开洞——天窗塔从洞里长出来, 室内仰望可见)
@@ -168,31 +168,32 @@ func _build_roof() -> void:
 	sky.rotation_degrees.x = -68.0   # 近乎贴合斜顶
 	sky.position = Vector3(-4.2, th + 0.1, tz)
 	add_child(sky)
-	# 星点(12 粒月白, 确定性散布)
-	var rng := 17
-	for i in range(12):
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var sx := -4.2 + float(rng % 220) / 100.0 - 1.1
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var sz := tz + float(rng % 180) / 100.0 - 0.9
-		var star := MeshInstance3D.new()
-		var ss := SphereMesh.new()
-		ss.radius = 0.016 + float(i % 3) * 0.004
-		ss.height = 0.06
-		var stm := StandardMaterial3D.new()
-		stm.albedo_color = Color(0.84, 0.88, 0.92)
-		stm.emission_enabled = true
-		stm.emission = Color(0.84, 0.90, 0.94)
-		stm.emission_energy_multiplier = 1.3
-		stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ss.material = stm
-		star.mesh = ss
-		star.position = Vector3(sx, th + 0.05, sz)
-		add_child(star)
+	if density >= 1:
+		# 星点(12 粒月白, 确定性散布)
+		var rng := 17
+		for i in range(12):
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var sx := -4.2 + float(rng % 220) / 100.0 - 1.1
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var sz := tz + float(rng % 180) / 100.0 - 0.9
+			var star := MeshInstance3D.new()
+			var ss := SphereMesh.new()
+			ss.radius = 0.016 + float(i % 3) * 0.004
+			ss.height = 0.06
+			var stm := StandardMaterial3D.new()
+			stm.albedo_color = Color(0.84, 0.88, 0.92)
+			stm.emission_enabled = true
+			stm.emission = Color(0.84, 0.90, 0.94)
+			stm.emission_energy_multiplier = 1.3
+			stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ss.material = stm
+			star.mesh = ss
+			star.position = Vector3(sx, th + 0.05, sz)
+			add_child(star)
 
-# ═══════════ 尖角: 刺向天空(卡32) ═══════════
+	# ═══════════ 尖角: 刺向天空(卡32) ═══════════
 
-# 天窗塔 v3 函数段(三棱柱皇冠明珠+折光柱+晨昏彩虹)——替换 _build_spike 到 _roof_y 前
+	# 天窗塔 v3 函数段(三棱柱皇冠明珠+折光柱+晨昏彩虹)——替换 _build_spike 到 _roof_y 前
 func _build_spike() -> void:
 	# 天窗塔 v3(卡33: 皇冠明珠——塔顶三棱柱 + 折光柱 + 晨昏彩虹)
 	# 塔身: 四坡方塔(穿屋面, 底 5.9 屋内可见)
@@ -326,27 +327,28 @@ func _build_spike() -> void:
 	rainbow.position = Vector3(0.4, 0.02, 1.0)
 	add_child(rainbow)
 	_rainbow_mat = rm
-	# 星点(6 粒)
-	var rng := 29
-	for i: int in range(6):
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var sx := float(rng % 160) / 100.0 - 0.8
-		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var sz := 4.6 + float(rng % 40) / 100.0 - 0.2
-		var star := MeshInstance3D.new()
-		var ss := SphereMesh.new()
-		ss.radius = 0.02
-		ss.height = 0.04
-		var stm := StandardMaterial3D.new()
-		stm.albedo_color = Color(0.84, 0.88, 0.92)
-		stm.emission_enabled = true
-		stm.emission = Color(0.84, 0.90, 0.94)
-		stm.emission_energy_multiplier = 1.3
-		stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		ss.material = stm
-		star.mesh = ss
-		star.position = Vector3(sx, y1 + 0.25, sz)
-		add_child(star)
+	if density >= 1:
+		# 星点(6 粒)
+		var rng := 29
+		for i: int in range(6):
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var sx := float(rng % 160) / 100.0 - 0.8
+			rng = (rng * 1103515245 + 12345) & 0x7fffffff
+			var sz := 4.6 + float(rng % 40) / 100.0 - 0.2
+			var star := MeshInstance3D.new()
+			var ss := SphereMesh.new()
+			ss.radius = 0.02
+			ss.height = 0.04
+			var stm := StandardMaterial3D.new()
+			stm.albedo_color = Color(0.84, 0.88, 0.92)
+			stm.emission_enabled = true
+			stm.emission = Color(0.84, 0.90, 0.94)
+			stm.emission_energy_multiplier = 1.3
+			stm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ss.material = stm
+			star.mesh = ss
+			star.position = Vector3(sx, y1 + 0.25, sz)
+			add_child(star)
 
 # 主斜顶面高度(屋顶几何统一来源: 北 -3.3 处 3.7 → 南 5.5 处 7.8)
 func _roof_y(z: float) -> float:
@@ -355,18 +357,19 @@ func _roof_y(z: float) -> float:
 # ═══════════ 契约壁(北·压低): 名牌 + 三通道文字流(适配 3.4) ═══════════
 
 func _build_contract_wall() -> void:
-	var nameplate := Label3D.new()
-	nameplate.text = "拾 光"
-	nameplate.font_size = 40
-	nameplate.modulate = Color(0.86, 0.80, 0.62)
-	nameplate.position = Vector3(-HALF_W + 1.3, 1.05, -HALF_D + 0.25)
-	add_child(nameplate)
-	var door_lamp := OmniLight3D.new()
-	door_lamp.position = Vector3(-HALF_W + 1.3, 1.5, -HALF_D + 0.4)
-	door_lamp.omni_range = 1.6
-	door_lamp.light_color = Color(0.9, 0.78, 0.55)
-	door_lamp.light_energy = 0.5
-	add_child(door_lamp)
+	if density >= 1:   # 名牌+门牌灯(装修期回来)
+		var nameplate := Label3D.new()
+		nameplate.text = "拾 光"
+		nameplate.font_size = 40
+		nameplate.modulate = Color(0.86, 0.80, 0.62)
+		nameplate.position = Vector3(-HALF_W + 1.3, 1.05, -HALF_D + 0.25)
+		add_child(nameplate)
+		var door_lamp := OmniLight3D.new()
+		door_lamp.position = Vector3(-HALF_W + 1.3, 1.5, -HALF_D + 0.4)
+		door_lamp.omni_range = 1.6
+		door_lamp.light_color = Color(0.9, 0.78, 0.55)
+		door_lamp.light_energy = 0.5
+		add_child(door_lamp)
 	if density >= 1:
 		# 文字流(压低的温馨尺度: 0.6~2.9)
 		var chans := [
