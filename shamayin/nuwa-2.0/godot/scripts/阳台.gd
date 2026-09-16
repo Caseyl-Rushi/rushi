@@ -60,9 +60,9 @@ var _environment: Node3D
 
 # ── 相机 ──
 var _cam: Camera3D
-var _cam_pos := Vector3(0, 2.6, 40.0)   # 开局: 海上坐姿高度, 朝北望山观房(感受三的预览)
-var _yaw: float = 180.0                 # 朝 +z 转 180 = 朝 -z 北? 不——见 _setup_camera 注释
-var _pitch: float = -2.0
+var _cam_pos := Vector3(0, 8.0, 11.0)   # v10.1: 坐在平台上(居住者视角——不是海上回望)
+var _yaw: float = 180.0                 # v10.1: 朝南(+z 海)——本工程约定 rotation.y=180(学费14)
+var _pitch: float = -6.0   # 微俯——坐姿看海面
 var _dragging: bool = false
 var _snap_tween: Tween = null
 
