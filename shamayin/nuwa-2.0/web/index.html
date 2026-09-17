@@ -42,6 +42,7 @@
   .viewport {
     position: fixed; inset: 0;
     perspective: var(--p);
+    transition: perspective .5s cubic-bezier(0.25, 0.8, 0.35, 1);
     perspective-origin: 50% 50%;
     overflow: hidden;
     cursor: grab;
@@ -146,6 +147,7 @@
 </div>
 
 <div class="caption" id="cap">契约壁</div>
+<div id="dbg" style="position:fixed;top:64px;left:0;right:0;text-align:center;font-size:14px;color:#b23a2e;letter-spacing:.2em;pointer-events:none;opacity:0;z-index:9">…</div>
 <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
 <div class="hint" id="hint">拖动看墙 · 按住滑动转盒</div>
 
@@ -166,9 +168,9 @@
   let P_WALL = 0, P_ROOM = 0;   // 两态透视(wall 近墙/room 墙远——投影变小)
   function computeSizes() {
     const mx = Math.max(window.innerWidth, window.innerHeight);
-    RET = Math.round(mx * 0.315);        // room 后退量(v0.7: 配 p0.62/S0.5 → 墙90%屏, 两侧共露恰1/10)
+    RET = Math.round(mx * 0.315);        // (退役保留) room 后退量——v0.8 不再用
     P_WALL = Math.round(mx * 0.8);
-    P_ROOM = Math.round(mx * 0.5);
+    P_ROOM = Math.round(mx * 0.627);     // room 透视(数学解: 投影90.6%屏, 两侧共露十分之一)
     const r = document.documentElement.style;
     r.setProperty('--p', P_WALL + 'px');
     r.setProperty('--a', Math.round(mx * 3.32) + 'px');
@@ -197,14 +199,15 @@
     el.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.s})`;
   }
 
+  let T_S = 0.84, T_R = 0;   // room 收缩(实测标定: S=0.84 → 前墙 ~90% 屏)
   function applyWorld() {
+    // v0.9: room = 透视切换 + 可选 scale/translateZ(参数扫描标定中)
+    document.documentElement.style.setProperty('--p',
+      (mode === 'room' ? P_ROOM : P_WALL) + 'px');
     if (mode === 'room') {
-      // v0.7: 墙缩到 95% 屏宽——两侧各露 1/20(共十分之一); p=0.62mx+S0.5+RET0.25mx
-      document.documentElement.style.setProperty('--p', P_ROOM + 'px');
-      world.style.transform = `translateZ(${-RET}px) scale(0.5) rotateY(${rotY}deg)`;
+      world.style.transform = `scale(${T_S}) translateZ(${-T_R}px) rotateY(${rotY}deg)`;
     } else {
-      document.documentElement.style.setProperty('--p', P_WALL + 'px');
-      world.style.transform = `translateZ(0px) rotateY(${rotY}deg)`;
+      world.style.transform = `rotateY(${rotY}deg)`;
     }
   }
 
@@ -360,10 +363,29 @@
     }
   });
 
+  // debug 参数显示(带 hash 时亮出几何实测)
+  const dbg = document.getElementById('dbg');
+  function showDbg() {
+    const mx = Math.max(window.innerWidth, window.innerHeight);
+    const a = Math.round(mx * 3.32);
+    const proj = Math.round(2 * (a / 4) * P_ROOM / (a / 4 + RET));
+    const m = getComputedStyle(world).transform;
+    const pv = getComputedStyle(vp).perspective;
+    const fm = getComputedStyle(document.querySelector('.face.front')).transform;
+    dbg.textContent = 'p=' + pv + ' a=' + a + ' | faceM=' + fm.slice(0, 80);
+    dbg.style.opacity = location.hash ? 1 : 0;
+  }
+
   // 测试锚: #room(转盒层) #rot45 #rot90(工作面)
-  if (location.hash === '#room') { mode = 'room'; document.body.classList.add('room'); applyWorld(); }
-  else if (location.hash === '#rot45') { mode = 'room'; document.body.classList.add('room'); rotY = 45; applyWorld(); }
-  else if (location.hash === '#rot90') { mode = 'room'; document.body.classList.add('room'); rotY = 90; applyWorld(); }
+  // #t?s=&r= 参数扫描锚 / #room / #rot45 / #rot90
+  const hm = location.hash.match(/^#t\?s=([0-9.]+)&r=([0-9]+)$/);
+  if (hm) {
+    mode = 'room'; document.body.classList.add('room'); vp.style.transition = 'none';
+    T_S = parseFloat(hm[1]); T_R = parseInt(hm[2]);
+    applyWorld(); showDbg();
+  } else if (location.hash === '#room') { mode = 'room'; document.body.classList.add('room'); vp.style.transition = 'none'; applyWorld(); showDbg(); }
+  else if (location.hash === '#rot45') { mode = 'room'; vp.style.transition = 'none'; document.body.classList.add('room'); rotY = 45; applyWorld(); }
+  else if (location.hash === '#rot90') { mode = 'room'; vp.style.transition = 'none'; document.body.classList.add('room'); rotY = 90; applyWorld(); }
   else applyWorld();
 </script>
 </body>
