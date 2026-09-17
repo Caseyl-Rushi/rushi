@@ -5,406 +5,327 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>如是 · 阳台</title>
 <style>
-  /* ═══════════════════════════════════════════
-     如是 · 阳台 v0.2 — 盒中人(内部视角)
-     核心模型(Casey 12:46 定稿): 人始终在立方体内部, 立方体围着人转
-     ── 常态: 一面墙满屏, 拖动=在墙上平移, 滚轮/双指=在墙上缩放
-     ── 长按 300ms: 触发"盒子特效"——四面墙外推, 露出盒形
-     ── 盒形中滑动: 盒子绕人旋转, 松手按力度惯性多转 1~2 面, 吸附落定
-     古法四律: 尺寸由 --unit/短边推导 / φ 与对角线定位置 / 辅助线是图纸的一部分 / 朱红一屏一处
-     ═══════════════════════════════════════════ */
-  :root {
-    /* 九色(宪法) — 玄为底, 拓黄为声, 天青为线, 月白为字, 朱红唯一 */
-    --bg: #1c1917;                 /* 玄(暖墨) */
-    --face-bg: #242120;
-    --face-border: rgba(93, 127, 150, .38);   /* 天青淡线 */
-    --text: #d9d0c1;               /* 月白(暖) */
-    --accent: #c8a86b;             /* 拓黄 */
-    --赭石: #9b7a56;
-    --朱红: #b23a2e;
-    --dim: #6a5f52;
-    --perspective: 800px;
-    --d: 800px;
-    --wall-size: 1600px;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    overflow: hidden;
-    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
-    color: var(--text);
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: none;
-  }
+/* ═══════════════════════════════════════════
+   如是 · 阳台 v0.1 — 四方盒子(尺规版)
+   古法四律: 只用面 / 尺寸由 --unit 推导 / 位置由 φ 与对角线定 / 辅助线是图纸的一部分
+   朱红一屏一处: 底部指示器的当前点(心跳位)
+   ═══════════════════════════════════════════ */
+:root {
+  /* 规(基准单位)与矩(推导尺寸)——改一处, 全图重排 */
+  --unit: calc(var(--face) / 3);       /* 单位模数(由面推导——面为矩, 单位为分) */
+  --face: min(44vmin, 380px);          /* 盒面边长(屏高近半——主体当担) */
+  --phi: 1.618;                        /* 黄金比 */
+  --r: calc(var(--face) / 2);          /* 半径 = 面一半(立方体) */
+  /* 九色(2026-09-12 宪法) */
+  --月白: #edeee9;  --天青: #5d7f96;  --玄: #26272a;
+  --拓黄: #c8a86b;  --藤黄: #d9b64c;  --靛蓝: #2b4a68;
+  --赭石: #9b7a56;  --紫棠: #56425e;  --朱红: #b23a2e;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--月白);
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  color: var(--玄);
+  touch-action: none;            /* 手势全归我们管 */
+  -webkit-user-select: none; user-select: none;
+}
 
-  .viewport {
-    position: fixed;
-    inset: 0;
-    perspective: var(--perspective);
-    perspective-origin: 50% 50%;
-    overflow: hidden;
-  }
+/* ── 舞台(透视) ── */
+.stage {
+  position: fixed; inset: 0;
+  perspective: calc(var(--face) * 3.6);   /* 透视距离=3.6倍边(更明显的持握透视) */
+  display: grid; place-items: center;
+  cursor: grab;
+}
+.stage.grabbing { cursor: grabbing; }
 
-  .world {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0;
-    height: 0;
-    transform-style: preserve-3d;
-    transform: rotateY(0deg);
-    will-change: transform;
-  }
+/* ── 盒子(四层嵌套: 缩放→持握倾角→旋转→盒子→面) ── */
+.zoomer { transition: transform .28s ease; transform-style: preserve-3d; }
+/* 持握倾角: 盒子永远微微托在手里——任何时刻看得见顶棱与侧棱, 不读成卡片 */
+.tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(11deg) rotateY(-17deg);
+}
+.spinner {
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.22, .9, .3, 1);   /* 快滑旋转动画 */
+}
+.spinner.free { transition: none; }        /* 拖拽跟手时不受过渡 */
+.cube {
+  width: var(--face); height: var(--face);
+  transform-style: preserve-3d;
+  position: relative;
+}
+.cube::after {          /* 落地影: 盒子被托住的重量感 */
+  content: ""; position: absolute; left: -2%; right: -2%; bottom: calc(var(--unit) * -0.3);
+  height: calc(var(--unit) * 0.42);
+  background: radial-gradient(ellipse at center, rgba(38,39,42,0.26), rgba(38,39,42,0.07) 55%, transparent 75%);
+  transform: rotateX(90deg) translateZ(calc(var(--r) * -1.03));
+  filter: blur(6px);
+}
 
-  .wall {
-    position: absolute;
-    left: calc(var(--wall-size) / -2);
-    top: calc(var(--wall-size) / -2);
-    width: var(--wall-size);
-    height: var(--wall-size);
-    background:
-      /* 辅助线是图纸的一部分: 对角线 + φ 线(天青, 极淡) */
-      linear-gradient(to top right, transparent calc(50% - .5px), rgba(93,127,150,.12) 50%, transparent calc(50% + .5px)),
-      linear-gradient(to bottom left, transparent calc(50% - .5px), rgba(93,127,150,.09) 50%, transparent calc(50% + .5px)),
-      linear-gradient(to top, transparent 0, transparent calc(61.8% - .5px), rgba(93,127,150,.16) calc(61.8% - .5px), rgba(93,127,150,.16) calc(61.8% + .5px), transparent calc(61.8% + .5px)),
-      var(--face-bg);
-    border: 1px solid var(--face-border);
-    backface-visibility: hidden;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-  }
+/* ── 面(共用图纸底) ── */
+.face {
+  position: absolute; inset: 0;
+  /* 纸厚暗缘: 面在侧面时露出的"厚度" */
+  --edge-l: rgba(120,118,110,.55);
+  --edge-r: rgba(160,158,148,.4);
+  background:
+    /* 辅助线是图纸的一部分: 对角线(天青 7%) + φ 横线 */
+    linear-gradient(to top right, transparent calc(50% - .5px), rgba(93,127,150,.17) 50%, transparent calc(50% + .5px)),
+    linear-gradient(to top, transparent 0, transparent calc(61.8% - .5px), rgba(93,127,150,.19) calc(61.8% - .5px), rgba(93,127,150,.19) calc(61.8% + .5px), transparent calc(61.8% + .5px)),
+    linear-gradient(165deg, rgba(255,255,255,.92) 0%, rgba(250,248,242,.72) 55%, rgba(236,234,225,.5) 100%),
+    repeating-linear-gradient(0deg, rgba(93,127,150,.028) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 58%, rgba(93,127,150,.08) 100%));
+  border: 1px solid rgba(93,127,150,.6);
+  outline: 1px solid rgba(255,255,255,.8); outline-offset: -3px;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.65), inset -1px 0 0 rgba(93,127,150,.28), 0 0 0 1px rgba(237,238,233,.9) inset;
+  backface-visibility: hidden;
+  display: grid;
+  padding: calc(var(--unit) * .42);
+}
+/* 面的朝向与深度(立方体: 转90°+推半边) */
+.face.f0 { transform: rotateY(  0deg) translateZ(var(--r)); }
+.face.f1 { transform: rotateY( 90deg) translateZ(var(--r)); }
+.face.f2 { transform: rotateY(180deg) translateZ(var(--r)); }
+.face.f3 { transform: rotateY(270deg) translateZ(var(--r)); }
 
-  .wall.front { transform: translateZ(calc(var(--d) * -1)); }
-  .wall.back  { transform: translateZ(var(--d)); }   /* 法线朝人(正面)——文字不镜像 */
-  .wall.left  { transform: rotateY(90deg) translateZ(calc(var(--d) * -1)); }
-  .wall.right { transform: rotateY(-90deg) translateZ(calc(var(--d) * -1)); }
+/* 面标注(右下角小字: 面名+模数——作图痕迹) */
+.tag {
+  position: absolute; right: calc(var(--unit) * .3); bottom: calc(var(--unit) * .24);
+  font-size: calc(var(--unit) * .16); letter-spacing: .18em;
+  color: rgba(93,127,150,.85);
+}
 
-  /* 盒子模式: 墙往外推, 露出空间——盒子特效 */
-  body.box-mode .wall.front { transform: translateZ(calc(var(--d) * -1.5)); }
-  body.box-mode .wall.back  { transform: translateZ(calc(var(--d) * 1.5)); }
-  body.box-mode .wall.left  { transform: rotateY(90deg) translateZ(calc(var(--d) * -1.5)); }
-  body.box-mode .wall.right { transform: rotateY(-90deg) translateZ(calc(var(--d) * -1.5)); }
+/* ── 面0 阳台面: 一条地平线在 φ 高度, 之下留白 ── */
+.f0 .horizon {
+  position: absolute; left: 0; right: 0; top: 61.8%;
+  height: 1px; background: var(--天青); opacity: .8;
+}
+.f0 .horizon::after {              /* 地平线上的点(太阳位置=φ×φ, 对角线交点) */
+  content: ""; position: absolute; left: 61.8%; top: -2.5px;
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--赭石); opacity: .75;
+}
+.f0 .hint {
+  position: absolute; left: calc(var(--unit) * .3); bottom: calc(var(--unit) * .24);
+  font-size: calc(var(--unit) * .16); letter-spacing: .18em;
+  color: rgba(93,127,150,.85);
+}
+.f0 .tide {                       /* 潮平标注: 线右端小字(作图痕迹, 不与顶部重复) */
+  position: absolute; right: calc(var(--unit) * .3); top: calc(61.8% + .5em);
+  font-size: calc(var(--unit) * .14); letter-spacing: .16em;
+  color: rgba(93,127,150,.7);
+}
 
-  /* 墙内内容容器: 常态下的平移/缩放作用在这层 */
-  .inner {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-    transform: translate(0px, 0px) scale(1);
-    transition: transform .18s ease-out;
-    will-change: transform;
-  }
-  .inner.live { transition: none; }
+/* ── 面1 契约壁: 只输出的一句, 呼吸 ── */
+.f1 { place-items: center; background:
+    linear-gradient(to top right, transparent calc(50% - .4px), rgba(93,127,150,.10) 50%, transparent calc(50% + .4px)),
+    linear-gradient(to bottom, rgba(43,74,104,.06), transparent 38%),
+    rgba(255,255,255,.72); }
+.f1 .breath {
+  width: 100%;
+  text-align: center;
+  font-size: calc(var(--unit) * .34);
+  line-height: 2.1; letter-spacing: .14em;
+  color: var(--玄);
+  opacity: .88;
+  animation: breathe 6.4s ease-in-out infinite;   /* 若隐若现的呼吸 */
+}
+.f1 .breath em { font-style: normal; border-bottom: 1px solid rgba(93,127,150,.45); padding-bottom: .25em; }
+@keyframes breathe { 0%,100% { opacity: .30; } 50% { opacity: .95; } }
 
-  /* ── 面: 契约壁(只输出, 呼吸) ── */
-  .w-contract .breath {
-    text-align: center;
-    font-size: calc(min(100vw, 100vh) * .030);
-    line-height: 2.2;
-    letter-spacing: .16em;
-    opacity: .85;
-    animation: breathe 6.4s ease-in-out infinite;
-  }
-  .w-contract .breath em { font-style: normal; color: var(--accent); }
-  @keyframes breathe { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+/* ── 面2 工作面: φ 网格骨架(待装修的案台) ── */
+.f2 .desk {
+  position: absolute; left: 8%; right: 8%; top: 61.8%; bottom: 12%;
+  border: 1px solid rgba(93,127,150,.55);
+  background:
+    linear-gradient(to right, transparent calc(38.2% - .4px), rgba(93,127,150,.14) calc(38.2% - .4px), rgba(93,127,150,.14) calc(38.2% + .4px), transparent calc(38.2% + .4px)),
+    linear-gradient(to bottom, transparent calc(50% - .4px), rgba(93,127,150,.14) calc(50% - .4px), rgba(93,127,150,.14) calc(50% + .4px), transparent calc(50% + .4px));
+}
+.f2 .desk .ledger {              /* 案上的一行字(工作面占位) */
+  position: absolute; left: calc(38.2% + 1em); top: 1em;
+  font-size: calc(var(--unit) * .18); letter-spacing: .22em; color: rgba(38,39,42,.62);
+}
 
-  /* ── 面: 阳台面(一条地平线在 61.8%, 赭点) ── */
-  .w-balcony .horizon {
-    position: absolute; left: 10%; right: 10%; top: 61.8%;
-    height: 1px; background: var(--face-border);
-  }
-  .w-balcony .horizon::after {
-    content: ""; position: absolute; left: 61.8%; top: -3px;
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--赭石); opacity: .85;
-  }
-  .w-balcony .sea-note {
-    position: absolute; right: 14%; top: calc(61.8% + 1.2em);
-    font-size: calc(min(100vw, 100vh) * .014);
-    letter-spacing: .3em; color: var(--dim);
-  }
+/* ── 面3 留白角落: 几乎全空(留白即内容) ── */
+.f3 .corner {
+  position: absolute; left: calc(var(--unit) * .3); top: calc(var(--unit) * .26);
+  font-size: calc(var(--unit) * .16); letter-spacing: .18em;
+  color: rgba(93,127,150,.85);
+}
 
-  /* ── 面: 工作面(案台 38.2% 分格) ── */
-  .w-desk .desk {
-    position: absolute; left: 12%; right: 12%; top: 38.2%; bottom: 14%;
-    border: 1px solid var(--face-border);
-    background:
-      linear-gradient(to right, transparent calc(38.2% - .5px), rgba(93,127,150,.12) calc(38.2% - .5px), rgba(93,127,150,.12) calc(38.2% + .5px), transparent calc(38.2% + .5px)),
-      linear-gradient(to bottom, transparent calc(50% - .5px), rgba(93,127,150,.12) calc(50% - .5px), rgba(93,127,150,.12) calc(50% + .5px), transparent calc(50% + .5px));
-  }
-  .w-desk .ledger {
-    position: absolute; left: 2em; top: 1.6em;
-    font-size: calc(min(100vw, 100vh) * .016);
-    letter-spacing: .3em; color: var(--dim);
-  }
+/* ── 顶部当前面名(切换淡入淡出) ── */
+.caption {
+  position: fixed; top: max(3.4vmin, 18px); left: 0; right: 0;
+  text-align: center; font-size: max(1.8vmin, 12px);
+  letter-spacing: .5em; text-indent: .5em;
+  color: rgba(38,39,42,.66);
+  transition: opacity .3s ease;
+}
 
-  /* ── 面: 留白角落(几乎全空) ── */
-  .w-blank .corner {
-    position: absolute; left: 8%; top: 7%;
-    font-size: calc(min(100vw, 100vh) * .016);
-    letter-spacing: .4em; color: var(--dim);
-    opacity: .8;
-  }
-
-  /* 面标注(右下, 作图痕迹) */
-  .mark {
-    position: absolute; right: 6%; bottom: 6%;
-    font-size: calc(min(100vw, 100vh) * .014);
-    letter-spacing: .3em;
-    color: rgba(93, 127, 150, .55);
-  }
-
-  /* 顶部当前面名 */
-  .caption {
-    position: fixed; top: max(3.4vmin, 18px); left: 0; right: 0;
-    text-align: center; font-size: max(1.8vmin, 13px);
-    letter-spacing: .5em; text-indent: .5em;
-    color: rgba(217, 208, 193, .72);
-    transition: opacity .3s ease;
-    pointer-events: none;
-  }
-
-  /* 底部指示器: 四点, 当前=朱红(全屏唯一心跳) */
-  .dots {
-    position: fixed; bottom: max(3.6vmin, 20px); left: 0; right: 0;
-    display: flex; justify-content: center; gap: max(2.4vmin, 13px);
-    pointer-events: none;
-  }
-  .dots i {
-    width: 6px; height: 6px; border-radius: 50%;
-    background: rgba(93, 127, 150, .38);
-    transition: transform .3s ease, background .3s ease;
-  }
-  .dots i.on { background: var(--朱红); transform: scale(1.55); }
-
-  .hint {
-    position: fixed;
-    bottom: max(8.5vmin, 52px);
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: max(1.4vmin, 10px);
-    color: var(--dim);
-    letter-spacing: 0.3em;
-    pointer-events: none;
-    transition: opacity 0.4s;
-    white-space: nowrap;
-  }
-  body.box-mode .hint { opacity: 0; }
+/* ── 底部指示器(四点; 当前=朱红, 全屏唯一心跳) ── */
+.dots {
+  position: fixed; bottom: max(3.6vmin, 20px); left: 0; right: 0;
+  display: flex; justify-content: center; gap: max(2.2vmin, 12px);
+}
+.dots i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(93,127,150,.4);
+  transition: transform .3s ease, background .3s ease;
+}
+.dots i.on { background: var(--朱红); transform: scale(1.5); }
 </style>
 </head>
 <body>
-<div class="viewport">
-  <div class="world" id="world">
-    <div class="wall front"><div class="inner">
-      <div class="w-contract" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
-        <div class="breath">即时现在就死掉，<br>我也<em>活过</em>了。</div>
+
+<div class="caption" id="cap">阳台面</div>
+
+<div class="stage" id="stage">
+  <div class="zoomer" id="zoomer">
+   <div class="tilt">
+    <div class="spinner" id="spinner">
+      <div class="cube">
+
+        <!-- 面0 阳台面: 一条地平线 -->
+        <section class="face f0">
+          <div class="horizon"></div>
+          <span class="tide">潮平 · 0.618</span>
+          <span class="tag">面0 · 1 : 1.618</span>
+        </section>
+
+        <!-- 面1 契约壁: 呼吸的一句(只输出) -->
+        <section class="face f1">
+          <div class="breath">即时现在就死掉，<br>我也<em>活过</em>了。</div>
+          <span class="tag">契约壁 · φ = 1.618</span>
+        </section>
+
+        <!-- 面2 工作面: 案台骨架 -->
+        <section class="face f2">
+          <div class="desk">
+            <span class="ledger">工作面 · 案台待铺纸</span>
+          </div>
+          <span class="tag">面2 · 案 1 : 1</span>
+        </section>
+
+        <!-- 面3 留白角落: 空白 -->
+        <section class="face f3">
+          <span class="corner">留白角落</span>
+          <span class="tag">面3 · 虚 1 : 0</span>
+        </section>
+
       </div>
-      <span class="mark">契约壁 · φ</span>
-    </div></div>
-    <div class="wall right"><div class="inner">
-      <div class="w-desk" style="position:absolute;inset:0;">
-        <div class="desk"><span class="ledger">工作面 · 案台待铺纸</span></div>
-      </div>
-      <span class="mark">工作面 · 案 1:1</span>
-    </div></div>
-    <div class="wall back"><div class="inner">
-      <div class="w-balcony" style="position:absolute;inset:0;">
-        <div class="horizon"></div>
-        <span class="sea-note">潮平 · 0.618</span>
-      </div>
-      <span class="mark">阳台面 · 1:1.618</span>
-    </div></div>
-    <div class="wall left"><div class="inner">
-      <div class="w-blank" style="position:absolute;inset:0;">
-        <span class="corner">留白角落</span>
-      </div>
-      <span class="mark">留白 · 虚</span>
-    </div></div>
+    </div>
+   </div>
   </div>
 </div>
 
-<div class="caption" id="cap">契约壁</div>
 <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
-<div class="hint" id="hint">轻触滑动 · 长按见盒</div>
 
 <script>
-  /* ═══════════════ 盒中人 · 手势系统 ═══════════════
-     常态: 拖动=墙面平移 / 滚轮·双指=墙面缩放
-     长按 300ms: 盒子特效(四面墙外推)
-     盒中滑动: 旋转世界(人不动, 盒子转)
-     松手: 惯性决定多转 0~2 面 → 吸附 90° 落定
-     ═══════════════════════════════════════════════ */
-  const world = document.getElementById('world');
-  const cap = document.getElementById('cap');
-  const dots = document.querySelectorAll('#dots i');
-  const hint = document.getElementById('hint');
-  const NAMES = ['契约壁', '工作面', '阳台面', '留白角落'];
-  const inners = document.querySelectorAll('.inner');
+/* ═══════════════ 四方盒子手势系统 ═══════════════
+   慢拖: 跟手预览(把玩) | 松手: 吸附最近面
+   快滑: 缩→转90°→回弹(盒子在手里翻面)
+   滚轮/双指: 端详缩放
+   ═══════════════════════════════════════════════ */
+const stage = document.getElementById("stage");
+const zoomer = document.getElementById("zoomer");
+const spinner = document.getElementById("spinner");
+const dots = document.querySelectorAll("#dots i");
+const cap = document.getElementById("cap");
+const NAMES = ["阳台面", "契约壁", "工作面", "留白角落"];
 
-  // 尺寸动态计算(短边为规: 透视距=短边, 墙=2×短边——Casey 参考码原法)
-  function computeSizes() {
-    const short = Math.min(window.innerWidth, window.innerHeight);
-    const root = document.documentElement.style;
-    root.setProperty('--perspective', short + 'px');
-    root.setProperty('--d', short + 'px');
-    root.setProperty('--wall-size', (short * 2) + 'px');
+let idx = 0;            // 当前朝向(0-3)
+let yaw = 0;            // 当前旋转角(度)
+let scale = 1;          // 端详缩放
+let dragging = false;
+let lastX = 0, lastT = 0, vel = 0;
+let busy = false;       // 动画中锁输入
+let pinchD = 0;
+
+const apply = () => {
+  spinner.style.transform = `rotateY(${yaw}deg)`;
+  zoomer.style.transform = `scale(${scale})`;
+};
+
+const setFace = (i) => {
+  idx = ((i % 4) + 4) % 4;
+  dots.forEach((d, k) => d.classList.toggle("on", k === idx));
+  cap.style.opacity = 0;
+  setTimeout(() => { cap.textContent = NAMES[idx]; cap.style.opacity = 1; }, 240);
+};
+
+/* 快滑动画: 略缩 → 转 90° → 回弹(就像盒子翻了一个面) */
+const flick = (dir) => {
+  busy = true;
+  zoomer.style.transform = `scale(${scale * 0.82})`;       // ① 画面略缩小
+  setTimeout(() => {
+    idx += dir;
+    yaw -= dir * 90;                                       // ② 盒子转一个面
+    setFace(idx);
+    setTimeout(() => {
+      zoomer.style.transform = `scale(${scale})`;          // ③ 回到正常
+      setTimeout(() => { busy = false; }, 300);
+    }, 460);
+  }, 170);
+};
+
+/* 松手: 吸附最近面(慢操作的落定) */
+const settle = () => {
+  const target = Math.round(yaw / 90) * 90;
+  yaw = target;
+  spinner.classList.remove("free");
+  apply();
+  setFace(-Math.round(target / 90));
+};
+
+stage.addEventListener("pointerdown", (e) => {
+  if (busy) return;
+  dragging = true; stage.classList.add("grabbing");
+  lastX = e.clientX; lastT = performance.now(); vel = 0;
+  spinner.classList.add("free");
+});
+window.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dt = performance.now() - lastT;
+  if (dt > 0) vel = dx / dt;             // 速度(px/ms)——快滑判定
+  yaw += dx * 0.28;                      // 跟手
+  apply();
+  lastX = e.clientX; lastT = performance.now();
+});
+window.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false; stage.classList.remove("grabbing");
+  if (Math.abs(vel) > 0.55 && Math.abs(yaw - Math.round(yaw / 90) * 90) > 8) {
+    flick(vel < 0 ? 1 : -1);             // 快滑: 翻面动画
+  } else {
+    settle();                            // 慢松: 吸附
   }
-  computeSizes();
-  window.addEventListener('resize', computeSizes);
+});
 
-  // 状态
-  let rotation = 0;          // 世界累计角(90 的倍数落定)
-  let isHolding = false;     // 盒子模式
-  let holdTimer = null;
-  let startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0;
-  let vel = 0;               // 水平速度 px/ms(惯性用)
-  let moved = false;
+/* 端详缩放: 滚轮(桌面) */
+window.addEventListener("wheel", (e) => {
+  scale = Math.min(2.4, Math.max(0.65, scale * (e.deltaY > 0 ? 0.92 : 1.08)));
+  apply();
+}, { passive: true });
 
-  // 墙内容状态(每面墙独立平移/缩放)
-  const wstate = [{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1}];
-  const currentIdx = () => ((Math.round(-rotation / 90) % 4) + 4) % 4;
-
-  function applyInner(i, live) {
-    const el = inners[i];
-    if (live) el.classList.add('live'); else el.classList.remove('live');
-    const st = wstate[i];
-    el.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.s})`;
-  }
-
-  function setFace(i) {
-    dots.forEach((d, k) => d.classList.toggle('on', k === i));
-    cap.style.opacity = 0;
-    setTimeout(() => { cap.textContent = NAMES[i]; cap.style.opacity = 1; }, 240);
-  }
-
-  // 进入/退出盒子模式
-  function enterBox() {
-    if (isHolding) return;
-    isHolding = true;
-    document.body.classList.add('box-mode');
-    world.style.transition = 'none';
-  }
-
-  function exitBox() {
-    if (!isHolding) return;
-    isHolding = false;
-    document.body.classList.remove('box-mode');
-
-    // 惯性: 力度决定多转几面(0~2), 再吸附落定
-    let target = Math.round(rotation / 90) * 90;
-    const av = Math.abs(vel);
-    if (av > 0.45) {
-      const extra = av > 1.05 ? 2 : 1;
-      target += Math.sign(vel) * 90 * extra;
+/* 端详缩放: 双指(手机) */
+window.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                         e.touches[0].clientY - e.touches[1].clientY);
+    if (pinchD > 0) {
+      scale = Math.min(2.4, Math.max(0.65, scale * (d / pinchD)));
+      apply();
     }
-    rotation = target;
-    world.style.transition = 'transform 0.65s cubic-bezier(0.4, 0, 0.2, 1)';
-    world.style.transform = `rotateY(${rotation}deg)`;
-    setFace(currentIdx());
+    pinchD = d;
   }
+}, { passive: true });
+window.addEventListener("touchend", () => { pinchD = 0; });
 
-  function onDown(e) {
-    const p = e.touches ? e.touches[0] : e;
-    startX = p.clientX; startY = p.clientY;
-    lastX = p.clientX; lastY = p.clientY; lastT = performance.now();
-    vel = 0; moved = false;
-    clearTimeout(holdTimer);
-    holdTimer = setTimeout(enterBox, 300);
-  }
-
-  function onMove(e) {
-    const p = e.touches ? e.touches[0] : e;
-    const dxAll = p.clientX - startX;
-    const dyAll = p.clientY - startY;
-
-    if (!isHolding) {
-      // 常态: 位移超过容差 → 取消长按, 转为墙面平移
-      if (!moved && Math.hypot(dxAll, dyAll) > 6) {
-        clearTimeout(holdTimer);
-        moved = true;
-        inners[currentIdx()].classList.add('live');
-      }
-      if (moved) {
-        const i = currentIdx();
-        const st = wstate[i];
-        const lim = 260;
-        st.x = Math.max(-lim, Math.min(lim, st.x + (p.clientX - lastX)));
-        st.y = Math.max(-lim, Math.min(lim, st.y + (p.clientY - lastY)));
-        applyInner(i, true);
-        lastX = p.clientX; lastY = p.clientY;
-      }
-      return;
-    }
-
-    // 盒子模式: 滑动旋转世界
-    if (e.cancelable) e.preventDefault();
-    const now = performance.now();
-    const dt = now - lastT;
-    const mdx = p.clientX - lastX;
-    if (dt > 0) vel = mdx / dt;
-    rotation += mdx * (90 / 180);
-    world.style.transform = `rotateY(${rotation}deg)`;
-    lastX = p.clientX; lastY = p.clientY; lastT = now;
-  }
-
-  function onUp() {
-    clearTimeout(holdTimer);
-    if (isHolding) { exitBox(); return; }
-    // 常态松手: 墙面平移落定(带回弹过渡)
-    const i = currentIdx();
-    applyInner(i, false);
-  }
-
-  // 墙面缩放: 滚轮(桌面)
-  window.addEventListener('wheel', (e) => {
-    if (isHolding) return;
-    const i = currentIdx();
-    const st = wstate[i];
-    st.s = Math.min(2.4, Math.max(0.7, st.s * (e.deltaY > 0 ? 0.92 : 1.08)));
-    applyInner(i, false);
-  }, { passive: true });
-
-  // 墙面缩放: 双指(手机)
-  let pinchD = 0;
-  window.addEventListener('touchmove', (e) => {
-    if (isHolding) return;
-    if (e.touches.length === 2) {
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
-                           e.touches[0].clientY - e.touches[1].clientY);
-      if (pinchD > 0) {
-        const i = currentIdx();
-        wstate[i].s = Math.min(2.4, Math.max(0.7, wstate[i].s * (d / pinchD)));
-        applyInner(i, false);
-      }
-      pinchD = d;
-    }
-  }, { passive: true });
-  window.addEventListener('touchend', () => { pinchD = 0; });
-
-  document.addEventListener('touchstart', onDown, { passive: true });
-  document.addEventListener('touchmove', onMove, { passive: false });
-  document.addEventListener('touchend', onUp);
-  document.addEventListener('touchcancel', onUp);
-
-  document.addEventListener('mousedown', onDown);
-  document.addEventListener('mousemove', onMove);
-  document.addEventListener('mouseup', onUp);
-
-  // 键盘调试: 左右键直接翻面
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const dir = e.key === 'ArrowLeft' ? 1 : -1;
-      rotation += dir * 90;
-      world.style.transition = 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
-      world.style.transform = `rotateY(${rotation}deg)`;
-      setFace(currentIdx());
-    }
-  });
+apply();
 </script>
 </body>
 </html>
