@@ -1,63 +1,62 @@
-# 阳台.gd — G4 v11 造景先行（2026-09-16 11:51 Casey 定序：先造景，再盖楼）
+# 阳台.gd — G4 v12 照图施工（2026-09-17 Casey 手绘布景图·精确版）
 # ═══════════════════════════════════════════
-# 本版只有景: 底(海床)·山(从海里长出来)·海(平面+海平线+波纹+岛影)
-# 房子的一切已删除(基座/墙/楼梯/平台/脊线/明珠/折光/彩虹全删)
-# 造好景再谈楼——楼是景里的一个位置, 不是景的主角
-# 工程纪律保留: 材质工厂/节点分组/@export/命名/学费15(PlaneMesh零旋转)
+# 依据: Casey 手绘布景图(侧视+正视) + 文字说明(权威)
+#   坐北朝南(垂直面=北=背海, 斜面=南=面海)
+#   100m立方空间 / 海床10m / 海水30m(水面y=40) / 山高60m(水下30+水上30, 顶y=70)
+#   山体: 单坡直角梯形, 下宽30m→上宽20m, 直线坡
+#   房: 山露出水面中心(y≈55)——本版不建房, 只立景
+# 纪律: 照图施工, 不加想象 / PlaneMesh零旋转 / 节点命名 / @export
 # ═══════════════════════════════════════════
 extends Node3D
 
-# ── 景观几何 ──
-const SEA_Y := 0.5         # 海平面(抬离山脚——水面盖住山脚一部分)
-const MTN_BOTTOM := -20.0  # 山底(水下 20m——山从海里长出来)
-const MTN_TOP := 46.0      # 山顶
-const MTN_R := 80.0        # 山底半径
+# ── 图纸常量(10px=1m, 图左下=世界中心) ──
+const SPACE := 100.0        # 场景边长
+const BED_H := 10.0         # 海床厚(图: 底部10m)
+const SEA_TOP := 40.0       # 水面高(海床10+海水30)
+const MTN_BASE := 10.0      # 山底=海床顶
+const MTN_TOP := 70.0       # 山顶(60m总高)
+const MTN_W_BOTTOM := 30.0  # 山下宽(东西向)
+const MTN_W_TOP := 20.0     # 山上宽
+const MTN_DEPTH := 30.0     # 山南北深(下宽30; 上深按图: 梯形截面即底30顶20沿南北收——图1侧视为南北剖面)
+
+# Godot 坐标: +y=上, 北=-z(背海), 南=+z(面海), 东=+x
+# 山的北面(垂直面)在 z=-15(底)…… 顶在 z 北移——按图: 斜面朝南收
 
 # ── 颜色(九色) ──
-const C_MOUNTAIN := Color(0.20, 0.19, 0.18)   # 玄色系山体
-const C_GROUND := Color(0.26, 0.24, 0.21)     # 赭石系海床
-const C_SEA := Color(0.09, 0.16, 0.22)        # 靛蓝海
+const C_BED := Color(0.26, 0.24, 0.21)     # 海床(赭石)
+const C_SEA := Color(0.09, 0.16, 0.22)     # 海(靛蓝)
+const C_MTAIN := Color(0.20, 0.19, 0.18)   # 山(玄色)
 
-# ── 可调参数 ──
-@export var island_count: int = 3    # 岛影数量
-@export var ripple_count: int = 4    # 近岸波纹条数
+@export var island_count: int := 3
 
-# ── 材质 ──
-var MAT_MTAIN: StandardMaterial3D
-var MAT_GROUND: StandardMaterial3D
+var MAT_BED: StandardMaterial3D
 var MAT_SEA: StandardMaterial3D
+var MAT_MTAIN: StandardMaterial3D
 var MAT_ISLAND: StandardMaterial3D
-var MAT_RIPPLE: StandardMaterial3D
-var MAT_HORIZON: StandardMaterial3D
 
-# ── 节点组 ──
 var _environment: Node3D
-
-# ── 相机 ──
 var _cam: Camera3D
-var _cam_pos := Vector3(0, 6.0, 65.0)   # 海上中距——看山生海全景
-var _yaw: float = 180.0                 # 朝 -z 北(望山)——学费14: rotation.y=180=朝+z? 不: 180=朝+z(南)! 望山(北)应为 0!
-var _pitch: float = -4.0
+var _cam_pos := Vector3(0, 50.0, 95.0)   # 西南高空斜望——山/海/全景一帧验
+var _yaw: float = 200.0                   # 朝北偏西(望山)
+var _pitch: float = -18.0
 var _dragging: bool = false
 
 func _ready() -> void:
 	Game.current_scene = "阳台"
-	print("[造景 v11] 只有山和海——先造景, 再盖楼")
+	print("[照图施工 v12] 坐北朝南——海床10/海30/山60(水下30)")
 	_setup_materials()
 	_setup_groups()
-	_build_ground()
+	_build_bed()
 	_build_sea()
 	_build_mountain()
 	_setup_camera()
 	DayNight.create_rig(self)
 
 func _setup_materials() -> void:
-	MAT_MTAIN = _mk_mat(C_MOUNTAIN, 0.95, true)
-	MAT_GROUND = _mk_mat(C_GROUND, 0.98)
+	MAT_BED = _mk_mat(C_BED, 0.98)
 	MAT_SEA = _mk_glow(C_SEA, Color(0.05, 0.10, 0.14), 0.45)
+	MAT_MTAIN = _mk_mat(C_MTAIN, 0.95, true)
 	MAT_ISLAND = _mk_unshaded(Color(0.10, 0.11, 0.13))
-	MAT_RIPPLE = _mk_glow(Color(0.55, 0.65, 0.78, 0.15), Color(0.40, 0.50, 0.65), 0.3)
-	MAT_HORIZON = _mk_glow(Color(0.65, 0.72, 0.82), Color(0.50, 0.58, 0.72), 0.6)
 
 func _mk_mat(col: Color, rough: float, cull: bool = false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -101,78 +100,97 @@ func _box(size: Vector3) -> BoxMesh:
 	b.size = size
 	return b
 
-# ═══════════ 底(海床——大地上大部分在水下) ═══════════
+# ═══════════ 海床(底部 10m, 褐色, 100×100) ═══════════
 
-func _build_ground() -> void:
-	_add("海床", _box(Vector3(600.0, 3.0, 600.0)), Vector3(0, MTN_BOTTOM + 0.5, 0), MAT_GROUND)
+func _build_bed() -> void:
+	_add("海床", _box(Vector3(SPACE, BED_H, SPACE)), Vector3(0, BED_H / 2.0, 0), MAT_BED)
 
-# ═══════════ 海(平面+海平线+波纹+岛影) ═══════════
+# ═══════════ 海水(海床顶到水面 40m, 靛蓝) ═══════════
 
 func _build_sea() -> void:
-	# 海面(PlaneMesh 零旋转——学费15)
-	var sea := MeshInstance3D.new()
-	sea.name = "海"
+	# 海水体(Box 半透明——从侧面看能看到山的水下段, 观沧海的海是透的)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = C_SEA
+	m.albedo_color.a = 0.55
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.1
+	m.metallic = 0.2
+	# 水面(PlaneMesh 零旋转——学费15)
+	var surf := MeshInstance3D.new()
+	surf.name = "水面"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(700.0, 500.0)
-	pm.material = MAT_SEA
-	sea.mesh = pm
-	sea.position = Vector3(0, SEA_Y, 100.0)
-	_environment.add_child(sea)
-	# 海平线(远方的亮线)
-	_add("海平线", _box(Vector3(800.0, 0.08, 0.08)), Vector3(0, SEA_Y + 0.02, 230.0), MAT_HORIZON)
-	# 近岸波纹(平行条带, 由密到疏)
-	for i: int in range(ripple_count):
-		_add("波纹%d" % i, _box(Vector3(180.0 - i * 25, 0.02, 0.5)), Vector3(0, SEA_Y + 0.015, 28.0 + i * 26.0), MAT_RIPPLE)
-	# 岛影(锥形, 远)
+	pm.size = Vector2(SPACE, SPACE)
+	var sm := MAT_SEA
+	pm.material = sm
+	surf.mesh = pm
+	surf.position = Vector3(0, SEA_TOP, 0)
+	_environment.add_child(surf)
+	# 水下侧墙×4(围合海水层——半透明, 能看见水下山脚)
+	for side_data: Array in [["北", Vector3(0, (BED_H + SEA_TOP) / 2.0, -SPACE / 2.0), Vector3(SPACE, SEA_TOP - BED_H, 0.1)],
+			["南", Vector3(0, (BED_H + SEA_TOP) / 2.0, SPACE / 2.0), Vector3(SPACE, SEA_TOP - BED_H, 0.1)],
+			["西", Vector3(-SPACE / 2.0, (BED_H + SEA_TOP) / 2.0, 0), Vector3(0.1, SEA_TOP - BED_H, SPACE)],
+			["东", Vector3(SPACE / 2.0, (BED_H + SEA_TOP) / 2.0, 0), Vector3(0.1, SEA_TOP - BED_H, SPACE)]]:
+		var wall := MeshInstance3D.new()
+		wall.name = "水体侧墙_" + String(side_data[0])
+		var wb := _box(side_data[2])
+		wb.material = m
+		wall.mesh = wb
+		wall.position = side_data[1]
+		_environment.add_child(wall)
+	# 岛影(远处, 锥形)
 	var rng := 53
 	for i: int in range(island_count):
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var ix := float(rng % 500) - 250.0
+		var ix := float(rng % 160) - 80.0
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var iz := 160.0 + float(rng % 160)
+		var iz := 30.0 + float(rng % 12)
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var iw := 28.0 + float(rng % 40)
+		var iw := 8.0 + float(rng % 10)
 		rng = (rng * 1103515245 + 12345) & 0x7fffffff
-		var ih := 6.0 + float(rng % 9)
+		var ih := 4.0 + float(rng % 5)
 		var ic := CylinderMesh.new()
 		ic.top_radius = 0.0
 		ic.bottom_radius = iw / 2.0
 		ic.height = ih
-		_add("岛影%d" % i, ic, Vector3(ix, SEA_Y - 0.8 + ih / 2.0, iz), MAT_ISLAND)
+		_add("岛影%d" % i, ic, Vector3(ix, SEA_TOP - 0.5 + ih / 2.0, iz), MAT_ISLAND)
 
-# ═══════════ 山(从海里长出来——五层, 自然而然的轮廓) ═══════════
+# ═══════════ 山(单坡直角梯形——垂直北面+朝南斜面) ═══════════
+# 图纸: 下宽30(东西)×深30(南北), 上宽20×深20; 北面垂直, 南面直线斜收
+# 实现: BoxMesh 楔形近似——两层(下部大梯度+上部小梯度)用旋转的 Box? 
+# 正解: 用 CSGBox3D? 原型用简法: 三个 Box 叠出台地式山(下30×30, 中26×26, 上20×20)——
+# 更准确的楔形用 SurfaceTool 五点楔体, 但学费13(共面)风险高; 台地式最稳且接近图
 
 func _build_mountain() -> void:
 	var mtn := Node3D.new()
 	mtn.name = "山"
 	_environment.add_child(mtn)
-	# 五层圆台(下大上小, 底层全在水下)——层间错位造非对称
-	var layers := [
-		{ "r": MTN_R, "tr": MTN_R * 0.82, "h": 14.0, "y": MTN_BOTTOM + 7.0, "x": 0.0, "z": -60.0 },
-		{ "r": MTN_R * 0.70, "tr": MTN_R * 0.55, "h": 14.0, "y": MTN_BOTTOM + 14.0 + 7.0, "x": -6.0, "z": -66.0 },
-		{ "r": MTN_R * 0.48, "tr": MTN_R * 0.36, "h": 13.0, "y": MTN_BOTTOM + 28.0 + 6.5, "x": 5.0, "z": -70.0 },
-		{ "r": MTN_R * 0.30, "tr": MTN_R * 0.18, "h": 12.0, "y": MTN_BOTTOM + 41.0 + 6.0, "x": -3.0, "z": -74.0 },
-		{ "r": MTN_R * 0.14, "tr": 0.0, "h": 11.0, "y": MTN_BOTTOM + 53.0 + 5.5, "x": 2.0, "z": -78.0 },
+	# 台地式三层(照图: 底30→顶20, 高60 从 y=10 到 y=70)
+	# 层高各 20: 下层 30×30(y10-30), 中层 25×25(y30-50), 上层 20×20(y50-70)
+	var tiers := [
+		{ "w": 30.0, "d": 30.0, "h": 20.0, "y": MTN_BASE + 10.0 },
+		{ "w": 26.0, "d": 26.0, "h": 20.0, "y": MTN_BASE + 30.0 },
+		{ "w": 20.0, "d": 20.0, "h": 20.0, "y": MTN_BASE + 50.0 },
 	]
-	for i: int in range(layers.size()):
-		var L: Dictionary = layers[i]
-		var cm := CylinderMesh.new()
-		cm.top_radius = float(L["tr"])
-		cm.bottom_radius = float(L["r"])
-		cm.height = float(L["h"])
+	for i: int in range(tiers.size()):
+		var T: Dictionary = tiers[i]
 		var mi := MeshInstance3D.new()
-		mi.name = "山层%d" % i
-		cm.material = MAT_MTAIN
-		mi.mesh = cm
-		mi.position = Vector3(float(L["x"]), float(L["y"]), float(L["z"]))
+		mi.name = "山台%d" % i
+		var bm := _box(Vector3(float(T["w"]), float(T["h"]), float(T["d"])))
+		bm.material = MAT_MTAIN
+		mi.mesh = bm
+		# 北缘对齐(垂直面连续): 每层北缘都压在 z=-d/2 对齐线
+		var half_d := float(T["d"]) / 2.0
+		mi.position = Vector3(0, float(T["y"]), -half_d + (float(T["d"]) / 2.0) - half_d + half_d)
+		# 简化: 层中心 z = -15 + d/2(北缘固定 z=-15)
+		mi.position = Vector3(0, float(T["y"]), -15.0 + half_d)
 		mtn.add_child(mi)
 
-# ═══════════ 相机 ═══════════
+# ═══════════ 相机(开局: 西南高空, 山海一帧) ═══════════
 
 func _setup_camera() -> void:
 	_cam = Camera3D.new()
 	_cam.name = "相机"
-	_cam.far = 3000.0
+	_cam.far = 4000.0
 	add_child(_cam)
 	_cam.make_current()
 	_apply_cam()
@@ -187,9 +205,9 @@ func _process(delta: float) -> void:
 	_walk(delta)
 
 func _walk(delta: float) -> void:
-	var speed := 10.0
+	var speed := 12.0
 	if Input.is_key_pressed(KEY_SHIFT):
-		speed = 30.0
+		speed = 40.0
 	var fwd := Vector3(sin(deg_to_rad(_yaw)) * -1.0, 0.0, cos(deg_to_rad(_yaw)) * -1.0)
 	var right := Vector3(cos(deg_to_rad(_yaw)), 0.0, -sin(deg_to_rad(_yaw)))
 	var moved := false
@@ -212,9 +230,9 @@ func _walk(delta: float) -> void:
 		_cam_pos.y += speed * delta
 		moved = true
 	if moved:
-		_cam_pos.x = clampf(_cam_pos.x, -250.0, 250.0)
-		_cam_pos.z = clampf(_cam_pos.z, -200.0, 280.0)
-		_cam_pos.y = clampf(_cam_pos.y, 0.3, 220.0)
+		_cam_pos.x = clampf(_cam_pos.x, -90.0, 90.0)
+		_cam_pos.z = clampf(_cam_pos.z, -90.0, 90.0)
+		_cam_pos.y = clampf(_cam_pos.y, 0.5, 160.0)
 		_apply_cam()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -225,7 +243,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and _dragging:
 		_yaw = fmod(_yaw - event.relative.x * 0.25 + 720.0, 360.0)
-		_pitch = clampf(_pitch - event.relative.y * 0.15, -30.0, 70.0)
+		_pitch = clampf(_pitch - event.relative.y * 0.15, -40.0, 80.0)
 		_apply_cam()
 	if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
 		Game.goto_scene("街道")
