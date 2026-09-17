@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func _setup_materials() -> void:
 	MAT_BED = _mk_mat(C_BED, 0.98)
-	MAT_SEA = _mk_glow(C_SEA, Color(0.05, 0.10, 0.14), 0.45)
+	MAT_SEA = _mk_glow(C_SEA, Color(0.05, 0.10, 0.14), 0.45, 0.62)   # 半透——山的水下段可见(照图: 海水层)
 	MAT_MTAIN = _mk_mat(C_MTAIN, 0.95, true)
 	MAT_ISLAND = _mk_unshaded(Color(0.10, 0.11, 0.13))
 
@@ -66,9 +66,12 @@ func _mk_mat(col: Color, rough: float, cull: bool = false) -> StandardMaterial3D
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
-func _mk_glow(albedo: Color, emis: Color, e: float) -> StandardMaterial3D:
+func _mk_glow(albedo: Color, emis: Color, e: float, alpha: float = 1.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = albedo
+	if alpha < 1.0:
+		m.albedo_color.a = alpha
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.emission_enabled = true
 	m.emission = emis
 	m.emission_energy_multiplier = e
@@ -179,6 +182,7 @@ func _build_mountain() -> void:
 		mi.name = "山岭台%d" % i
 		var bm := _box(Vector3(SPACE, float(T["h"]), float(T["d"])))
 		bm.material = MAT_MTAIN
+		mi.mesh = bm   # (学费17: 重写函数丢网格赋值=隐形; 材质/位置都对也没用)
 		mi.position = Vector3(0, float(T["y"]), -SPACE / 2.0 + half_d)   # 北缘贴 z=-50
 		mtn.add_child(mi)
 		# 南缘描边条(天青——台阶轮廓可辨)
