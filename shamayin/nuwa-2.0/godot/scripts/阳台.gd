@@ -16,7 +16,7 @@ const SEA_TOP := 40.0       # 水面高(海床10+海水30)
 const MTN_BASE := 10.0      # 山底=海床顶
 const MTN_TOP := 70.0       # 山顶(60m总高)
 const MTN_W_BOTTOM := 30.0  # 山下宽(东西向)
-const MTN_W_TOP := 20.0     # 山上宽
+const MTN_W_TOP := 10.0     # 山上宽(Casey 09:05 更正: 上宽10非20)
 const MTN_DEPTH := 30.0     # 山南北深(下宽30; 上深按图: 梯形截面即底30顶20沿南北收——图1侧视为南北剖面)
 
 # Godot 坐标: +y=上, 北=-z(背海), 南=+z(面海), 东=+x
@@ -168,8 +168,8 @@ func _build_mountain() -> void:
 	# 层高各 20: 下层 30×30(y10-30), 中层 25×25(y30-50), 上层 20×20(y50-70)
 	var tiers := [
 		{ "w": 30.0, "d": 30.0, "h": 20.0, "y": MTN_BASE + 10.0 },
-		{ "w": 26.0, "d": 26.0, "h": 20.0, "y": MTN_BASE + 30.0 },
-		{ "w": 20.0, "d": 20.0, "h": 20.0, "y": MTN_BASE + 50.0 },
+		{ "w": 25.0, "d": 25.0, "h": 20.0, "y": MTN_BASE + 30.0 },
+		{ "w": 10.0, "d": 10.0, "h": 20.0, "y": MTN_BASE + 50.0 },
 	]
 	for i: int in range(tiers.size()):
 		var T: Dictionary = tiers[i]
