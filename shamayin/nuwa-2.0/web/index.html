@@ -67,12 +67,12 @@
     height: var(--wall-size);
     background:
       /* 辅助线是图纸的一部分: 对角线 + φ 线(天青, 极淡) */
-      linear-gradient(to top right, transparent calc(50% - .5px), rgba(93,127,150,.07) 50%, transparent calc(50% + .5px)),
-      linear-gradient(to bottom left, transparent calc(50% - .5px), rgba(93,127,150,.05) 50%, transparent calc(50% + .5px)),
-      linear-gradient(to top, transparent 0, transparent calc(61.8% - .5px), rgba(93,127,150,.10) calc(61.8% - .5px), rgba(93,127,150,.10) calc(61.8% + .5px), transparent calc(61.8% + .5px)),
+      linear-gradient(to top right, transparent calc(50% - .5px), rgba(93,127,150,.12) 50%, transparent calc(50% + .5px)),
+      linear-gradient(to bottom left, transparent calc(50% - .5px), rgba(93,127,150,.09) 50%, transparent calc(50% + .5px)),
+      linear-gradient(to top, transparent 0, transparent calc(61.8% - .5px), rgba(93,127,150,.16) calc(61.8% - .5px), rgba(93,127,150,.16) calc(61.8% + .5px), transparent calc(61.8% + .5px)),
       var(--face-bg);
     border: 1px solid var(--face-border);
-    backface-visibility: visible;
+    backface-visibility: hidden;
     overflow: hidden;
     display: flex;
     align-items: center;
@@ -81,13 +81,13 @@
   }
 
   .wall.front { transform: translateZ(calc(var(--d) * -1)); }
-  .wall.back  { transform: rotateY(180deg) translateZ(calc(var(--d) * -1)); }
+  .wall.back  { transform: translateZ(var(--d)); }   /* 法线朝人(正面)——文字不镜像 */
   .wall.left  { transform: rotateY(90deg) translateZ(calc(var(--d) * -1)); }
   .wall.right { transform: rotateY(-90deg) translateZ(calc(var(--d) * -1)); }
 
   /* 盒子模式: 墙往外推, 露出空间——盒子特效 */
   body.box-mode .wall.front { transform: translateZ(calc(var(--d) * -1.5)); }
-  body.box-mode .wall.back  { transform: rotateY(180deg) translateZ(calc(var(--d) * -1.5)); }
+  body.box-mode .wall.back  { transform: translateZ(calc(var(--d) * 1.5)); }
   body.box-mode .wall.left  { transform: rotateY(90deg) translateZ(calc(var(--d) * -1.5)); }
   body.box-mode .wall.right { transform: rotateY(-90deg) translateZ(calc(var(--d) * -1.5)); }
 
@@ -107,10 +107,11 @@
     font-size: calc(min(100vw, 100vh) * .030);
     line-height: 2.2;
     letter-spacing: .16em;
+    opacity: .85;
     animation: breathe 6.4s ease-in-out infinite;
   }
   .w-contract .breath em { font-style: normal; color: var(--accent); }
-  @keyframes breathe { 0%, 100% { opacity: .34; } 50% { opacity: .96; } }
+  @keyframes breathe { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
 
   /* ── 面: 阳台面(一条地平线在 61.8%, 赭点) ── */
   .w-balcony .horizon {
