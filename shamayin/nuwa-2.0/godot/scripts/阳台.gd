@@ -164,8 +164,9 @@ func _build_mountain() -> void:
 	var mtn := Node3D.new()
 	mtn.name = "山"
 	_environment.add_child(mtn)
-	# 山岭: 东西贯穿 100m(正视图全宽——Casey 09:15 指正: 不是中间孤峰)
-	# 南北截面(侧视图直角梯形): 下深30→上深10, 北壁垂直 z=-15, 南坡逐层收
+	# 山岭(Casey 09:39 再指正): 靠最北侧! 侧视图山在最左(=北), 不是居中
+	# 东西贯穿 100m; 南北贴北: 北缘 z=-50(贴场景北墙), 南缘逐层收
+	# 底层深 30(z -50~-20), 中层 22(z -50~-28), 顶层 10(z -50~-40)
 	var tiers := [
 		{ "d": 30.0, "h": 20.0, "y": MTN_BASE + 10.0 },
 		{ "d": 22.0, "h": 20.0, "y": MTN_BASE + 30.0 },
@@ -176,10 +177,9 @@ func _build_mountain() -> void:
 		var half_d := float(T["d"]) / 2.0
 		var mi := MeshInstance3D.new()
 		mi.name = "山岭台%d" % i
-		var bm := _box(Vector3(SPACE, float(T["h"]), float(T["d"])))   # 东西=SPACE 全宽
+		var bm := _box(Vector3(SPACE, float(T["h"]), float(T["d"])))
 		bm.material = MAT_MTAIN
-		mi.mesh = bm
-		mi.position = Vector3(0, float(T["y"]), -15.0 + half_d)   # 北缘 z=-15 垂直连续
+		mi.position = Vector3(0, float(T["y"]), -SPACE / 2.0 + half_d)   # 北缘贴 z=-50
 		mtn.add_child(mi)
 
 # ═══════════ 相机(开局: 西南高空, 山海一帧) ═══════════
