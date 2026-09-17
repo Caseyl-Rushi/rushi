@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>如是 · 阳台</title>
+<style>
+/* ═══════════════════════════════════════════
+   如是 · 阳台 v0.1 — 四方盒子(尺规版)
+   古法四律: 只用面 / 尺寸由 --unit 推导 / 位置由 φ 与对角线定 / 辅助线是图纸的一部分
+   朱红一屏一处: 底部指示器的当前点(心跳位)
+   ═══════════════════════════════════════════ */
+:root {
+  /* 规(基准单位)与矩(推导尺寸)——改一处, 全图重排 */
+  --unit: calc(var(--face) / 3);       /* 单位模数(由面推导——面为矩, 单位为分) */
+  --face: min(44vmin, 380px);          /* 盒面边长(屏高近半——主体当担) */
+  --phi: 1.618;                        /* 黄金比 */
+  --r: calc(var(--face) / 2);          /* 半径 = 面一半(立方体) */
+  /* 九色(2026-09-12 宪法) */
+  --月白: #edeee9;  --天青: #5d7f96;  --玄: #26272a;
+  --拓黄: #c8a86b;  --藤黄: #d9b64c;  --靛蓝: #2b4a68;
+  --赭石: #9b7a56;  --紫棠: #56425e;  --朱红: #b23a2e;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  background: var(--月白);
+  font-family: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  color: var(--玄);
+  touch-action: none;            /* 手势全归我们管 */
+  -webkit-user-select: none; user-select: none;
+}
+
+/* ── 舞台(透视) ── */
+.stage {
+  position: fixed; inset: 0;
+  perspective: calc(var(--face) * 3.6);   /* 透视距离=3.6倍边(更明显的持握透视) */
+  display: grid; place-items: center;
+  cursor: grab;
+}
+.stage.grabbing { cursor: grabbing; }
+
+/* ── 盒子(四层嵌套: 缩放→持握倾角→旋转→盒子→面) ── */
+.zoomer { transition: transform .28s ease; transform-style: preserve-3d; }
+/* 持握倾角: 盒子永远微微托在手里——任何时刻看得见顶棱与侧棱, 不读成卡片 */
+.tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(11deg) rotateY(-17deg);
+}
+.spinner {
+  transform-style: preserve-3d;
+  transition: transform .45s cubic-bezier(.22, .9, .3, 1);   /* 快滑旋转动画 */
+}
+.spinner.free { transition: none; }        /* 拖拽跟手时不受过渡 */
+.cube {
+  width: var(--face); height: var(--face);
+  transform-style: preserve-3d;
+  position: relative;
+}
+.cube::after {          /* 落地影: 盒子被托住的重量感 */
+  content: ""; position: absolute; left: -2%; right: -2%; bottom: calc(var(--unit) * -0.3);
+  height: calc(var(--unit) * 0.42);
+  background: radial-gradient(ellipse at center, rgba(38,39,42,0.26), rgba(38,39,42,0.07) 55%, transparent 75%);
+  transform: rotateX(90deg) translateZ(calc(var(--r) * -1.03));
+  filter: blur(6px);
+}
+
+/* ── 面(共用图纸底) ── */
+.face {
+  position: absolute; inset: 0;
+  /* 纸厚暗缘: 面在侧面时露出的"厚度" */
+  --edge-l: rgba(120,118,110,.55);
+  --edge-r: rgba(160,158,148,.4);
+  background:
+    /* 辅助线是图纸的一部分: 对角线(天青 7%) + φ 横线 */
+    linear-gradient(to top right, transparent calc(50% - .5px), rgba(93,127,150,.17) 50%, transparent calc(50% + .5px)),
+    linear-gradient(to top, transparent 0, transparent calc(61.8% - .5px), rgba(93,127,150,.19) calc(61.8% - .5px), rgba(93,127,150,.19) calc(61.8% + .5px), transparent calc(61.8% + .5px)),
+    linear-gradient(165deg, rgba(255,255,255,.92) 0%, rgba(250,248,242,.72) 55%, rgba(236,234,225,.5) 100%),
+    repeating-linear-gradient(0deg, rgba(93,127,150,.028) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at center, transparent 58%, rgba(93,127,150,.08) 100%));
+  border: 1px solid rgba(93,127,150,.6);
+  outline: 1px solid rgba(255,255,255,.8); outline-offset: -3px;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.65), inset -1px 0 0 rgba(93,127,150,.28), 0 0 0 1px rgba(237,238,233,.9) inset;
+  backface-visibility: hidden;
+  display: grid;
+  padding: calc(var(--unit) * .42);
+}
+/* 面的朝向与深度(立方体: 转90°+推半边) */
+.face.f0 { transform: rotateY(  0deg) translateZ(var(--r)); }
+.face.f1 { transform: rotateY( 90deg) translateZ(var(--r)); }
+.face.f2 { transform: rotateY(180deg) translateZ(var(--r)); }
+.face.f3 { transform: rotateY(270deg) translateZ(var(--r)); }
+
+/* 面标注(右下角小字: 面名+模数——作图痕迹) */
+.tag {
+  position: absolute; right: calc(var(--unit) * .3); bottom: calc(var(--unit) * .24);
+  font-size: calc(var(--unit) * .16); letter-spacing: .18em;
+  color: rgba(93,127,150,.85);
+}
+
+/* ── 面0 阳台面: 一条地平线在 φ 高度, 之下留白 ── */
+.f0 .horizon {
+  position: absolute; left: 0; right: 0; top: 61.8%;
+  height: 1px; background: var(--天青); opacity: .8;
+}
+.f0 .horizon::after {              /* 地平线上的点(太阳位置=φ×φ, 对角线交点) */
+  content: ""; position: absolute; left: 61.8%; top: -2.5px;
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--赭石); opacity: .75;
+}
+.f0 .hint {
+  position: absolute; left: calc(var(--unit) * .3); bottom: calc(var(--unit) * .24);
+  font-size: calc(var(--unit) * .16); letter-spacing: .18em;
+  color: rgba(93,127,150,.85);
+}
+.f0 .tide {                       /* 潮平标注: 线右端小字(作图痕迹, 不与顶部重复) */
+  position: absolute; right: calc(var(--unit) * .3); top: calc(61.8% + .5em);
+  font-size: calc(var(--unit) * .14); letter-spacing: .16em;
+  color: rgba(93,127,150,.7);
+}
+
+/* ── 面1 契约壁: 只输出的一句, 呼吸 ── */
+.f1 { place-items: center; background:
+    linear-gradient(to top right, transparent calc(50% - .4px), rgba(93,127,150,.10) 50%, transparent calc(50% + .4px)),
+    linear-gradient(to bottom, rgba(43,74,104,.06), transparent 38%),
+    rgba(255,255,255,.72); }
+.f1 .breath {
+  width: 100%;
+  text-align: center;
+  font-size: calc(var(--unit) * .34);
+  line-height: 2.1; letter-spacing: .14em;
+  color: var(--玄);
+  opacity: .88;
+  animation: breathe 6.4s ease-in-out infinite;   /* 若隐若现的呼吸 */
+}
+.f1 .breath em { font-style: normal; border-bottom: 1px solid rgba(93,127,150,.45); padding-bottom: .25em; }
+@keyframes breathe { 0%,100% { opacity: .30; } 50% { opacity: .95; } }
+
+/* ── 面2 工作面: φ 网格骨架(待装修的案台) ── */
+.f2 .desk {
+  position: absolute; left: 8%; right: 8%; top: 61.8%; bottom: 12%;
+  border: 1px solid rgba(93,127,150,.55);
+  background:
+    linear-gradient(to right, transparent calc(38.2% - .4px), rgba(93,127,150,.14) calc(38.2% - .4px), rgba(93,127,150,.14) calc(38.2% + .4px), transparent calc(38.2% + .4px)),
+    linear-gradient(to bottom, transparent calc(50% - .4px), rgba(93,127,150,.14) calc(50% - .4px), rgba(93,127,150,.14) calc(50% + .4px), transparent calc(50% + .4px));
+}
+.f2 .desk .ledger {              /* 案上的一行字(工作面占位) */
+  position: absolute; left: calc(38.2% + 1em); top: 1em;
+  font-size: calc(var(--unit) * .18); letter-spacing: .22em; color: rgba(38,39,42,.62);
+}
+
+/* ── 面3 留白角落: 几乎全空(留白即内容) ── */
+.f3 .corner {
+  position: absolute; left: calc(var(--unit) * .3); top: calc(var(--unit) * .26);
+  font-size: calc(var(--unit) * .16); letter-spacing: .18em;
+  color: rgba(93,127,150,.85);
+}
+
+/* ── 顶部当前面名(切换淡入淡出) ── */
+.caption {
+  position: fixed; top: max(3.4vmin, 18px); left: 0; right: 0;
+  text-align: center; font-size: max(1.8vmin, 12px);
+  letter-spacing: .5em; text-indent: .5em;
+  color: rgba(38,39,42,.66);
+  transition: opacity .3s ease;
+}
+
+/* ── 底部指示器(四点; 当前=朱红, 全屏唯一心跳) ── */
+.dots {
+  position: fixed; bottom: max(3.6vmin, 20px); left: 0; right: 0;
+  display: flex; justify-content: center; gap: max(2.2vmin, 12px);
+}
+.dots i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(93,127,150,.4);
+  transition: transform .3s ease, background .3s ease;
+}
+.dots i.on { background: var(--朱红); transform: scale(1.5); }
+</style>
+</head>
+<body>
+
+<div class="caption" id="cap">阳台面</div>
+
+<div class="stage" id="stage">
+  <div class="zoomer" id="zoomer">
+   <div class="tilt">
+    <div class="spinner" id="spinner">
+      <div class="cube">
+
+        <!-- 面0 阳台面: 一条地平线 -->
+        <section class="face f0">
+          <div class="horizon"></div>
+          <span class="tide">潮平 · 0.618</span>
+          <span class="tag">面0 · 1 : 1.618</span>
+        </section>
+
+        <!-- 面1 契约壁: 呼吸的一句(只输出) -->
+        <section class="face f1">
+          <div class="breath">即时现在就死掉，<br>我也<em>活过</em>了。</div>
+          <span class="tag">契约壁 · φ = 1.618</span>
+        </section>
+
+        <!-- 面2 工作面: 案台骨架 -->
+        <section class="face f2">
+          <div class="desk">
+            <span class="ledger">工作面 · 案台待铺纸</span>
+          </div>
+          <span class="tag">面2 · 案 1 : 1</span>
+        </section>
+
+        <!-- 面3 留白角落: 空白 -->
+        <section class="face f3">
+          <span class="corner">留白角落</span>
+          <span class="tag">面3 · 虚 1 : 0</span>
+        </section>
+
+      </div>
+    </div>
+   </div>
+  </div>
+</div>
+
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+
+<script>
+/* ═══════════════ 四方盒子手势系统 ═══════════════
+   慢拖: 跟手预览(把玩) | 松手: 吸附最近面
+   快滑: 缩→转90°→回弹(盒子在手里翻面)
+   滚轮/双指: 端详缩放
+   ═══════════════════════════════════════════════ */
+const stage = document.getElementById("stage");
+const zoomer = document.getElementById("zoomer");
+const spinner = document.getElementById("spinner");
+const dots = document.querySelectorAll("#dots i");
+const cap = document.getElementById("cap");
+const NAMES = ["阳台面", "契约壁", "工作面", "留白角落"];
+
+let idx = 0;            // 当前朝向(0-3)
+let yaw = 0;            // 当前旋转角(度)
+let scale = 1;          // 端详缩放
+let dragging = false;
+let lastX = 0, lastT = 0, vel = 0;
+let busy = false;       // 动画中锁输入
+let pinchD = 0;
+
+const apply = () => {
+  spinner.style.transform = `rotateY(${yaw}deg)`;
+  zoomer.style.transform = `scale(${scale})`;
+};
+
+const setFace = (i) => {
+  idx = ((i % 4) + 4) % 4;
+  dots.forEach((d, k) => d.classList.toggle("on", k === idx));
+  cap.style.opacity = 0;
+  setTimeout(() => { cap.textContent = NAMES[idx]; cap.style.opacity = 1; }, 240);
+};
+
+/* 快滑动画: 略缩 → 转 90° → 回弹(就像盒子翻了一个面) */
+const flick = (dir) => {
+  busy = true;
+  zoomer.style.transform = `scale(${scale * 0.82})`;       // ① 画面略缩小
+  setTimeout(() => {
+    idx += dir;
+    yaw -= dir * 90;                                       // ② 盒子转一个面
+    setFace(idx);
+    setTimeout(() => {
+      zoomer.style.transform = `scale(${scale})`;          // ③ 回到正常
+      setTimeout(() => { busy = false; }, 300);
+    }, 460);
+  }, 170);
+};
+
+/* 松手: 吸附最近面(慢操作的落定) */
+const settle = () => {
+  const target = Math.round(yaw / 90) * 90;
+  yaw = target;
+  spinner.classList.remove("free");
+  apply();
+  setFace(-Math.round(target / 90));
+};
+
+stage.addEventListener("pointerdown", (e) => {
+  if (busy) return;
+  dragging = true; stage.classList.add("grabbing");
+  lastX = e.clientX; lastT = performance.now(); vel = 0;
+  spinner.classList.add("free");
+});
+window.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX;
+  const dt = performance.now() - lastT;
+  if (dt > 0) vel = dx / dt;             // 速度(px/ms)——快滑判定
+  yaw += dx * 0.28;                      // 跟手
+  apply();
+  lastX = e.clientX; lastT = performance.now();
+});
+window.addEventListener("pointerup", () => {
+  if (!dragging) return;
+  dragging = false; stage.classList.remove("grabbing");
+  if (Math.abs(vel) > 0.55 && Math.abs(yaw - Math.round(yaw / 90) * 90) > 8) {
+    flick(vel < 0 ? 1 : -1);             // 快滑: 翻面动画
+  } else {
+    settle();                            // 慢松: 吸附
+  }
+});
+
+/* 端详缩放: 滚轮(桌面) */
+window.addEventListener("wheel", (e) => {
+  scale = Math.min(2.4, Math.max(0.65, scale * (e.deltaY > 0 ? 0.92 : 1.08)));
+  apply();
+}, { passive: true });
+
+/* 端详缩放: 双指(手机) */
+window.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                         e.touches[0].clientY - e.touches[1].clientY);
+    if (pinchD > 0) {
+      scale = Math.min(2.4, Math.max(0.65, scale * (d / pinchD)));
+      apply();
+    }
+    pinchD = d;
+  }
+}, { passive: true });
+window.addEventListener("touchend", () => { pinchD = 0; });
+
+apply();
+</script>
+</body>
+</html>
