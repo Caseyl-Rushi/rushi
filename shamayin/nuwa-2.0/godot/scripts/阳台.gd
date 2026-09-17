@@ -27,7 +27,7 @@ const C_BED := Color(0.26, 0.24, 0.21)     # 海床(赭石)
 const C_SEA := Color(0.09, 0.16, 0.22)     # 海(靛蓝)
 const C_MTAIN := Color(0.20, 0.19, 0.18)   # 山(玄色)
 
-@export var island_count: int := 3
+@export var island_count: int = 3   # (学费16: 类型注解后默认值用 = ; := 是类型推断声明, 与显式类型+默认值互斥)
 
 var MAT_BED: StandardMaterial3D
 var MAT_SEA: StandardMaterial3D
