@@ -166,7 +166,7 @@
   let P_WALL = 0, P_ROOM = 0;   // 两态透视(wall 近墙/room 墙远——投影变小)
   function computeSizes() {
     const mx = Math.max(window.innerWidth, window.innerHeight);
-    RET = Math.round(mx * 0.4);          // room 后退量(v0.6: 配 p0.5/S0.5 → 墙2/3屏)
+    RET = Math.round(mx * 0.315);        // room 后退量(v0.7: 配 p0.62/S0.5 → 墙90%屏, 两侧共露恰1/10)
     P_WALL = Math.round(mx * 0.8);
     P_ROOM = Math.round(mx * 0.5);
     const r = document.documentElement.style;
@@ -199,7 +199,7 @@
 
   function applyWorld() {
     if (mode === 'room') {
-      // v0.6: 墙缩到 2/3 屏宽——room 专用透视 p=0.5mx(墙远投影小)+S0.5+RET0.4mx
+      // v0.7: 墙缩到 95% 屏宽——两侧各露 1/20(共十分之一); p=0.62mx+S0.5+RET0.25mx
       document.documentElement.style.setProperty('--p', P_ROOM + 'px');
       world.style.transform = `translateZ(${-RET}px) scale(0.5) rotateY(${rotY}deg)`;
     } else {
