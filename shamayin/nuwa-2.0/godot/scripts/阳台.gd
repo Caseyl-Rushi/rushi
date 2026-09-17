@@ -15,8 +15,8 @@ const BED_H := 10.0         # 海床厚(图: 底部10m)
 const SEA_TOP := 40.0       # 水面高(海床10+海水30)
 const MTN_BASE := 10.0      # 山底=海床顶
 const MTN_TOP := 70.0       # 山顶(60m总高)
-const MTN_W_BOTTOM := 30.0  # 山下宽(东西向)
-const MTN_W_TOP := 10.0     # 山上宽(Casey 09:05 更正: 上宽10非20)
+const MTN_W_BOTTOM := 30.0  # 山下深(南北截面)
+const MTN_W_TOP := 10.0     # 山上深(Casey 09:05: 上深10)
 const MTN_DEPTH := 30.0     # 山南北深(下宽30; 上深按图: 梯形截面即底30顶20沿南北收——图1侧视为南北剖面)
 
 # Godot 坐标: +y=上, 北=-z(背海), 南=+z(面海), 东=+x
@@ -164,25 +164,22 @@ func _build_mountain() -> void:
 	var mtn := Node3D.new()
 	mtn.name = "山"
 	_environment.add_child(mtn)
-	# 台地式三层(照图: 底30→顶20, 高60 从 y=10 到 y=70)
-	# 层高各 20: 下层 30×30(y10-30), 中层 25×25(y30-50), 上层 20×20(y50-70)
+	# 山岭: 东西贯穿 100m(正视图全宽——Casey 09:15 指正: 不是中间孤峰)
+	# 南北截面(侧视图直角梯形): 下深30→上深10, 北壁垂直 z=-15, 南坡逐层收
 	var tiers := [
-		{ "w": 30.0, "d": 30.0, "h": 20.0, "y": MTN_BASE + 10.0 },
-		{ "w": 25.0, "d": 25.0, "h": 20.0, "y": MTN_BASE + 30.0 },
-		{ "w": 10.0, "d": 10.0, "h": 20.0, "y": MTN_BASE + 50.0 },
+		{ "d": 30.0, "h": 20.0, "y": MTN_BASE + 10.0 },
+		{ "d": 22.0, "h": 20.0, "y": MTN_BASE + 30.0 },
+		{ "d": 10.0, "h": 20.0, "y": MTN_BASE + 50.0 },
 	]
 	for i: int in range(tiers.size()):
 		var T: Dictionary = tiers[i]
+		var half_d := float(T["d"]) / 2.0
 		var mi := MeshInstance3D.new()
-		mi.name = "山台%d" % i
-		var bm := _box(Vector3(float(T["w"]), float(T["h"]), float(T["d"])))
+		mi.name = "山岭台%d" % i
+		var bm := _box(Vector3(SPACE, float(T["h"]), float(T["d"])))   # 东西=SPACE 全宽
 		bm.material = MAT_MTAIN
 		mi.mesh = bm
-		# 北缘对齐(垂直面连续): 每层北缘都压在 z=-d/2 对齐线
-		var half_d := float(T["d"]) / 2.0
-		mi.position = Vector3(0, float(T["y"]), -half_d + (float(T["d"]) / 2.0) - half_d + half_d)
-		# 简化: 层中心 z = -15 + d/2(北缘固定 z=-15)
-		mi.position = Vector3(0, float(T["y"]), -15.0 + half_d)
+		mi.position = Vector3(0, float(T["y"]), -15.0 + half_d)   # 北缘 z=-15 垂直连续
 		mtn.add_child(mi)
 
 # ═══════════ 相机(开局: 西南高空, 山海一帧) ═══════════
