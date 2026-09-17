@@ -6,24 +6,22 @@
 <title>如是 · 六面体</title>
 <style>
   /* ═══════════════════════════════════════════
-     如是 · 六面体 v0.4 — 人在盒中(纯交互, 零内容)
-     模型(Casey 13:23):
-       人在六面体当中。两层操作——
-       ① 常态: 对着一面墙, 拖动=平移, 滚轮/双指=缩放
-       ② 按住 ~0.3s: 墙后退一点(立方体缩小一点/视线后退)
-          滑动 = 立方体绕人转; 松手 = 惯性多面 + 吸附 + 墙回脸前
-     几何(推算入档 memory/2026-09-17):
-       p = 0.8·长边(透视) | a = 3.32·长边(墙边) | 退距 δ = 0.34·长边
-       视点严格在盒内(p+δ < a/2), 后墙永远在脑后——无穿面风险
-     内容纪律: 零内容——只有结构标识(面号随墙平移, 可验证①层)
+     如是 · 六面体 v0.5 — 人在盒中(规范定稿版)
+     模型(Casey 13:45 规范):
+       默认: 一面墙铺满屏幕, 正面写着「契约壁」, 无其他面的痕迹
+       按住 ~0.3s: 墙向外推开, 左右隐约露出别的墙——"我在盒子里"
+       按住 + 滑动: 盒子绕你转。向左滑=右墙转到面前, 继续滑后墙/左墙依次经过
+       松手: 吸附最近 90° → 墙向内收回 → 面前是新墙
+     修复: ①mousemove 无按键门控(hover 乱动) ②旋转方向按规范(左滑→右墙来前)
+     几何: p=0.8mx, a=3.32mx, δ=0.72mx(视点严格盒内, 后墙永在脑后)
      ═══════════════════════════════════════════ */
   :root {
-    --p: 1024px;              /* 透视距(JS 动态: 0.8×长边) */
-    --a: 4250px;              /* 墙边长(JS 动态: 3.32×长边) */
+    --p: 1024px;
+    --a: 4250px;
     --paper: #edeae2;         /* 月白纸 */
-    --paper-floor: #e6e2d8;   /* 地: 稍暗 */
-    --paper-top: #f3f0e9;     /* 天: 稍亮 */
-    --line: rgba(93, 127, 150, .4);    /* 天青细线 */
+    --paper-floor: #e6e2d8;
+    --paper-top: #f3f0e9;
+    --line: rgba(93, 127, 150, .4);   /* 天青细线 */
     --ink: #3a3b3e;           /* 玄 */
     --dim: #8a8478;
     --朱红: #b23a2e;
@@ -60,7 +58,7 @@
   }
   .world.anim { transition: transform .5s cubic-bezier(0.25, 0.8, 0.35, 1); }
 
-  /* ── 六面(方形面板, 法线全部朝内; 后墙在视点脑后, 不可见) ── */
+  /* ── 六面(法线朝内; 后墙在脑后) ── */
   .face {
     position: absolute;
     left: calc(var(--a) / -2);
@@ -78,23 +76,23 @@
   .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background: var(--paper-floor); }
   .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2)); background: var(--paper-top); }
 
-  /* 墙内容层(①层平移/缩放作用于此——本版零内容, 面号在内可验证) */
+  /* 墙内容层(①层平移/缩放作用于此) */
   .inner {
     position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
     transform: translate(0px, 0px) scale(1);
     transition: transform .18s ease-out;
     will-change: transform;
   }
   .inner.live { transition: none; }
 
-  /* 面号(结构标识, 随 .inner 平移) */
-  .num {
-    position: absolute;
-    left: calc(50% + 30vw);
-    top: calc(50% + 28vh);
-    font-size: calc(var(--a) * .009);
-    letter-spacing: .4em;
-    color: var(--dim);
+  /* 墙名(写在墙上, 随墙平移缩放) */
+  .name {
+    font-size: calc(var(--a) * .016);
+    letter-spacing: .5em;
+    text-indent: .5em;
+    color: var(--ink);
+    opacity: .82;
   }
 
   /* 顶部当前面题字 */
@@ -138,35 +136,36 @@
 
 <div class="viewport" id="viewport">
   <div class="world" id="world">
-    <div class="face front"><div class="inner"><span class="num">壹 · 1:1</span></div></div>
-    <div class="face right"><div class="inner"><span class="num">贰 · 1:1</span></div></div>
-    <div class="face back"><div class="inner"><span class="num">叁 · 1:1</span></div></div>
-    <div class="face left"><div class="inner"><span class="num">肆 · 1:1</span></div></div>
+    <div class="face front"><div class="inner"><div class="name">契约壁</div></div></div>
+    <div class="face right"><div class="inner"><div class="name">工作面</div></div></div>
+    <div class="face back"><div class="inner"><div class="name">阳台面</div></div></div>
+    <div class="face left"><div class="inner"><div class="name">留白角落</div></div></div>
     <div class="face floor"></div>
     <div class="face ceiling"></div>
   </div>
 </div>
 
-<div class="caption" id="cap">第壹面</div>
+<div class="caption" id="cap">契约壁</div>
 <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
-<div class="hint" id="hint">拖动看墙 · 长按转盒</div>
+<div class="hint" id="hint">拖动看墙 · 按住滑动转盒</div>
 
 <script>
-  /* ═══════════════ 六面体 · 两层手势 ═══════════════
-     ①层(常态): pan + zoom(作用于 .inner)
-     ②层(长按300ms): 墙后退(δ) → 滑动=绕人转 → 松手: 惯性0~2面+吸附+墙回脸前
+  /* ═══════════════ 六面体 · 两层手势(v0.5 规范版) ═══════════════
+     门控: 一切移动必须有按键/触摸按下(hover 不动)
+     方向: 向左滑 → 盒子转, 右墙来前(rotY 增加); 惯性同向
+     松手: 先吸附(转盒态) → 再收墙(回满屏) 两段动画
      ═══════════════════════════════════════════════ */
   const world = document.getElementById('world');
   const vp = document.getElementById('viewport');
   const cap = document.getElementById('cap');
   const dots = document.querySelectorAll('#dots i');
-  const NAMES = ['壹', '贰', '叁', '肆'];
+  const NAMES = ['契约壁', '工作面', '阳台面', '留白角落'];
 
-  // ── 尺寸(全部由屏幕推导——改窗口全重排) ──
-  let RET = 0;   // 视线后退量 δ
+  // ── 尺寸(屏幕推导) ──
+  let RET = 0;
   function computeSizes() {
     const mx = Math.max(window.innerWidth, window.innerHeight);
-    RET = Math.round(mx * 0.72);   // 后退到安全上限: 墙缩到~83%屏宽(可感知), 视点仍在盒内
+    RET = Math.round(mx * 0.7);   // room 后退量(配 scale0.5: 前墙87%屏宽)
     const r = document.documentElement.style;
     r.setProperty('--p', Math.round(mx * 0.8) + 'px');
     r.setProperty('--a', Math.round(mx * 3.32) + 'px');
@@ -175,15 +174,15 @@
   window.addEventListener('resize', computeSizes);
 
   // ── 状态 ──
-  let rotY = 0;             // 世界累计角(90 倍数落定)
+  let rotY = 0;             // 世界累计角(90 倍数落定); 左滑增加
   let mode = 'wall';        // wall | room
-  let busy = false;         // 落定动画锁
+  let busy = false;
+  let down = false;         // ★门控: 必须按下才响应移动
   let holdTimer = null;
   let moved = false;
   let startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0, vel = 0;
   let pinchD = 0;
 
-  // 每面墙的 ①层状态(pan/zoom)
   const wstate = [{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1}];
   const inners = document.querySelectorAll('.inner');
   const idxOf = () => ((Math.round(rotY / 90) % 4) + 4) % 4;
@@ -196,14 +195,19 @@
   }
 
   function applyWorld() {
-    const z = mode === 'room' ? -RET : 0;
-    world.style.transform = `translateZ(${z}px) rotateY(${rotY}deg)`;
+    if (mode === 'room') {
+      // 墙向外推+盒子缩小: 前墙投影≈87%屏宽(可见边缘), 视点仍在盒内
+      // 学费21: CSS 正Z朝观察者——后退必须用负号
+      world.style.transform = `translateZ(${-RET}px) scale(0.5) rotateY(${rotY}deg)`;
+    } else {
+      world.style.transform = `translateZ(0px) rotateY(${rotY}deg)`;
+    }
   }
 
   function setFace(i) {
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     cap.style.opacity = 0;
-    setTimeout(() => { cap.textContent = '第' + NAMES[i] + '面'; cap.style.opacity = 1; }, 240);
+    setTimeout(() => { cap.textContent = NAMES[i]; cap.style.opacity = 1; }, 240);
   }
 
   // ── ②层进出 ──
@@ -218,26 +222,36 @@
 
   function exitRoom() {
     if (mode !== 'room') return;
-    // 惯性: 力度决定多转 0~2 面
+    // 惯性(与滑动同向): 左滑(vel<0) → rotY 继续增加
     let target = Math.round(rotY / 90) * 90;
     const av = Math.abs(vel);
     if (av > 0.45) {
       const extra = av > 1.05 ? 2 : 1;
-      target += Math.sign(vel) * 90 * extra;
+      target -= Math.sign(vel) * 90 * extra;
     }
+    const delta = Math.abs(target - rotY);
+    const t1 = Math.max(350, Math.min(850, 300 + delta * 0.9));   // 吸附时长随角度
     rotY = target;
-    mode = 'wall';
-    document.body.classList.remove('room');
     busy = true;
+    // 第一段: 转盒态中吸附到 90°
     world.classList.add('anim');
     applyWorld();
     setFace(idxOf());
-    setTimeout(() => { world.classList.remove('anim'); busy = false; }, 700);
+    // 第二段: 墙向内收回(回满屏)
+    setTimeout(() => {
+      mode = 'wall';
+      document.body.classList.remove('room');
+      applyWorld();
+      setTimeout(() => { world.classList.remove('anim'); busy = false; }, 480);
+    }, t1);
   }
 
   // ── 手势 ──
   function onDown(e) {
     if (busy) return;
+    if (e.button !== undefined && e.button !== 0) return;   // 只认左键/触摸
+    down = true;                                            // ★门控开
+    vp.classList.add('grabbing');
     const p = e.touches ? e.touches[0] : e;
     startX = p.clientX; startY = p.clientY;
     lastX = p.clientX; lastY = p.clientY; lastT = performance.now();
@@ -249,7 +263,8 @@
   }
 
   function onMove(e) {
-    if (busy) return;
+    if (!down || busy) return;                              // ★门控: 未按下不动
+    if (e.touches && e.touches.length === 2) { clearTimeout(holdTimer); return; }   // 双指交给 pinch
     const p = e.touches ? e.touches[0] : e;
 
     if (mode === 'wall') {
@@ -271,20 +286,22 @@
       return;
     }
 
-    // room: 立方体绕人转(跟手)
+    // room: 盒子绕人转(跟手)。向左滑(dx<0) → rotY 增加 → 右墙来前
     if (e.cancelable) e.preventDefault();
     const now = performance.now();
     const dt = now - lastT;
     const dx = p.clientX - lastX;
     if (dt > 0) vel = vel * 0.6 + (dx / dt) * 0.4;
     const short = Math.min(window.innerWidth, window.innerHeight);
-    rotY += dx * (90 / (short * 0.35));
+    rotY -= dx * (90 / (short * 0.35));
     world.classList.remove('anim');
     applyWorld();
     lastX = p.clientX; lastT = now;
   }
 
   function onUp() {
+    down = false;                                           // ★门控关
+    vp.classList.remove('grabbing');
     clearTimeout(holdTimer);
     if (mode === 'room') { exitRoom(); return; }
     if (moved) applyInner(idxOf(), false);
@@ -292,7 +309,7 @@
 
   // ①层缩放: 滚轮
   window.addEventListener('wheel', (e) => {
-    if (mode !== 'wall' || busy) return;
+    if (mode !== 'wall' || busy || !down) return;           // 滚轮也要求已按下(避免 hover 滚动乱缩)
     const i = idxOf();
     const st = wstate[i];
     st.s = Math.min(2.4, Math.max(0.7, st.s * (e.deltaY > 0 ? 0.92 : 1.08)));
@@ -323,12 +340,14 @@
   document.addEventListener('mousedown', onDown);
   document.addEventListener('mousemove', onMove);
   document.addEventListener('mouseup', onUp);
+  document.addEventListener('mouseleave', onUp);
+  window.addEventListener('blur', onUp);
 
-  // 键盘调试: ←→ 翻面
+  // 键盘: ← = 向左滑等效(右墙来前); → = 反向
   document.addEventListener('keydown', (e) => {
     if (busy) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      rotY += (e.key === 'ArrowLeft' ? -1 : 1) * 90;
+      rotY += (e.key === 'ArrowLeft' ? 1 : -1) * 90;
       busy = true;
       world.classList.add('anim');
       applyWorld();
@@ -337,9 +356,10 @@
     }
   });
 
-  // #room 直达(自检/演示)
+  // 测试锚: #room(转盒层) #rot45 #rot90(工作面)
   if (location.hash === '#room') { mode = 'room'; document.body.classList.add('room'); applyWorld(); }
   else if (location.hash === '#rot45') { mode = 'room'; document.body.classList.add('room'); rotY = 45; applyWorld(); }
+  else if (location.hash === '#rot90') { mode = 'room'; document.body.classList.add('room'); rotY = 90; applyWorld(); }
   else applyWorld();
 </script>
 </body>
