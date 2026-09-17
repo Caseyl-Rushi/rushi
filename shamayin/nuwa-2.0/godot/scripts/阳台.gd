@@ -25,7 +25,7 @@ const MTN_DEPTH := 30.0     # 山南北深(下宽30; 上深按图: 梯形截面�
 # ── 颜色(九色) ──
 const C_BED := Color(0.26, 0.24, 0.21)     # 海床(赭石)
 const C_SEA := Color(0.09, 0.16, 0.22)     # 海(靛蓝)
-const C_MTAIN := Color(0.20, 0.19, 0.18)   # 山(玄色)
+const C_MTAIN := Color(0.45, 0.36, 0.28)   # 山(赭石亮调——可见性调试, 贴图阶段归玄色系)
 
 @export var island_count: int = 3   # (学费16: 类型注解后默认值用 = ; := 是类型推断声明, 与显式类型+默认值互斥)
 
@@ -181,6 +181,14 @@ func _build_mountain() -> void:
 		bm.material = MAT_MTAIN
 		mi.position = Vector3(0, float(T["y"]), -SPACE / 2.0 + half_d)   # 北缘贴 z=-50
 		mtn.add_child(mi)
+		# 南缘描边条(天青——台阶轮廓可辨)
+		var edge := MeshInstance3D.new()
+		edge.name = "南缘描边%d" % i
+		var eb := _box(Vector3(SPACE, 0.15, 0.3))
+		eb.material = _mk_glow(Color(0.55, 0.62, 0.70), Color(0.40, 0.48, 0.58), 0.6)
+		edge.mesh = eb
+		edge.position = Vector3(0, float(T["y"]) + float(T["h"]) / 2.0 - 0.1, -SPACE / 2.0 + float(T["d"]) - 0.15)
+		mtn.add_child(edge)
 
 # ═══════════ 相机(开局: 西南高空, 山海一帧) ═══════════
 
