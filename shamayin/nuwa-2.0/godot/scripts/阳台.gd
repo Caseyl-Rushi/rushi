@@ -36,8 +36,8 @@ var MAT_ISLAND: StandardMaterial3D
 
 var _environment: Node3D
 var _cam: Camera3D
-var _cam_pos := Vector3(0, 50.0, 95.0)   # 西南高空斜望——山/海/全景一帧验
-var _yaw: float = 200.0                   # 朝北偏西(望山)
+var _cam_pos := Vector3(0, 55.0, 80.0)   # 南侧高空, 朝北望山(山在北!)
+var _yaw: float = 0.0                     # 朝 -z 北(望山)——默认朝向即北
 var _pitch: float = -18.0
 var _dragging: bool = false
 
