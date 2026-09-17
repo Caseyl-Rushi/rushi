@@ -373,7 +373,7 @@
     const pv = getComputedStyle(vp).perspective;
     const fm = getComputedStyle(document.querySelector('.face.front')).transform;
     dbg.textContent = 'p=' + pv + ' a=' + a + ' | faceM=' + fm.slice(0, 80);
-    dbg.style.opacity = location.hash ? 1 : 0;
+    dbg.style.opacity = 0;   // 调试完成, 默认关闭(#t 扫描锚仍可用)
   }
 
   // 测试锚: #room(转盒层) #rot45 #rot90(工作面)
