@@ -163,11 +163,14 @@
 
   // ── 尺寸(屏幕推导) ──
   let RET = 0;
+  let P_WALL = 0, P_ROOM = 0;   // 两态透视(wall 近墙/room 墙远——投影变小)
   function computeSizes() {
     const mx = Math.max(window.innerWidth, window.innerHeight);
-    RET = Math.round(mx * 0.7);   // room 后退量(配 scale0.5: 前墙87%屏宽)
+    RET = Math.round(mx * 0.4);          // room 后退量(v0.6: 配 p0.5/S0.5 → 墙2/3屏)
+    P_WALL = Math.round(mx * 0.8);
+    P_ROOM = Math.round(mx * 0.5);
     const r = document.documentElement.style;
-    r.setProperty('--p', Math.round(mx * 0.8) + 'px');
+    r.setProperty('--p', P_WALL + 'px');
     r.setProperty('--a', Math.round(mx * 3.32) + 'px');
   }
   computeSizes();
@@ -196,10 +199,11 @@
 
   function applyWorld() {
     if (mode === 'room') {
-      // 墙向外推+盒子缩小: 前墙投影≈87%屏宽(可见边缘), 视点仍在盒内
-      // 学费21: CSS 正Z朝观察者——后退必须用负号
+      // v0.6: 墙缩到 2/3 屏宽——room 专用透视 p=0.5mx(墙远投影小)+S0.5+RET0.4mx
+      document.documentElement.style.setProperty('--p', P_ROOM + 'px');
       world.style.transform = `translateZ(${-RET}px) scale(0.5) rotateY(${rotY}deg)`;
     } else {
+      document.documentElement.style.setProperty('--p', P_WALL + 'px');
       world.style.transform = `translateZ(0px) rotateY(${rotY}deg)`;
     }
   }
