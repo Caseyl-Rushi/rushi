@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>契约壁叩壁书写 · 动工论述</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e; --tianqing: #5d7f96;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    line-height: 1.85; padding: 6vh 6vw;
+  }
+  .doc { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 34px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 44px 0 14px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 13.5px; background: var(--paper-top); padding: 1px 6px; border: 1px solid var(--line); }
+  .phi { color: var(--zhu); }
+  .note { border-left: 3px solid var(--tianqing); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  .ok { color: #4a7c59; }
+  .flow { font-size: 15px; letter-spacing: .04em; }
+  .flow b { color: var(--zhu); font-weight: 600; }
+  ul { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>契约壁 · 叩壁书写</h1>
+  <div class="meta">动工论述（补档） · 2026-09-18 · Casey 批准于 15:31 · 实现版本 v0.10 · commit 958c9d3</div>
+
+  <h2>一、决策背景</h2>
+  <p>阳台六面体 v0.9 交互定稿后进入四面内容阶段。Casey 选定方案 A（墙上直接写）："用一个什么手势触碰契约壁，就会弹出输入框；如何用规矩实现，你来试试。"本文档是动工前的方案论述与动工后的实测记录合订。</p>
+
+  <h2>二、手势定稿：叩壁（双击）</h2>
+  <p>既有手势已占满单指操作空间，双击是唯一空闲的自然手势，且语义贴合——<b>叩</b>在中文里自带敬意（叩门、叩问）。判定：两次触点间隔 &lt;300ms 且位移 &lt;40px。</p>
+  <table>
+    <tr><th>手势</th><th>已占用</th><th>与叩壁的隔离</th></tr>
+    <tr><td>拖动</td><td>墙内容平移</td><td>位移 &gt;6px 即判 moved，不参与叩</td></tr>
+    <tr><td>滚轮/双指</td><td>墙内容缩放</td><td>独立通道</td></tr>
+    <tr><td>按住 0.3s</td><td>墙外推（转盒态）</td><td>叩的两次轻点各 &lt;150ms 抬起，够不到 300ms</td></tr>
+    <tr><td><b>双击</b></td><td>—</td><td><b>叩壁 → 涟漪 → 书写签</b></td></tr>
+  </table>
+  <p>边界处理：叩完第二击若按住不放 → 进入转盒态，签自动收回（皮影逻辑：无所依附即收）；点签外任意处 → 缘尽则收，不留草稿；Esc 同。只契约壁响应叩壁，其余三面静默——零内容纪律，各面等自己的交互。</p>
+
+  <h2>三、尺规实现：自由的内容，落在规矩的位置上</h2>
+  <p>核心一句：<b>叩是圆的任意性，落是方的秩序，一切尺寸从基准单位生。</b></p>
+  <table>
+    <tr><th>步骤</th><th>几何</th><th>实现</th></tr>
+    <tr><td>叩</td><td>涟漪三环，半径比 <span class="phi">φ⁻² : φ⁻¹ : 1</span>，间隔 0.3 / 0.5 / 0.8s（φ 递增）</td><td>墨在纸里洇开的时间感</td></tr>
+    <tr><td>定</td><td>签 snap 到最近 unit 网格交点；<b>圆规的腿有跨距</b>——交点在 <span class="phi">unit×φ⁻¹</span> 内才吸附</td><td>跨距外签落叩点：规矩在近处显形，不把签甩过半面墙</td></tr>
+    <tr><td>生</td><td>签宽 = unit×φ⁻¹；签高 = unit×φ⁻²；柔边 = unit×φ⁻⁶；字号 = 签高×0.5</td><td>改 --face 一个数全签重排</td></tr>
+    <tr><td>落</td><td>通道位于墙高 <span class="phi">61.8%</span>（φ 线）；注入：签位 → 升入通道 → 横向流走</td><td>流完呼吸句换新——墙上的一句话变成你写的那句</td></tr>
+  </table>
+  <p>辅助线纪律：作图进行时 unit 网格与定位线（叩点→签心的虚线，圆规的腿）可见，落定后淡出——辅助线是图纸的一部分，只存在于作图进行时。落墨章为朱红方章——九色宪法中朱红是心跳，一屏最多一处，落墨即是。</p>
+
+  <h2>四、尺寸链（全部从 --a 推导）</h2>
+  <table>
+    <tr><th>量</th><th>公式</th><th>1280px 屏实测（px）</th></tr>
+    <tr><td>基准单位 unit</td><td><code>a / 3</code></td><td>1417</td></tr>
+    <tr><td>签宽 / 签高</td><td><code>unit×φ⁻¹ / unit×φ⁻²</code></td><td>875 / 541</td></tr>
+    <tr><td>涟漪环径</td><td><code>unit×{φ⁻⁴, φ⁻³, φ⁻²}</code></td><td>414 / 669 / 1083</td></tr>
+    <tr><td>线厚（网格/框/通道）</td><td><code>a×0.0030~0.0042</code></td><td>12.8~17.9</td></tr>
+    <tr><td>通道带位置/高</td><td><code>a×0.618 / unit×φ⁻²</code></td><td>2626 / 541（墙坐标）</td></tr>
+  </table>
+  <div class="note">学费 25：大面（--a≈4250px）上的固定 4px 线投影后 ≈1.2px，肉眼不可见。一切要被看见的线，厚度必须从基准 a 生——这本来就是尺规纪律，第一版漏了，实测抓回。</div>
+
+  <h2>五、注入时序（动 → 静锚 #stamp-still 冻结于通道态）</h2>
+  <p class="flow">叩 → 涟漪 1.6s → 签浮现 0.26s → 书写 → 点<b>落墨</b>（章脉冲 0.55s）→ 签收 → 文字升入通道 0.8s → 横向流走 3.2s → 淡出 → 通道收 → <b>呼吸句换新</b></p>
+  <p>留痕：文字 + 时间戳存 <code>localStorage['rushi.contract.marks']</code>（上限 200 条，file:// 受限时静默降级）；下次开墙，呼吸句显示最后一句。</p>
+
+  <h2>六、像素自检（2026-09-18 实测）</h2>
+  <table>
+    <tr><th>项</th><th>探针</th><th>实测</th><th>判</th></tr>
+    <tr><td>签落叩点</td><td>叩点邻域暗/蓝像素</td><td>dark=397 blue=451</td><td class="ok">过</td></tr>
+    <tr><td>unit 网格可见</td><td>y168-172 均值 vs 背景</td><td>214.8 vs 232.1（差 17.4）</td><td class="ok">过</td></tr>
+    <tr><td>流动文字入通道</td><td>通道带暗像素</td><td>448</td><td class="ok">过</td></tr>
+    <tr><td>通道上/下线</td><td>扫行最暗值</td><td>y=461 差 41.7；y=633 差 42.8</td><td class="ok">过</td></tr>
+    <tr><td>涟漪三环</td><td>叩点邻域蓝像素</td><td>439</td><td class="ok">过</td></tr>
+    <tr><td>呼吸句居中</td><td>中心区暗像素</td><td>126</td><td class="ok">过</td></tr>
+  </table>
+  <p>两处探针一度误报（投影系数手算错 0.2409，正确 1024/3149=0.3252；通道线理论 y=475/651 实测 461/633，差 2.8%）——再证学费 22：<b>实测标定 > 理论推导</b>。</p>
+
+  <h2>七、范围与债</h2>
+  <ul>
+    <li>本版做：叩壁手势、横排书写签、落墨章、单通道注入、呼吸句换新、localStorage 留痕。</li>
+    <li>留迭代：三条通道随机激活、竖排书写、皮影背面刻痕视觉、留痕回看（路书）。</li>
+    <li>技术债：localStorage 在 file:// 下部分环境受限（静默降级，PWA 阶段迁移 IndexedDB）；窄屏（手机）叩点常无可见网格交点，签直接落叩点——PWA 适配时再议。</li>
+  </ul>
+
+  <h2>八、下一步</h2>
+  <p>Casey 验收 v0.10（双击叩壁 → 写一句 → 落墨 → 看它流走）。过后按序：工作面（案台+全息终端）→ 阳台面 → 留白角落 → 街道长卷论述。</p>
+</div>
+</body>
+</html>
