@@ -6,7 +6,9 @@
 <title>如是 · 六面体</title>
 <style>
   /* ═══════════════════════════════════════════
-     如是 · 六面体 v0.5 — 人在盒中(规范定稿版)
+     如是 · 六面体 v0.10 — 人在盒中 + 契约壁叩壁书写
+     v0.10: 双击叩壁→涟漪→书写签(unit网格尺规定位)→落墨→
+            注入通道(墙高61.8%φ线)流动→呼吸句换新; 留痕存 localStorage
      模型(Casey 13:45 规范):
        默认: 一面墙铺满屏幕, 正面写着「契约壁」, 无其他面的痕迹
        按住 ~0.3s: 墙向外推开, 左右隐约露出别的墙——"我在盒子里"
@@ -131,13 +133,130 @@
     white-space: nowrap;
   }
   body.room .hint { opacity: 0; }
+
+  /* ═══ 契约壁 · 叩壁书写(v0.10) ═══ */
+  /* 呼吸句: 一句完整的话, 若隐若现(位置 v1 固定居中, 通道系统后续版本) */
+  .breath {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: calc(var(--a) * 0.016);
+    letter-spacing: .42em; text-indent: .42em;
+    white-space: nowrap;
+    animation: breath 6.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .breath span { transition: opacity .6s ease; }
+  @keyframes breath { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+
+  /* 作图态: unit 网格浮现(辅助线是图纸的一部分; 线厚从基准 a 生——投影后仍可见) */
+  .face.front::before {
+    content: ''; position: absolute; inset: 0;
+    opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3)),
+      repeating-linear-gradient(90deg, transparent, transparent calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3));
+  }
+  .face.front.drawing::before { opacity: 1; }
+
+  /* 叩点涟漪: 三环, 半径比 φ⁻²:φ⁻¹:1, 环间隔按 φ 递增 */
+  .ripple { position: absolute; pointer-events: none; }
+  .ripple i {
+    position: absolute; left: 0; top: 0;
+    border: calc(var(--a) * 0.0038) solid rgba(93, 127, 150, .55);
+    border-radius: 50%; opacity: 0;
+    animation: ringOut 1.1s cubic-bezier(.22, .61, .36, 1) forwards;
+  }
+  @keyframes ringOut {
+    0%   { transform: translate(-50%, -50%) scale(.25); opacity: 0; }
+    12%  { opacity: .62; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+
+  /* 定位线(圆规的腿): 叩点 → 签心, 落定后淡出 */
+  .guide {
+    position: absolute; height: 0;
+    border-top: calc(var(--a) * 0.0035) dashed rgba(93, 127, 150, .55);
+    transform-origin: 0 0;
+    transform: rotate(var(--ga, 0rad)) scaleX(0);
+    transition: transform .38s ease-out, opacity .55s ease;
+    opacity: .85; pointer-events: none;
+  }
+  .guide.drawn { transform: rotate(var(--ga, 0rad)) scaleX(1); }
+
+  /* 书写签: 宽=unit×φ⁻¹, 高=unit×φ⁻², 柔边=unit×φ⁻⁶(皆从基准单位生) */
+  .slipwrap {
+    position: absolute;
+    width: calc(var(--a) / 3 / 1.618);
+    height: calc(var(--a) / 3 / 2.618);
+    background: var(--paper-top);
+    border: calc(var(--a) * 0.0042) solid rgba(93, 127, 150, .8);
+    border-radius: calc(var(--a) / 3 / 17.944);
+    display: flex; align-items: center;
+    opacity: 0; transform: translate(-50%, -47%) scale(.96);
+    transition: opacity .26s ease-out, transform .26s ease-out;
+    touch-action: auto;
+  }
+  .slipwrap.open { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .slipwrap input {
+    flex: 1; min-width: 0;
+    background: transparent; border: none; outline: none;
+    font-family: inherit;
+    font-size: calc(var(--a) * 0.0178);
+    letter-spacing: .18em;
+    color: var(--ink);
+    padding: 0 calc(var(--a) * 0.058) 0 .5em;
+    touch-action: auto;
+    user-select: text; -webkit-user-select: text;
+  }
+  .slipwrap input::placeholder { color: rgba(138, 132, 120, .7); }
+
+  /* 落墨章: 方章, 边=签高×0.30, 朱红(全屏唯一心跳) */
+  .stamp {
+    position: absolute; right: 5%; bottom: 6%;
+    width: calc(var(--a) * 0.0382); height: calc(var(--a) * 0.0382);
+    background: var(--朱红); color: #f3efe6;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--a) * 0.0106);
+    letter-spacing: .1em; text-indent: .1em;
+    border-radius: 3px; cursor: pointer;
+    transition: transform .18s ease;
+  }
+  .stamp:active { transform: scale(.9); }
+  .stamp.sealed { animation: sealPulse .55s ease-out; }
+  @keyframes sealPulse { 0% { transform: scale(1); } 30% { transform: scale(1.24); } 100% { transform: scale(1); } }
+
+  /* 注入通道: 墙高 61.8%(φ线)处的横带, 仅注入进行时可见 */
+  .channel {
+    position: absolute; left: 0; width: 100%;
+    border-top: calc(var(--a) * 0.003) solid rgba(93, 127, 150, .38);
+    border-bottom: calc(var(--a) * 0.003) solid rgba(93, 127, 150, .38);
+    opacity: 0; transition: opacity .4s ease;
+    pointer-events: none;
+  }
+  .channel.on { opacity: 1; }
+  .flowtext {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: calc(var(--a) * 0.0178);
+    letter-spacing: .42em; white-space: nowrap;
+    color: var(--ink); pointer-events: none;
+  }
+
+  /* 截图自检: 冻结动画到目标态 */
+  .noanim *, .noanim *::before, .noanim *::after { transition: none !important; animation: none !important; }
 </style>
 </head>
 <body>
 
 <div class="viewport" id="viewport">
   <div class="world" id="world">
-    <div class="face front"><div class="inner"><div class="name">契约壁</div></div></div>
+    <div class="face front"><div class="inner">
+      <div class="breath"><span id="breathText">慢慢来，讲心意。</span></div>
+      <div class="slipwrap" id="slipwrap" hidden>
+        <input id="slipInput" type="text" maxlength="24" placeholder="一句话，落在墙上" autocomplete="off">
+        <div class="stamp" id="stamp">落墨</div>
+      </div>
+    </div></div>
     <div class="face right"><div class="inner"><div class="name">工作面</div></div></div>
     <div class="face back"><div class="inner"><div class="name">阳台面</div></div></div>
     <div class="face left"><div class="inner"><div class="name">留白角落</div></div></div>
@@ -149,7 +268,7 @@
 <div class="caption" id="cap">契约壁</div>
 <div id="dbg" style="position:fixed;top:64px;left:0;right:0;text-align:center;font-size:14px;color:#b23a2e;letter-spacing:.2em;pointer-events:none;opacity:0;z-index:9">…</div>
 <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
-<div class="hint" id="hint">拖动看墙 · 按住滑动转盒</div>
+<div class="hint" id="hint">拖动看墙 · 按住转盒 · 叩壁两下可书写</div>
 
 <script>
   /* ═══════════════ 六面体 · 两层手势(v0.5 规范版) ═══════════════
@@ -187,6 +306,7 @@
   let moved = false;
   let startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0, vel = 0;
   let pinchD = 0;
+  let onSlipTarget = false;   // 按下点在书写签内(不转盒/不平移/不叩)
 
   const wstate = [{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1}];
   const inners = document.querySelectorAll('.inner');
@@ -215,11 +335,15 @@
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
     cap.style.opacity = 0;
     setTimeout(() => { cap.textContent = NAMES[i]; cap.style.opacity = 1; }, 240);
+    if (typeof hintEl !== 'undefined') hintEl.textContent = i === FRONT
+      ? '拖动看墙 · 按住转盒 · 叩壁两下可书写'
+      : '拖动看墙 · 按住转盒';
   }
 
   // ── ②层进出 ──
   function enterRoom() {
     if (mode === 'room' || busy) return;
+    if (slipOpen) closeSlip(false);      // 墙外推了, 签无所依附即收
     mode = 'room';
     document.body.classList.add('room');
     world.classList.add('anim');
@@ -258,13 +382,14 @@
     if (busy) return;
     if (e.button !== undefined && e.button !== 0) return;   // 只认左键/触摸
     down = true;                                            // ★门控开
+    onSlipTarget = !!(e.target && e.target.closest && e.target.closest('.slipwrap'));
     vp.classList.add('grabbing');
     const p = e.touches ? e.touches[0] : e;
     startX = p.clientX; startY = p.clientY;
     lastX = p.clientX; lastY = p.clientY; lastT = performance.now();
     vel = 0; moved = false;
     clearTimeout(holdTimer);
-    if (mode === 'wall') {
+    if (mode === 'wall' && !onSlipTarget) {
       holdTimer = setTimeout(enterRoom, 300);
     }
   }
@@ -275,6 +400,7 @@
     const p = e.touches ? e.touches[0] : e;
 
     if (mode === 'wall') {
+      if (onSlipTarget) return;                    // 签上操作: 不平移
       const dxAll = p.clientX - startX, dyAll = p.clientY - startY;
       if (!moved && Math.hypot(dxAll, dyAll) > 6) {
         clearTimeout(holdTimer);
@@ -306,12 +432,25 @@
     lastX = p.clientX; lastT = now;
   }
 
-  function onUp() {
+  let lastTap = { x: -1e4, y: -1e4, t: 0 };
+  function onUp(e) {
     down = false;                                           // ★门控关
     vp.classList.remove('grabbing');
     clearTimeout(holdTimer);
     if (mode === 'room') { exitRoom(); return; }
-    if (moved) applyInner(idxOf(), false);
+    if (moved) { applyInner(idxOf(), false); return; }
+    // ── 叩壁检测: 两击间隔<300ms 且位移<40px ──
+    if (busy || onSlipTarget) return;
+    const p = e.changedTouches ? e.changedTouches[0] : e;
+    if (!p || p.clientX === undefined) return;
+    const now = performance.now();
+    if (now - lastTap.t < 300 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < 40) {
+      lastTap.t = 0;
+      if (idxOf() === FRONT) knockWall(p.clientX, p.clientY);   // 他面静默(零内容纪律)
+    } else {
+      if (slipOpen) closeSlip(false);      // 点签外: 缘尽则收, 不留草稿
+      lastTap = { x: p.clientX, y: p.clientY, t: now };
+    }
   }
 
   // ①层缩放: 滚轮
@@ -352,6 +491,11 @@
 
   // 键盘: ← = 向左滑等效(右墙来前); → = 反向
   document.addEventListener('keydown', (e) => {
+    if (slipOpen) {                                   // 书写态: Esc收签/Enter落墨, 方向键不转盒
+      if (e.key === 'Escape') closeSlip(false);
+      else if (e.key === 'Enter') commitSlip();
+      return;
+    }
     if (busy) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       rotY += (e.key === 'ArrowLeft' ? 1 : -1) * 90;
@@ -362,6 +506,169 @@
       setTimeout(() => { world.classList.remove('anim'); busy = false; }, 700);
     }
   });
+
+  /* ═══ 契约壁 · 叩壁书写(v0.10) ═══
+     圆的任意性(叩点) → 方的秩序(unit 网格交点) → 基准单位生一切 → 落墨注入
+     尺寸链: unit = 面宽/3; 签宽=unit×φ⁻¹; 签高/通道高=unit×φ⁻²;
+             涟漪半径=unit×{φ⁻⁴,φ⁻³,φ⁻²}; 柔边=unit×φ⁻⁶; 通道位置=墙高×0.618
+  ═══ */
+  const FRONT = 0;
+  const STILL = /-still/.test(location.hash);
+  if (STILL) document.documentElement.classList.add('noanim');   // 截图自检: 冻结动画
+  const frontFace = document.querySelector('.face.front');
+  const frontInner = inners[FRONT];
+  const slipwrap = document.getElementById('slipwrap');
+  const slipInput = document.getElementById('slipInput');
+  const stamp = document.getElementById('stamp');
+  const breathText = document.getElementById('breathText');
+  const hintEl = document.getElementById('hint');
+  const LS_KEY = 'rushi.contract.marks';
+  let slipOpen = false, slipPos = { gx: 0, gy: 0 }, slipGen = 0, flowGen = 0;
+
+  const getA = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a'));
+  const projS = () => P_WALL / (P_WALL + getA() / 2);   // 墙→屏投影系数(理论值, 落位用)
+
+  function loadMarks() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch (err) { return []; } }
+  function saveMark(text) {
+    try {
+      const m = loadMarks();
+      m.push({ text: text, at: Date.now() });
+      localStorage.setItem(LS_KEY, JSON.stringify(m.slice(-200)));
+    } catch (err) { /* file:// 受限: 静默, 见论述·技术债 */ }
+  }
+  (function initBreath() {
+    const m = loadMarks();
+    breathText.textContent = m.length ? m[m.length - 1].text : '慢慢来，讲心意。';
+  })();
+
+  function wallXY(sx, sy) {   // 屏幕点 → 前墙坐标(计入当面 pan/zoom; 面中心=a/2)
+    const s = projS(), st = wstate[FRONT], a2 = getA() / 2;
+    return {
+      x: ((sx - window.innerWidth / 2) / s - st.x) / st.s + a2,
+      y: ((sy - window.innerHeight / 2) / s - st.y) / st.s + a2
+    };
+  }
+
+  function ripple(lx, ly) {   // 叩点涟漪: 三环, 半径比 φ⁻²:φ⁻¹:1, 间隔 0.3/0.5/0.8s
+    const unit = getA() / 3;
+    const box = document.createElement('div');
+    box.className = 'ripple';
+    box.style.left = lx + 'px'; box.style.top = ly + 'px';
+    [0.146, 0.236, 0.382].forEach((k, i) => {
+      const el = document.createElement('i');
+      el.style.width = el.style.height = (unit * k * 2) + 'px';
+      el.style.animationDelay = [0.3, 0.5, 0.8][i] + 's';
+      box.appendChild(el);
+    });
+    frontInner.appendChild(box);
+    setTimeout(() => box.remove(), 2600);
+  }
+
+  function knockWall(sx, sy) {
+    const p = wallXY(sx, sy);
+    if (!STILL) ripple(p.x, p.y);
+    const gen = ++slipGen;
+    if (STILL) openSlip(p.x, p.y);
+    else setTimeout(() => { if (gen === slipGen) openSlip(p.x, p.y); }, 240);
+  }
+
+  function openSlip(lx, ly) {
+    closeSlip(false);
+    flowGen++;                                   // 作废未开始的注入
+    const a = getA(), unit = a / 3, s = projS();
+    const W = window.innerWidth, H = window.innerHeight;
+    let best = null;                             // snap: 最近可见 unit 网格交点(方的秩序)
+    for (let k = 0; k <= 3; k++) for (let j = 0; j <= 3; j++) {
+      const gx = k * unit, gy = j * unit;
+      const px = W / 2 + (gx - a / 2) * s, py = H / 2 + (gy - a / 2) * s;
+      if (px < W * 0.08 || px > W * 0.92 || py < H * 0.12 || py > H * 0.90) continue;
+      const d = Math.hypot(gx - lx, gy - ly);
+      if (!best || d < best.d) best = { gx: gx, gy: gy, d: d };
+    }
+    // 圆规的腿有跨距: 交点在 unit×φ⁻¹ 内才吸附(规矩在近处显形);
+    // 跨距外签落在叩点(圆的任意性)——避免粗网格把签甩到屏幕另一侧
+    slipPos = (best && best.d <= unit * 0.618) ? { gx: best.gx, gy: best.gy } : { gx: lx, gy: ly };
+    const L = Math.hypot(slipPos.gx - lx, slipPos.gy - ly);
+    if (L > 4) {                                 // 定位线(圆规的腿): 叩点 → 签心
+      const g = document.createElement('div');
+      g.className = 'guide';
+      g.style.left = lx + 'px'; g.style.top = ly + 'px';
+      g.style.width = L + 'px';
+      g.style.setProperty('--ga', Math.atan2(slipPos.gy - ly, slipPos.gx - lx) + 'rad');
+      frontInner.appendChild(g);
+      requestAnimationFrame(() => g.classList.add('drawn'));
+      if (!STILL) setTimeout(() => { if (g.parentNode) g.style.opacity = 0; }, 1400);
+    }
+    slipwrap.style.left = slipPos.gx + 'px';
+    slipwrap.style.top = slipPos.gy + 'px';
+    slipwrap.hidden = false;
+    requestAnimationFrame(() => slipwrap.classList.add('open'));
+    frontFace.classList.add('drawing');
+    slipOpen = true;
+    if (!STILL) setTimeout(() => { if (slipOpen) slipInput.focus({ preventScroll: true }); }, 320);
+  }
+
+  function closeSlip() {
+    slipGen++;
+    slipOpen = false;
+    slipwrap.classList.remove('open');
+    frontFace.classList.remove('drawing');
+    const g = frontInner.querySelector('.guide'); if (g) g.remove();
+    slipInput.blur();
+    setTimeout(() => { if (!slipOpen) slipwrap.hidden = true; }, 300);
+  }
+
+  function commitSlip() {
+    if (!slipOpen) return;
+    const text = slipInput.value.trim();
+    if (!text) { closeSlip(); return; }          // 空叩不落
+    saveMark(text);
+    slipOpen = false;
+    stamp.classList.add('sealed');
+    const gen = ++flowGen;
+    setTimeout(() => {
+      stamp.classList.remove('sealed');
+      if (gen !== flowGen) return;               // 期间被新动作作废
+      slipwrap.classList.remove('open');
+      slipwrap.hidden = true;
+      slipInput.value = '';
+      frontFace.classList.remove('drawing');
+      const g = frontInner.querySelector('.guide'); if (g) g.remove();
+      startFlow(text, slipPos, gen);
+    }, 560);
+  }
+  stamp.addEventListener('click', (e) => { e.stopPropagation(); commitSlip(); });
+
+  function startFlow(text, from, gen) {          // 注入: 签位→通道(61.8%φ线)→横向流走→呼吸句换新
+    const a = getA(), unit = a / 3;
+    const bandY = a * 0.618, bandH = unit * 0.382;
+    const ch = document.createElement('div');
+    ch.className = 'channel on';
+    ch.style.top = (bandY - bandH / 2) + 'px'; ch.style.height = bandH + 'px';
+    const ft = document.createElement('div');
+    ft.className = 'flowtext'; ft.textContent = text;
+    ft.style.left = from.gx + 'px'; ft.style.top = from.gy + 'px'; ft.style.opacity = '0';
+    frontInner.appendChild(ch); frontInner.appendChild(ft);
+    if (STILL) { ft.style.top = bandY + 'px'; ft.style.opacity = '0.92'; return; }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      ft.style.transition = 'top .8s cubic-bezier(.4,0,.2,1), opacity .4s ease';
+      ft.style.opacity = '0.92';
+      ft.style.top = bandY + 'px';               // 升入通道
+    }));
+    setTimeout(() => {
+      if (gen !== flowGen) { ft.remove(); ch.remove(); return; }
+      const toRight = from.gx < a / 2;           // 流走: 向更宽一侧
+      ft.style.transition = 'left 3.2s linear, opacity 1s ease';
+      ft.style.left = (toRight ? a * 1.18 : -a * 0.18 - text.length * a * 0.0253) + 'px';
+      setTimeout(() => { ft.style.opacity = '0'; }, 2200);
+    }, 900);
+    setTimeout(() => {
+      ft.remove(); ch.classList.remove('on');
+      setTimeout(() => ch.remove(), 460);
+      breathText.style.opacity = '0';            // 流完: 呼吸句换新
+      setTimeout(() => { breathText.textContent = text; breathText.style.opacity = '1'; }, 620);
+    }, 900 + 3400);
+  }
 
   // debug 参数显示(带 hash 时亮出几何实测)
   const dbg = document.getElementById('dbg');
@@ -386,6 +693,18 @@
   } else if (location.hash === '#room') { mode = 'room'; document.body.classList.add('room'); vp.style.transition = 'none'; applyWorld(); showDbg(); }
   else if (location.hash === '#rot45') { mode = 'room'; vp.style.transition = 'none'; document.body.classList.add('room'); rotY = 45; applyWorld(); }
   else if (location.hash === '#rot90') { mode = 'room'; vp.style.transition = 'none'; document.body.classList.add('room'); rotY = 90; applyWorld(); }
+  // #write[-still] 叩开书写签 / #stamp[-still] 叩开并落墨(自检锚)
+  else if (location.hash.indexOf('#write') === 0) {
+    applyWorld();
+    setTimeout(() => knockWall(window.innerWidth * 0.62, window.innerHeight * 0.58), 150);
+  }
+  else if (location.hash.indexOf('#stamp') === 0) {
+    applyWorld();
+    setTimeout(() => {
+      knockWall(window.innerWidth * 0.62, window.innerHeight * 0.58);
+      setTimeout(() => { slipInput.value = '叩壁第一墨'; commitSlip(); }, 800);
+    }, 150);
+  }
   else applyWorld();
 </script>
 </body>
