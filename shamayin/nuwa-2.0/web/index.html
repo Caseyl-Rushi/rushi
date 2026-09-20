@@ -287,10 +287,8 @@
   .paint .leg {
     transform: scaleY(0); transform-origin: center top;
     filter: drop-shadow(0 0 24 rgba(58,59,62,.12));
-    transition: transform var(--dur, 200ms) ease-out;
-    rx: 62;                                   /* SVG2 几何属性: 柱头圆柱收口 */
+    rx: 62;                                   /* SVG2 几何属性: 柱头圆柱收口(动画由 JS 内联驱动) */
   }
-  .paint .leg.drawn { transform: scaleY(1); }
   .paint .term {
     stroke: rgba(93,127,150,.8);
     filter: drop-shadow(0 0 26 rgba(93,127,150,.3));
@@ -821,15 +819,22 @@
     let delay = fast ? 40 : 140;
     paths.forEach(function (p) {
       const dur = (parseInt(p.dataset.dur, 10) || 400) * (fast ? 0.3 : 1);
-      p.style.setProperty('--dur', dur + 'ms');
-      p.classList.remove('drawn');          // 重置: 快画也要真的重画(不是跳过)
+      p.classList.remove('drawn');          // 状态标记重置(墙名让位逻辑用)
       if (p.classList.contains('pk')) {
+        // 运笔全程内联驱动: 不与 .drawn 的 CSS 规则打架(学费33: 内联 offset=1 会永久压过类规则 offset=0)
         p.style.transition = 'none';
-        p.style.strokeDashoffset = '1';     // 笔先回到起笔处
-        p.getBoundingClientRect();          // 强制重排, 让重置先生效
-        p.style.transition = '';
+        p.style.strokeDashoffset = '1';     // 笔回起笔处
+        p.getBoundingClientRect();          // 强制重排, 重置先生效
+        p.style.transition = 'stroke-dashoffset ' + dur + 'ms cubic-bezier(.4, 0, .3, 1)';
+        setTimeout(function () { p.style.strokeDashoffset = '0'; p.classList.add('drawn'); }, delay);
+      } else {
+        // 造型柱(.pr): scaleY 落下, 同样内联驱动
+        p.style.transition = 'none';
+        p.style.transform = 'scaleY(0)';
+        p.getBoundingClientRect();
+        p.style.transition = 'transform ' + dur + 'ms ease-out';
+        setTimeout(function () { p.style.transform = 'scaleY(1)'; p.classList.add('drawn'); }, delay);
       }
-      setTimeout(function () { p.classList.add('drawn'); }, delay);
       delay += dur * (fast ? 1 : 0.55) + 60;   // 笔间停顿
     });
     setTimeout(function () {
@@ -898,6 +903,13 @@
   else if (location.hash.indexOf('#drawdesk') === 0) {
     rotY = 90; applyWorld();
     setTimeout(() => paintFace(1), 150);       // v0.13a: 锚直接走运笔(不再叫叩)
+  }
+  // #stress: 复现"首画中途回访打断"的真实操作路径——工作面卡住故障自检
+  else if (location.hash.indexOf('#stress') === 0) {
+    rotY = 90; applyWorld();
+    setTimeout(() => paintFace(1), 200);      // 首画(链~1166ms)
+    setTimeout(() => paintFace(1), 750);      // 首画中途打断(等效转走又回来)
+    setTimeout(() => paintFace(1), 1600);     // 再回访
   }
   else if (location.hash.indexOf('#horizon') === 0) {
     rotY = 180; applyWorld();
