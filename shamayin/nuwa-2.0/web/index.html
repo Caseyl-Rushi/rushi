@@ -6,7 +6,10 @@
 <title>如是 · 六面体</title>
 <style>
   /* ═══════════════════════════════════════════
-     如是 · 六面体 v0.11 — 四面轻交互 + 快滑脉冲
+     如是 · 六面体 v0.12 — 笔墨气质第一轮(五刀)
+     换笔: 定形线全改笔锋线(两端渐隐出锋+圆头+墨晕) / 淡墨归色: 成形线=墨(玄),
+     辅助层=青(网格/定位线/终端——科技的皮肤) / 案面微下弧+运笔式写出(人造物运笔,
+     自然物自展) / 案腿圆柱化(木料) / 全墙宣纸纹理(feTurbulence 本地SVG)
      v0.11: 四面共用叩壁手势, 回应各自是身份的表达——
             工作面: 案台线稿按作图顺序浮现(案面→腿→终端, 皆挂 φ 环线)
             阳台面: 地平线从中心向两侧展开, 恒常微呼吸(同一 0.618 线)
@@ -25,6 +28,8 @@
   :root {
     --p: 1024px;
     --a: 4250px;
+    --stroke: calc(var(--a) * 0.0042);   /* 笔锋线厚: 从基准 a 生(学费25) */
+    --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='11'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");   /* 宣纸纹理: 明度微扰<4%, 不占色 */
     --paper: #edeae2;         /* 月白纸 */
     --paper-floor: #e6e2d8;
     --paper-top: #f3f0e9;
@@ -168,7 +173,7 @@
   .ripple { position: absolute; pointer-events: none; }
   .ripple i {
     position: absolute; left: 0; top: 0;
-    border: calc(var(--a) * 0.0038) solid rgba(93, 127, 150, .55);
+    border: calc(var(--a) * 0.0038) solid rgba(58, 59, 62, .5);   /* 墨点: 洇开的是墨不是光 */
     border-radius: 50%; opacity: 0;
     animation: ringOut 1.1s cubic-bezier(.22, .61, .36, 1) forwards;
   }
@@ -195,7 +200,7 @@
     width: calc(var(--a) / 3 / 1.618);
     height: calc(var(--a) / 3 / 2.618);
     background: var(--paper-top);
-    border: calc(var(--a) * 0.0042) solid rgba(93, 127, 150, .8);
+    border: var(--stroke) solid rgba(58, 59, 62, .72);   /* 签框归墨 */
     border-radius: calc(var(--a) / 3 / 17.944);
     display: flex; align-items: center;
     opacity: 0; transform: translate(-50%, -47%) scale(.96);
@@ -231,14 +236,20 @@
   .stamp.sealed { animation: sealPulse .55s ease-out; }
   @keyframes sealPulse { 0% { transform: scale(1); } 30% { transform: scale(1.24); } 100% { transform: scale(1); } }
 
-  /* 注入通道: 墙高 61.8%(φ线)处的横带, 仅注入进行时可见 */
+  /* 注入通道: 墙高 61.8%(φ线)处的墨线带, 仅注入进行时可见(笔锋线上下夹) */
   .channel {
     position: absolute; left: 0; width: 100%;
-    border-top: calc(var(--a) * 0.003) solid rgba(93, 127, 150, .38);
-    border-bottom: calc(var(--a) * 0.003) solid rgba(93, 127, 150, .38);
     opacity: 0; transition: opacity .4s ease;
     pointer-events: none;
   }
+  .channel::before, .channel::after {
+    content: ''; position: absolute; left: 0; width: 100%;
+    height: var(--stroke);
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.45) 23.6%, rgba(58,59,62,.45) 76.4%, transparent 100%);
+    border-radius: 999px;
+  }
+  .channel::before { top: 0; }
+  .channel::after { bottom: 0; }
   .channel.on { opacity: 1; }
   .flowtext {
     position: absolute;
@@ -249,29 +260,40 @@
   }
 
   /* ═══ 四面轻交互(v0.11) ═══ */
-  /* 工作面 · 案台线稿: 案面挂 φ 环线(墙高 0.618); 板宽=unit×φ, 板厚/腿宽=unit×φ⁻⁴,
-     腿高=unit×0.382(φ⁻¹²), 腿内收=板宽×φ⁻²/2, 终端=unit×φ⁻² 方, 底接案面 */
+  /* 宣纸纹理: 纸有呼吸(第五刀)——墨线画在纸上, 不是屏幕上 */
+  .face::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: var(--tex);
+    pointer-events: none;
+  }
+  /* 工作面 · 案台线稿: 案面挂 φ 环线(墙高 0.618); 笔锋线+微下弧+运笔写出(第一/三刀) */
   .desk { position: absolute; inset: 0; pointer-events: none; }
   .desk .dtop {
     position: absolute;
     left: calc((var(--a) - var(--a)/3*1.618)/2);
     top: calc(var(--a)*0.618);
     width: calc(var(--a)/3*1.618);
-    height: calc(var(--a)/3/6.854);
-    border: calc(var(--a)*0.0038) solid rgba(93,127,150,.85);
-    border-radius: 2px;
-    transform: scaleX(0); transform-origin: center;
-    transition: transform .42s ease-out;
+    height: calc(var(--stroke)*1.618);            /* 弧深 = 线厚×φ */
+    border-bottom: var(--stroke) solid rgba(58,59,62,.66);   /* 淡墨 */
+    border-left: var(--stroke) solid transparent;
+    border-right: var(--stroke) solid transparent;
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;   /* 微下弧: 木料受了岁月 */
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 23.6%, #000 76.4%, transparent 100%);   /* 两端出锋 φ⁻³ */
+    mask-image: linear-gradient(90deg, transparent 0, #000 23.6%, #000 76.4%, transparent 100%);
+    filter: drop-shadow(0 0 calc(var(--stroke)*1.618) rgba(58,59,62,.16));   /* 墨晕 = 线厚×φ */
+    transform: scaleX(0); transform-origin: left center;   /* 运笔: 从左往右写出 */
+    transition: transform .46s ease-out;
   }
   .desk.drawn .dtop { transform: scaleX(1); }
   .desk .dleg {
     position: absolute;
-    top: calc(var(--a)*0.618 + var(--a)/3/6.854);
+    top: calc(var(--a)*0.618 + var(--stroke)*2.2);
     width: calc(var(--a)/3/6.854);
     height: calc(var(--a)/3*0.382);
-    background: rgba(93,127,150,.5);
+    background: linear-gradient(90deg, rgba(58,59,62,0) 0%, rgba(58,59,62,.5) 38.2%, rgba(58,59,62,.5) 61.8%, rgba(58,59,62,0) 100%);   /* 圆柱: 中浓旁淡(第四刀) */
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;   /* 下端圆头 */
     transform: scaleY(0); transform-origin: top;
-    transition: transform .34s ease-out .22s;
+    transition: transform .34s ease-out .24s;
   }
   .desk.drawn .dleg { transform: scaleY(1); }
   .desk .dleg.l1 { left: calc((var(--a) - var(--a)/3*1.618)/2 + var(--a)/3*1.618*0.191); }
@@ -282,19 +304,23 @@
     top: calc(var(--a)*0.618 - var(--a)/3/2.618);
     width: calc(var(--a)/3/2.618);
     height: calc(var(--a)/3/2.618);
-    border: calc(var(--a)*0.0038) solid rgba(93,127,150,.85);
+    border: var(--stroke) solid rgba(93,127,150,.8);   /* 终端留青: 科技的东西穿传统的皮肤 */
     border-radius: calc(var(--a)*0.004);
+    filter: drop-shadow(0 0 calc(var(--a)*0.006) rgba(93,127,150,.3));   /* 全息微光 */
     opacity: 0; transform: scale(.94);
     transition: opacity .3s ease-out .46s, transform .3s ease-out .46s;
     animation: breath 6.4s ease-in-out infinite;
   }
   .desk.drawn .term { opacity: 1; transform: scale(1); }
 
-  /* 阳台面 · 地平线: 同一条 0.618 线; 从中心向两侧展开(远方的事慢), 之后恒常微呼吸 */
+  /* 阳台面 · 地平线: 同一条 0.618 线; 平直+两端长渐隐(看不尽), 恒常微呼吸 */
   .horizon {
     position: absolute; left: 0; width: 100%;
     top: calc(var(--a)*0.618);
-    border-top: calc(var(--a)*0.003) solid rgba(93,127,150,.75);
+    height: var(--stroke);
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.7) 38.2%, rgba(58,59,62,.7) 61.8%, transparent 100%);   /* 长渐隐 φ⁻² */
+    border-radius: 999px;
+    filter: drop-shadow(0 0 calc(var(--stroke)*1.618) rgba(58,59,62,.14));
     transform: scaleX(0); transform-origin: center;
     transition: transform .6s ease-out;
   }
@@ -307,11 +333,11 @@
     opacity: 0; pointer-events: none;
   }
   .blankflash.on { animation: blankpulse 1.3s ease-out; }
-  @keyframes blankpulse { 0% { opacity: 0; } 38% { opacity: .4; } 100% { opacity: 0; } }
+  @keyframes blankpulse { 0% { opacity: 0; } 38% { opacity: .5; } 100% { opacity: 0; } }
 
   /* 截图自检: 冻结动画到目标态(blankflash 冻结在脉冲峰值; 造型件冻结在绘制终态) */
   .noanim *, .noanim *::before, .noanim *::after { transition: none !important; animation: none !important; }
-  .noanim .blankflash.on { opacity: .4; }
+  .noanim .blankflash.on { opacity: .5; }
   .noanim .desk .dtop { transform: scaleX(1); }
   .noanim .desk .dleg { transform: scaleY(1); }
   .noanim .desk .term { opacity: 1; transform: scale(1); }
