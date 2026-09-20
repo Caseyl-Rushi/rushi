@@ -6,7 +6,12 @@
 <title>如是 · 六面体</title>
 <style>
   /* ═══════════════════════════════════════════
-     如是 · 六面体 v0.10 — 人在盒中 + 契约壁叩壁书写
+     如是 · 六面体 v0.11 — 四面轻交互 + 快滑脉冲
+     v0.11: 四面共用叩壁手势, 回应各自是身份的表达——
+            工作面: 案台线稿按作图顺序浮现(案面→腿→终端, 皆挂 φ 环线)
+            阳台面: 地平线从中心向两侧展开, 恒常微呼吸(同一 0.618 线)
+            留白角落: 慢涟漪(0.5/0.8/1.3s 续 φ 序)→墙面微亮→完全归零
+            快滑脉冲: 惯性触发时盒瞬缩 0.93 回弹(90ms)
      v0.10: 双击叩壁→涟漪→书写签(unit网格尺规定位)→落墨→
             注入通道(墙高61.8%φ线)流动→呼吸句换新; 留痕存 localStorage
      模型(Casey 13:45 规范):
@@ -89,13 +94,14 @@
   }
   .inner.live { transition: none; }
 
-  /* 墙名(写在墙上, 随墙平移缩放) */
+  /* 墙名(写在墙上, 随墙平移缩放; 浮现内容时淡出让位) */
   .name {
     font-size: calc(var(--a) * .016);
     letter-spacing: .5em;
     text-indent: .5em;
     color: var(--ink);
     opacity: .82;
+    transition: opacity .5s ease;
   }
 
   /* 顶部当前面题字 */
@@ -242,8 +248,74 @@
     color: var(--ink); pointer-events: none;
   }
 
-  /* 截图自检: 冻结动画到目标态 */
+  /* ═══ 四面轻交互(v0.11) ═══ */
+  /* 工作面 · 案台线稿: 案面挂 φ 环线(墙高 0.618); 板宽=unit×φ, 板厚/腿宽=unit×φ⁻⁴,
+     腿高=unit×0.382(φ⁻¹²), 腿内收=板宽×φ⁻²/2, 终端=unit×φ⁻² 方, 底接案面 */
+  .desk { position: absolute; inset: 0; pointer-events: none; }
+  .desk .dtop {
+    position: absolute;
+    left: calc((var(--a) - var(--a)/3*1.618)/2);
+    top: calc(var(--a)*0.618);
+    width: calc(var(--a)/3*1.618);
+    height: calc(var(--a)/3/6.854);
+    border: calc(var(--a)*0.0038) solid rgba(93,127,150,.85);
+    border-radius: 2px;
+    transform: scaleX(0); transform-origin: center;
+    transition: transform .42s ease-out;
+  }
+  .desk.drawn .dtop { transform: scaleX(1); }
+  .desk .dleg {
+    position: absolute;
+    top: calc(var(--a)*0.618 + var(--a)/3/6.854);
+    width: calc(var(--a)/3/6.854);
+    height: calc(var(--a)/3*0.382);
+    background: rgba(93,127,150,.5);
+    transform: scaleY(0); transform-origin: top;
+    transition: transform .34s ease-out .22s;
+  }
+  .desk.drawn .dleg { transform: scaleY(1); }
+  .desk .dleg.l1 { left: calc((var(--a) - var(--a)/3*1.618)/2 + var(--a)/3*1.618*0.191); }
+  .desk .dleg.l2 { right: calc((var(--a) - var(--a)/3*1.618)/2 + var(--a)/3*1.618*0.191); }
+  .desk .term {
+    position: absolute;
+    left: calc(50% - var(--a)/3/2.618/2);
+    top: calc(var(--a)*0.618 - var(--a)/3/2.618);
+    width: calc(var(--a)/3/2.618);
+    height: calc(var(--a)/3/2.618);
+    border: calc(var(--a)*0.0038) solid rgba(93,127,150,.85);
+    border-radius: calc(var(--a)*0.004);
+    opacity: 0; transform: scale(.94);
+    transition: opacity .3s ease-out .46s, transform .3s ease-out .46s;
+    animation: breath 6.4s ease-in-out infinite;
+  }
+  .desk.drawn .term { opacity: 1; transform: scale(1); }
+
+  /* 阳台面 · 地平线: 同一条 0.618 线; 从中心向两侧展开(远方的事慢), 之后恒常微呼吸 */
+  .horizon {
+    position: absolute; left: 0; width: 100%;
+    top: calc(var(--a)*0.618);
+    border-top: calc(var(--a)*0.003) solid rgba(93,127,150,.75);
+    transform: scaleX(0); transform-origin: center;
+    transition: transform .6s ease-out;
+  }
+  .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; }
+  @keyframes hbreath { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* 留白角落 · 慢涟漪 + 微亮归零 */
+  .blankflash {
+    position: absolute; inset: 0; background: #fdfcf8;
+    opacity: 0; pointer-events: none;
+  }
+  .blankflash.on { animation: blankpulse 1.3s ease-out; }
+  @keyframes blankpulse { 0% { opacity: 0; } 38% { opacity: .4; } 100% { opacity: 0; } }
+
+  /* 截图自检: 冻结动画到目标态(blankflash 冻结在脉冲峰值; 造型件冻结在绘制终态) */
   .noanim *, .noanim *::before, .noanim *::after { transition: none !important; animation: none !important; }
+  .noanim .blankflash.on { opacity: .4; }
+  .noanim .desk .dtop { transform: scaleX(1); }
+  .noanim .desk .dleg { transform: scaleY(1); }
+  .noanim .desk .term { opacity: 1; transform: scale(1); }
+  .noanim .horizon { transform: scaleX(1); }
 </style>
 </head>
 <body>
@@ -257,9 +329,18 @@
         <div class="stamp" id="stamp">落墨</div>
       </div>
     </div></div>
-    <div class="face right"><div class="inner"><div class="name">工作面</div></div></div>
-    <div class="face back"><div class="inner"><div class="name">阳台面</div></div></div>
-    <div class="face left"><div class="inner"><div class="name">留白角落</div></div></div>
+    <div class="face right"><div class="inner">
+      <div class="name">工作面</div>
+      <div class="desk" id="desk"><div class="dtop"></div><div class="dleg l1"></div><div class="dleg l2"></div><div class="term"></div></div>
+    </div></div>
+    <div class="face back"><div class="inner">
+      <div class="name">阳台面</div>
+      <div class="horizon" id="horizon"></div>
+    </div></div>
+    <div class="face left"><div class="inner">
+      <div class="name">留白角落</div>
+      <div class="blankflash" id="blankflash"></div>
+    </div></div>
     <div class="face floor"></div>
     <div class="face ceiling"></div>
   </div>
@@ -343,7 +424,7 @@
   // ── ②层进出 ──
   function enterRoom() {
     if (mode === 'room' || busy) return;
-    if (slipOpen) closeSlip(false);      // 墙外推了, 签无所依附即收
+    if (slipOpen) closeSlip();      // 墙外推了, 签无所依附即收
     mode = 'room';
     document.body.classList.add('room');
     world.classList.add('anim');
@@ -356,10 +437,12 @@
     // 惯性(与滑动同向): 左滑(vel<0) → rotY 继续增加
     let target = Math.round(rotY / 90) * 90;
     const av = Math.abs(vel);
-    if (av > 0.45) {
+    const fast = av > 0.45;
+    if (fast) {
       const extra = av > 1.05 ? 2 : 1;
       target -= Math.sign(vel) * 90 * extra;
     }
+    if (fast && !STILL) flickPulse();            // 快滑脉冲: 「快」的独立信号
     const delta = Math.abs(target - rotY);
     const t1 = Math.max(350, Math.min(850, 300 + delta * 0.9));   // 吸附时长随角度
     rotY = target;
@@ -446,9 +529,9 @@
     const now = performance.now();
     if (now - lastTap.t < 300 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < 40) {
       lastTap.t = 0;
-      if (idxOf() === FRONT) knockWall(p.clientX, p.clientY);   // 他面静默(零内容纪律)
+      faceRespond(idxOf(), p.clientX, p.clientY);   // 四面共用叩壁, 各自回应(他面不再静默)
     } else {
-      if (slipOpen) closeSlip(false);      // 点签外: 缘尽则收, 不留草稿
+      if (slipOpen) closeSlip();      // 点签外: 缘尽则收, 不留草稿
       lastTap = { x: p.clientX, y: p.clientY, t: now };
     }
   }
@@ -541,8 +624,8 @@
     breathText.textContent = m.length ? m[m.length - 1].text : '慢慢来，讲心意。';
   })();
 
-  function wallXY(sx, sy) {   // 屏幕点 → 前墙坐标(计入当面 pan/zoom; 面中心=a/2)
-    const s = projS(), st = wstate[FRONT], a2 = getA() / 2;
+  function wallXY(sx, sy, faceIdx) {   // 屏幕点 → 指定面墙坐标(计入该面 pan/zoom; 面中心=a/2)
+    const s = projS(), st = wstate[faceIdx === undefined ? FRONT : faceIdx], a2 = getA() / 2;
     return {
       x: ((sx - window.innerWidth / 2) / s - st.x) / st.s + a2,
       y: ((sy - window.innerHeight / 2) / s - st.y) / st.s + a2
@@ -670,7 +753,71 @@
     }, 900 + 3400);
   }
 
-  // debug 参数显示(带 hash 时亮出几何实测)
+  // ── 四面轻交互路由(v0.11): 叩壁手势四面共用, 回应各自是身份的表达 ──
+  const RESPOND = [
+    // 契约壁: 签→落墨→注入(已有, 走 knockWall)
+    function () {},
+    // 工作面: 案台线稿按作图顺序浮现(案面→腿→终端); 再叩即收
+    function (x, y, wallEl) {
+      const desk = wallEl.querySelector('.desk');
+      if (!desk) return;
+      const on = desk.classList.toggle('drawn');
+      wallEl.querySelector('.inner .name').style.opacity = on ? '0.25' : '';
+    },
+    // 阳台面: 地平线从中心向两侧展开, 恒常微呼吸; 再叩即收
+    // v1 只做视觉不加字——零内容纪律, 文字層(远方替你记得)等深化
+    function (x, y, wallEl) {
+      const hz = wallEl.querySelector('.horizon');
+      if (!hz) return;
+      const on = hz.classList.toggle('on');
+      wallEl.querySelector('.inner .name').style.opacity = on ? '0.25' : '';
+    },
+    // 留白角落: 慢涟漪→墙面微亮→完全归零(接纳后归还; 不留状态)
+    function (x, y, wallEl) {
+      const pt = wallXY(x, y, 3);                  // 屏幕→墙坐标(涟漪落在叩点处)
+      slowRipple(wallEl.querySelector('.inner'), pt.x, pt.y);
+      const flash = wallEl.querySelector('.blankflash');
+      if (flash) {
+        flash.classList.remove('on');
+        void flash.offsetWidth;            // 重置动画
+        flash.classList.add('on');
+      }
+    }
+  ];
+
+  function faceRespond(idx, x, y) {
+    if (idx === FRONT) { knockWall(x, y); return; }   // 契约壁: 原有闭环
+    RESPOND[idx](x, y, document.querySelectorAll('.face')[idx]);
+  }
+
+  function slowRipple(inner, x, y) {   // 慢涟漪: 0.5/0.8/1.3s 续 φ 序(任意性在留白处更慢)
+    if (STILL || !inner) return;
+    const unit = getA() / 3;
+    const box = document.createElement('div');
+    box.className = 'ripple';
+    box.style.left = x + 'px'; box.style.top = y + 'px';
+    [0.146, 0.236, 0.382].forEach(function (k, i) {
+      const el = document.createElement('i');
+      el.style.width = el.style.height = (unit * k * 2) + 'px';
+      el.style.animationDelay = [0.5, 0.8, 1.3][i] + 's';
+      box.appendChild(el);
+    });
+    inner.appendChild(box);
+    setTimeout(function () { box.remove(); }, 3400);
+  }
+
+  // 快滑脉冲: 盒瞬缩 0.93 回弹(90ms)——「快」的独立视觉信号(手感值, 非几何出身, 待实测标定)
+  function flickPulse() {
+    world.style.transition = 'none';
+    world.style.transform = world.style.transform + ' scale(0.93)';
+    requestAnimationFrame(function () {
+      world.style.transition = 'transform 90ms ease-out';
+      applyWorld();
+      setTimeout(function () { world.style.transition = ''; }, 100);
+    });
+  }
+
+  // debug 参数显示(带 hash 时亮出几何实测)——保留: 参数扫描锚体系的诊断出口, 平时隐藏
   const dbg = document.getElementById('dbg');
   function showDbg() {
     const mx = Math.max(window.innerWidth, window.innerHeight);
@@ -693,6 +840,19 @@
   } else if (location.hash === '#room') { mode = 'room'; document.body.classList.add('room'); vp.style.transition = 'none'; applyWorld(); showDbg(); }
   else if (location.hash === '#rot45') { mode = 'room'; vp.style.transition = 'none'; document.body.classList.add('room'); rotY = 45; applyWorld(); }
   else if (location.hash === '#rot90') { mode = 'room'; vp.style.transition = 'none'; document.body.classList.add('room'); rotY = 90; applyWorld(); }
+  // #drawdesk / #horizon / #blank[-still] 三面轻交互自检锚(先转身到目标面再叩)
+  else if (location.hash.indexOf('#drawdesk') === 0) {
+    rotY = 90; applyWorld();
+    setTimeout(() => faceRespond(1, 0, 0), 150);
+  }
+  else if (location.hash.indexOf('#horizon') === 0) {
+    rotY = 180; applyWorld();
+    setTimeout(() => faceRespond(2, 0, 0), 150);
+  }
+  else if (location.hash.indexOf('#blank') === 0) {
+    rotY = -90; applyWorld();
+    setTimeout(() => faceRespond(3, 0, 0), 150);
+  }
   // #write[-still] 叩开书写签 / #stamp[-still] 叩开并落墨(自检锚)
   else if (location.hash.indexOf('#write') === 0) {
     applyWorld();
