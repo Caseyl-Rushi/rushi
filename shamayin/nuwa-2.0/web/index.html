@@ -266,52 +266,40 @@
     background-image: var(--tex);
     pointer-events: none;
   }
-  /* 工作面 · 案台线稿: 案面挂 φ 环线(墙高 0.618); 笔锋线+微下弧+运笔写出(第一/三刀) */
-  .desk { position: absolute; inset: 0; pointer-events: none; }
-  .desk .dtop {
-    position: absolute;
-    left: calc((var(--a) - var(--a)/3*1.618)/2);
-    top: calc(var(--a)*0.618);
-    width: calc(var(--a)/3*1.618);
-    height: calc(var(--stroke)*1.618);            /* 弧深 = 线厚×φ */
-    border-bottom: var(--stroke) solid rgba(58,59,62,.66);   /* 淡墨 */
-    border-left: var(--stroke) solid transparent;
-    border-right: var(--stroke) solid transparent;
-    border-radius: 0 0 50% 50% / 0 0 100% 100%;   /* 微下弧: 木料受了岁月 */
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 23.6%, #000 76.4%, transparent 100%);   /* 两端出锋 φ⁻³ */
-    mask-image: linear-gradient(90deg, transparent 0, #000 23.6%, #000 76.4%, transparent 100%);
-    filter: drop-shadow(0 0 calc(var(--stroke)*1.618) rgba(58,59,62,.16));   /* 墨晕 = 线厚×φ */
-    transform: scaleX(0); transform-origin: left center;   /* 运笔: 从左往右写出 */
-    transition: transform .46s ease-out;
+  /* 工作面 · SVG 运笔(v0.13a): 转身到位自动画出——加载即生成, 生成即运笔(阵元:
+     注视中展开)。笔序: 案面(微弧)→左腿→右腿→终端; 墨色成形/天青科技
+     pathLength=1 + dashoffset 动画 = 笔沿着路运走 */
+  .paint {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible;
   }
-  .desk.drawn .dtop { transform: scaleX(1); }
-  .desk .dleg {
-    position: absolute;
-    top: calc(var(--a)*0.618 + var(--stroke)*2.2);
-    width: calc(var(--a)/3/6.854);
-    height: calc(var(--a)/3*0.382);
-    background: linear-gradient(90deg, rgba(58,59,62,0) 0%, rgba(58,59,62,.5) 38.2%, rgba(58,59,62,.5) 61.8%, rgba(58,59,62,0) 100%);   /* 圆柱: 中浓旁淡(第四刀) */
-    border-radius: 0 0 50% 50% / 0 0 100% 100%;   /* 下端圆头 */
-    transform: scaleY(0); transform-origin: top;
-    transition: transform .34s ease-out .24s;
+  .paint .pk {
+    fill: none;
+    stroke-width: 18;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
   }
-  .desk.drawn .dleg { transform: scaleY(1); }
-  .desk .dleg.l1 { left: calc((var(--a) - var(--a)/3*1.618)/2 + var(--a)/3*1.618*0.191); }
-  .desk .dleg.l2 { right: calc((var(--a) - var(--a)/3*1.618)/2 + var(--a)/3*1.618*0.191); }
-  .desk .term {
-    position: absolute;
-    left: calc(50% - var(--a)/3/2.618/2);
-    top: calc(var(--a)*0.618 - var(--a)/3/2.618);
-    width: calc(var(--a)/3/2.618);
-    height: calc(var(--a)/3/2.618);
-    border: var(--stroke) solid rgba(93,127,150,.8);   /* 终端留青: 科技的东西穿传统的皮肤 */
-    border-radius: calc(var(--a)*0.004);
-    filter: drop-shadow(0 0 calc(var(--a)*0.006) rgba(93,127,150,.3));   /* 全息微光 */
-    opacity: 0; transform: scale(.94);
-    transition: opacity .3s ease-out .46s, transform .3s ease-out .46s;
+  .paint .ink {
+    stroke: rgba(58,59,62,.66);
+    filter: drop-shadow(0 0 29 rgba(58,59,62,.16));
+  }
+  .paint .leg {
+    transform: scaleY(0); transform-origin: center top;
+    filter: drop-shadow(0 0 24 rgba(58,59,62,.12));
+    transition: transform var(--dur, 200ms) ease-out;
+    rx: 62;                                   /* SVG2 几何属性: 柱头圆柱收口 */
+  }
+  .paint .leg.drawn { transform: scaleY(1); }
+  .paint .term {
+    stroke: rgba(93,127,150,.8);
+    filter: drop-shadow(0 0 26 rgba(93,127,150,.3));
     animation: breath 6.4s ease-in-out infinite;
   }
-  .desk.drawn .term { opacity: 1; transform: scale(1); }
+  .paint .pk.drawn {
+    transition: stroke-dashoffset var(--dur, 400ms) cubic-bezier(.4, 0, .3, 1);
+    stroke-dashoffset: 0;
+  }
 
   /* 阳台面 · 地平线: 同一条 0.618 线; 平直+两端长渐隐(看不尽), 恒常微呼吸 */
   .horizon {
@@ -338,9 +326,8 @@
   /* 截图自检: 冻结动画到目标态(blankflash 冻结在脉冲峰值; 造型件冻结在绘制终态) */
   .noanim *, .noanim *::before, .noanim *::after { transition: none !important; animation: none !important; }
   .noanim .blankflash.on { opacity: .5; }
-  .noanim .desk .dtop { transform: scaleX(1); }
-  .noanim .desk .dleg { transform: scaleY(1); }
-  .noanim .desk .term { opacity: 1; transform: scale(1); }
+  .noanim .paint .pk { stroke-dashoffset: 0 !important; }
+  .noanim .paint .pr { transform: scaleY(1) !important; }
   .noanim .horizon { transform: scaleX(1); }
 </style>
 </head>
@@ -357,7 +344,22 @@
     </div></div>
     <div class="face right"><div class="inner">
       <div class="name">工作面</div>
-      <div class="desk" id="desk"><div class="dtop"></div><div class="dleg l1"></div><div class="dleg l2"></div><div class="term"></div></div>
+      <svg class="paint" viewBox="0 0 4250 4250" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="cyl" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#3a3b3e" stop-opacity="0"/>
+            <stop offset=".382" stop-color="#3a3b3e" stop-opacity=".5"/>
+            <stop offset=".618" stop-color="#3a3b3e" stop-opacity=".5"/>
+            <stop offset="1" stop-color="#3a3b3e" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <!-- 运笔序: 案面(微弧)→左腿→右腿→终端(天青留青)
+             腿改渐变填充柱(fill+mask 出锋): stroke 渐变在 headless 不可见, fill 是头等公民 -->
+        <path class="pk ink" pathLength="1" data-dur="520" d="M 977 2636 Q 2125 2694 3272 2636"/>
+        <rect class="pr leg" x="1416" y="2654" width="124" height="535" fill="url(#cyl)" data-dur="200"/>
+        <rect class="pr leg" x="2760" y="2654" width="124" height="535" fill="url(#cyl)" data-dur="200"/>
+        <path class="pk term" pathLength="1" data-dur="340" d="M 1535 2086 h 181 v 540 h -181 z"/>
+      </svg>
     </div></div>
     <div class="face back"><div class="inner">
       <div class="name">阳台面</div>
@@ -482,6 +484,7 @@
       mode = 'wall';
       document.body.classList.remove('room');
       applyWorld();
+      paintFace(idxOf());                      // v0.13a: 到位后自动运笔(首画/快画)
       setTimeout(() => { world.classList.remove('anim'); busy = false; }, 480);
     }, t1);
   }
@@ -611,7 +614,9 @@
       busy = true;
       world.classList.add('anim');
       applyWorld();
-      setFace(idxOf());
+      const fi = idxOf();
+      setFace(fi);
+      setTimeout(function () { paintFace(fi); }, 620);   // v0.13a: 到位后运笔(吸附动画尾)
       setTimeout(() => { world.classList.remove('anim'); busy = false; }, 700);
     }
   });
@@ -783,13 +788,8 @@
   const RESPOND = [
     // 契约壁: 签→落墨→注入(已有, 走 knockWall)
     function () {},
-    // 工作面: 案台线稿按作图顺序浮现(案面→腿→终端); 再叩即收
-    function (x, y, wallEl) {
-      const desk = wallEl.querySelector('.desk');
-      if (!desk) return;
-      const on = desk.classList.toggle('drawn');
-      wallEl.querySelector('.inner .name').style.opacity = on ? '0.25' : '';
-    },
+    // 工作面: 已迁 SVG 运笔(v0.13a 转身自动画); 叩壁待终端阶段接入
+    function () {},
     // 阳台面: 地平线从中心向两侧展开, 恒常微呼吸; 再叩即收
     // v1 只做视觉不加字——零内容纪律, 文字層(远方替你记得)等深化
     function (x, y, wallEl) {
@@ -810,6 +810,34 @@
       }
     }
   ];
+
+  // ── 运笔调度器(v0.13a): 转身到位 → 面自动运笔画出(加载即生成) ──
+  // 首画全速(笔序链, 每笔停顿 60ms); 重访快画 0.3 倍(世界记得你来过, 仍为你运笔)
+  const painted = [true, false, false, false];   // 奥义: 面不是常在, 是在注视中运笔展开(阵元)
+  function paintFace(i) {
+    const paths = document.querySelectorAll('.face:nth-child(' + (i + 1) + ') .paint .pk, .face:nth-child(' + (i + 1) + ') .paint .pr');
+    if (!paths.length) { painted[i] = true; return; }
+    const fast = painted[i];                     // C 方案: 首画全速 / 快画 0.3x
+    let delay = fast ? 40 : 140;
+    paths.forEach(function (p) {
+      const dur = (parseInt(p.dataset.dur, 10) || 400) * (fast ? 0.3 : 1);
+      p.style.setProperty('--dur', dur + 'ms');
+      p.classList.remove('drawn');          // 重置: 快画也要真的重画(不是跳过)
+      if (p.classList.contains('pk')) {
+        p.style.transition = 'none';
+        p.style.strokeDashoffset = '1';     // 笔先回到起笔处
+        p.getBoundingClientRect();          // 强制重排, 让重置先生效
+        p.style.transition = '';
+      }
+      setTimeout(function () { p.classList.add('drawn'); }, delay);
+      delay += dur * (fast ? 1 : 0.55) + 60;   // 笔间停顿
+    });
+    setTimeout(function () {
+      painted[i] = true;
+      const nm = document.querySelector('.face:nth-child(' + (i + 1) + ') .inner .name');
+      if (nm) nm.style.opacity = '0.25';       // 画完墙名让位
+    }, delay + 120);
+  }
 
   function faceRespond(idx, x, y) {
     if (idx === FRONT) { knockWall(x, y); return; }   // 契约壁: 原有闭环
@@ -869,7 +897,7 @@
   // #drawdesk / #horizon / #blank[-still] 三面轻交互自检锚(先转身到目标面再叩)
   else if (location.hash.indexOf('#drawdesk') === 0) {
     rotY = 90; applyWorld();
-    setTimeout(() => faceRespond(1, 0, 0), 150);
+    setTimeout(() => paintFace(1), 150);       // v0.13a: 锚直接走运笔(不再叫叩)
   }
   else if (location.hash.indexOf('#horizon') === 0) {
     rotY = 180; applyWorld();
