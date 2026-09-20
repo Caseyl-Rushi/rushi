@@ -294,9 +294,12 @@
     filter: drop-shadow(0 0 26 rgba(93,127,150,.3));
     animation: breath 6.4s ease-in-out infinite;
   }
-  .paint .pk.drawn {
-    transition: stroke-dashoffset var(--dur, 400ms) cubic-bezier(.4, 0, .3, 1);
-    stroke-dashoffset: 0;
+  /* .drawn 仅作状态标记(墙名让位/探针识别); 运笔动画由 JS 内联驱动(学费33) */
+  /* 变宽笔(v0.13c): d 由 JS 按提按关键帧实时生成(双轨闭合填充); mask 白线揭示运笔 */
+  .paint .vw { fill: rgba(58,59,62,.66); filter: drop-shadow(0 0 29 rgba(58,59,62,.16)); }
+  .paint .rev { stroke: #fff; stroke-width: 90; }   /* mask 揭示线: 比墨带宽, 运笔走到哪显到哪 */
+  .paint .fade {                     /* 气质件淡入(茶汤): opacity 由 JS 驱动 */
+    fill: rgba(93, 97, 102, .30);
   }
 
   /* 阳台面 · 地平线: 同一条 0.618 线; 平直+两端长渐隐(看不尽), 恒常微呼吸 */
@@ -326,6 +329,7 @@
   .noanim .blankflash.on { opacity: .5; }
   .noanim .paint .pk { stroke-dashoffset: 0 !important; }
   .noanim .paint .pr { transform: scaleY(1) !important; }
+  .noanim .paint .fade { opacity: 1 !important; }
   .noanim .horizon { transform: scaleX(1); }
 </style>
 </head>
@@ -351,12 +355,18 @@
             <stop offset="1" stop-color="#3a3b3e" stop-opacity="0"/>
           </linearGradient>
         </defs>
-        <!-- 运笔序: 案面(微弧)→左腿→右腿→终端(天青留青)
-             腿改渐变填充柱(fill+mask 出锋): stroke 渐变在 headless 不可见, fill 是头等公民 -->
-        <path class="pk ink" pathLength="1" data-dur="520" d="M 977 2636 Q 2125 2694 3272 2636"/>
+        <!-- 运笔序: 案面(变宽弧笔)→左腿→右腿→终端(天青留青)→盏口沿→盏身→茶汤淡入
+             变宽笔: 双轨闭合填充(.vw, 提按关键帧) + mask 白线揭示运笔(复用 .pk 引擎)
+             腿: 渐变填充柱(fill+mask 出锋) -->
+        <mask id="mk-desk"><path class="pk rev" pathLength="1" data-dur="520" d="M 977 2636 Q 2125 2694 3272 2636"/></mask>
+        <path class="vw" id="vw-desk" mask="url(#mk-desk)"/>
         <rect class="pr leg" x="1416" y="2654" width="124" height="535" fill="url(#cyl)" data-dur="200"/>
         <rect class="pr leg" x="2760" y="2654" width="124" height="535" fill="url(#cyl)" data-dur="200"/>
         <path class="pk term" pathLength="1" data-dur="340" d="M 1535 2086 h 181 v 540 h -181 z"/>
+        <!-- 茶盏: 案上第一件器物(人间烟火); 口沿/盏身用等宽.pk(双轨盏留下轮), 茶汤淡入 -->
+        <path class="pk ink" pathLength="1" data-dur="180" style="stroke-width:32" d="M 2328 2474 Q 2395 2458 2462 2474"/>
+        <path class="pk ink" pathLength="1" data-dur="260" d="M 2345 2478 Q 2395 2660 2445 2478"/>
+        <ellipse class="fade" cx="2395" cy="2492" rx="26" ry="7" data-dur="300"/>
       </svg>
     </div></div>
     <div class="face back"><div class="inner">
@@ -813,14 +823,21 @@
   // 首画全速(笔序链, 每笔停顿 60ms); 重访快画 0.3 倍(世界记得你来过, 仍为你运笔)
   const painted = [true, false, false, false];   // 奥义: 面不是常在, 是在注视中运笔展开(阵元)
   function paintFace(i) {
-    const paths = document.querySelectorAll('.face:nth-child(' + (i + 1) + ') .paint .pk, .face:nth-child(' + (i + 1) + ') .paint .pr');
+    const paths = document.querySelectorAll('.face:nth-child(' + (i + 1) + ') .paint .pk, .face:nth-child(' + (i + 1) + ') .paint .pr, .face:nth-child(' + (i + 1) + ') .paint .fade');
     if (!paths.length) { painted[i] = true; return; }
     const fast = painted[i];                     // C 方案: 首画全速 / 快画 0.3x
     let delay = fast ? 40 : 140;
     paths.forEach(function (p) {
       const dur = (parseInt(p.dataset.dur, 10) || 400) * (fast ? 0.3 : 1);
       p.classList.remove('drawn');          // 状态标记重置(墙名让位逻辑用)
-      if (p.classList.contains('pk')) {
+      if (p.classList.contains('fade')) {
+        // 淡入件(茶汤): opacity 0→1, JS 内联驱动
+        p.style.transition = 'none';
+        p.style.opacity = '0';
+        p.getBoundingClientRect();
+        p.style.transition = 'opacity ' + dur + 'ms ease-out';
+        setTimeout(function () { p.style.opacity = '1'; p.classList.add('drawn'); }, delay);
+      } else if (p.classList.contains('pk')) {
         // 运笔全程内联驱动: 不与 .drawn 的 CSS 规则打架(学费33: 内联 offset=1 会永久压过类规则 offset=0)
         p.style.transition = 'none';
         p.style.strokeDashoffset = '1';     // 笔回起笔处
@@ -843,6 +860,59 @@
       if (nm) nm.style.opacity = '0.25';       // 画完墙名让位
     }, delay + 120);
   }
+
+  // ── 提按引擎(v0.13c): 采样中心线 → 按宽度函数生成双轨闭合 d ──
+  // 纯几何, 字符串拼接无依赖; w(t) 关键帧线性插值; mask 白线(.rev)揭示运笔
+  function sampleQ(p0, p1, p2, n) {          // 二次贝塞尔均匀采样 n 段
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, mt = 1 - t;
+      pts.push({
+        x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+        y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y
+      });
+    }
+    return pts;
+  }
+  function ribbonD(pts, wAt) {              // 双轨: 上轨正序+下轨逆序, 首尾自合
+    const up = [], dn = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[Math.min(i + 1, pts.length - 1)],
+            r = pts[Math.max(i - 1, 0)];
+      let tx = q.x - r.x, ty = q.y - r.y;
+      const L = Math.hypot(tx, ty) || 1;
+      tx /= L; ty /= L;                     // 单位切线
+      const nx = -ty, ny = tx;              // 法向
+      const w = wAt(i / (pts.length - 1)) / 2;   // 半宽
+      up.push((p.x + nx * w).toFixed(1) + ' ' + (p.y + ny * w).toFixed(1));
+      dn.push((p.x - nx * w).toFixed(1) + ' ' + (p.y - ny * w).toFixed(1));
+    }
+    return 'M ' + up.join(' L ') + ' L ' + dn.reverse().join(' L ') + ' Z';
+  }
+  // 提按关键帧 [t,宽度]: 起笔收锋→中段饱满→收笔出锋(毛笔的物理)
+  const PRESS_DESK = [[0, 4], [0.18, 16], [0.5, 22], [0.82, 16], [1, 4]];   // 案面: 粗笔大弧
+  const PRESS_RIM  = [[0, 3], [0.5, 12], [1, 3]];                          // 盏口沿: 细笔行笔匀
+  const PRESS_CUP  = [[0, 4], [0.3, 14], [0.7, 12], [1, 3]];               // 盏身: 起重收轻
+  function interpW(kf, t) {
+    for (let i = 1; i < kf.length; i++) {
+      if (t <= kf[i][0]) {
+        const a = kf[i - 1], b = kf[i];
+        return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return kf[kf.length - 1][1];
+  }
+  const VW_STROKES = {
+    'vw-desk': { p: [{x:977,y:2636},{x:2125,y:2694},{x:3272,y:2636}], kf: PRESS_DESK, n: 28 }
+    // 盏的双轨(vw-rim/vw-cup)留下轮; 已删元素不得留条目——null.setAttribute 会炸整条 script(学费35)
+  };
+  (function buildRibbons() {                // 开屏构建全部双轨 d(仅依赖路径, 不随窗变)
+    Object.keys(VW_STROKES).forEach(function (id) {
+      const v = VW_STROKES[id];
+      const pts = sampleQ(v.p[0], v.p[1], v.p[2], v.n);
+      document.getElementById(id).setAttribute('d', ribbonD(pts, function (t) { return interpW(v.kf, t); }));
+    });
+  })();
 
   function faceRespond(idx, x, y) {
     if (idx === FRONT) { knockWall(x, y); return; }   // 契约壁: 原有闭环
