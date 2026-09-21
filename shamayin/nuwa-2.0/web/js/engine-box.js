@@ -1,0 +1,254 @@
+/* ═══════════════════════════════════════════════════════════
+   engine-box.js — 六面体引擎(R1 架构拆分 2026-09-21)
+   视角/两层手势/转盒/快滑脉冲/pan-zoom 状态。
+   门控铁律: 一切移动必须按下(hover 不动)。
+   依赖: RS.config, RSPaint.paintFace, RSContract(slipOpen/closeSlip 弱耦合)
+   ═══════════════════════════════════════════════════════════ */
+(function () {
+  const world = document.getElementById('world');
+  const vp = document.getElementById('viewport');
+  const cap = document.getElementById('cap');
+  const dots = document.querySelectorAll('#dots i');
+  const hintEl = document.getElementById('hint');
+
+  // ── 尺寸(屏幕推导; 参数来自 config) ──
+  let RET = 0;
+  let P_WALL = 0, P_ROOM = 0;
+  function computeSizes() {
+    const mx = Math.max(window.innerWidth, window.innerHeight);
+    RET = Math.round(mx * RS.GEO.retF);
+    P_WALL = Math.round(mx * RS.GEO.wallP);
+    P_ROOM = Math.round(mx * RS.GEO.roomP);
+    const r = document.documentElement.style;
+    r.setProperty('--p', P_WALL + 'px');
+    r.setProperty('--a', Math.round(mx * RS.GEO.aF) + 'px');
+  }
+  computeSizes();
+  window.addEventListener('resize', computeSizes);
+
+  // ── 状态 ──
+  let rotY = 0, mode = 'wall', busy = false, down = false;
+  let holdTimer = null, moved = false;
+  let startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0, vel = 0;
+  let pinchD = 0, onSlipTarget = false;
+  let T_S = RS.TUNE.S, T_R = RS.TUNE.R;
+
+  const wstate = [{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1}];
+  const inners = document.querySelectorAll('.inner');
+  const idxOf = () => ((Math.round(rotY / 90) % 4) + 4) % 4;
+
+  function applyInner(i, live) {
+    const el = inners[i];
+    el.classList.toggle('live', !!live);
+    const st = wstate[i];
+    el.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.s})`;
+  }
+
+  function applyWorld() {
+    document.documentElement.style.setProperty('--p',
+      (mode === 'room' ? P_ROOM : P_WALL) + 'px');
+    if (mode === 'room') {
+      world.style.transform = `scale(${T_S}) translateZ(${-T_R}px) rotateY(${rotY}deg)`;
+    } else {
+      world.style.transform = `rotateY(${rotY}deg)`;
+    }
+  }
+
+  function setFace(i) {
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    cap.style.opacity = 0;
+    setTimeout(() => { cap.textContent = RS.NAMES[i]; cap.style.opacity = 1; }, 240);
+    hintEl.textContent = i === RS.FRONT
+      ? '拖动看墙 · 按住转盒 · 叩壁两下可书写'
+      : '拖动看墙 · 按住转盒';
+  }
+
+  function enterRoom() {
+    if (mode === 'room' || busy) return;
+    if (RSContract.slipOpen) RSContract.closeSlip();   // 墙外推了, 签无所依附即收
+    mode = 'room';
+    document.body.classList.add('room');
+    world.classList.add('anim');
+    applyWorld();
+    setTimeout(() => world.classList.remove('anim'), 520);
+  }
+
+  function exitRoom() {
+    if (mode !== 'room') return;
+    let target = Math.round(rotY / 90) * 90;
+    const av = Math.abs(vel);
+    const fast = av > 0.45;
+    if (fast) {
+      const extra = av > 1.05 ? 2 : 1;
+      target -= Math.sign(vel) * 90 * extra;
+    }
+    if (fast && !RS.STILL) flickPulse();
+    const delta = Math.abs(target - rotY);
+    const t1 = Math.max(350, Math.min(850, 300 + delta * 0.9));
+    rotY = target;
+    busy = true;
+    world.classList.add('anim');
+    applyWorld();
+    setFace(idxOf());
+    setTimeout(() => {
+      mode = 'wall';
+      document.body.classList.remove('room');
+      applyWorld();
+      RSPaint.paintFace(idxOf());          // 到位后自动运笔(首画/快画)
+      setTimeout(() => { world.classList.remove('anim'); busy = false; }, 480);
+    }, t1);
+  }
+
+  // ── 手势 ──
+  function onDown(e) {
+    if (busy) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    down = true;
+    onSlipTarget = !!(e.target && e.target.closest && e.target.closest('.slipwrap'));
+    vp.classList.add('grabbing');
+    const p = e.touches ? e.touches[0] : e;
+    startX = p.clientX; startY = p.clientY;
+    lastX = p.clientX; lastY = p.clientY; lastT = performance.now();
+    vel = 0; moved = false;
+    clearTimeout(holdTimer);
+    if (mode === 'wall' && !onSlipTarget) holdTimer = setTimeout(enterRoom, 300);
+  }
+
+  function onMove(e) {
+    if (!down || busy) return;
+    if (e.touches && e.touches.length === 2) { clearTimeout(holdTimer); return; }
+    const p = e.touches ? e.touches[0] : e;
+    if (mode === 'wall') {
+      if (onSlipTarget) return;
+      const dxAll = p.clientX - startX, dyAll = p.clientY - startY;
+      if (!moved && Math.hypot(dxAll, dyAll) > 6) {
+        clearTimeout(holdTimer);
+        moved = true;
+        inners[idxOf()].classList.add('live');
+      }
+      if (moved) {
+        const i = idxOf();
+        const st = wstate[i];
+        const lim = Math.max(window.innerWidth, window.innerHeight) * 0.35;
+        st.x = Math.max(-lim, Math.min(lim, st.x + (p.clientX - lastX)));
+        st.y = Math.max(-lim, Math.min(lim, st.y + (p.clientY - lastY)));
+        applyInner(i, true);
+        lastX = p.clientX; lastY = p.clientY;
+      }
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    const now = performance.now();
+    const dt = now - lastT;
+    const dx = p.clientX - lastX;
+    if (dt > 0) vel = vel * 0.6 + (dx / dt) * 0.4;
+    const short = Math.min(window.innerWidth, window.innerHeight);
+    rotY -= dx * (90 / (short * 0.35));
+    world.classList.remove('anim');
+    applyWorld();
+    lastX = p.clientX; lastT = now;
+  }
+
+  let lastTap = { x: -1e4, y: -1e4, t: 0 };
+  function onUp(e) {
+    down = false;
+    vp.classList.remove('grabbing');
+    clearTimeout(holdTimer);
+    if (mode === 'room') { exitRoom(); return; }
+    if (moved) { applyInner(idxOf(), false); return; }
+    if (busy || onSlipTarget) return;
+    const p = e.changedTouches ? e.changedTouches[0] : e;
+    if (!p || p.clientX === undefined) return;
+    const now = performance.now();
+    if (now - lastTap.t < 300 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < 40) {
+      lastTap.t = 0;
+      RSFaces.respond(idxOf(), p.clientX, p.clientY);   // 四面共用叩壁, 各自回应
+    } else {
+      if (RSContract.slipOpen) RSContract.closeSlip();   // 点签外: 缘尽则收
+      lastTap = { x: p.clientX, y: p.clientY, t: now };
+    }
+  }
+
+  window.addEventListener('wheel', (e) => {
+    if (mode !== 'wall' || busy || !down) return;
+    const i = idxOf();
+    const st = wstate[i];
+    st.s = Math.min(2.4, Math.max(0.7, st.s * (e.deltaY > 0 ? 0.92 : 1.08)));
+    applyInner(i, false);
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    if (mode !== 'wall' || busy) return;
+    if (e.touches.length === 2) {
+      clearTimeout(holdTimer);
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                           e.touches[0].clientY - e.touches[1].clientY);
+      if (pinchD > 0) {
+        const i = idxOf();
+        wstate[i].s = Math.min(2.4, Math.max(0.7, wstate[i].s * (d / pinchD)));
+        applyInner(i, false);
+      }
+      pinchD = d;
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', () => { pinchD = 0; });
+
+  document.addEventListener('touchstart', onDown, { passive: true });
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('touchend', onUp);
+  document.addEventListener('touchcancel', onUp);
+  document.addEventListener('mousedown', onDown);
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+  document.addEventListener('mouseleave', onUp);
+  window.addEventListener('blur', onUp);
+
+  document.addEventListener('keydown', (e) => {
+    if (RSContract.slipOpen) {
+      if (e.key === 'Escape') RSContract.closeSlip();
+      else if (e.key === 'Enter') RSContract.commitSlip();
+      return;
+    }
+    if (busy) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      rotY += (e.key === 'ArrowLeft' ? 1 : -1) * 90;
+      busy = true;
+      world.classList.add('anim');
+      applyWorld();
+      const fi = idxOf();
+      setFace(fi);
+      setTimeout(function () { RSPaint.paintFace(fi); }, 620);
+      setTimeout(() => { world.classList.remove('anim'); busy = false; }, 700);
+    }
+  });
+
+  // 快滑脉冲: 盒瞬缩 0.93 回弹(90ms)——「快」的独立视觉信号(手感值, 待标定)
+  function flickPulse() {
+    world.style.transition = 'none';
+    world.style.transform = world.style.transform + ' scale(0.93)';
+    requestAnimationFrame(function () {
+      world.style.transition = 'transform 90ms ease-out';
+      applyWorld();
+      setTimeout(function () { world.style.transition = ''; }, 100);
+    });
+  }
+
+  /* ── 对外接口(墙模块与自检锚需要的状态与操作) ── */
+  window.RSBox = {
+    applyWorld: applyWorld,
+    setFace: setFace,
+    idxOf: idxOf,
+    get rotY() { return rotY; },
+    set rotY(v) { rotY = v; },
+    get mode() { return mode; },
+    set mode(v) { mode = v; },
+    get busy() { return busy; },
+    set busy(v) { busy = v; },
+    wstate: wstate,
+    inners: inners,
+    world: world, vp: vp,
+    P_WALL: function () { return P_WALL; },
+    P_ROOM: function () { return P_ROOM; },
+    enterRoom: enterRoom
+  };
+})();
