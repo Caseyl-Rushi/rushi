@@ -149,6 +149,109 @@
       breathText.style.opacity = '0';
       setTimeout(() => { breathText.textContent = text; breathText.style.opacity = '1'; }, 620);
     }, 900 + 3400);
+    // R3: 落墨注入后, 三通道循环接管(新句进入轮换)
+    setTimeout(function () { if (gen === flowGen) runChannels(); }, 900 + 3400 + 1200);
+  }
+
+  /* ═══ 三通道系统(R3, 2026-08-14 规范) ═══
+     每轮随机激活 3 条轨道(横/竖从 φ 点阵取), 贯通全壁; 文字注入→注满→流动→
+     流完循环; 第一条显最新留痕, 其余随机选历史; 无留痕时不启动。 */
+  const CH = RS.FACE_DATA.contract.channels;
+  let chTimer = null, chRound = 0;
+
+  function buildTracks() {                     // 一次性建十条轨道线(5位×横竖)
+    if (frontInner.querySelectorAll('.trackline').length) return;
+    CH.tracks.forEach(function (t) {
+      const h = document.createElement('div');
+      h.className = 'trackline h'; h.dataset.pos = t;
+      h.style.top = 'calc(var(--a) * ' + t + ')';
+      frontInner.appendChild(h);
+      const v = document.createElement('div');
+      v.className = 'trackline v'; v.dataset.pos = t;
+      v.style.left = 'calc(var(--a) * ' + t + ')';
+      frontInner.appendChild(v);
+    });
+  }
+
+  function pickTracks() {                      // 随机取 3 条(不同轨道位, 避免十字重叠)
+    const pool = [];
+    CH.tracks.forEach(function (t) {
+      pool.push({ pos: t, dir: 'h' });
+      pool.push({ pos: t, dir: 'v' });
+    });
+    const picked = [];
+    while (picked.length < CH.count && pool.length) {
+      const i = Math.floor(Math.random() * pool.length);
+      const c = pool.splice(i, 1)[0];
+      for (let k = pool.length - 1; k >= 0; k--) if (pool[k].pos === c.pos) pool.splice(k, 1);
+      picked.push(c);
+    }
+    return picked;
+  }
+
+  function spawnWord(mk, mark) {               // 一条文字沿轨道流动一趟(注入→注满→流动→流完)
+    const a = getA();
+    const el = document.createElement('div');
+    el.className = 'chtext ' + mk.dir;
+    el.textContent = mark.text;
+    const len = mark.text.length * a * 0.0253 + a * 0.06;
+    if (mk.dir === 'h') {
+      el.style.top = 'calc(var(--a) * ' + mk.pos + ')';
+      el.style.transform = 'translateY(-50%)';
+      const toRight = Math.random() < 0.5;
+      el.style.left = (toRight ? -len : a) + 'px';
+      el.style.transition = 'left ' + CH.traverseMs + 'ms linear, opacity 1.6s ease';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.opacity = '0.88';
+        el.style.left = (toRight ? a : -len) + 'px';
+      }));
+    } else {
+      el.style.left = 'calc(var(--a) * ' + mk.pos + ')';
+      el.style.transform = 'translateX(-50%)';
+      const downward = Math.random() < 0.5;
+      el.style.top = (downward ? -len : a) + 'px';
+      el.style.transition = 'top ' + CH.traverseMs + 'ms linear, opacity 1.6s ease';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.opacity = '0.88';
+        el.style.top = (downward ? a : -len) + 'px';
+      }));
+    }
+    setTimeout(() => { el.style.opacity = '0'; }, CH.traverseMs - 1800);
+    frontInner.appendChild(el);
+    setTimeout(() => el.remove(), CH.traverseMs + 200);
+  }
+
+  function runChannels() {                     // 一轮: 随机 3 轨道 → 各流一趟 → 歇 → 下一轮
+    clearTimeout(chTimer);
+    chRound++;
+    const gen = chRound;
+    const marks = RSStore.loadMarks();
+    if (!marks.length) return;                  // 无留痕不启动(空墙不预支存在感)
+    document.body.classList.add('hasmarks');
+    buildTracks();
+    const picked = pickTracks();
+    frontInner.querySelectorAll('.trackline').forEach(function (t) { t.classList.remove('active'); });
+    picked.forEach(function (mk) {
+      frontInner.querySelectorAll('.trackline').forEach(function (t) {
+        if (parseFloat(t.dataset.pos) === mk.pos && t.classList.contains(mk.dir)) t.classList.add('active');
+      });
+    });
+    const latest = marks[marks.length - 1];
+    spawnWord(picked[0], latest);               // 第一条: 最新留痕
+    const others = marks.filter(function (m) { return m.text !== latest.text; });
+    for (let i = 1; i < picked.length; i++) {
+      (function (mk) {
+        const m = others.length ? others[Math.floor(Math.random() * others.length)] : latest;
+        setTimeout(function () { if (gen === chRound) spawnWord(mk, m); }, 200 + i * 350);
+      })(picked[i]);
+    }
+    chTimer = setTimeout(function () { if (gen === chRound) runChannels(); },
+      CH.traverseMs + CH.gapMs);
+  }
+
+  // 启动: 有留痕即开始(开屏呼吸句先站稳 1.8s)
+  if (RSStore.loadMarks().length && !STILL) {
+    setTimeout(runChannels, 1800);
   }
 
   window.RSContract = {
@@ -157,6 +260,7 @@
     get slipOpen() { return slipOpen; },
     closeSlip: closeSlip,
     commitSlip: commitSlip,
-    get slipInput() { return slipInput; }
+    get slipInput() { return slipInput; },
+    runChannels: runChannels
   };
 })();

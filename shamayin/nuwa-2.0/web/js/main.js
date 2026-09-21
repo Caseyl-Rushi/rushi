@@ -52,5 +52,11 @@
       setTimeout(() => { RSContract.slipInput.value = '叩壁第一墨'; RSContract.commitSlip(); }, 800);
     }, 150);
   }
+  // #channels[-still]: 灌三条测试留痕 + 立即启动三通道(自检锚; -still 冻结在轨道可见+文字中段)
+  else if (location.hash.indexOf('#channels') === 0) {
+    RSBox.applyWorld();
+    ['山静似太古', '日长如小年', '慢慢来讲心意'].forEach(function (t) { RSStore.saveMark(t); });
+    setTimeout(function () { RSContract.runChannels(); }, 400);
+  }
   else RSBox.applyWorld();
 })();

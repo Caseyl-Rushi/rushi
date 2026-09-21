@@ -280,6 +280,33 @@
     color: var(--ink); pointer-events: none;
   }
 
+  /* ═══ 契约壁 · 三通道(R3) ═══ */
+  /* 轨道线: 常驻极淡——若隐若现的琴弦(横竖皆可, 贯通全壁) */
+  .trackline {
+    position: absolute;
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.13) 12%, rgba(58,59,62,.13) 88%, transparent 100%);
+    pointer-events: none;
+    opacity: 0;                              /* 无留痕时全隐(空墙不预支存在感) */
+    transition: opacity 1.2s ease;
+  }
+  .trackline { opacity: 0; transition: opacity 1.2s ease; }
+  .trackline.h { height: calc(var(--a) * 0.003); width: 100%; left: 0; }
+  .trackline.v { width: calc(var(--a) * 0.003); height: 100%; top: 0; }
+  body.hasmarks .trackline { opacity: 1; }
+
+  /* 通道文字: 沿轨道流动(注入态 opacity 高, 待复用) */
+  .chtext {
+    position: absolute;
+    font-size: calc(var(--a) * 0.0178);
+    letter-spacing: .42em; text-indent: .42em;
+    white-space: nowrap;
+    color: rgba(58, 59, 62, .88);
+    pointer-events: none;
+    opacity: 0;
+  }
+  .chtext.h { writing-mode: horizontal-tb; }
+  .chtext.v { writing-mode: vertical-rl; }   /* 竖排: 从右到左, 古籍的方向 */
+
   /* ═══ 四面轻交互(v0.11) ═══ */
   /* 宣纸纹理: 纸有呼吸——multiply 让纹理沉进纸里, 不是浮在表面(9-21 反馈) */
   .face::after {
