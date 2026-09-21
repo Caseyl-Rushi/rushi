@@ -106,7 +106,7 @@
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-floor); }
   .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2)); background:
-      radial-gradient(ellipse 70% 50% at 50% 10%, rgba(255,253,246,.25) 0%, transparent 70%),
+      radial-gradient(ellipse 70% 50% at 50% 90%, rgba(255,253,246,.25) 0%, transparent 70%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-top); }
 
@@ -222,7 +222,9 @@
     position: absolute;
     width: calc(var(--a) / 3 / 1.618);
     height: calc(var(--a) / 3 / 2.618);
-    background: var(--paper-top);
+    background:
+      radial-gradient(ellipse at center, rgba(255,253,246,.6) 0%, transparent 70%),
+      var(--paper-top);
     border: var(--stroke) solid rgba(58, 59, 62, .72);   /* 签框归墨 */
     border-radius: calc(var(--a) / 3 / 46.98);   /* 圆角=unit×φ⁻⁸: 几乎直角(古典的签) */
     display: flex; align-items: center;
@@ -424,7 +426,7 @@
         <path class="pk ink" pathLength="1" data-dur="180" style="stroke-width:32" d="M 2328 2604 Q 2395 2588 2462 2604"/>
         <path class="pk ink" pathLength="1" data-dur="260" d="M 2345 2608 Q 2395 2790 2445 2608"/>
         <ellipse class="fade" cx="2395" cy="2622" rx="26" ry="7" data-dur="900"/>
-        <path class="fade" d="M 2372 2618 Q 2395 2614 2418 2618" stroke="rgba(255,253,246,.55)" stroke-width="3" fill="none" data-dur="1200" data-delay="200"/>
+        <path class="fade" style="fill:none" d="M 2372 2618 Q 2395 2614 2418 2618" stroke="rgba(255,253,246,.55)" stroke-width="3" data-dur="900" data-delay="0"/>
       </svg>
     </div></div>
     <div class="face back"><div class="inner">
