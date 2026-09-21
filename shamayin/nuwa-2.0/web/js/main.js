@@ -35,7 +35,11 @@
   }
   else if (location.hash.indexOf('#horizon') === 0) {
     RSBox.rotY = 180; RSBox.applyWorld();
-    setTimeout(() => RSFaces.respond(2, 0, 0), 150);
+    setTimeout(() => {
+      RSFaces.respond(2, 0, 0);
+      var n = RSTest.settle('#horizon', 'transform', 'scaleX(1)');
+      RSTest.report('hz', n, n > 0);
+    }, 150);
   }
   else if (location.hash.indexOf('#blank') === 0) {
     RSBox.rotY = -90; RSBox.applyWorld();

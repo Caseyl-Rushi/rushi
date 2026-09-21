@@ -6,17 +6,12 @@
 <title>如是 · 六面体</title>
 <style>
   /* ═══════════════════════════════════════════
-     如是 · 六面体 v0.12 — 笔墨气质第一轮(五刀)
-     换笔: 定形线全改笔锋线(两端渐隐出锋+圆头+墨晕) / 淡墨归色: 成形线=墨(玄),
-     辅助层=青(网格/定位线/终端——科技的皮肤) / 案面微下弧+运笔式写出(人造物运笔,
-     自然物自展) / 案腿圆柱化(木料) / 全墙宣纸纹理(feTurbulence 本地SVG)
-     v0.11: 四面共用叩壁手势, 回应各自是身份的表达——
-            工作面: 案台线稿按作图顺序浮现(案面→腿→终端, 皆挂 φ 环线)
-            阳台面: 地平线从中心向两侧展开, 恒常微呼吸(同一 0.618 线)
-            留白角落: 慢涟漪(0.5/0.8/1.3s 续 φ 序)→墙面微亮→完全归零
-            快滑脉冲: 惯性触发时盒瞬缩 0.93 回弹(90ms)
-     v0.10: 双击叩壁→涟漪→书写签(unit网格尺规定位)→落墨→
-            注入通道(墙高61.8%φ线)流动→呼吸句换新; 留痕存 localStorage
+     如是 · 六面体 v0.14(收口版) — 笔墨·光·空间
+     本版跨度: 五刀换笔/淡墨归色 → SVG运笔+变宽笔提按 → 每墙受光+包浆+地板天花光斑
+     → 茶盏坐案+反光同步 → 三通道循环 → 空气层窄亮带/呼吸句φ位/留白更空
+     → 联动A(落墨→地平线回响)·D(三连叩→天花板呼吸)
+     架构: R1+R2 拆分(8模块RS命名空间) + R3 契约壁三通道
+     测试铁律: 可见性断言一律内联驱动或两帧对比(学费40: vtb 不驱动类切换 transition)
      模型(Casey 13:45 规范):
        默认: 一面墙铺满屏幕, 正面写着「契约壁」, 无其他面的痕迹
        按住 ~0.3s: 墙向外推开, 左右隐约露出别的墙——"我在盒子里"
@@ -376,22 +371,12 @@
   .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; }
   @keyframes hbreath { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
-  /* 地平线上方的空气: 贴线窄亮带(线附近水汽最浓, 高处散尽)
-     宽梯度在受光墙上不可感知——窄带 0.05a, 亮度分层两级 */
-  .horizon::before {
-    content: ''; position: absolute;
-    left: 0; width: 100%;
-    bottom: 100%;
-    height: calc(var(--a) * 0.05);
-    background: linear-gradient(180deg,
-      transparent 0,
-      rgba(255,253,246,.22) 55%,
-      rgba(255,253,246,.5) 100%);
+  /* 空气层(真 DOM): 贴线窄亮带——线附近水汽最浓, 高处散尽; 位置/背景由 JS 内联(学费42) */
+  .airband {
+    position: absolute; left: 0; width: 100%;
     pointer-events: none;
-    opacity: 0;
-    transition: opacity .6s ease;
+    opacity: 0; transition: opacity .6s ease;
   }
-  .horizon.on::before { opacity: 1; }
 
   /* 联动A: 落墨→阳台面地平线微亮(世界在回应) */
   .horizon-echo {
@@ -466,11 +451,12 @@
         <path class="fade" style="fill:none" d="M 2372 2618 Q 2395 2614 2418 2618" stroke="rgba(255,253,246,.55)" stroke-width="3" data-dur="900" data-delay="0"/>
       </svg>
     </div></div>
-    <div class="face back"><div class="inner">
-      <div class="name">阳台面</div>
+    <div class="face back">
+      <div class="inner"><div class="name">阳台面</div></div>   <!-- 内容层: 随 pan/zoom -->
+      <div class="horizon" id="horizon"></div>   <!-- 墙固定层: 不随 pan/zoom -->
+      <div class="airband" id="airband"></div>
       <div class="horizon-echo" id="hzEcho"></div>
-      <div class="horizon" id="horizon"></div>
-    </div></div>
+    </div>
     <div class="face left"><div class="inner">
       <div class="name">留白角落</div>
       <div class="blankflash" id="blankflash"></div>
@@ -492,6 +478,7 @@
 <script src="js/engine-box.js"></script>
 <script src="js/wall-contract.js"></script>
 <script src="js/faces-respond.js"></script>
+<script src="js/test-harness.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
