@@ -8,12 +8,16 @@
     function () {},
     // 工作面: 已迁 SVG 运笔(转身自动画); 叩壁待终端阶段接入
     function () {},
-    // 阳台面: 地平线展开/收起
+    // 阳台面: 地平线展开/收起(内联驱动 transform——类切换 transition 在 headless
+    // 虚拟时钟下不被驱动, 学费33 的正向应用: 与运笔引擎同模式, 两环境皆可靠)
     function (x, y, wallEl) {
       const hz = wallEl.querySelector('.horizon');
       if (!hz) return;
-      const on = hz.classList.toggle('on');
-      wallEl.querySelector('.inner .name').style.opacity = on ? '0.25' : '';
+      const on = hz.classList.toggle('on');       // 状态标记(::before 空气层/呼吸动画用)
+      hz.style.transition = 'transform .6s ease-out';
+      hz.style.transform = on ? 'scaleX(1)' : 'scaleX(0)';
+      const nm = wallEl.querySelector('.inner .name');
+      if (nm) nm.style.opacity = on ? '0.25' : '';
     },
     // 留白角落: 慢涟漪→微亮→归零(接纳后归还; 不留状态)
     function (x, y, wallEl) {

@@ -100,7 +100,8 @@
   .face.left    { transform: rotateY(90deg)  translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
-      #e9e5db; }
+      radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,253,246,.5) 0%, rgba(255,253,246,.15) 60%, transparent 100%),
+      #e9e5db; }   /* 最后一层: 中心更亮——腾空的白纸(留白比别的墙更空) */
   .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 80% 60% at 50% 90%, rgba(255,253,246,.4) 0%, transparent 70%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
@@ -169,9 +170,9 @@
   body.room .hint { opacity: 0; }
 
   /* ═══ 契约壁 · 叩壁书写(v0.10) ═══ */
-  /* 呼吸句: 一句完整的话, 若隐若现(位置 v1 固定居中, 通道系统后续版本) */
+  /* 呼吸句: 一句完整的话, 若隐若现——坐在 φ 线上(61.8%), 流动文字经过时在此相遇 */
   .breath {
-    position: absolute; left: 50%; top: 50%;
+    position: absolute; left: 50%; top: 61.8%;
     transform: translate(-50%, -50%);
     font-size: calc(var(--a) * 0.016);
     letter-spacing: .42em; text-indent: .42em;
@@ -375,6 +376,42 @@
   .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; }
   @keyframes hbreath { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
+  /* 地平线上方的空气: 贴线窄亮带(线附近水汽最浓, 高处散尽)
+     宽梯度在受光墙上不可感知——窄带 0.05a, 亮度分层两级 */
+  .horizon::before {
+    content: ''; position: absolute;
+    left: 0; width: 100%;
+    bottom: 100%;
+    height: calc(var(--a) * 0.05);
+    background: linear-gradient(180deg,
+      transparent 0,
+      rgba(255,253,246,.22) 55%,
+      rgba(255,253,246,.5) 100%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .6s ease;
+  }
+  .horizon.on::before { opacity: 1; }
+
+  /* 联动A: 落墨→阳台面地平线微亮(世界在回应) */
+  .horizon-echo {
+    position: absolute; left: 0; width: 100%;
+    top: calc(var(--a) * 0.618);
+    height: calc(var(--a) * 0.006);
+    background: linear-gradient(90deg, transparent 0, rgba(255,253,246,.5) 30%, rgba(255,253,246,.5) 70%, transparent 100%);
+    border-radius: 999px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1s ease;
+  }
+
+  /* 联动D: 三连叩契约壁→天花板光斑微亮(房间在呼吸) */
+  .ceilglow {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 70% 50% at 50% 90%, rgba(255,253,246,.5) 0%, transparent 70%);
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  .ceilglow.on { opacity: 1; }
+
   /* 留白角落 · 慢涟漪 + 微亮归零 */
   .blankflash {
     position: absolute; inset: 0; background: #fdfcf8;
@@ -431,6 +468,7 @@
     </div></div>
     <div class="face back"><div class="inner">
       <div class="name">阳台面</div>
+      <div class="horizon-echo" id="hzEcho"></div>
       <div class="horizon" id="horizon"></div>
     </div></div>
     <div class="face left"><div class="inner">
@@ -438,7 +476,7 @@
       <div class="blankflash" id="blankflash"></div>
     </div></div>
     <div class="face floor"></div>
-    <div class="face ceiling"></div>
+    <div class="face ceiling"><div class="ceilglow" id="ceilGlow"></div></div>
   </div>
 </div>
 

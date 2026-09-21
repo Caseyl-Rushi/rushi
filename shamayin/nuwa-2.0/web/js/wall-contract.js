@@ -49,9 +49,30 @@
   function knockWall(sx, sy) {
     const p = wallXY(sx, sy);
     if (!STILL) ripple(p.x, p.y);
+    knockStreak++;                              // 联动D: 连叩三次→天花板光斑微亮(房间在呼吸)
+    clearTimeout(knockResetTimer);
+    knockResetTimer = setTimeout(function () { knockStreak = 0; }, 2500);   // 2.5s 内没再叩重新数
+    if (knockStreak >= 3) { knockStreak = 0; ceilGlowPulse(); }
     const gen = ++slipGen;
     if (STILL) openSlip(p.x, p.y);
     else setTimeout(() => { if (gen === slipGen) openSlip(p.x, p.y); }, 240);
+  }
+
+  let knockStreak = 0;
+  let knockResetTimer = null;
+
+  function horizonEcho() {                      // 联动A: 阳台面地平线亮一下(1.8s 后退去)
+    const el = document.getElementById('hzEcho');
+    if (!el) return;
+    el.style.opacity = '1';
+    setTimeout(function () { el.style.opacity = '0'; }, 1800);
+  }
+
+  function ceilGlowPulse() {                    // 联动D: 天花板光斑亮 2.4s(房间呼吸了一口)
+    const el = document.getElementById('ceilGlow');
+    if (!el) return;
+    el.classList.add('on');
+    setTimeout(function () { el.classList.remove('on'); }, 2400);
   }
 
   function openSlip(lx, ly) {
@@ -104,6 +125,7 @@
     const text = slipInput.value.trim();
     if (!text) { closeSlip(); return; }          // 空叩不落
     RSStore.saveMark(text);
+    horizonEcho();                               // 联动A: 落墨→阳台面地平线微亮(世界在回应)
     slipOpen = false;
     stamp.classList.add('sealed');
     const gen = ++flowGen;
