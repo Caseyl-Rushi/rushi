@@ -71,23 +71,42 @@
   }
   .world.anim { transition: transform .5s cubic-bezier(0.25, 0.8, 0.35, 1); }
 
-  /* ── 六面(法线朝内; 后墙在脑后) ── */
+  /* ── 六面(法线朝内; 后墙在脑后) ──
+     光(v0.14): 每面墙自带受光——主光暖从窗外来(墙向定左上/右上), 包浆 vignette
+     四周略深中心浅, 底色最后。转身时光向不变=房间感。
+     契约壁左上 / 工作面右上 / 阳台面右上 / 留白左上 */
   .face {
     position: absolute;
     left: calc(var(--a) / -2);
     top: calc(var(--a) / -2);
     width: var(--a); height: var(--a);
-    background: var(--paper);
+    background:
+      radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper);
     border: 1px solid var(--line);
     backface-visibility: hidden;
     overflow: hidden;
   }
   .face.front   { transform: translateZ(calc(var(--a) / -2)); }
-  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); }
-  .face.right   { transform: rotateY(-90deg) translateZ(calc(var(--a) / -2)); background: #e9e5db; }
-  .face.left    { transform: rotateY(90deg)  translateZ(calc(var(--a) / -2)); background: #e9e5db; }
-  .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background: var(--paper-floor); }
-  .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2)); background: var(--paper-top); }
+  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper); }
+  .face.right   { transform: rotateY(-90deg) translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      #e9e5db; }
+  .face.left    { transform: rotateY(90deg)  translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      #e9e5db; }
+  .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper-floor); }
+  .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper-top); }
 
   /* 墙内容层(①层平移/缩放作用于此) */
   .inner {
@@ -99,12 +118,14 @@
   }
   .inner.live { transition: none; }
 
-  /* 墙名(写在墙上, 随墙平移缩放; 浮现内容时淡出让位) */
+  /* 墙名(写在墙上, 随墙平移缩放; 浮现内容时淡出让位)
+     题字感: 中黑字重+宽字距+略淡——不是标签 */
   .name {
     font-size: calc(var(--a) * .016);
-    letter-spacing: .5em;
-    text-indent: .5em;
-    color: var(--ink);
+    font-weight: 500;
+    letter-spacing: .6em;
+    text-indent: .6em;
+    color: rgba(58, 59, 62, .72);
     opacity: .82;
     transition: opacity .5s ease;
   }
@@ -201,7 +222,7 @@
     height: calc(var(--a) / 3 / 2.618);
     background: var(--paper-top);
     border: var(--stroke) solid rgba(58, 59, 62, .72);   /* 签框归墨 */
-    border-radius: calc(var(--a) / 3 / 17.944);
+    border-radius: calc(var(--a) / 3 / 46.98);   /* 圆角=unit×φ⁻⁸: 几乎直角(古典的签) */
     display: flex; align-items: center;
     opacity: 0; transform: translate(-50%, -47%) scale(.96);
     transition: opacity .26s ease-out, transform .26s ease-out;
@@ -260,11 +281,13 @@
   }
 
   /* ═══ 四面轻交互(v0.11) ═══ */
-  /* 宣纸纹理: 纸有呼吸(第五刀)——墨线画在纸上, 不是屏幕上 */
+  /* 宣纸纹理: 纸有呼吸——multiply 让纹理沉进纸里, 不是浮在表面(9-21 反馈) */
   .face::after {
     content: ''; position: absolute; inset: 0;
     background-image: var(--tex);
     pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: .8;
   }
   /* 工作面 · SVG 运笔(v0.13a): 转身到位自动画出——加载即生成, 生成即运笔(阵元:
      注视中展开)。笔序: 案面(微弧)→左腿→右腿→终端; 墨色成形/天青科技
@@ -287,7 +310,7 @@
   .paint .leg {
     transform: scaleY(0); transform-origin: center top;
     filter: drop-shadow(0 0 24 rgba(58,59,62,.12));
-    rx: 62;                                   /* SVG2 几何属性: 柱头圆柱收口(动画由 JS 内联驱动) */
+    /* 柱头收口 rx 已改为 rect 属性(CSS 几何属性兼容性差——9-21 反馈) */
   }
   .paint .term {
     stroke: rgba(93,127,150,.8);
@@ -360,13 +383,13 @@
              腿: 渐变填充柱(fill+mask 出锋) -->
         <mask id="mk-desk"><path class="pk rev" pathLength="1" data-dur="520" d="M 977 2636 Q 2125 2694 3272 2636"/></mask>
         <path class="vw" id="vw-desk" mask="url(#mk-desk)"/>
-        <rect class="pr leg" x="1416" y="2654" width="124" height="535" fill="url(#cyl)" data-dur="200"/>
-        <rect class="pr leg" x="2760" y="2654" width="124" height="535" fill="url(#cyl)" data-dur="200"/>
-        <path class="pk term" pathLength="1" data-dur="340" d="M 1535 2086 h 181 v 540 h -181 z"/>
-        <!-- 茶盏: 案上第一件器物(人间烟火); 口沿/盏身用等宽.pk(双轨盏留下轮), 茶汤淡入 -->
-        <path class="pk ink" pathLength="1" data-dur="180" style="stroke-width:32" d="M 2328 2474 Q 2395 2458 2462 2474"/>
-        <path class="pk ink" pathLength="1" data-dur="260" d="M 2345 2478 Q 2395 2660 2445 2478"/>
-        <ellipse class="fade" cx="2395" cy="2492" rx="26" ry="7" data-dur="300"/>
+        <rect class="pr leg" x="1416" y="2654" width="124" height="535" rx="62" fill="url(#cyl)" data-dur="180"/>
+        <rect class="pr leg" x="2760" y="2654" width="124" height="535" rx="62" fill="url(#cyl)" data-dur="220"/>
+        <path class="pk term" pathLength="1" data-dur="340" data-delay="60" d="M 1535 2086 h 181 v 540 h -181 z"/>
+        <!-- 茶盏: 案上第一件器物(人间烟火); 坐在案面上(x2395处案面y≈2680, 碗底2699沉线19) -->
+        <path class="pk ink" pathLength="1" data-dur="180" style="stroke-width:32" d="M 2328 2604 Q 2395 2588 2462 2604"/>
+        <path class="pk ink" pathLength="1" data-dur="260" d="M 2345 2608 Q 2395 2790 2445 2608"/>
+        <ellipse class="fade" cx="2395" cy="2622" rx="26" ry="7" data-dur="900"/>
       </svg>
     </div></div>
     <div class="face back"><div class="inner">

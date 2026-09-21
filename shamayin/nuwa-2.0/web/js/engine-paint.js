@@ -17,6 +17,8 @@
     let delay = fast ? 40 : 140;
     paths.forEach(function (p) {
       const dur = (parseInt(p.dataset.dur, 10) || 400) * (fast ? 0.3 : 1);
+      const gap = parseInt(p.dataset.delay, 10) || 0;         // 笔前停拍(身体感: 终端后歇一拍再画盏)
+      delay += gap * (fast ? 0.3 : 1);
       p.classList.remove('drawn');          // 状态标记重置(墙名让位逻辑用)
       if (p.classList.contains('fade')) {
         // 淡入件(茶汤): opacity 0→1, JS 内联驱动
