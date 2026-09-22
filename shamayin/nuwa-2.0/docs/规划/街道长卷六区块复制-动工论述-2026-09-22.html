@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>街道长卷 · 六区块复制 — 动工论述</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e; --tianqing: #5d7f96;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    line-height: 1.85; padding: 6vh 6vw;
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 30px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 42px 0 12px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 13.5px; }
+  code { background: var(--paper-top); padding: 1px 6px; border: 1px solid var(--line); }
+  .note { border-left: 3px solid var(--tianqing); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  .phi { color: var(--zhu); }
+  b.t { color: var(--tianqing); }
+  ul { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; font-size: 15px; }
+  .colophon { margin-top: 52px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; letter-spacing: .08em; }
+  figure { margin: 20px 0; }
+  figcaption { color: var(--dim); font-size: 13px; margin-top: 8px; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>街道长卷 · 六区块复制</h1>
+  <div class="meta">v0.16b 动工论述 · 2026-09-22 · 试验段（v0.16.1）落地后的下一步 · 待 Casey 批准后动工</div>
+
+  <h2>一、切口：六次复制即全卷</h2>
+  <p>试验段（v0.16.1）已落地：第 1 区块 18 列（全卷列 90–107），点呼吸句入街、滑卷、码头吸附、入口端拉出收卷、二次进入——五条链路 8 项探针全过。<b>它不是废样，是第一块砖。</b></p>
+  <p>v0.16b 做的事只有一件：<b>把这块砖复制成六块，拼成 108 列全卷</b>，完成"滑完整卷"的 v0.16 验收标准。主题差异化（市集/茶馆/公园…）留到内容轮——本轮骨架同构，不是偷懒，是先把"接缝"这个新问题单独解决干净。</p>
+
+  <h2>二、接缝规则：贯通层 / 块层 / 端层</h2>
+  <p>复制最大的风险是接缝穿帮：河道断流、主街错位、卷轴边缘元素（收边线）出现在卷中间。所以接缝规则用<b>三层分类</b>一次定死：</p>
+  <table>
+    <tr><th>层</th><th>数量</th><th>元素</th><th>规则</th></tr>
+    <tr><td><b class="t">贯通层</b></td><td>全卷一份</td><td>河道（淡青底 + 三线 + 水纹带）、主街双线、远野纸底</td><td>从卷首到入口端<b>一笔贯通</b>，块界处视觉无痕</td></tr>
+    <tr><td><b class="t">块层</b></td><td>× 6</td><td>建筑格位（B 虚框）、公共空场（P 椭圆）、地标（题名位）、码头（栈台+系缆桩+名）、影子、水纹</td><td>随块复制，块内相对位置与试验段完全一致</td></tr>
+    <tr><td><b class="t">端层</b></td><td>仅两端</td><td>入口端：呼吸边 4 列 + 收边虚线 + 卷沿线（既有）；卷首端：<b>待拍板</b>（见第五节）</td><td>"卷轴物理边缘"专属元素，严禁出现在块间</td></tr>
+  </table>
+  <p>试验段的"呼吸边 4 列"其实是两个东西的合体：<b>空间节奏</b>（地标右侧 4 格留白——随块复制，成为章间呼吸）和<b>收边元素</b>（虚线+卷沿——只在两端）。拆开之后，纯复制就成立了：块间天然形成"岸上 2 格 + 呼吸 4 格 ≈ 6 格安静的章间过渡，然后新地标"的节奏，与入口端体验同构。</p>
+
+  <figure>
+    <svg viewBox="0 0 760 150" width="100%" height="150" role="img" aria-label="六区块拼接示意">
+      <rect x="0" y="0" width="760" height="150" fill="#f3f0e9"/>
+      <!-- 六块底色（块6..块1，左到右） -->
+      <rect x="10" y="24" width="120" height="96" fill="rgba(93,127,150,.05)"/>
+      <rect x="130" y="24" width="120" height="96" fill="rgba(93,127,150,.02)"/>
+      <rect x="250" y="24" width="120" height="96" fill="rgba(93,127,150,.05)"/>
+      <rect x="370" y="24" width="120" height="96" fill="rgba(93,127,150,.02)"/>
+      <rect x="490" y="24" width="120" height="96" fill="rgba(93,127,150,.05)"/>
+      <rect x="610" y="24" width="120" height="96" fill="rgba(93,127,150,.02)"/>
+      <!-- 贯通层：河道一笔贯通 -->
+      <line x1="10" y1="92" x2="730" y2="92" stroke="rgba(93,127,150,.28)" stroke-width="7"/>
+      <line x1="10" y1="92" x2="730" y2="92" stroke="#5d7f96" stroke-width="1.4"/>
+      <line x1="10" y1="88" x2="730" y2="88" stroke="rgba(93,127,150,.3)" stroke-width="0.8"/>
+      <line x1="10" y1="96" x2="730" y2="96" stroke="rgba(93,127,150,.3)" stroke-width="0.8"/>
+      <!-- 主街 -->
+      <line x1="10" y1="62" x2="730" y2="62" stroke="rgba(58,59,62,.45)" stroke-width="1.1"/>
+      <!-- 块层：每块地标+码头+格位 -->
+      <g fill="none" stroke="rgba(58,59,62,.55)" stroke-width="1">
+        <rect x="94" y="36" width="22" height="20"/><rect x="214" y="36" width="22" height="20"/><rect x="334" y="36" width="22" height="20"/><rect x="454" y="36" width="22" height="20"/><rect x="574" y="36" width="22" height="20"/><rect x="694" y="36" width="22" height="20"/>
+      </g>
+      <g font-size="9" fill="rgba(58,59,62,.7)">
+        <text x="100" y="49">地标</text><text x="220" y="49">地标</text><text x="340" y="49">地标</text><text x="460" y="49">地标</text><text x="580" y="49">地标</text><text x="700" y="49">地标</text>
+      </g>
+      <g fill="rgba(58,59,62,.5)" font-size="9">
+        <text x="48" y="105">码头</text><text x="168" y="105">码头</text><text x="288" y="105">码头</text><text x="408" y="105">码头</text><text x="528" y="105">码头</text><text x="648" y="105">码头</text>
+      </g>
+      <g fill="none" stroke="rgba(58,59,62,.35)" stroke-width="0.8" stroke-dasharray="2 2">
+        <rect x="22" y="44" width="10" height="10"/><rect x="36" y="44" width="10" height="10"/>
+        <rect x="142" y="44" width="10" height="10"/><rect x="156" y="44" width="10" height="10"/>
+        <rect x="262" y="44" width="10" height="10"/><rect x="276" y="44" width="10" height="10"/>
+        <rect x="382" y="44" width="10" height="10"/><rect x="396" y="44" width="10" height="10"/>
+        <rect x="502" y="44" width="10" height="10"/><rect x="516" y="44" width="10" height="10"/>
+        <rect x="622" y="44" width="10" height="10"/><rect x="636" y="44" width="10" height="10"/>
+      </g>
+      <!-- 端层：右端收边+卷沿 -->
+      <line x1="722" y1="24" x2="722" y2="120" stroke="rgba(58,59,62,.4)" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="728.5" y1="24" x2="728.5" y2="120" stroke="rgba(58,59,62,.55)" stroke-width="1.4"/>
+      <text x="702" y="134" font-size="9" fill="#8a8478">收边+卷沿</text>
+      <text x="18" y="134" font-size="9" fill="#8a8478">卷首（深处端）· 收尾方式待拍板</text>
+      <!-- 标注 -->
+      <text x="306" y="16" font-size="10" fill="#8a8478">← 六块同构，块界在画面上无痕 · 河道主街一笔贯通 →</text>
+    </svg>
+    <figcaption>六区块拼接示意：贯通层一笔到底；地标/码头/格位随块重复；收边与卷沿只在卷轴物理两端</figcaption>
+  </figure>
+
+  <h2>三、多码头吸附：交互规则的推广</h2>
+  <p>试验段只有 1 个码头，吸附逻辑是"码头在怀即靠岸"。复制后全卷 6 个码头（块内列 7.5，全卷列 <code>97.5 / 79.5 / 61.5 / 43.5 / 25.5 / 7.5</code>），吸附规则推广为：</p>
+  <ul>
+    <li>静止（松手/动量耗尽）时，<b>找屏幕吸附窗口（28%–78% 视口）内的码头</b>——由于码头间距 18 格 &gt; 窗口宽 50% 视口，同屏至多一个码头落在窗口内，无歧义；</li>
+    <li>命中则轻缓吸附靠岸、微光点亮<b>该码头</b>（微光从单例 <code>#dockGlow</code> 改为每码头自持、吸附时点亮目标）；未命中则维持当前位置。</li>
+  </ul>
+  <p>地标锚点同步数组化：<code>landmarks = [102.5, 84.5, 66.5, 48.5, 30.5, 12.5]</code>（块 k 的地标中心 = <code>90 − 18(k−1) + 12.5</code>）。自检锚 <code>#street[-still]&amp;s=&amp;dock</code> 的 s 映射（按 maxOff 比例）不变，<code>&amp;dock</code> 改为吸附屏幕内最近码头。</p>
+
+  <h2>四、未开卷区退役</h2>
+  <p>v0.16.1 用"素纸 + 尺规刻度 + 已开卷界 + 三点渐隐"填充列 0–89，解决宽屏白边。六块全开后这部分使命完成，<b>全部退役</b>；全卷列 0–107 皆为内容。工程纪律按《新场景清单-2026-09-22》八条执行（动工前后各过一遍）。</p>
+
+  <h2>五、卷首收尾（拍板点）</h2>
+  <p>入口端（右）已有"呼吸边+收边+卷沿"。全卷另一端——<b>卷首（左端，旅程最深处）</b>——怎么收：</p>
+  <table>
+    <tr><th>方案</th><th>做法</th><th>气质</th></tr>
+    <tr><td><b>A · 自然收尾（我倾向）</b></td><td>块 6 左端本就是"岸上 2 格"低密度区，内容自然止于卷边，不加任何端层元素；绘制层仅保证最左 2 格无元素贴边</td><td>长卷"仍在生长"——卷首不封闭，留给内容轮继续展开；滑到头是一段安静的水岸</td></tr>
+    <tr><td>B · 对称呼吸边</td><td>绘制层在卷首 4 列停止内容 + 一条收边虚线（数据不动，纯绘制端层）</td><td>与入口端严格对称，卷轴物件的"物理感"更强</td></tr>
+  </table>
+
+  <h2>六、地标题名（拍板点）</h2>
+  <p>第 1 块地标 = "萤火巷"牌坊（第一幕，既定）。块 2–6 的地标骨架框怎么处理：</p>
+  <table>
+    <tr><th>方案</th><th>做法</th><th>说明</th></tr>
+    <tr><td><b>A · 空框待书（我倾向）</b></td><td>六块都画地标墨框，块 1 题名"萤火巷"，块 2–6 题名位留空</td><td>结构同构（复制单元纯度），内容轮逐块定名定形象；"待书"本身符合未完成长卷的气质</td></tr>
+    <tr><td>B · 骨架更素</td><td>块 2–6 只画淡一级的墨框，不出题名位</td><td>减少重复感，但块结构出现两种形态</td></tr>
+  </table>
+  <p>码头名"码头"随块重复标注（6 处）——码头是通用物不是专属地标，保持一致。</p>
+
+  <h2>七、改造清单</h2>
+  <table>
+    <tr><th>文件</th><th>改动</th></tr>
+    <tr><td><code>data-street.js</code></td><td>① <code>FULL_MAP[r] = TRIAL_MAP[r].repeat(6)</code> 生成全卷（左→右 = 块6…块1，同构故直接重复）② <code>anchors</code> 数组化：<code>landmarks[6] / docks[6]</code> ③ <code>cell()</code> 全卷生效（去 OFF 分支）④ 行长自检改全卷 108</td></tr>
+    <tr><td><code>engine-street.js</code></td><td>① <code>build()</code> 三段式重构：贯通层（河道/主街全卷一笔，x 从卷首内容界画到 104）→ 块层循环 ×6 → 端层 ② 未开卷元素全删（刻度/开卷界/三点渐隐/脊线虚延）③ <code>settle()</code> 多码头最近吸附 ④ 微光目标化（每码头自持 glow，吸附点亮目标）⑤ 地标题名按拍板</td></tr>
+    <tr><td><code>index.html</code></td><td><code>#dockGlow</code> 单例 CSS → 码头 glow 类规则（一行级改动）</td></tr>
+    <tr><td><code>main.js / config.js</code></td><td>锚沿用（TESTPIN 白名单已含 street），无新增白名单</td></tr>
+  </table>
+  <p>元素量估算：SVG 节点约 ×6（≈300 个），初始化一次生成，无逐帧成本，性能无虞。</p>
+
+  <h2>八、验证标准（滑完整卷）</h2>
+  <ul>
+    <li><b>全卷巡检</b>：<code>s = 0, 1/6, 2/6, 3/6, 4/6, 5/6, 1</code> 各点截图探针——每块地标/码头/河道位形正确、贯通层无痕、无白边穿帮；</li>
+    <li><b>多码头吸附</b>：块 2、块 5 码头 <code>&amp;dock</code> 吸附终态 + 微光点亮目标；</li>
+    <li><b>进出循环</b>：<code>#street-cycle</code>（进→出→二次进）回归；</li>
+    <li><b>房间回归</b>：slip 286 / term 235.4·124.1 / 呼吸句入街 tap 链路（不变项）。</li>
+  </ul>
+
+  <h2>九、边界（这版不做）</h2>
+  <p>主题差异化（市集/茶馆/公园…）、贴皮上色（v0.18）、NPC 对话（v0.17）、双指缩放、地图态、多人——一概不动。骨架轮唯一目标：<b>六次复制零穿帮，滑完整卷。</b></p>
+
+  <div class="note">
+    <b>待 Casey 拍板（两问）：</b>
+    ① 卷首收尾：A 自然收尾（我倾向）还是 B 对称呼吸边？
+    ② 块 2–6 地标：A 空框待书（我倾向）还是 B 骨架更素？
+    批准后按新场景清单八条动工。
+  </div>
+
+  <div class="colophon">依据：《全项目审查与路线计划-2026-09-22》v0.16 段 · 《街道长卷试验段-动工论述-2026-09-22》第九节 · 《新场景清单-2026-09-22》 · v0.16.1 探针基线（s0 地标 173/河线 206 · dock 481 · slip 286 · term 235.4/124.1）</div>
+</div>
+</body>
+</html>
