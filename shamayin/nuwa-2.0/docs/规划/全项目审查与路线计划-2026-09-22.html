@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>如是 · 全项目审查与路线计划</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--paper); color: var(--ink); font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; line-height: 1.85; padding: 6vh 6vw; }
+  .doc { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 34px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 46px 0 14px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  h3 { font-size: 15.5px; letter-spacing: .1em; margin: 26px 0 8px; font-weight: 600; }
+  p { margin: 10px 0; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 11px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 13px; }
+  .one { border: 1px solid var(--ink); padding: 18px 22px; margin: 22px 0; font-size: 15px; }
+  .one b { color: var(--zhu); }
+  .note { border-left: 3px solid rgba(93,127,150,.6); background: rgba(93,127,150,.06); padding: 11px 16px; margin: 14px 0; font-size: 14px; }
+  ul { margin: 8px 0 8px 1.6em; }
+  li { margin: 4px 0; font-size: 14.5px; }
+  .tag { display: inline-block; font-size: 12px; padding: 0 7px; border: 1px solid var(--line); border-radius: 2px; white-space: nowrap; margin-right: 4px; }
+  .t-done { color: #4a7c59; border-color: #b9cfc0; background: #eef4ef; }
+  .t-todo { color: #8a6d1a; border-color: #d8cfa8; background: #f7f4e8; }
+  .t-cut  { color: #a03d33; border-color: #d9b8b2; background: #f8eeec; }
+  .flow { font-family: Consolas, monospace; font-size: 12.5px; background: var(--paper-top); border: 1px solid var(--line); padding: 14px 16px; margin: 14px 0; line-height: 2; white-space: pre-wrap; }
+  .phase { border: 1px solid var(--line); margin: 16px 0; }
+  .phase-h { background: var(--paper-top); padding: 8px 14px; font-weight: 600; border-bottom: 1px solid var(--line); letter-spacing: .08em; }
+  .phase-b { padding: 10px 14px; font-size: 14px; }
+  .phase-b table { margin: 4px 0 8px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>如是 · 全项目审查与路线计划</h1>
+  <div class="meta">2026-09-22 · 依据 Casey 指令「翻阅全部文档 → 完整审查 → 制定计划 → 实现既有设想」 · 审查范围：docs/ 全量 130 份 + web 实现现状</div>
+
+  <div class="one">
+    <b>审查结论</b>：如是的全部思想资产——哲学宪法、心象卡、街道规格、系统设计——都是活的、自洽的、引擎无关的，一样不丢。<br>
+    当前唯一在跑的实现线（web 六面体）方向正确、架构干净（v0.14 封版）。<br>
+    <b>差距是清楚的</b>：阳台还差「光的时间」「终端」「陈列」三件；街道（中卷）整卷未开工；封包（PWA/贴皮）未做。<br>
+    <b>路线</b>：v0.15（光与终端）→ v0.16（街道长卷）→ v0.17（街道有人）→ v0.18（封装）→ v0.19（静水）→ 邀请第一人。预计 <b>2 周内</b>原型可落地试用。
+  </div>
+
+  <h2>一、审查方法与对齐原则</h2>
+  <p>已通读并归档核对：总览一册在手、决策档案、想法汇总、todo、开发线总图、GDD 全九章、心象卡 35 张、街道规格四件（架构部署/土地规划/蓝图v4/路书）、契约壁通道规则、视觉管线、公司材料等。<b>冲突对齐原则（自上而下）</b>：哲学宪法（10 条 + 铁律 16 条）＞ 心象卡视觉规格 ＞ 现行 web 实现 ＞ 旧世代文档（Canvas/Godot 期）。</p>
+
+  <h2>二、家底盘点（三层资产，全部有效）</h2>
+  <h3>A · 哲学宪法层</h3>
+  <p>十条宪法（与算法共生/语言即世界/资本免疫/烟火气/三信/慢世界/九色/科技讲中国/栖息地/硅基容器）+ 铁律护栏 16 条 + NPC 体系（如是性格的延伸）+ 同频者画像 + 通道/反哺定义。全部已入 MEMORY 与总览——<b>这一层不需要任何重建，只需要在每次设计过审时对照</b>。</p>
+  <h3>B · 设计规格层</h3>
+  <table>
+    <tr><th>规格</th><th>内容</th><th>状态</th></tr>
+    <tr><td>三层空间</td><td>阳台（道场）→ 街道（光辉）→ 星球（复杂）；统一横向滑动</td><td>阳台在建 / 街道待建 / 星球留档</td></tr>
+    <tr><td>心象卡 35 张</td><td>视觉与设计最高规格：光序/终端/银河屋/透光/双主体时间/九色/烟火气…</td><td>工程规格，按卡实现</td></tr>
+    <tr><td>街道规格</td><td>108×20 / 34 图省级代表街 / 土地规划 ASCII 分区 / 大富翁式极简框架 / 六金点 / 玩家共建</td><td>待实现（中卷）</td></tr>
+    <tr><td>系统设计 13 项</td><td>契约壁/格子架/全息终端/檐下物候/操行分/赛季/路书/地块坐标权/创作模块/女娲/拾光板/回响/偶发善意</td><td>设计完成，逐个落地</td></tr>
+  </table>
+  <h3>C · 内容资产层</h3>
+  <p>语录种子包（契约壁 12/檐下 8/口头禅 10/议题 3）· 街道居民册 · NPC 台词编辑表 · 组件库 43 张（树18/店7/灯4/人物6/场景件8）· rushi LoRA v4（193MB 正式版）· 训练集与打样包 · 九色色卡 · 心象卡全文。街道居民 11 位与台词表在街道阶段直接可用。</p>
+
+  <h2>三、当前实现盘点（web v0.14 封版）</h2>
+  <table>
+    <tr><th>模块</th><th>状态</th><th>说明</th></tr>
+    <tr><td>阳台四面墙</td><td><span class="tag t-done">已实现</span></td><td>契约壁（呼吸句+叩壁书写+三通道循环）/ 工作面（运笔案台+茶盏+反光）/ 阳台面（地平线+空气层）/ 留白角落（慢涟漪归零）</td></tr>
+    <tr><td>笔墨四层</td><td><span class="tag t-done">已实现</span></td><td>光（每墙受光）/ 纸（宣纸+包浆）/ 笔（笔锋线+提按运笔）/ 墨（淡墨+墨晕）</td></tr>
+    <tr><td>交互</td><td><span class="tag t-done">已实现</span></td><td>转盒/拖动/叩壁书写/落墨注入/快滑脉冲/两条联动（A 落墨→地平线回响 / D 三连叩→天花板呼吸）</td></tr>
+    <tr><td>架构</td><td><span class="tag t-done">已实现</span></td><td>9 模块（RS 命名空间）/ 存档版本化 / 尺规参数单一事实源 / testpin 测试钉定 / 39 项探针体系</td></tr>
+    <tr><td>未开始</td><td><span class="tag t-todo">待建</span></td><td>终端 / 时间系统 / 陈列 / 街道 / 檐下 / NPC / PWA / 贴皮</td></tr>
+  </table>
+
+  <h2>四、差距分析：该修 · 该改 · 该加 · 该删</h2>
+
+  <h3>该修的（小修）</h3>
+  <table>
+    <tr><th>项</th><th>说明</th></tr>
+    <tr><td>通道与呼吸句的相遇规则</td><td>两者同在 61.8% 线——文字流经过呼吸句时的视觉处理（让位/重合）需定一条规则</td></tr>
+    <tr><td>三通道"注满"语义</td><td>当前为连续流动；原规则含"注入→注满"段——v2 细化</td></tr>
+    <tr><td>文案与题字微调</td><td>反馈中记录的各项待标定值（圆角/字距/亮度）随验收清尾</td></tr>
+  </table>
+
+  <h3>该改的（世代对齐）</h3>
+  <table>
+    <tr><th>项</th><th>从 → 到</th><th>处置</th></tr>
+    <tr><td>契约壁定义</td><td>"只输出无输入" → 叩壁书写（9-18 已批）+ 通向街道的入口（翻书入街未做）</td><td>正式更新定义 + 实现入街</td></tr>
+    <tr><td>西墙身份</td><td>留白角落（现行）与 格子架/三源记忆（心象卡 18/27）是同一面墙的两代设计</td><td>融合：留白为底，随摆件系统逐步长出陈列（<b>决策点 1</b>）</td></tr>
+    <tr><td>阳台面远方</td><td>地平线（现行骨架）→ 护栏杆外苍茫大地/时间海（卡 35 坐山观海）</td><td>保留骨架，贴皮期接远景层</td></tr>
+    <tr><td>时间系统</td><td>静态光 → 真实时空驱动（底色+灯效；透光非投光；契约壁亮度=f(天黑)）</td><td>v0.15 实现（心象卡 13/17/19/21 直译）</td></tr>
+    <tr><td>命名统一</td><td>"植物角"→"留白角落"；"日程本"→ 已废（宪法）；四面墙顺序为环、默认面=契约壁</td><td>文档层面统一</td></tr>
+  </table>
+
+  <h3>该加的（建设清单，按优先级）</h3>
+  <table>
+    <tr><th>#</th><th>项</th><th>内容</th><th>阶段</th></tr>
+    <tr><td>1</td><td>时间系统 v1</td><td>真实时钟 → 晨/午/暮/夜四段底色与灯效；透光；契约壁随天黑变亮（光的交接仪式）；呼吸光</td><td>v0.15</td></tr>
+    <tr><td>2</td><td>全息终端 v1</td><td>案台终端点击 → 二级展开；日记（写/回看）；标签体系接口预留</td><td>v0.15</td></tr>
+    <tr><td>3</td><td>街道长卷 v1</td><td>萤火巷 108×20：土地规划数据（land）/ 河与主街骨架（尺规笔墨）/ 卷轴滑动 / 回阳台 / 契约壁翻书入街</td><td>v0.16</td></tr>
+    <tr><td>4</td><td>NPC v1 + 诱饵</td><td>居民池 + 口头禅（pcd.dialogue 接口就位）+ 蒸汽/猫尾诱饵 + 点击小动作</td><td>v0.17</td></tr>
+    <tr><td>5</td><td>偶发善意 v1</td><td>静物暗示第一波（包子/伞/猫——轻、不解释）</td><td>v0.17</td></tr>
+    <tr><td>6</td><td>檐下·物候最小版</td><td>街道檐下格：放置/取走 + 信物数据（心意记账，非市场）</td><td>v0.17</td></tr>
+    <tr><td>7</td><td>PWA + 手机适配</td><td>加主屏即 app；触屏手势（叩壁/滑动/长按）</td><td>v0.18</td></tr>
+    <tr><td>8</td><td>贴皮（liblib）</td><td>打样包已备：木纹/纸纹/远山/墨底 → 逐件贴入</td><td>v0.18</td></tr>
+    <tr><td>9</td><td>留痕回看（路书 v0.5）</td><td>契约壁历史翻阅 + 街道行走盖戳</td><td>v0.19</td></tr>
+    <tr><td>10</td><td>决策档案 v2</td><td>把 8-25 版档案更新到当前（新对话第一读的文件必须是最新的）</td><td>v0.15 顺手</td></tr>
+  </table>
+
+  <h3>该删的（设计层清理 + 物理层封存）</h3>
+  <table>
+    <tr><th>项</th><th>原因</th><th>处置</th></tr>
+    <tr><td>契约壁"倒计时"</td><td>GDD-09 旧设计含倒计时——违反烟火气宪法（禁止倒计时）</td><td><span class="tag t-cut">设计层删除</span></td></tr>
+    <tr><td>"日程本"命名与日程类 UI</td><td>宪法"没有日程表"——GDD-07 旧稿作废</td><td><span class="tag t-cut">设计层删除</span></td></tr>
+    <tr><td>斜 45° 街区 / 街区通 App / 议事厅 UI</td><td>被 卷轴 + 终端 + 拾光板 取代</td><td><span class="tag t-cut">文档标注作废</span></td></tr>
+    <tr><td>live/ 旧 Canvas 代码（55.8MB）</td><td>已被 web 新版取代（数据与教训已全部继承）</td><td>封存区标注，不动物理文件（Casey 规则：先备份）</td></tr>
+    <tr><td>godot/ + godot-trial/</td><td>已 tag 备案（v12/v13.3），不作废但已挂起</td><td>封存区标注</td></tr>
+    <tr><td>中间实验件（语义骨架图生成器/骨架图等）</td><td>已退役（开发线总图确认）</td><td>封存区标注</td></tr>
+  </table>
+
+  <h2>五、原型边界定义（v1.0 邀请版含 / 不含）</h2>
+  <table>
+    <tr><th>包含</th><th>不包含（后版本）</th></tr>
+    <tr><td>阳台全功能（四面墙 + 光 + 终端 + 日记）<br>街道萤火巷一段（可以走、有人、有善意）<br>檐下最小交换 | 契约壁留痕 | PWA 手机版</td><td>多人同步 / 后端 / AI 全量对话（女娲）<br>星球（时间海）/ 拾光板 / 操行分 / 赛季<br>34 图 / 编辑器工坊 / 公开坐标权</td></tr>
+  </table>
+  <p class="note">一句话边界：<b>单机上能完整体验"一天"的最小世界</b>——晨起、写字、入街、见人、换物、黄昏归家。这就够邀请第一批 10-20 人试用了。</p>
+
+  <h2>六、路线计划 v0.15 → v0.19（约两周）</h2>
+
+  <div class="phase"><div class="phase-h">v0.15 · 光与终端（约 3 天）</div><div class="phase-b">
+    <table>
+      <tr><td>① 时间系统 v1</td><td>真实时钟四段（晨/午/暮/夜）→ 底色与灯效曲线；透光非投光；契约壁亮度=f(天黑)；呼吸光。调试锚 #time=18:30</td></tr>
+      <tr><td>② 全息终端 v1</td><td>点击案台终端 → 二级展开 → 日记（写/回看/存档版本化）+ 标签接口</td></tr>
+      <tr><td>③ 决策档案 v2 + 命名统一</td><td>顺手清理</td></tr>
+    </table>
+    <b>验收</b>：黄昏时分打开，大地暗下去、契约壁亮起来；写下第一篇日记。
+  </div></div>
+
+  <div class="phase"><div class="phase-h">v0.16 · 街道长卷 v1（约 3-4 天）</div><div class="phase-b">
+    <table>
+      <tr><td>① 街道数据</td><td>萤火巷 land 数据（108×20 土地规划，我起草初版 ASCII + 数据化）</td></tr>
+      <tr><td>② 卷轴渲染</td><td>河（61.8% 线）+ 主街 + 建筑格位 + 地标（尺规笔墨骨架，不贴皮）</td></tr>
+      <tr><td>③ 入街/回街</td><td>契约壁翻书入街（转场）→ 滑动浏览全卷 → 返回阳台</td></tr>
+    </table>
+    <b>验收</b>：从契约壁"翻书"走进街道，左右滑动走完整卷，回到契约壁前。
+  </div></div>
+
+  <div class="phase"><div class="phase-h">v0.17 · 街道有人（约 3-4 天）</div><div class="phase-b">
+    <table>
+      <tr><td>① NPC v1</td><td>居民池 + 口头禅池 + 连接度（pcd.dialogue 接口）+ 诱饵（蒸汽声/猫尾晃）</td></tr>
+      <tr><td>② 偶发善意 v1</td><td>静物暗示第一波</td></tr>
+      <tr><td>③ 檐下·物候最小版</td><td>放置/取走 + 信物（localStorage）</td></tr>
+    </table>
+    <b>验收</b>：街上遇到第一位居民；看见一处善意；檐下换到一件信物。
+  </div></div>
+
+  <div class="phase"><div class="phase-h">v0.18 · 封装（约 2 天）</div><div class="phase-b">
+    <table>
+      <tr><td>① PWA</td><td>manifest + 图标 + 主屏安装 + 触屏手势适配</td></tr>
+      <tr><td>② 贴皮</td><td>liblib 批次落地（木纹/纸纹/远山/墨底）</td></tr>
+      <tr><td>③ 全量回归</td><td>50+ 项探针 + 手机真机一镜到底</td></tr>
+    </table>
+    <b>验收</b>：手机加主屏，从打开到走完"一天"无断点。
+  </div></div>
+
+  <div class="phase"><div class="phase-h">v0.19 · 静水（约 2 天）</div><div class="phase-b">
+    <table>
+      <tr><td>① 留痕回看</td><td>契约壁历史翻阅（路书 v0.5）</td></tr>
+      <tr><td>② 打磨</td><td>反馈清尾 + 九色复核 + 性能终验</td></tr>
+      <tr><td>③ 邀请准备</td><td>演示脚本 + 邀请材料（发声线配合）</td></tr>
+    </table>
+    <b>验收</b>：邀请版就绪——Casey 邀请 10-20 人。
+  </div></div>
+
+  <h2>七、待 Casey 决策（六项，均附建议）</h2>
+  <table>
+    <tr><th>#</th><th>决策</th><th>我的建议</th></tr>
+    <tr><td>1</td><td>西（左）墙身份：留白角落 / 格子架 / 融合</td><td><b>融合</b>：留白为底，v0.17 起随信物系统长出第一批陈列位——两代设计本来就是同一面墙</td></tr>
+    <tr><td>2</td><td>入街手势：契约壁"翻书"的触发方式</td><td><b>点按呼吸句</b>（单击是当前唯一空闲手势）→ 翻书转场；名字不改，手势可再调</td></tr>
+    <tr><td>3</td><td>时间系统：真实时钟 vs 加速演示</td><td><b>真实时钟为主</b>（心象卡 09：真实时空驱动）+ #time 调试锚供验收</td></tr>
+    <tr><td>4</td><td>街道 v1 视觉：尺规骨架先行 vs 等贴皮</td><td><b>尺规骨架先行</b>（盖房期纪律：先骨架后装饰）——街道先能走，贴皮在 v0.18</td></tr>
+    <tr><td>5</td><td>原型边界（第五节表）</td><td>照此执行；若有要挪进/挪出的项，一句话</td></tr>
+    <tr><td>6</td><td>节奏：两周走完 v0.15→v0.19</td><td>每版交付后你验收一句话即可；动工前论述照旧（8-25 规则）</td></tr>
+  </table>
+
+  <h2>八、文档世代地图（哪些是最新，哪些已归档）</h2>
+  <table>
+    <tr><th>世代</th><th>文档</th><th>效力</th></tr>
+    <tr><td>宪法级（永久）</td><td>总览一册在手 · 哲学思想总纲 · 九色色卡 · 心象卡全部 · 铁律 16 条 · 语录种子</td><td>最高效力</td></tr>
+    <tr><td>现行（web 期）</td><td>程序架构论述 · 契约壁叩壁论述 · 笔墨气质论述 · 本审查报告 · 逐日 daily notes</td><td>最新</td></tr>
+    <tr><td>规格（引擎无关，有效）</td><td>街道架构部署 · 土地规划方案 · 路书融合设计 · 契约壁通道规则 · 玩家创作模块 · 女娲 2.0 · 回响/陪审设计</td><td>按计划逐步消费</td></tr>
+    <tr><td>已归档（历史）</td><td>GDD 01-07（早期设定）· Canvas 期规划（双形态 M1-M4/阵元树渲染/性能剖面）· Godot 期文档</td><td>参考不复用</td></tr>
+  </table>
+
+  <div class="note"><b>一句话给 Casey</b>：思想一克没丢，实现只差五步——光和终端（v0.15）会先把阳台补成"活的"；街道一卷（v0.16-17）是最大的也最有把握的一块；封装（v0.18-19）之后，就可以喊人进来看戏了。</div>
+</div>
+</body>
+</html>
