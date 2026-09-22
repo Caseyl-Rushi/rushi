@@ -7,6 +7,8 @@
 <style>
   /* ═══════════════════════════════════════════
      如是 · 六面体 v0.15 — 光与终端
+     v0.16 街道长卷·试验段(9-22 Casey 定调: 先一段后六块): 点呼吸句入街/108列卷轴(首块=最右18列)/
+           尺规笔墨骨架(河61.8%脊线/主街/建筑格位/地标/码头/影子)/拖动滑卷+动量/码头吸附靠岸/入口端收卷
      v0.15.3 走半步(9-22 评审二): 收字留白(4%/5%) + 面板生长原点=终端矩形中心(31%/63%)
      v0.15.2 评审整改(9-22 Casey 反馈): 终端面板移出内容层(墙固定层, 不受 pan/zoom)/
               hidden 归真+开合强制落定(过渡必触发——单帧 rAF 会被批量合并)/夜字色过渡+兼容降级/脚本次序
@@ -75,6 +77,7 @@
   /* 测试锚时视口钉死(2026-09-22): headless 窗内视口尺寸逐次漂移(实测 1256x712),
      锚模式下把 .viewport 钉为基准 1280×800 → 世界中心恒为(640,400), 截图可复现 */
   html.testpin .viewport { position: fixed; inset: auto; top: 0; left: 0; width: 1280px; height: 800px; }
+  html.testpin .street { position: fixed; inset: auto; top: 0; left: 0; width: 1280px; height: 800px; }
   .viewport.grabbing { cursor: grabbing; }
 
   .world {
@@ -394,6 +397,43 @@
     color: rgba(138, 132, 120, .75); cursor: pointer; user-select: none;
   }
 
+  /* ═══ 街道长卷 v0.16: 卷轴场景层(入街自右滑入/离街向左收卷; 骨架=尺规笔墨) ═══ */
+  .street {
+    position: fixed; inset: 0; z-index: 40;
+    background: var(--paper);
+    transform: translateX(100%);
+    transition: transform .55s cubic-bezier(0.25, 0.8, 0.35, 1);
+    overflow: hidden; cursor: grab;
+  }
+  .street.on { transform: translateX(0); }
+  .street.off { transform: translateX(-102%); }
+  .street.grabbing { cursor: grabbing; }
+  .street-scroll {
+    position: absolute; top: 0; left: 0;
+    transition: transform .45s cubic-bezier(0.22, 0.9, 0.3, 1);
+    will-change: transform;
+  }
+  .street-scroll.live { transition: none; }
+  .street-scroll svg { display: block; width: 100%; height: 100%; }
+  /* 时辰墨纱(同墙面公式——街也入夜) */
+  .street-veil {
+    position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 0 9999px rgba(23, 25, 33, calc((1 - var(--ambient, 1)) * 0.82));
+  }
+  /* 宣纸纹理(与墙面同源; 在纱之上=纸的质地恒定, 同 v0.15 既定) */
+  .street::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: var(--tex); pointer-events: none; opacity: .8;
+  }
+  /* 码头微光(到岸): 月白 */
+  #dockGlow { opacity: 0; transition: opacity .8s ease; }
+  .street.docked #dockGlow { opacity: .55; }
+  /* 影子微呼吸(与呼吸句同律) */
+  .sfigure { animation: sfig 6.4s ease-in-out infinite; }
+  @keyframes sfig { 0%, 100% { opacity: .62; } 50% { opacity: .88; } }
+  /* 街上时收起盒内浮层 */
+  body.street-on .caption, body.street-on .dots, body.street-on .hint { opacity: 0; }
+
   /* ═══ 四面轻交互(v0.11) ═══ */
   /* 宣纸纹理: 纸的质地——普通叠加(2026-09-22 性能: multiply 在大面上合成开销高, 视觉差异极小) */
   .face::after {
@@ -571,6 +611,12 @@
   </div>
 </div>
 
+<!-- 街道长卷 v0.16: 卷轴场景层(点契约壁呼吸句入街; 骨架由 engine-street.js 生成) -->
+<div class="street" id="street" hidden>
+  <div class="street-scroll" id="streetScroll"></div>
+  <div class="street-veil"></div>
+</div>
+
 <div class="caption" id="cap">契约壁</div>
 <div id="dbg" style="position:fixed;top:64px;left:0;right:0;text-align:center;font-size:14px;color:#b23a2e;letter-spacing:.2em;pointer-events:none;opacity:0;z-index:9">…</div>
 <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -584,6 +630,8 @@
 <script src="js/wall-contract.js"></script>
 <script src="js/faces-respond.js"></script>
 <script src="js/wall-terminal.js"></script>
+<script src="js/data-street.js"></script>
+<script src="js/engine-street.js"></script>
 <script src="js/engine-time.js"></script>
 <script src="js/test-harness.js"></script>
 <script src="js/main.js"></script>

@@ -70,6 +70,18 @@
       }
     }, 150);
   }
+  // #street[-still][&s=..][&dock]: 街道长卷自检锚(s: 0=入口端..1=卷首; dock=吸附终态)
+  else if (location.hash.indexOf('#street-tap') === 0) {
+    var br = document.querySelector('.breath').getBoundingClientRect();
+    RSStreet.breathTap(br.left + br.width / 2, br.top + br.height / 2);
+    RSTest.report('street-tap', 1, RSStreet.isOpen());
+  }
+  else if (location.hash.indexOf('#street') === 0) {
+    RSStreet.enter();
+    var sm = location.hash.match(/s=([0-9.]+)/);
+    RSStreet.testSet(sm ? parseFloat(sm[1]) : 0, location.hash.indexOf('dock') >= 0);
+    RSTest.report('street', 1, RSStreet.isOpen());
+  }
   else if (location.hash.indexOf('#write') === 0) {
     RSBox.applyWorld();
     setTimeout(() => RSContract.knockWall(window.innerWidth * 0.62, window.innerHeight * 0.58), 150);

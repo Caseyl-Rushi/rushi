@@ -69,7 +69,7 @@
     cap.style.opacity = 0;
     setTimeout(() => { cap.textContent = RS.NAMES[i]; cap.style.opacity = 1; }, 240);
     hintEl.textContent = i === RS.FRONT
-      ? '拖动看墙 · 按住转盒 · 叩壁两下可书写'
+      ? '拖动看墙 · 按住转盒 · 叩壁两下可书写 · 点呼吸句入街'
       : '拖动看墙 · 按住转盒';
   }
 
@@ -112,6 +112,7 @@
   // ── 手势 ──
   function onDown(e) {
     if (busy) return;
+    if (window.RSStreet && RSStreet.isOpen()) return;   // 街上: 手势归街, 盒不响应
     if (e.button !== undefined && e.button !== 0) return;
     down = true;
     onSlipTarget = !!(e.target && e.target.closest && e.target.closest('.slipwrap'));
@@ -183,7 +184,9 @@
       const fiS = idxOf(), sxS = p.clientX, syS = p.clientY;
       clearTimeout(tapTimer);
       tapTimer = setTimeout(function () {
-        if (!down && !busy && window.RSTerminal) RSTerminal.tap(fiS, sxS, syS);
+        if (down || busy) return;
+        if (window.RSTerminal) RSTerminal.tap(fiS, sxS, syS);
+        if (window.RSStreet && fiS === RS.FRONT) RSStreet.breathTap(sxS, syS);   // 契约壁呼吸句 → 入街
       }, 330);
     }
   }
@@ -198,6 +201,7 @@
 
   window.addEventListener('touchmove', (e) => {
     if (mode !== 'wall' || busy) return;
+    if (window.RSStreet && RSStreet.isOpen()) return;   // 街上: 双指不平移不缩放
     if (e.touches.length === 2) {
       clearTimeout(holdTimer);
       const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
@@ -223,6 +227,10 @@
   window.addEventListener('blur', onUp);
 
   document.addEventListener('keydown', (e) => {
+    if (window.RSStreet && RSStreet.isOpen()) {          // 街上: Esc 收卷, 其余键不入盒
+      if (e.key === 'Escape') RSStreet.exit();
+      return;
+    }
     if (window.RSTerminal && RSTerminal.isOpen()) {
       if (e.key === 'Escape') { RSTerminal.close(); return; }
       const t = e.target, inPanel = t && t.closest && t.closest('.term-panel');
