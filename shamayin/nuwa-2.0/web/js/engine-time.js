@@ -47,6 +47,11 @@
   }
 
   function apply() {
+    // 光栅保护(9-22 夜间卡顿修复配套): 墨纱变量更新会重绘大墙/全屏——
+    // 转盒中(room 视角/过渡)或街上滑卷时推迟到下一轮, 避免撞上交互;
+    // 环境光步进本来就极小, 推迟一步无感
+    if (window.RSBox && (RSBox.mode === 'room' || RSBox.busy)) return;
+    if (window.RSStreet && RSStreet.isOpen()) return;
     const h = fixedHour !== null ? fixedHour : hourNow();
     const v = interp(h);
     const r = document.documentElement.style;

@@ -109,7 +109,8 @@
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper);
     border: 1px solid var(--line);
-    /* 时辰墨纱(v0.15): 天暗墙暗, 物不受影响——银河屋的底(心象卡15); JS每分更新变量, 增量极小如自然 */
+    /* 时辰墨纱(v0.15): 天暗墙暗, 物不受影响——银河屋的底(心象卡15); JS每分更新变量, 增量极小如自然
+       (性能注 9-22: 变量更新会重绘整面大墙——engine-time 已加旋转中推迟, 避免撞上转盒) */
     box-shadow: inset 0 0 0 9999px rgba(23, 25, 33, calc((1 - var(--ambient, 1)) * 0.82));
     backface-visibility: hidden;
     overflow: hidden;
@@ -475,8 +476,10 @@
     stroke: rgba(93,127,150,.8);   /* 旧浏览器降级=天青原色 */
     stroke: color-mix(in srgb, rgba(93,127,150,.8), rgba(216,230,240,.95) calc(var(--night, 0) * 100%));
     /* 不加 stroke transition: 运笔占用内联 transition(engine-paint), 内联覆盖整条; 色的微变由每分钟步进承担 */
+    /* 发光=静态 drop-shadow(光栅化一次后缓存, 旋转只合成不重算)。
+       严禁在本元素加 opacity 动画: SVG 子元素动画无法提升到合成器, 会每帧重算大半径 blur——
+       夜间(96px)曾致旋转卡顿+撕裂+白块(9-22 Casey 真机报障)。终端呼吸留给将来的独立光晕层 */
     filter: drop-shadow(0 0 calc(26px + var(--night, 0) * 70px) rgba(150, 190, 215, calc(.3 + var(--night, 0) * .45)));
-    animation: breath 6.4s ease-in-out infinite;
   }
   /* .drawn 仅作状态标记(墙名让位/探针识别); 运笔动画由 JS 内联驱动(学费33) */
   /* 变宽笔(v0.13c): d 由 JS 按提按关键帧实时生成(双轨闭合填充); mask 白线揭示运笔 */
@@ -493,7 +496,8 @@
     height: var(--stroke);
     background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.7) 38.2%, rgba(58,59,62,.7) 61.8%, transparent 100%);   /* 长渐隐 φ⁻² */
     border-radius: 999px;
-    filter: drop-shadow(0 0 calc(var(--stroke)*1.618) rgba(58,59,62,.14));
+    /* 墨晕 drop-shadow 已移除(9-22 夜间卡顿修复: filter+hbreath 动画=每帧重光栅化全宽 blur 条);
+       线的发光感由 .horizon-echo(联动A)与本线呼吸承担, 视觉差<1 */
     z-index: 2;
     transform: scaleX(0); transform-origin: center;
     transition: transform .6s ease-out;
