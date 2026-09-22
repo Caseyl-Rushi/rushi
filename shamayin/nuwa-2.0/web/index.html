@@ -416,9 +416,9 @@
   .street-scroll {
     position: absolute; top: 0; left: 0;
     transition: transform .45s cubic-bezier(0.22, 0.9, 0.3, 1);
-    will-change: transform;
   }
-  .street-scroll.live { transition: none; }
+  /* will-change 仅拖动期启用(.live 控制)——v0.14.5 纪律: 常驻会永久提升合成层, 全卷 SVG 会吃大量显存(9-22 Casey P1-1) */
+  .street-scroll.live { transition: none; will-change: transform; }
   .street-scroll svg { display: block; width: 100%; height: 100%; }
   /* 时辰墨纱(同墙面公式; 语义: 街道是户外——天黑全暗, 物也入夜.
      未来夜间灯火(窗/灯)将挂在纱之上的新层, 不做进卷轴里) */
