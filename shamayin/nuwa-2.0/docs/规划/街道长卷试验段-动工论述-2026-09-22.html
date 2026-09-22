@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>街道长卷 · 试验段 — 动工论述</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e; --tianqing: #5d7f96;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    line-height: 1.85; padding: 6vh 6vw;
+  }
+  .doc { max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 30px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 42px 0 12px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 13.5px; }
+  code { background: var(--paper-top); padding: 1px 6px; border: 1px solid var(--line); }
+  pre { background: var(--paper-top); border: 1px solid var(--line); padding: 14px 18px; margin: 14px 0; line-height: 1.7; overflow-x: auto; }
+  .note { border-left: 3px solid var(--tianqing); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  .phi { color: var(--zhu); }
+  .ok { color: #4a7c59; }
+  b.t { color: var(--tianqing); }
+  ul { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; font-size: 15px; }
+  .colophon { margin-top: 52px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; letter-spacing: .08em; }
+  figure { margin: 20px 0; }
+  figcaption { color: var(--dim); font-size: 13px; margin-top: 8px; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>街道长卷 · 试验段</h1>
+  <div class="meta">v0.16 动工论述 · 2026-09-22 · 依 Casey 13:30 建议成稿 · 待批准后动工</div>
+
+  <h2>一、切口：先一段，后六块</h2>
+  <p>Casey 定调：<b>v0.16 不一次做整个长卷</b>——先做一个最小的完整段（一段河道、一个码头、一个影子、横向滑动进入与离开），跑通了这段，再复制成六区块。这与当初"先做一面墙（契约壁），再复制成四面"同构。</p>
+  <p>我完全同意，并补一个对齐：<b>让"试验段"直接等于未来要复制的单元</b>。108 列 ÷ 6 区块 = 每区块 18 列；试验段就做<b>第 1 区块（卷轴最右 18 列，s ∈ [0, 1/6]）</b>。跑通后六次复制即全卷——试验段不是废样，是第一块砖。</p>
+
+  <h2>二、试验段定义</h2>
+  <p>卷轴坐标沿用"入口在右"的既定叙事：<b>s = 归一化卷轴坐标，0 = 入口端（地标/第一幕），向左递增至 1</b>。入街第一眼看到的就是地标段——"从地标出发的旅程"从 s=0 开始。</p>
+  <table>
+    <tr><th>元素</th><th>规格</th><th>说明</th></tr>
+    <tr><td>呼吸边</td><td>最右 4 列</td><td>既定规格：地标右侧留四格呼吸，滑到头见收边不穿帮</td></tr>
+    <tr><td>地标</td><td>约 2 列 + 名称</td><td>骨架阶段 = 显著墨框 + 题名位（地标形象留到贴皮轮）</td></tr>
+    <tr><td>一段河道</td><td>横贯段内，中线在卷高 <span class="phi">61.8%</span></td><td>河道是长卷的脊——主街与建筑在河上侧（61.8%），对岸带 38.2%</td></tr>
+    <tr><td>码头</td><td>1 处，伸入河的栈台</td><td><b>可停留点</b>：滑动临近时轻缓吸附"靠岸"，是第一个街道交互锚</td></tr>
+    <tr><td>影子</td><td>1 个，淡墨剪影</td><td>静态、无对话（对话属 v0.17）——先立住"街上有人的可能"</td></tr>
+  </table>
+
+  <figure>
+    <svg viewBox="0 0 720 130" width="100%" height="130" role="img" aria-label="试验段结构示意">
+      <rect x="0" y="0" width="720" height="130" fill="#f3f0e9"/>
+      <line x1="0" y1="53" x2="720" y2="53" stroke="rgba(58,59,62,.45)" stroke-width="1.2"/>
+      <line x1="0" y1="57" x2="720" y2="57" stroke="rgba(58,59,62,.18)" stroke-width="1"/>
+      <text x="8" y="49" font-size="11" fill="#8a8478">主街</text>
+      <line x1="0" y1="76" x2="720" y2="76" stroke="rgba(93,127,150,.35)" stroke-width="1"/>
+      <line x1="0" y1="80.3" x2="720" y2="80.3" stroke="#5d7f96" stroke-width="1.6"/>
+      <line x1="0" y1="85" x2="720" y2="85" stroke="rgba(93,127,150,.35)" stroke-width="1"/>
+      <path d="M 60 82 C 140 86, 220 78, 300 83" fill="none" stroke="rgba(93,127,150,.45)" stroke-width="1"/>
+      <text x="8" y="99" font-size="11" fill="#5d7f96">河道 · 卷高 61.8%</text>
+      <rect x="560" y="30" width="118" height="88" fill="none" stroke="rgba(58,59,62,.55)" stroke-width="1.2"/>
+      <text x="580" y="76" font-size="12" fill="#3a3b3e">地标</text>
+      <rect x="500" y="76" width="46" height="22" fill="none" stroke="rgba(58,59,62,.5)" stroke-width="1"/>
+      <text x="472" y="118" font-size="11" fill="#8a8478">码头</text>
+      <path d="M 519 68 q 4 -9 8 0 z" fill="rgba(58,59,62,.4)"/>
+      <line x1="678" y1="30" x2="678" y2="118" stroke="rgba(58,59,62,.3)" stroke-width="1" stroke-dasharray="3 4"/>
+      <text x="636" y="126" font-size="10" fill="#8a8478">呼吸边4列</text>
+      <text x="24" y="18" font-size="11" fill="#8a8478">← 向左展开（s 递增到 1）</text>
+    </svg>
+    <figcaption>试验段（第 1 区块 · 18 列）结构示意：呼吸边 → 地标 → 河道横贯（61.8%）→ 码头与主街在上侧带</figcaption>
+  </figure>
+
+  <h2>三、数据先行：land 规划图</h2>
+  <p>布局是画的，细节是生成的（8-21 既定）。规划图 = ASCII 字符图，一格一字符，Casey 改字符即改布局，git 追踪。字符集在 8-21 四样（R/B/P/N）基础上<b>定第一批新增</b>：</p>
+  <table>
+    <tr><th>字符</th><th>含义</th><th>字符</th><th>含义</th></tr>
+    <tr><td><code>R</code></td><td>道路（主街，通行）</td><td><code>N</code></td><td>自然（岸地/绿带/留白）</td></tr>
+    <tr><td><code>B</code></td><td>建筑格位</td><td><code>W</code></td><td>水（河道）</td></tr>
+    <tr><td><code>P</code></td><td>公共空间</td><td><code>D</code></td><td>码头（可停留）</td></tr>
+    <tr><td><code>L</code></td><td>地标位</td><td><code>·</code></td><td>远野留白（暂不解释）</td></tr>
+  </table>
+  <p>格式：20 行 × 108 列（试验段先落 18 列）。初稿示意（截取行，竖向为 20 行中的代表行）：</p>
+  <pre>行01  N N N B B B B N N N N N N N N N N N    岸上 · 建筑格位
+行04  N N N N N N N N N N N N N N N N N N
+行08  R R R R R R R R R R R R R R R R R R    主街（横贯）
+行10  N N N N N N N N N N N N N N N N N N
+行12  W W W W W W W W W W W W W W W W W W    河道 · 卷高 61.8%
+行13  N N N N N D N N N N N N N N N N N N    D = 码头（贴岸）
+行16  N N N N N N N N N N N N N N N N N N    对岸带 38.2%
+行19  N N N N N N N N N N N N N N N N N N    ← 全 20 行 × 18 列初稿随动工提交</pre>
+
+  <h2>四、渲染：尺规笔墨，先不上皮</h2>
+  <p>一句话：<b class="t">骨架上场，贴皮缺席——只画线，不上色</b>。这版是长卷的"尺规骨架"，材质与颜色留给 v0.18。</p>
+  <ul>
+    <li><b>河</b>：天青双线 + 淡淡水纹，中线坐在卷高 61.8%——这是全卷的脊柱</li>
+    <li><b>主街</b>：墨色双线横贯，与河平行（上侧带）</li>
+    <li><b>建筑格位</b>：B 列上的淡方框（虚位以待，不画房子）</li>
+    <li><b>地标</b>：入口端显著墨框 + 题名位</li>
+    <li><b>码头</b>：伸入河道的一节栈台线，停靠时微微亮</li>
+    <li><b>影子</b>：淡墨剪影，一帧静止（呼吸感可选）</li>
+  </ul>
+  <p>尺寸纪律：格宽 <code>u</code> 由 <code>--a</code> 推导（一切从基准生）；20 行恰好填满屏高（手机 20:9 的自然适配）。双指缩放本轮不做。</p>
+
+  <h2>五、交互与转场</h2>
+  <table>
+    <tr><th>动作</th><th>手势</th><th>结果</th></tr>
+    <tr><td>入街</td><td>点按契约壁呼吸句</td><td>长卷<b>自右横滑进入</b>，首帧 = 地标段（s=0）</td></tr>
+    <tr><td>浏览</td><td>横向拖动</td><td>沿 s 自由滑动，两端止住不穿帮</td></tr>
+    <tr><td>停留</td><td>滑动自然静止</td><td>码头临近中位 → 轻缓<b>吸附靠岸</b> + 一点微光（到岸感）</td></tr>
+    <tr><td>离街</td><td>入口端向右<b>超拉</b>（或 Esc）</td><td>收卷滑出 → 回到契约壁原来处</td></tr>
+  </table>
+  <div class="note">口径更新：进出场按 Casey 9-22 定调 = <b>横向滑动进入 / 滑动离开</b>；此前文档中"翻书入街"表述作废。街上手势与阳台既有手势完全隔离，互不外泄。</div>
+
+  <h2>六、技术落地</h2>
+  <table>
+    <tr><th>文件</th><th>职责</th></tr>
+    <tr><td><code>js/data-street.js</code></td><td>land 数据（试验段 ASCII + 全卷生成规则）——数据先行</td></tr>
+    <tr><td><code>js/engine-street.js</code></td><td>卷轴渲染（SVG 骨架）+ 滑动 + 码头吸附 + 进出转场</td></tr>
+    <tr><td>index.html</td><td><code>#street</code> 场景层 + 样式（自包含，加载于既有模块之后）</td></tr>
+    <tr><td>main.js</td><td>呼吸句点按路由（复用单击延迟通道，与终端同法）</td></tr>
+  </table>
+  <p>自检锚：<code>#street</code> / <code>#street-still&amp;s=0.1</code>——无头截图可复现任意 s 位置，沿用 testpin 纪律。</p>
+
+  <h2>七、验收（一句话）</h2>
+  <p class="flow">从契约壁点一下呼吸句 → 长卷滑进来（先见地标）→ 左右滑 → 在码头停住（轻轻靠岸）→ 往右一拉退出去 → 回到契约壁。</p>
+  <p>探针校验：入街状态 / 滑动位移确定值 / 码头吸附坐标 / 离街复原。</p>
+
+  <h2>八、边界（这版不做）</h2>
+  <p>不贴皮不上色（v0.18）· 无 NPC 对话（v0.17，本版只有静态影子）· 无双指缩放 · 无六区块差异内容 · 无地图态 · 无多人。街上一草一木都先只是线。</p>
+
+  <h2>九、之后：复制成六区块</h2>
+  <p>复制 = 同构六份：区块模板 × 6 拼成 108 列全卷（接缝规则随复制定）。主题差异化（市集/茶馆/公园…）留到内容轮。v0.16 完成态验收：<b>滑完整卷</b>。</p>
+
+  <h2>十、待 Casey 拍板（三问）</h2>
+  <table>
+    <tr><th>#</th><th>问题</th><th>我的倾向</th></tr>
+    <tr><td>1</td><td>试验段取整块（18 列）还是先 12 列超小样？</td><td>整块 18 列——它就是未来的复制单元，零件不浪费</td></tr>
+    <tr><td>2</td><td>NPC 影子放不放？</td><td>放一个静态的——把"街上有人的可能"提前立住，也是 v0.17 的地基</td></tr>
+    <tr><td>3</td><td>第 1 区块要不要先给一个气质词？</td><td>可有可无——不给也不耽误骨架（如"河口 · 初见"）</td></tr>
+  </table>
+
+  <div class="colophon">
+    依据：全项目审查与路线计划-2026-09-22（v0.16 段）· 萤火巷土地规划方案-2026-08-21 · 街道架构部署-2026-08-15 · 心象卡 001（河道缓流）。　登记：待批准 → 动工。
+  </div>
+</div>
+</body>
+</html>
