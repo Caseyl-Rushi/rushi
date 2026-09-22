@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    wall-terminal.js — 全息终端 v1(v0.15)
-   点击案台终端 → 月白面板展开(长在墙上, 随墙平移):
+   点击案台终端 → 月白面板展开(墙固定层: 不随内容平移缩放——9-22 评审修订):
      日记 = 写/落款/回看(上限100, 存 RSStore)
      檐下·集市 = 留位(尚未来临, 不着色不响应)
    手势: 单击(延迟330ms)/点面板外收/Esc收/方向键收并转盒
@@ -34,7 +34,8 @@
     open = true;
     renderList();
     panel.hidden = false;
-    requestAnimationFrame(function () { panel.classList.add('open'); });
+    void panel.offsetWidth;   // 强制落定: display 先行, 过渡才触发(9-22; 单帧 rAF 会被批量合并, 实测无过渡)
+    panel.classList.add('open');
   }
 
   function close() {
@@ -61,13 +62,8 @@
     /* 单击路由: 仅工作面; 面板开时点面板外=收; 面板关时点终端=开 */
     tap: function (i, sx, sy) {
       if (i !== DESK) return;
+      if (open) { close(); return; }   // 面板内的点到不了这里(引擎 onPanel 已拦截); 剩余=面内空点: 收
       const pt = RSContract.wallXY(sx, sy, DESK);
-      if (open) {
-        const L = panel.offsetLeft, T = panel.offsetTop,
-              R = L + panel.offsetWidth, B = T + panel.offsetHeight;
-        if (pt.x < L || pt.x > R || pt.y < T || pt.y > B) close();   // 点面板外: 收
-        return;
-      }
       if (pt.x >= HIT.x0 && pt.x <= HIT.x1 && pt.y >= HIT.y0 && pt.y <= HIT.y1) openPanel();
     },
     isOpen: function () { return open; },

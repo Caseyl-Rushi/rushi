@@ -107,7 +107,8 @@
     slipwrap.style.left = slipPos.gx + 'px';
     slipwrap.style.top = slipPos.gy + 'px';
     slipwrap.hidden = false;
-    requestAnimationFrame(() => slipwrap.classList.add('open'));
+    void slipwrap.offsetWidth;                   // 强制落定: display 先行, 过渡才触发(9-22 评审; 同终端)
+    slipwrap.classList.add('open');
     frontFace.classList.add('drawing');
     slipOpen = true;
     if (!STILL) setTimeout(() => { if (slipOpen) slipInput.focus({ preventScroll: true }); }, 320);

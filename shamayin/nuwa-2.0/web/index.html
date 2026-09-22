@@ -7,6 +7,8 @@
 <style>
   /* ═══════════════════════════════════════════
      如是 · 六面体 v0.15 — 光与终端
+     v0.15.2 评审整改(9-22 Casey 反馈): 终端面板移出内容层(墙固定层, 不受 pan/zoom)/
+              hidden 归真+开合强制落定(过渡必触发——单帧 rAF 会被批量合并)/夜字色过渡+兼容降级/脚本次序
      v0.15.1 紧急修(9-22 Casey实测): 测试钉视口白名单化(严禁误伤 #time= 等用户参数——曾致大屏只渲染左上角+点击映射错位)/wallXY双模式中心
      v0.15: 时间系统v1(真实时钟→--ambient/--wall-light/--night 三变量; 时辰墨纱
               只暗墙面不暗物——银河屋的底; 天暗字亮如星光——心象卡13/14/15/17/21直译)
@@ -45,6 +47,10 @@
     --朱红: #b23a2e;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  /* hidden 必须真隐藏(9-22 反馈): 作者样式的 display:flex 会压过 UA 的 [hidden]{display:none},
+     实测 hidden 曾是死参数(元素照常渲染, 仅靠 opacity 装看不见)——此处归真;
+     配套: 终端/签的开合由"单帧 rAF"改为"强制落定"(openPanel/openSlip), 过渡必触发 */
+  [hidden] { display: none !important; }
   html, body {
     height: 100%;
     background: var(--paper);
@@ -188,9 +194,11 @@
     font-size: calc(var(--a) * 0.016);
     letter-spacing: .42em; text-indent: .42em;
     white-space: nowrap;
-    /* 天暗字亮: 如点点星光(心象卡13) */
+    /* 天暗字亮: 如点点星光(心象卡13); 旧浏览器降级=墨色(白昼态) */
+    color: #3a3b3e;
     color: color-mix(in srgb, #3a3b3e, #f2ead8 calc(var(--wall-light, 0) * 100%));
     text-shadow: 0 0 calc(var(--wall-light, 0) * 22px) rgba(242, 234, 216, calc(var(--wall-light, 0) * .5));
+    transition: color 2s ease, text-shadow 2s ease;   /* 变量微变→平滑(9-22 反馈: 防瞬变) */
     animation: breath 6.4s ease-in-out infinite;
     pointer-events: none;
   }
@@ -304,6 +312,8 @@
   /* 轨道线: 常驻极淡——琴弦感(中段略深两端极淡, 轻轻绷着的弦) */
   .trackline {
     position: absolute;
+    /* 旧浏览器降级: 无 color-mix 时的常色琴弦(下面一条覆盖) */
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.10) 15%, rgba(58,59,62,.18) 50%, rgba(58,59,62,.10) 85%, transparent 100%);
     background: linear-gradient(90deg,
       transparent 0,
       color-mix(in srgb, rgba(58,59,62,.08), rgba(242,234,216,.16) calc(var(--wall-light,0) * 100%)) 15%,
@@ -324,14 +334,16 @@
     font-size: calc(var(--a) * 0.0178);
     letter-spacing: .42em; text-indent: .42em;
     white-space: nowrap;
+    color: rgba(58,58,62,.88);
     color: color-mix(in srgb, rgba(58,58,62,.88), rgba(242,234,218,.92) calc(var(--wall-light,0) * 100%));
+    transition: color 2s ease;
     pointer-events: none;
     opacity: 0;
   }
   .chtext.h { writing-mode: horizontal-tb; }
   .chtext.v { writing-mode: vertical-rl; }   /* 竖排: 从右到左, 古籍的方向 */
 
-  /* ═══ 全息终端 v0.15: 月白面板(灰白荧光如月光——心象卡14; 长在墙上, 随墙平移) ═══ */
+  /* ═══ 全息终端 v0.15: 月白面板(灰白荧光如月光——心象卡14; 墙固定层: 不随内容 pan/zoom——9-22 评审修订) ═══ */
   .term-panel {
     position: absolute; left: 19%; top: 24%; width: 62%; height: 50%;
     display: flex; flex-direction: column;
@@ -413,7 +425,9 @@
     /* 柱头收口 rx 已改为 rect 属性(CSS 几何属性兼容性差——9-21 反馈) */
   }
   .paint .term {
+    stroke: rgba(93,127,150,.8);   /* 旧浏览器降级=天青原色 */
     stroke: color-mix(in srgb, rgba(93,127,150,.8), rgba(216,230,240,.95) calc(var(--night, 0) * 100%));
+    /* 不加 stroke transition: 运笔占用内联 transition(engine-paint), 内联覆盖整条; 色的微变由每分钟步进承担 */
     filter: drop-shadow(0 0 calc(26px + var(--night, 0) * 70px) rgba(150, 190, 215, calc(.3 + var(--night, 0) * .45)));
     animation: breath 6.4s ease-in-out infinite;
   }
@@ -530,14 +544,17 @@
         <ellipse class="fade" cx="2395" cy="2622" rx="26" ry="7" data-dur="900"/>
         <path class="fade" style="fill:none" d="M 2372 2618 Q 2395 2614 2418 2618" stroke="rgba(255,253,246,.55)" stroke-width="3" data-dur="900" data-delay="0"/>
       </svg>
-      <div class="term-panel" id="termPanel" hidden>
-        <span class="tclose" id="termClose">收</span>
-        <div class="tabs"><span class="tab on">日记</span><span class="tab mute">檐下</span><span class="tab mute">集市</span></div>
-        <textarea id="diaryInput" placeholder="写一句，留在屋里" maxlength="300"></textarea>
-        <div class="trow"><span class="tbtn" id="diarySave">落 款</span></div>
-        <div class="tlist" id="diaryList"></div>
-      </div>
-    </div></div>
+    </div>
+    <!-- 终端面板(9-22 评审): 墙固定层——不随内容层 pan/zoom 移动, 与 .horizon 同理;
+         点案台终端展开; 面板内交互不被转盒手势捕获(engine-box onPanel) -->
+    <div class="term-panel" id="termPanel" hidden>
+      <span class="tclose" id="termClose">收</span>
+      <div class="tabs"><span class="tab on">日记</span><span class="tab mute">檐下</span><span class="tab mute">集市</span></div>
+      <textarea id="diaryInput" placeholder="写一句，留在屋里" maxlength="300"></textarea>
+      <div class="trow"><span class="tbtn" id="diarySave">落 款</span></div>
+      <div class="tlist" id="diaryList"></div>
+    </div>
+    </div>
     <div class="face back">
       <div class="inner"><div class="name">阳台面</div></div>   <!-- 内容层: 随 pan/zoom -->
       <div class="horizon" id="horizon"></div>   <!-- 墙固定层: 不随 pan/zoom -->
@@ -566,8 +583,8 @@
 <script src="js/wall-contract.js"></script>
 <script src="js/faces-respond.js"></script>
 <script src="js/wall-terminal.js"></script>
-<script src="js/test-harness.js"></script>
 <script src="js/engine-time.js"></script>
+<script src="js/test-harness.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
