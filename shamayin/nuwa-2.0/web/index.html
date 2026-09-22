@@ -395,12 +395,14 @@
     opacity: 0; transition: opacity .6s ease;
   }
 
-  /* 联动A: 落墨→阳台面地平线微亮(世界在回应) */
+  /* 联动A: 落墨→阳台面地平线微亮(世界在回应)
+     与墨线完全同形(同高/同渐隐/同圆角)——点亮=「线本身发光」, 不多出白带
+     (注: 白光源+半透明时 screen 与普通叠加数学等价, 故不用 mix-blend-mode) */
   .horizon-echo {
     position: absolute; left: 0; width: 100%;
     top: calc(var(--a) * 0.618);
-    height: calc(var(--a) * 0.006);
-    background: linear-gradient(90deg, transparent 0, rgba(255,253,246,.5) 30%, rgba(255,253,246,.5) 70%, transparent 100%);
+    height: var(--stroke);
+    background: linear-gradient(90deg, transparent 0, rgba(255,253,246,.55) 38.2%, rgba(255,253,246,.55) 61.8%, transparent 100%);
     border-radius: 999px;
     z-index: 3;   /* 亮在线上(层叠最上) */
     opacity: 0; pointer-events: none;
