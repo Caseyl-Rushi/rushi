@@ -212,6 +212,7 @@
   }
 
   function spawnWord(mk, mark) {               // 一条文字沿轨道流动一趟(注入→注满→流动→流完)
+    // 性能(v0.14.5): 位移走 transform(合成器), 不用 left/top(主线程布局每帧跑)
     const a = getA();
     const el = document.createElement('div');
     el.className = 'chtext ' + mk.dir;
@@ -219,23 +220,27 @@
     const len = mark.text.length * a * 0.0253 + a * 0.06;
     if (mk.dir === 'h') {
       el.style.top = 'calc(var(--a) * ' + mk.pos + ')';
-      el.style.transform = 'translateY(-50%)';
+      el.style.left = '0';
       const toRight = Math.random() < 0.5;
-      el.style.left = (toRight ? -len : a) + 'px';
-      el.style.transition = 'left ' + CH.traverseMs + 'ms linear, opacity 1.6s ease';
+      const x0 = toRight ? -len : a;
+      const x1 = toRight ? a : -len;
+      el.style.transform = 'translate(' + x0 + 'px, -50%)';
+      el.style.transition = 'transform ' + CH.traverseMs + 'ms linear, opacity 1.6s ease';
       requestAnimationFrame(() => requestAnimationFrame(() => {
         el.style.opacity = '0.88';
-        el.style.left = (toRight ? a : -len) + 'px';
+        el.style.transform = 'translate(' + x1 + 'px, -50%)';
       }));
     } else {
       el.style.left = 'calc(var(--a) * ' + mk.pos + ')';
-      el.style.transform = 'translateX(-50%)';
+      el.style.top = '0';
       const downward = Math.random() < 0.5;
-      el.style.top = (downward ? -len : a) + 'px';
-      el.style.transition = 'top ' + CH.traverseMs + 'ms linear, opacity 1.6s ease';
+      const y0 = downward ? -len : a;
+      const y1 = downward ? a : -len;
+      el.style.transform = 'translate(-50%, ' + y0 + 'px)';
+      el.style.transition = 'transform ' + CH.traverseMs + 'ms linear, opacity 1.6s ease';
       requestAnimationFrame(() => requestAnimationFrame(() => {
         el.style.opacity = '0.88';
-        el.style.top = (downward ? a : -len) + 'px';
+        el.style.transform = 'translate(-50%, ' + y1 + 'px)';
       }));
     }
     setTimeout(() => { el.style.opacity = '0'; }, CH.traverseMs - 1800);
@@ -245,6 +250,7 @@
 
   function runChannels() {                     // 一轮: 随机 3 轨道 → 各流一趟 → 歇 → 下一轮
     clearTimeout(chTimer);
+    if (document.hidden) { chTimer = setTimeout(runChannels, 4000); return; }   // 页面隐藏暂停
     chRound++;
     const gen = chRound;
     const marks = RSStore.loadMarks();

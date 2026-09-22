@@ -14,6 +14,7 @@
   // ── 尺寸(屏幕推导; 参数来自 config) ──
   let RET = 0;
   let P_WALL = 0, P_ROOM = 0;
+  let lastP = '', lastWT = '';   // 热路径去重缓存(声明须在 computeSizes() 首调之前)
   function computeSizes() {
     const mx = Math.max(window.innerWidth, window.innerHeight);
     RET = Math.round(mx * RS.GEO.retF);
@@ -21,6 +22,7 @@
     P_ROOM = Math.round(mx * RS.GEO.roomP);
     const r = document.documentElement.style;
     r.setProperty('--p', P_WALL + 'px');
+    lastP = P_WALL + 'px';
     r.setProperty('--a', Math.round(mx * RS.GEO.aF) + 'px');
   }
   computeSizes();
@@ -44,13 +46,20 @@
     el.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.s})`;
   }
 
+  // 热路径去重(性能): 旋转时每帧调 applyWorld, 值与上次相同则不动样式
+  // (--p 每次写入会让 perspective 失效 → 整个 3D 场景样式重算, 是卡顿主源之一)
   function applyWorld() {
-    document.documentElement.style.setProperty('--p',
-      (mode === 'room' ? P_ROOM : P_WALL) + 'px');
-    if (mode === 'room') {
-      world.style.transform = `scale(${T_S}) translateZ(${-T_R}px) rotateY(${rotY}deg)`;
-    } else {
-      world.style.transform = `rotateY(${rotY}deg)`;
+    const p = (mode === 'room' ? P_ROOM : P_WALL) + 'px';
+    if (p !== lastP) {
+      document.documentElement.style.setProperty('--p', p);
+      lastP = p;
+    }
+    const wt = mode === 'room'
+      ? `scale(${T_S}) translateZ(${-T_R}px) rotateY(${rotY}deg)`
+      : `rotateY(${rotY}deg)`;
+    if (wt !== lastWT) {
+      world.style.transform = wt;
+      lastWT = wt;
     }
   }
 

@@ -7,6 +7,8 @@
 <style>
   /* ═══════════════════════════════════════════
      如是 · 六面体 v0.14(收口版) — 笔墨·光·空间
+     v0.14.5 性能: 纹理去 multiply 混合/.inner 的 will-change 降为拖动时启用/
+              --p 写入去重(旋转每帧不再触发全局样式失效)/通道文字改 transform 动画
      本版跨度: 五刀换笔/淡墨归色 → SVG运笔+变宽笔提按 → 每墙受光+包浆+地板天花光斑
      → 茶盏坐案+反光同步 → 三通道循环 → 空气层窄亮带/呼吸句φ位/留白更空
      → 联动A(落墨→地平线回响)·D(三连叩→天花板呼吸)
@@ -106,15 +108,15 @@
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-top); }
 
-  /* 墙内容层(①层平移/缩放作用于此) */
+  /* 墙内容层(①层平移/缩放作用于此)
+     性能(v0.14.5): will-change 只在拖动时启用(.live)——常驻会导致四大层占显存 */
   .inner {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
     transform: translate(0px, 0px) scale(1);
     transition: transform .18s ease-out;
-    will-change: transform;
   }
-  .inner.live { transition: none; }
+  .inner.live { transition: none; will-change: transform; }
 
   /* 墙名(写在墙上, 随墙平移缩放; 浮现内容时淡出让位)
      题字感: 中黑字重+宽字距+略淡——不是标签 */
@@ -313,12 +315,11 @@
   .chtext.v { writing-mode: vertical-rl; }   /* 竖排: 从右到左, 古籍的方向 */
 
   /* ═══ 四面轻交互(v0.11) ═══ */
-  /* 宣纸纹理: 纸有呼吸——multiply 让纹理沉进纸里, 不是浮在表面(9-21 反馈) */
+  /* 宣纸纹理: 纸的质地——普通叠加(2026-09-22 性能: multiply 在大面上合成开销高, 视觉差异极小) */
   .face::after {
     content: ''; position: absolute; inset: 0;
     background-image: var(--tex);
     pointer-events: none;
-    mix-blend-mode: multiply;
     opacity: .8;
   }
   /* 工作面 · SVG 运笔(v0.13a): 转身到位自动画出——加载即生成, 生成即运笔(阵元:
