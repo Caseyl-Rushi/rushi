@@ -24,10 +24,13 @@
   })();
 
   function wallXY(sx, sy, faceIdx) {   // 屏幕点 → 指定面墙坐标(计入该面 pan/zoom; 面中心=a/2)
+    // 中心: 钉定模式用钉定视口中心(测试), 生产用真实窗口中心——防映射错位(9-22 终端点不开病根)
     const s = projS(), st = RSBox.wstate[faceIdx === undefined ? FRONT : faceIdx], a2 = getA() / 2;
+    const cx = RS.TESTPIN ? RS.BASE_W / 2 : window.innerWidth / 2;
+    const cy = RS.TESTPIN ? RS.BASE_H / 2 : window.innerHeight / 2;
     return {
-      x: ((sx - window.innerWidth / 2) / s - st.x) / st.s + a2,
-      y: ((sy - window.innerHeight / 2) / s - st.y) / st.s + a2
+      x: ((sx - cx) / s - st.x) / st.s + a2,
+      y: ((sy - cy) / s - st.y) / st.s + a2
     };
   }
 

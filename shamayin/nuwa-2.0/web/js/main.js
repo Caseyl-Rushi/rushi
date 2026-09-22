@@ -49,7 +49,13 @@
         RSStore.saveDiary('今早的风很轻，像谁在慢慢说话。');
         RSStore.saveDiary('把一件小事做完了，心定了一点。');
       }
-      RSTerminal.open();
+      // 走真实点击链路(与 engine-box 单击等价): 终端中心墙坐标→屏幕坐标→RSTerminal.tap
+      var aNow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a'));
+      var pNow = RSBox.P_WALL();
+      var s2 = pNow / (pNow + aNow / 2);
+      var cx2 = RS.TESTPIN ? RS.BASE_W / 2 : window.innerWidth / 2;
+      var cy2 = RS.TESTPIN ? RS.BASE_H / 2 : window.innerHeight / 2;
+      RSTerminal.tap(1, cx2 + (1625.5 - aNow / 2) * s2, cy2 + (2356 - aNow / 2) * s2);
       var n = RSTerminal.isOpen() ? 1 : 0;
       RSTest.report('terminal', n, n > 0);
       // 落款全链路自检(仅 #diary): 填字→点落款→验存档; 任何一环断则面板红脸
