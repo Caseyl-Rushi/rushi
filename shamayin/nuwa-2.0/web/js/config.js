@@ -22,3 +22,11 @@ RS.GEO = {
 };
 
 RS.TUNE = { S: 0.84, R: 0 };                // room 收缩(实测标定: S=0.84 → 前墙~90%屏)
+
+/* 显隐纪律工具(2026-09-22 两次评审凝练): hidden → 强制落定 → 加类——过渡才触发。
+   单帧 rAF 会被批量合并(实测无过渡), 勿用; 终端/签/街道三处统一走这里 */
+RS.reveal = function (el, cls) {
+  el.hidden = false;
+  void el.offsetWidth;
+  el.classList.add(cls);
+};

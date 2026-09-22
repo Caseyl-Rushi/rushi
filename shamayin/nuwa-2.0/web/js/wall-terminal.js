@@ -33,9 +33,7 @@
     if (open) return;
     open = true;
     renderList();
-    panel.hidden = false;
-    void panel.offsetWidth;   // 强制落定: display 先行, 过渡才触发(9-22; 单帧 rAF 会被批量合并, 实测无过渡)
-    panel.classList.add('open');
+    RS.reveal(panel, 'open');   // 显隐纪律: hidden→落定→加类(RS.reveal, 9-22 凝练)
   }
 
   function close() {

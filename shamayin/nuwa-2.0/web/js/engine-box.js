@@ -167,6 +167,7 @@
     down = false;
     vp.classList.remove('grabbing');
     clearTimeout(holdTimer);
+    if (window.RSStreet && RSStreet.isOpen()) return;   // 街上: 盒不响应(双击叩壁/单击路由均不触发——9-22 评审三修)
     if (mode === 'room') { exitRoom(); return; }
     if (moved) { applyInner(idxOf(), false); return; }
     if (busy || onSlipTarget || onPanel) return;

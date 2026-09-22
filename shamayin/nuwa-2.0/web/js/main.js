@@ -76,6 +76,16 @@
     RSStreet.breathTap(br.left + br.width / 2, br.top + br.height / 2);
     RSTest.report('street-tap', 1, RSStreet.isOpen());
   }
+  // #street-cycle[-still]: 进出循环自检(进→出→二次进——验状态复位; 终态应与 s=0 相同)
+  else if (location.hash.indexOf('#street-cycle') === 0) {
+    RSStreet.enter();
+    setTimeout(function () { RSStreet.exit(); }, 400);
+    setTimeout(function () {
+      RSStreet.enter();
+      RSStreet.testSet(0, false);
+      RSTest.report('street-cycle', 1, RSStreet.isOpen());
+    }, 1400);
+  }
   else if (location.hash.indexOf('#street') === 0) {
     RSStreet.enter();
     var sm = location.hash.match(/s=([0-9.]+)/);

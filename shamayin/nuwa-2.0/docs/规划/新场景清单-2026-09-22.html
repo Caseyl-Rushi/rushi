@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新场景清单 · 工程纪律</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e; --tianqing: #5d7f96;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    line-height: 1.85; padding: 6vh 6vw;
+  }
+  .doc { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 30px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 40px 0 12px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 13px; background: var(--paper-top); padding: 1px 6px; border: 1px solid var(--line); }
+  .note { border-left: 3px solid var(--tianqing); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  .colophon { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>新场景清单 · 工程纪律</h1>
+  <div class="meta">2026-09-22 · 自 v0.16 评审凝练 · 新场景（街道各区 / 地图 / 星球）动工前后各过一遍</div>
+
+  <p>这不是新发明——是三次评审里反复出现的同一批坑。从今天起，任何<b>新场景</b>（新层、新页、新视图）都按这张清单过一遍。清单随教训生长。</p>
+
+  <h2>八条</h2>
+  <table>
+    <tr><th>#</th><th>纪律</th><th>为什么（教训出处）</th><th>怎么查</th></tr>
+    <tr><td>1</td><td><code>hidden</code> 开合走 <code>RS.reveal(el, cls)</code></td><td>单帧 rAF 会被批量合并、过渡不触发（v0.15.2 微实验实测）——终端 / 签 / 街道三次踩点</td><td>搜 <code>hidden = false</code> 之后是否有强制落定；新代码一律调 <code>RS.reveal</code></td></tr>
+    <tr><td>2</td><td>文档级手势必须门控自己的容器</td><td>新场景盖在旧场景上，document 上的监听器不会自动停——曾漏 <code>onUp</code>（双击街道穿透触发盒内叩壁）</td><td><code>onDown / onMove / onUp / touchstart / touchmove / keydown</code> 六处全查：新场景开着时，旧场景是否全静默</td></tr>
+    <tr><td>3</td><td>离开必须复位状态</td><td>类 / 隐藏 / 位置 / 定时器 / 动量全回初始——不复位则二次进入方向、位置出错（<code>.off</code> 类残留即从左侧滑回）</td><td>用进出循环锚（<code>#street-cycle</code>）验二次进入的终态</td></tr>
+    <tr><td>4</td><td>独立层 z-index 必须显式</td><td>层序不靠 DOM 巧合</td><td>每个 <code>position: fixed</code> 的场景层都能在 CSS 里找到 z-index</td></tr>
+    <tr><td>5</td><td>will-change 按需启用（<code>.live</code> 模式）</td><td>常驻会占显存（v0.14.5：四层常驻 ≈288MB）</td><td>拖动时才加类，松手移除</td></tr>
+    <tr><td>6</td><td>测试钉定白名单化</td><td>"任何 hash 都钉"曾误伤 <code>#time=</code>（学费 46）</td><td>新自检锚加进 config.js 白名单，并想一遍会不会误伤用户参数</td></tr>
+    <tr><td>7</td><td>探针阈值按"投影后实际亮度"定</td><td>细线反锯齿稀释——栈台 0.88px 实测 185，加粗后 160（学费 49）</td><td>写像素探针前，先对样张实测几个点，再定阈值</td></tr>
+    <tr><td>8</td><td>辅助脚本（.ps1）纯 ASCII</td><td>中文路径被 GBK 咬（学费 44，两次重犯）</td><td>中文路径的 Copy / Remove 放 exec 直令；脚本内只用 ASCII</td></tr>
+  </table>
+
+  <h2>已落位（本次）</h2>
+  <p><code>RS.reveal(el, cls)</code> 已抽为公共函数（config.js），终端 / 签 / 街道三处统一调用；<code>#street-cycle</code> 进出循环锚已加入 main.js；本清单入档。</p>
+
+  <div class="note">下一位读者（多半是未来的我）：动工任何新场景前，重读本页一遍——这些坑全部真实发生过。</div>
+
+  <div class="colophon">
+    来源：v0.15.2 / v0.16 两轮评审 + 本项目学费 44·46·49。　登记：常备纪律，随教训生长。
+  </div>
+</div>
+</body>
+</html>

@@ -177,10 +177,8 @@
     state = 'on';
     layout();
     offset = maxOff; apply();                             // 首帧=入口端(地标段/第一幕)
-    layer.hidden = false;
-    void layer.offsetWidth;                               // 强制落定: 过渡才触发(9-22 纪律)
+    RS.reveal(layer, 'on');                               // 显隐纪律: hidden→落定→加类(RS.reveal)
     layer.classList.remove('off');
-    layer.classList.add('on');
     document.body.classList.add('street-on');
   }
   function exit() {

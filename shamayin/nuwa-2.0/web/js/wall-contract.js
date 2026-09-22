@@ -106,9 +106,7 @@
     }
     slipwrap.style.left = slipPos.gx + 'px';
     slipwrap.style.top = slipPos.gy + 'px';
-    slipwrap.hidden = false;
-    void slipwrap.offsetWidth;                   // 强制落定: display 先行, 过渡才触发(9-22 评审; 同终端)
-    slipwrap.classList.add('open');
+    RS.reveal(slipwrap, 'open');                 // 显隐纪律: hidden→落定→加类(RS.reveal, 9-22 凝练)
     frontFace.classList.add('drawing');
     slipOpen = true;
     if (!STILL) setTimeout(() => { if (slipOpen) slipInput.focus({ preventScroll: true }); }, 320);
