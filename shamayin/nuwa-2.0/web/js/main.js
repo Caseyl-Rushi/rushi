@@ -89,7 +89,8 @@
   else if (location.hash.indexOf('#street') === 0) {
     RSStreet.enter();
     var sm = location.hash.match(/s=([0-9.]+)/);
-    RSStreet.testSet(sm ? parseFloat(sm[1]) : 0, location.hash.indexOf('dock') >= 0);
+    var dm = location.hash.match(/dock(?:=(\d+))?/);
+    RSStreet.testSet(sm ? parseFloat(sm[1]) : 0, dm ? (dm[1] !== undefined ? parseInt(dm[1], 10) : true) : false);
     RSTest.report('street', 1, RSStreet.isOpen());
   }
   else if (location.hash.indexOf('#write') === 0) {

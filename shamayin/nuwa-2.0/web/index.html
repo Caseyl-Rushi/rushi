@@ -7,6 +7,9 @@
 <style>
   /* ═══════════════════════════════════════════
      如是 · 六面体 v0.15 — 光与终端
+     v0.16b 六区块复制(9-22): 试验段×6 拼满 108 列——三段式骨架(贯通层: 河道/主街一笔贯通全卷 /
+             块层×6: 格位·空场·地标·码头·影子 / 端层: 呼吸边收边只在卷轴两端)/多码头吸附
+             (窗口内最近者, 微光点亮目标)/未开卷区退役(全卷皆为内容)
      v0.16.1 评审三修: RS.reveal 显隐纪律工具(终端/签/街道三处统一) + onUp 街上门控补口(双击穿盒) +
              .sfigure 作用域/street-sfig 前缀 + 墨纱语义注(户外全暗)
      v0.16 街道长卷·试验段(9-22 Casey 定调: 先一段后六块): 点呼吸句入街/108列卷轴(首块=最右18列)/
@@ -428,9 +431,9 @@
     content: ''; position: absolute; inset: 0;
     background-image: var(--tex); pointer-events: none; opacity: .8;
   }
-  /* 码头微光(到岸): 月白 */
-  #dockGlow { opacity: 0; transition: opacity .8s ease; }
-  .street.docked #dockGlow { opacity: .55; }
+  /* 码头微光(到岸): 月白; 多码头=每块自持, .hot 标吸附目标(v0.16b) */
+  .dock-glow { opacity: 0; transition: opacity .8s ease; }
+  .street.docked .dock-glow.hot { opacity: .55; }
   /* 影子微呼吸(与呼吸句同律; 作用域限定在街上——防将来撞名) */
   .street .sfigure { animation: street-sfig 6.4s ease-in-out infinite; }
   @keyframes street-sfig { 0%, 100% { opacity: .62; } 50% { opacity: .88; } }
