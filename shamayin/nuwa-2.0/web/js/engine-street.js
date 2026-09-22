@@ -12,7 +12,7 @@
 (function () {
   const layer = document.getElementById('street');
   const scrollEl = document.getElementById('streetScroll');
-  const INK = '#3a3b3e', TQ = '#5d7f96', DIM = '#8a8478', PAPER = '#edeae2', MOON = '#f2ead8';
+  const INK = '#3a3b3e', TQ = '#5d7f96', DIM = '#8a8478', PAPER = '#edeae2', MOON = '#f2ead8', ZHU = '#b23a2e';
 
   let u = 40, vw = 1280, vh = 800, offset = 0, maxOff = 0;
   let state = 'closed';                 // closed | on | off
@@ -83,6 +83,14 @@
       h.push('<path d="M ' + (off + 5.95) + ' 10.7 Q ' + (off + 5.94) + ' 10.12 ' + (off + 6.22) + ' 10.02 Q ' + (off + 6.5) + ' 10.12 ' + (off + 6.49) + ' 10.7 Z" fill="' + INK + '" fill-opacity=".52"/>');
       h.push('</g>');
     }
+
+    // 卷首印(9-22 Casey 拍板): 朱文小章盖在远野留白——开卷处落「如是」之印, 微斜如手钤;
+    // 只有滑到最深处的人才遇见(慢世界: 奖励走到底的眼睛)。避开块6格位(col2.18起)
+    h.push('<g transform="rotate(-2 1.3 1.8)">');
+    h.push('<rect x="0.5" y="0.6" width="1.6" height="2.4" rx=".07" fill="rgba(178,58,46,.07)" style="stroke:var(--朱红);stroke-opacity:.75;stroke-width:.032" fill-rule="evenodd"/>');
+    h.push('<text x="1.3" y="1.66" font-size=".74" style="fill:var(--朱红);fill-opacity:.85" text-anchor="middle">如</text>');
+    h.push('<text x="1.3" y="2.56" font-size=".74" style="fill:var(--朱红);fill-opacity:.85" text-anchor="middle">是</text>');
+    h.push('</g>');
 
     // ══ 建筑格位(全卷: 虚位以待) ══
     RSLand.map.forEach(function (row, r) {
@@ -156,11 +164,15 @@
     }
     mId = requestAnimationFrame(step);
   }
-  function nearestDock() {                                // 吸附窗口(28%-78% 视口)内最近码头; 无则 -1
+  function nearestDock() {                                // 吸附窗口(20%-78% 视口)内、按当前位置离屏中心最近的码头; 无则 -1
+    // 9-23 二轮修(Casey): 旧窗口 28-78% 下卷首码头(停留位 23.4%)永远够不到——死区;
+    // 放宽下限到 20%(卷首 300px/23.4% ≥ 20% ✓)后六码头全部可停;
+    // 落点允许偏离中心: 卷首停 23.4%/卷尾停 67.2%——船靠在水的尽头, 语义自洽;
+    // 窗宽 58%×vw=742px ≥ 码头间距 720px → 任意位置至少一候选(至多两个, 取离中心最近)
     let best = -1, bestD = 1e9;
     RSLand.anchors.docks.forEach(function (dc, i) {
-      const x = dc * u - offset;
-      if (x > vw * 0.28 && x < vw * 0.78) {
+      const x = dc * u - offset;                          // 当前位置的码头屏幕 x
+      if (x > vw * 0.20 && x < vw * 0.78) {
         const d = Math.abs(x - vw * 0.5);
         if (d < bestD) { bestD = d; best = i; }
       }

@@ -208,8 +208,11 @@
     color: #3a3b3e;
     color: color-mix(in srgb, #3a3b3e, #f2ead8 calc(var(--wall-light, 0) * 100%));
     text-shadow: 0 0 calc(var(--wall-light, 0) * 22px) rgba(242, 234, 216, calc(var(--wall-light, 0) * .5));
-    transition: color 2s ease, text-shadow 2s ease;   /* 变量微变→平滑(9-22 反馈: 防瞬变) */
+    transition: color 2s ease;   /* 只保 color: 变量微变→平滑(9-22 反馈); text-shadow 过渡已除(9-23 卡顿: 
+      变量更新触发 2s 的带模糊文字重绘窗口——步进<1% 瞬变无感, 不值得 2 秒的重绘) */
     animation: breath 6.4s ease-in-out infinite;
+    will-change: opacity;   /* 呼吸提升为独立合成小层(9-23 卡顿二轮): 无此, 夜间 text-shadow 的 opacity 动画
+      每帧重光栅化文字区+整面失效; 小层仅数十字节 KB, GPU 合成零重绘 */
     pointer-events: none;
   }
   .breath span { transition: opacity .6s ease; }
@@ -476,10 +479,10 @@
     stroke: rgba(93,127,150,.8);   /* 旧浏览器降级=天青原色 */
     stroke: color-mix(in srgb, rgba(93,127,150,.8), rgba(216,230,240,.95) calc(var(--night, 0) * 100%));
     /* 不加 stroke transition: 运笔占用内联 transition(engine-paint), 内联覆盖整条; 色的微变由每分钟步进承担 */
-    /* 发光=静态 drop-shadow(光栅化一次后缓存, 旋转只合成不重算)。
-       严禁在本元素加 opacity 动画: SVG 子元素动画无法提升到合成器, 会每帧重算大半径 blur——
-       夜间(96px)曾致旋转卡顿+撕裂+白块(9-22 Casey 真机报障)。终端呼吸留给将来的独立光晕层 */
-    filter: drop-shadow(0 0 calc(26px + var(--night, 0) * 70px) rgba(150, 190, 215, calc(.3 + var(--night, 0) * .45)));
+    /* 发光滤镜已全部移除(9-23 卡顿二轮): 夜间 96px blur 的晕实测不可见(晕区 86.1 vs 远处 84.7),
+       但它让 term 成为独立 filter 层——旋转时多一层纹理参与 3D 合成, 纯成本; 天暗字亮由 color-mix 承担,
+       月白线本身即星光(心象卡13)。严禁在此元素加 opacity 动画(SVG 子元素动画无法提升合成器,
+       曾致夜间旋转卡顿+白块——9-22 报障); 呼吸留给将来的独立光晕层 */
   }
   /* .drawn 仅作状态标记(墙名让位/探针识别); 运笔动画由 JS 内联驱动(学费33) */
   /* 变宽笔(v0.13c): d 由 JS 按提按关键帧实时生成(双轨闭合填充); mask 白线揭示运笔 */
@@ -502,7 +505,7 @@
     transform: scaleX(0); transform-origin: center;
     transition: transform .6s ease-out;
   }
-  .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; }
+  .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; will-change: opacity; }
   @keyframes hbreath { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
   /* 空气层(真 DOM): 贴线窄亮带——线附近水汽最浓, 高处散尽
