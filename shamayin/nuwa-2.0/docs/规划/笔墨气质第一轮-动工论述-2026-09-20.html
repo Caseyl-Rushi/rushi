@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>笔墨气质 · 第一轮动工论述</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    line-height: 1.85; padding: 6vh 6vw;
+  }
+  .doc { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 34px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 44px 0 14px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  .note { border-left: 3px solid rgba(93,127,150,.6); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  ul { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>笔墨气质 · 第一轮</h1>
+  <div class="meta">动工论述 · 2026-09-20 · 起：Casey「不够美丽，少一种气质气场，没有古典设计的柔美」 · 待批</div>
+
+  <h2>一、诊断</h2>
+  <p>v0.11 功能全绿，但气质是<b>工程图</b>不是<b>文人画</b>。病因五个：线条均匀粗细（无提按）、端头锐利切平（无出锋）、根根纯直（无曲意）、主色偏工程蓝（未归墨）、墙是屏幕不是纸（无质）。尺规给的是骨架与秩序；柔美来自骨架之内的<b>运笔</b>——书法结字也讲九宫格，笔画自有起收。结构与笔意不冲突，是两层。</p>
+
+  <h2>二、五刀</h2>
+  <table>
+    <tr><th>刀</th><th>内容</th><th>尺寸链（新增）</th></tr>
+    <tr><td>换笔</td><td>案面线/地平线/通道线：硬 border → 笔锋线（linear-gradient 两端渐隐 + 圆头线帽 border-radius:999px + drop-shadow 墨晕）</td><td>渐隐带 = 线长×φ⁻³（0.236）；墨晕半径 = 线厚×φ</td></tr>
+    <tr><td>淡墨归色</td><td>定形线玄色淡墨；天青降为辅助层（网格/定位线）。辅助线是青的（界尺），成形线是墨的（笔）</td><td>玄 #3a3b3e @ 55-70% 透明度</td></tr>
+    <tr><td>曲直</td><td>案面线极微下弧（border-radius 椭圆弧）；地平线平直 + 两端长渐隐；案台浮现改 transform-origin:left 从左往右写出（运笔），地平线保持中心漫开（自然物自展）</td><td>弧深 = 线厚×φ；地平线渐隐带 = 线长×φ⁻²（0.382）</td></tr>
+    <tr><td>木料</td><td>案台腿：矩形 → 圆柱渐变（中浓旁淡 + 下端圆头）</td><td>渐变带宽 = 腿宽×φ⁻¹</td></tr>
+    <tr><td>纸纹</td><td>全墙叠宣纸纹理：feTurbulence 本地 SVG（data URI，零依赖），仅明度微扰</td><td>对比度 &lt;4%，不占色（不入九色账）</td></tr>
+  </table>
+
+  <h2>三、不动清单</h2>
+  <ul>
+    <li>九色宪法、φ 骨架、0.618 腰线——结构一根线不挪，只换笔</li>
+    <li>全部手势与动画时序（浮现顺序、呼吸周期 6.4s）</li>
+    <li>朱红落墨章：一屏唯一心跳不变</li>
+    <li>涟漪三环与慢涟漪节奏（已是 φ 序）</li>
+  </ul>
+
+  <h2>四、实现要点</h2>
+  <p>纯 CSS 改造，无新依赖：笔锋线 = 渐变背景 + 胶囊圆头 + <code>filter: drop-shadow</code>（沿可见像素洇开，曲线也跟随）；下弧 = 底边椭圆 <code>border-radius</code>；圆柱腿 = 横向三段渐变；纸纹 = <code>::after</code> 叠加 SVG 噪波（URI 内联，# 转义 %23）。全部改动可回滚（git 单 commit）。</p>
+
+  <h2>五、验收</h2>
+  <p>同一文件重开。直觉标准：工作面浮现的三笔，从「生成的」变成「画出来的」；整墙从「屏幕」变成「纸」。若气质仍差一口气，第二轮备选：笔画提按粗细（需 SVG path）、呼吸句竖排、墨分五色层次、案面木纹——先看本轮成色再议。</p>
+</div>
+</body>
+</html>

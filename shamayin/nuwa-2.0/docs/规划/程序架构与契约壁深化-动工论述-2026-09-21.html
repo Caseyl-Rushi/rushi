@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>程序架构与契约壁深化 · 动工论述</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--paper); color: var(--ink); font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; line-height: 1.85; padding: 6vh 6vw; }
+  .doc { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 34px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 44px 0 14px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 13.5px; background: var(--paper-top); padding: 1px 6px; border: 1px solid var(--line); }
+  pre { font-family: Consolas, monospace; font-size: 13px; background: var(--paper-top); border: 1px solid var(--line); padding: 12px 16px; margin: 14px 0; overflow-x: auto; line-height: 1.6; }
+  .note { border-left: 3px solid rgba(93,127,150,.6); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  ul { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>程序架构与契约壁深化</h1>
+  <div class="meta">动工论述 · 2026-09-21 批准并执行 · 补档归档 2026-09-22 · commits 5048061 / d5848dd</div>
+
+  <div class="note"><b>补档说明</b>：本论述为事后归档。方案 9-21 当日经 Casey 批准后直接全量执行（完成度以两条 commit 为准），原稿未落盘——属学费 24（交付物纪律）的复发案例，已于 9-22 复盘补写。内容与当日执行一致。</div>
+
+  <h2>一、决策背景</h2>
+  <p>单文件 <code>index.html</code> 已到 40KB / 1009 行，反复出现"改一处、伤全身"的症状（探针坐标过期、删除元素残留 JS 引用、CSS 与 JS 双通道打架）。7-31 定下的严格开发规则第一条即"数据结构先行、模块解耦"——街道长卷（下一层空间）开动前不拆，将来拆的代价翻倍。空档等待 liblib 素材期间，正是执行时机。</p>
+
+  <h2>二、三层架构方案</h2>
+  <p><b>第一层 · 模块拆分</b>（保持双击即开；普通 <code>&lt;script src&gt;</code> 在 file:// 下无 CORS 限制）：</p>
+  <pre>web/
+  index.html        骨架+样式+九个按序引用
+  js/
+    config.js       φ参数/几何参数/面序/测试钉定 —— 单一事实源
+    store.js        版本化 localStorage(留痕/设置, 旧 key 自动迁移)
+    data-faces.js   四面内容纯数据(笔序/路径/提按/时长)
+    engine-paint.js 运笔引擎(笔序链/变宽笔/提按/mask揭示)
+    engine-box.js   六面体引擎(视角/手势/转盒/快滑脉冲)
+    wall-contract.js 契约壁(叩壁/落墨/注入/三通道)
+    faces-respond.js 四面回应路由
+    test-harness.js 测试基建(内联终态/DOM断言/两帧对比)
+    main.js         装配(事件绑定/自检锚/启动)</pre>
+
+  <p><b>第二层 · 数据结构先行</b>——四面定义抽成纯数据（阵元+丹元思想的微型落地：引擎做几何展开，数据决定是什么）。示例：</p>
+  <pre>FACE_DATA = {
+  desk: { name: '工作面',
+    strokes: [
+      { type:'vw', path:[...], press:[[0,4],[0.5,22],[1,4]], n:28, dur:520 },
+      { type:'pr', rect:[1416,2654,124,535], dur:180 },
+      ...
+    ]}
+  // 街道长卷将来沿用同一模式放大
+}</pre>
+
+  <p><b>第三层 · 留痕存档升级</b>：<code>{ version, marks:{contract:[...]}, settings:{} }</code>，旧裸 key 自动迁移，将来换后端整体搬走。</p>
+
+  <h2>三、执行序与判据</h2>
+  <table>
+    <tr><th>步骤</th><th>内容</th><th>交付判据</th><th>结果</th></tr>
+    <tr><td>R1+R2</td><td>拆文件+数据化+store</td><td>全部现有探针回归全绿，行为零变化</td><td>✅ 15 项全绿（commit 5048061）</td></tr>
+    <tr><td>R3</td><td>契约壁深化：五φ位×横竖轨道池随机取三/贯通全壁/注入注满流动流完循环/第一条显最新其余随机历史/竖排 vertical-rl</td><td>8-14 规范逐条实现 + 新增自检锚</td><td>✅ #channels 锚；still 帧 3 轨道+文字，真实帧精确命中（commit d5848dd）</td></tr>
+  </table>
+
+  <h2>四、执行中发现并记档的学费</h2>
+  <ul>
+    <li>学费 35：已删除的 DOM 元素不得留在 JS 注册表——<code>null.setAttribute</code> 运行时炸整条 script（node --check 只查语法不查运行时）</li>
+    <li>学费 38：宽松探针判据被光渐变污染出假绿——精确 φ 位点测才可信</li>
+    <li>学费 40：headless 虚拟时钟不驱动类切换 transition——可见性断言一律内联驱动或两帧对比（测试基建落为 test-harness.js）</li>
+  </ul>
+
+  <h2>五、后续影响</h2>
+  <p>拆分后：改墙不碰引擎，加面只加数据。R3 成为新架构的第一个真功能验证（数据驱动通道配置 + 引擎复用 + 存档读写全链路走通）。v0.14 收口期间发现并修正了测试基建的最后一环——锚模式钉定视口（headless 内视口漂移根治），至此 v0.15 的起跑线完整。</p>
+</div>
+</body>
+</html>
