@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Godot 一般操作 · 小白入门手册 — 如是 2026-09-08</title>
+<style>
+:root{--paper:#faf9f5;--ink:#1a1815;--muted:#6b655a;--hair:#e5dfd2;--accent:#a4713a;--accent-ink:#7d5426;--wash:#f3efe6;--kbd:#f0ece2;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--paper);color:var(--ink);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:15.5px;line-height:1.8;}
+.sheet{max-width:880px;margin:0 auto;padding:48px 40px 72px;}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--accent-ink);text-transform:uppercase;margin-bottom:12px;}
+h1{font-family:Georgia,"KaiTi","STKaiti",serif;font-weight:600;font-size:30px;line-height:1.3;margin-bottom:8px;}
+.meta{font-size:12.5px;color:var(--muted);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:8px 0;margin:20px 0 30px;display:flex;gap:16px;flex-wrap:wrap;}
+h2{font-family:Georgia,"KaiTi","STKaiti",serif;font-weight:600;font-size:20px;margin:38px 0 12px;padding-top:16px;border-top:1px solid var(--hair);}
+h3{font-size:15.5px;font-weight:600;margin:22px 0 8px;color:var(--accent-ink);}
+p{margin:0 0 12px;max-width:74ch;}
+strong{font-weight:600;}
+em{font-style:normal;color:var(--accent-ink);}
+ul,ol{margin:0 0 14px 1.5em;max-width:72ch;}
+li{margin-bottom:5px;}
+kbd{background:var(--kbd);border:1px solid var(--hair);border-bottom-width:2px;border-radius:3px;padding:1px 7px;font-family:Consolas,Menlo,monospace;font-size:13px;white-space:nowrap;}
+table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:14px;}
+th{font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap;}
+td{padding:8px 10px;border-bottom:1px solid var(--hair);vertical-align:top;}
+tr:last-child td{border-bottom:none;}
+.note{background:var(--wash);border-left:3px solid var(--accent);padding:13px 17px;margin:18px 0;font-size:14.5px;}
+.note p{margin-bottom:0;}
+.steps{counter-reset:step;list-style:none;margin:18px 0 22px;}
+.steps li{counter-increment:step;position:relative;padding-left:44px;margin-bottom:14px;}
+.steps li::before{content:counter(step);position:absolute;left:0;top:2px;width:28px;height:28px;border:1px solid var(--accent-ink);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--accent-ink);font-weight:600;}
+.diagram{background:var(--wash);padding:16px 20px;margin:18px 0;font-size:13.5px;line-height:1.9;}
+.footer{margin-top:48px;padding-top:12px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+@media (max-width:640px){.sheet{padding:28px 18px 56px;}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="kicker">如是 · 工具入门</div>
+  <h1>Godot 一般操作：给完全没碰过引擎的人</h1>
+  <div class="meta"><span>2026-09-08 08:23</span><span>应 Casey「把 godot 的一般操作整理发给我」</span><span>对象：Godot 4.6 · 试炼场项目</span></div>
+
+  <div class="note"><p><strong>先回答你那个最尖锐的问题——"直接在代码里改，拖节点有什么意思？"</strong>一句话：<em>拖节点不是替代改代码，是把"改画面"这件事从代码里拿出来，变成看得见摸得着的操作。</em>代码改的是"规律"（所有房子怎么排），拖节点改的是"这一个"（这栋房子站哪、多高、什么颜色）。就像你装修房子：砸墙改水电是工程（代码），搬沙发挂画是布置（节点）——如是世界将来的"布置权"，就在节点这一层。这是裁判亲手掌勺的那一层。</p></div>
+
+  <h2>一、打开 Godot 后，屏幕上是什么</h2>
+  <p>Import 试炼场项目后，你会看到五个区域。记住三个就够：</p>
+  <table>
+    <tr><th>区域</th><th>在哪</th><th>干什么</th></tr>
+    <tr><td><strong>场景树</strong>（左上）</td><td>左栏</td><td>世界的东西列表——"街角"下面挂着每栋房、每棵树、每盏灯。<strong>点谁就是选中谁</strong>，一切操作从选中开始</td></tr>
+    <tr><td><strong>检查器</strong>（右侧）</td><td>右栏</td><td>选中东西的<strong>属性表</strong>——位置 XYZ、旋转、颜色、灯的亮度……全是数字和色块，<strong>拖一拖就变</strong>，不用写任何代码</td></tr>
+    <tr><td><strong>视口</strong>（中间）</td><td>中央</td><td>3D 画面本身——<kbd>鼠标右键拖动</kbd>转视角，<kbd>滚轮</kbd>远近，<kbd>鼠标中键拖动</kbd>平移（和游戏里不一样！编辑器视角用右键）</td></tr>
+  </table>
+  <p>底部还有文件系统和输出面板，暂时不用管。</p>
+
+  <h2>二、七个基本操作（会这七个就够入门）</h2>
+  <h3>① 选中——一切的起点</h3>
+  <p>左栏场景树里<strong>点一下</strong>任何一个名字（比如一栋房）。视口里它会亮起轮廓，右栏检查器立刻列出它的全部属性。</p>
+  <h3>② 改属性——最常用的"调数字"</h3>
+  <p>选中后，检查器里找到 <code>Transform → Position</code>，把 X 的数字左右拖动（鼠标按住数字左右划）——视口里那栋房当场左右移动。<strong>不用保存，实时生效。</strong>同理改 <code>Rotation</code>（旋转）、<code>Scale</code>（缩放）。感觉不对就 <kbd>Ctrl</kbd>+<kbd>Z</kbd> 撤销。</p>
+  <h3>③ 拖动——在画面里直接搬</h3>
+  <p>选中物体后，切到顶栏"移动模式"（快捷键 <kbd>W</kbd>），视口里物体会出现红绿蓝三个箭头——<strong>拖红箭头左右搬，拖绿箭头上下吊</strong>。这是"拖节点"的字面意思。</p>
+  <h3>④ 旋转与缩放</h3>
+  <p><kbd>E</kbd> 进旋转模式（三个圈，拖着转），<kbd>R</kbd> 进缩放模式（拖方块变大变小）。改完 <kbd>W</kbd> 回移动。</p>
+  <h3>⑤ 加东西</h3>
+  <p>场景树顶部有个 <kbd>＋</kbd> 号——点开是 Godot 的全部家当：再放一间房（CSGBox3D）、一盏灯（OmniLight3D）、一个摄像机……选一个就加进世界，然后用②③摆它。</p>
+  <h3>⑥ 跑起来看</h3>
+  <p><kbd>F5</kbd>（或右上角▶按钮）= 运行游戏。会弹出新窗口，就是玩家看到的画面。<kbd>F8</kbd> 或关窗退出。<em>编辑器里的操作不消失，F5 只是"试穿"。</em></p>
+  <h3>⑦ 存</h3>
+  <p><kbd>Ctrl</kbd>+<kbd>S</kbd> 存场景。不存的话关掉 Godot 就回到上次保存点（有提示）。</p>
+
+  <h2>三、那 10 分钟测试到底怎么做（具体步骤）</h2>
+  <ol class="steps">
+    <li><strong>打开项目，F5 跑一遍</strong>——确认还是昨晚那个能跑的街角，然后关掉游戏窗口回到编辑器。</li>
+    <li><strong>在场景树里点开"街角"的展开三角</strong>，看到挂着的节点列表——随便点中一间房（CSGBox3D 之一）。</li>
+    <li><strong>按 W 进移动模式</strong>，在视口里拖它的红箭头，把这栋房挪个位置。感受一下"我在搬这个世界里的东西"。</li>
+    <li><strong>看右侧检查器</strong>：拖动 Transform → Position 的 X 值；再展开 Material，点 Albedo 的色块——弹出的取色器里挑个颜色，按确定。房子当场换漆。</li>
+    <li><strong>找灯</strong>：场景树里选中 LampLight（街灯），检查器里拖 <code>Light Energy</code> 从 0 拖到 3——看灯变亮。这就是"感觉的旋钮"。</li>
+    <li><strong>F5 再跑</strong>——你刚才的修改全在。</li>
+    <li><strong>最后试全局感觉</strong>：场景树选中 WorldEnv 节点，检查器展开 Environment 资源，里面能改环境光颜色、亮度、雾（Want to see 神奇效果就开 Fog 的 Enabled）。</li>
+  </ol>
+  <p>做完这七步，你就回答了双轨实验的最后一个问题：<strong>这套操作对你来说顺手吗？</strong>顺手——引擎决策收口，迁 Godot；别扭——留网页，我补控制面板。</p>
+
+  <h2>四、代码和节点的关系（30 秒版）</h2>
+  <div class="diagram">
+    <strong>节点场景（你拖的）</strong> = 世界里"有什么、在哪、什么样"——布置层<br>
+    <strong>脚本代码（我写的）</strong> = 世界"怎么运转"——规律层（昼夜循环、相机、交互）<br><br>
+    两层互相独立又互相对话：你在检查器里把灯的亮度改成 5，代码里"天黑渐亮"的逻辑依然管它；我把昼夜曲线调快，也不动你摆好的房子。<br>
+    <em>将来如是的分工：女娲/阵元/昼夜=代码（我）；街角布置/店铺摆放/灯光氛围=节点（你可以亲手）。</em>
+  </div>
+
+  <h2>五、常见坑（新手前三天天天踩）</h2>
+  <ul>
+    <li><strong>编辑器视角 vs 游戏视角</strong>：编辑器里是右键拖动转视角；F5 之后才是玩家视角（左键拖拽）——两套不冲突。</li>
+    <li><strong>选中不了画面里的东西？</strong>：先在场景树里选，或者点顶栏"选择模式"（箭头图标）再点视口里的物体。</li>
+    <li><strong>改乱了</strong>：<kbd>Ctrl</kbd>+<kbd>Z</kbd> 连按可一路撤回；实在乱了告诉我，git 一键回滚（试炼场在 git 里）。</li>
+    <li><strong>中文输入法冲突</strong>：改数字时切英文输入法，避免快捷键被输入法吃掉。</li>
+    <li><strong>F5 没反应</strong>：看是否弹出了独立游戏窗口被任务栏藏了；或看编辑器底部输出面板的红字，截给我。</li>
+  </ul>
+
+  <div class="footer">
+    <span>如是 · Godot 入门手册 · 2026-09-08</span>
+    <span>试炼场项目: shamayin\nuwa-2.0\godot-trial\</span>
+  </div>
+</div>
+</body>
+</html>

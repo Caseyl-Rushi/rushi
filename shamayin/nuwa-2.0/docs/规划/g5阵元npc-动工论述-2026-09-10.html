@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G5 阵元与 NPC 接口 · 动工论述</title>
+<style>
+:root{
+  --paper:#f7f3ea; --ink:#2b2721; --dim:#7a7266; --hair:#d8d0c0;
+  --accent:#8a5a2e; --accent-soft:#efe6d6; --code-bg:#efe9db;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{background:var(--paper)}
+body{
+  font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); line-height:1.75; font-size:16px;
+  padding:0 20px 96px;
+}
+.page{max-width:760px;margin:0 auto}
+header{padding:72px 0 40px;border-bottom:1px solid var(--ink)}
+.kicker{font-size:12px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
+h1{font-family:"Source Han Serif SC","Noto Serif SC","SimSun",serif;font-size:34px;font-weight:600;line-height:1.25;margin:14px 0 18px;letter-spacing:-0.01em}
+.meta{font-size:13px;color:var(--dim)}
+.meta span{margin-right:18px}
+.lede{font-size:17.5px;margin:34px 0 10px;padding-left:16px;border-left:2px solid var(--accent);color:#4a443a}
+section{padding:36px 0 8px;border-bottom:1px solid var(--hair)}
+section:last-of-type{border-bottom:none}
+h2{font-family:"Source Han Serif SC","Noto Serif SC","SimSun",serif;font-size:21px;font-weight:600;margin:0 0 18px;letter-spacing:.01em}
+h2 .no{color:var(--accent);font-size:14px;margin-right:10px;font-family:inherit}
+h3{font-size:16px;font-weight:600;margin:22px 0 10px}
+p{margin:0 0 14px;max-width:68ch}
+ul,ol{margin:0 0 14px 22px;max-width:66ch}
+li{margin-bottom:7px}
+strong{font-weight:600}
+.dim{color:var(--dim);font-size:14px}
+table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px}
+th{text-align:left;font-weight:600;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 10px;background:var(--accent-soft)}
+td{border-bottom:1px solid var(--hair);padding:9px 10px;vertical-align:top}
+tr:last-child td{border-bottom:1px solid var(--ink)}
+pre{
+  background:var(--code-bg);border:1px solid var(--hair);padding:16px 18px;
+  font-family:"Cascadia Code",Consolas,monospace;font-size:13px;line-height:1.65;
+  overflow-x:auto;margin:14px 0 20px;
+}
+.note{background:var(--accent-soft);border:1px solid var(--hair);padding:14px 18px;margin:18px 0;font-size:14.5px;max-width:66ch}
+.sign{margin-top:44px;padding-top:20px;border-top:1px solid var(--ink);display:flex;justify-content:space-between;font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="kicker">如是 · 施工方案 · 待批准</div>
+  <h1>G5 阵元与 NPC 接口<br>动工论述</h1>
+  <div class="meta">
+    <span>2026-09-10</span><span>迁移六步 · 第五步</span><span>前置：G1–G4 已过，校验 39/39 全绿</span>
+  </div>
+  <p class="lede">把街道从"看得见的布景"变成"睡得着、也醒得来的世界"：<strong>阵元是世界的发生机制，NPC 是世界的居民占位，pcd.dialogue 是给将来 AI 预留的、不改名的门。</strong></p>
+</header>
+
+<section>
+  <h2><span class="no">〇</span>先说人话</h2>
+  <p>现在街上只有楼和灯——你走过去它们就在那，你走了它们还"假装"在那。G5 之后，街道变成一块块<strong>阵元</strong>（登记在册的地块）：你看到哪，哪块就醒过来发生它的动静；你走开，它就睡着，不存在。</p>
+  <p>街上开始有人（占位的居民），点他一下，他说一句属于他气质的话。这套"问他"的门（pcd.dialogue）从第一天就按 AI 的形状设计——原型期用口头禅池占位，将来换真 AI 时，<strong>门不变，只换门后的应答者</strong>。</p>
+</section>
+
+<section>
+  <h2><span class="no">一</span>思想对照：先过宪法，再动代码</h2>
+  <table>
+    <tr><th style="width:38%">宪法 / 哲学</th><th>G5 怎么遵守</th></tr>
+    <tr><td>存在=展开+被看见<br><span class="dim">阵元对玩家是逻辑存在、对系统是物理存在、不是视觉存在</span></td><td>阵元树是<strong>规则层</strong>不是画面层：它决定"谁醒着、谁发生动静"，不负责好看。画面仍是浮光的事</td></tr>
+    <tr><td>卡23 人间烟火气<br><span class="dim">没人催，时序自然</span></td><td>NPC 不主动弹窗、不给任务、不提醒。<strong>诱饵代替被动</strong>：NPC 身旁一枚呼吸光点（卡21 呼吸光同源，正弦 4–6s ±15%，相位错开），玩家自己停下、自己点，NPC 才开口</td></tr>
+    <tr><td>卡24 三信之地<br><span class="dim">无博弈</span></td><td>口头禅池只用语录种子包 10 条——已按人性光谱剔除负面（无恶意/嘲讽/操控）。NPC 默认善意，说话不设心机</td></tr>
+    <tr><td>卡25 慢世界<br><span class="dim">无成就式快乐</span></td><td>连接度是<strong>记录</strong>不是进度条：不显示红点、不显示经验条、点击说话不加分。参数在接口里可查，界面上一无所有</td></tr>
+    <tr><td>点击反馈<br><span class="dim">浮动出现，从模糊到清晰</span></td><td>NPC 说话 = 浮动文字，从模糊浮现到清晰，不弹对话框</td></tr>
+    <tr><td>街道弹出逻辑原则<br><span class="dim">能否交互取决于格子自身属性</span></td><td>点击检测绑定在 NPC 自身，与距地标远近无关。缩放很远时 NPC 不可点（太小），拉近后自然可点</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="no">二</span>三件东西（本轮施工范围）</h2>
+
+  <h3>1. 阵元运行时（zy.gd）——世界的发生机制</h3>
+  <ul>
+    <li><strong>数据</strong>：world.json 新增顶层 <code>zhenyuan</code> 登记册（数据结构先行，蓝图即登记册）。</li>
+    <li><strong>节点</strong>：每个阵元 = 一个轻量 Node3D，带三样东西——身份（id / kind / bind）、状态（睡 / 醒）、心跳（醒着时按节奏 tick，睡着时零消耗）。</li>
+    <li><strong>睡/醒规则（G5 最小版）</strong>：长卷相机注视点 ± 视野半径内的阵元醒，其余睡。醒 = 心跳开 + 内容在场上；睡 = 心跳停 + 内容离场。</li>
+    <li><strong>树</strong>：G5 只立一层（街道级地块），parent 字段预留——将来套娃（房顶一只猫也是阵元）是阶段5 钻层的事。</li>
+    <li><strong>与已有内容的关系</strong>：六个金点的 Kenney 建筑群挂进对应 place 阵元；滨河路切成若干 road 阵元。已有内容不动，只是从"散放的"变成"注册在册的"。</li>
+  </ul>
+
+  <h3>2. NPC 占位（数据 + 浮现 + 点击）</h3>
+  <ul>
+    <li><strong>数据</strong>：world.json 新增顶层 <code>npcs</code>。每人：id / 名 / 挂靠阵元 / 镜标签（状态+底色+切面）/ 口头禅池引用 / bond 初始值。</li>
+    <li><strong>口头禅池</strong>：语录种子包（9-04 文案包第三节）10 条直接灌入——每条自带切面标签（"话少的""慢热的"……），NPC 按切面标签认领自己的话。</li>
+    <li><strong>形体</strong>：G5 用占位形体 + 名牌小字，门牌式不匾额式——G4 宗教感修正的同一条红线。皮影人、走动动画留后。</li>
+    <li><strong>交互</strong>：点击 → 冒一句口头禅（浮动文字，从模糊到清晰）。不追句、不追问、不弹窗——说一句是一句，像路遇点头。</li>
+    <li><strong>数量</strong>：G5 铺 6–10 位（每金点 1–2 位 + 滨河路 1–2 位游荡者）。够验收，不铺满。</li>
+  </ul>
+
+  <h3>3. 对话接口（pcd.gd，Autoload）——给 AI 预留的门</h3>
+  <p>参数结构四件套（8-3 既定原则：接口先立，实现后填）：</p>
+<pre>Pcd.dialogue_query(npc_id, ctx) -> { "text": String, "who": String }
+  ctx = {
+    "persona":  { "state": "扛着", "base": "沉默的", "cut": "话少的" },  # 人格：镜标签
+    "bond":     { "value": 2, "tier": "陌生人" },                       # 连接度 0-10 + 五级
+    "scene":    { "s": 0.51, "cross": 2.6, "hour": 19.5, "zone": "迎泽核心" },
+    "history":  [ ... ]                                             # 本次对话历史
+  }</pre>
+  <ul>
+    <li><strong>G5 实现</strong>：dialogue_query 内部查口头禅池（按切面标签过滤 → 随机 → 最近说过的不重复）。</li>
+    <li><strong>将来接 AI</strong>：只换 dialogue_query 内部实现（本地池 → AI 调用），四件套参数结构一行不改。</li>
+    <li><strong>连接度可查</strong>：返回结构携带完整 bond——验收点之一。五级映射：0–2 陌生人 / 3–4 面熟 / 5–6 熟人 / 7–8 信任 / 9–10 牵挂。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="no">三</span>数据结构（先行，贴进 world.json）</h2>
+<pre>"zhenyuan": [
+  { "id": "zy-teahouse", "kind": "place", "s": 0.5096, "cross": 2.6,
+    "bind": "node-teahouse", "parent": null },
+  { "id": "zy-road-e1",  "kind": "road",  "s": 0.12,  "cross": 0.30,
+    "bind": null, "parent": null }
+],
+"npcs": [
+  { "id": "npc-01", "name": "守摊人", "zy": "zy-market",
+    "mirror": { "state": "扛着", "base": "沉默的", "cut": "话少的" },
+    "pool": ["q-huashao"], "bond": 1 }
+]</pre>
+  <p>口头禅池独立小文件 <code>data/phrases.json</code>（池会长大，别和地理数据挤一锅）：</p>
+<pre>{ "phrases": [
+  { "qid": "q-huashao", "cut": "话少的",
+    "text": "话不投机半句多，我回屋了。" }
+] }</pre>
+</section>
+
+<section>
+  <h2><span class="no">四</span>不做什么（边界，防摊大饼）</h2>
+  <ul>
+    <li>不接真 AI——占位池应答。</li>
+    <li>不做记忆网络（连接度事件/衰减）——女娲子系统3、4 只立接口桩，bond 本次恒定不变（加分需要事件系统，属后续）。</li>
+    <li>不做行为调度器全量、不做 NPC 走动动画、不做声音诱饵（G5.5 再说）。</li>
+    <li>不做钻层套娃——parent 字段只是预留。</li>
+    <li>不动 G4 阳台——本轮只碰街道与新增文件。</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="no">五</span>验收标准（怎么算过）</h2>
+  <ol>
+    <li><strong>校验脚本</strong>：godot正式项目校验.js 新增 G5 段——zhenyuan/npcs/phrases 字段齐全、pcd.gd 存在且四件套参数名齐、口头禅池 ≥10 条、新脚本无禁用 API、缩进纯 tab。全绿为准。</li>
+    <li><strong>进街看睡醒</strong>：视野内 NPC 在场，视野外睡（控制台日志可见状态切换，日志是开发期脚手架，验收后可静音）。</li>
+    <li><strong>点击说话</strong>：点 NPC → 浮动文字冒出（模糊→清晰），句子与该 NPC 切面标签一致。</li>
+    <li><strong>接口可查</strong>：Pcd.dialogue_query 返回中 persona/bond/scene/history 四参数完整可查。</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="no">六</span>风险与取舍（先把丑话说完）</h2>
+  <table>
+    <tr><th style="width:34%">风险 / 取舍</th><th>处理</th></tr>
+    <tr><td>呼吸光点诱饵是否够"引"</td><td>G5 先只做"画诱饵"（光点），声诱饵（蒸汽声/麻将声）留 G5.5——一次摊太大是老毛病</td></tr>
+    <tr><td>长卷缩放下点击精度</td><td>缩放越远 NPC 越小越难点，天然形成"拉近期近才可点"，与缩放规则相容；不加额外判定</td></tr>
+    <tr><td>world.json 变大</td><td>阵元+NPC 合计 &lt;2KB，无虞；口头禅池独立成文件，地理数据不背内容数据的锅</td></tr>
+    <tr><td>占位形体又"宗教感"</td><td>形体不发光不居中不高悬，名牌走 G4 修正后的门牌式——红线已立，照办</td></tr>
+    <tr><td>校验脚本报误伤</td><td>G5 项写成独立段（追加不动旧 39 项），失败落 _fails.json（9-10 晨已埋点）</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="no">七</span>动工清单（批准后执行）</h2>
+  <ol>
+    <li>world.json：追加 zhenyuan（8–10 条）+ npcs（6–10 位）</li>
+    <li>新建 data/phrases.json（语录种子 10 条入池）</li>
+    <li>新建 scripts/zy.gd（阵元运行时：身份/睡醒/心跳）</li>
+    <li>新建 scripts/pcd.gd（Autoload：dialogue_query 四件套 + 本地池应答）</li>
+    <li>街道.gd 接线：金点挂阵元、NPC 浮现、点击检测、呼吸光点诱饵、浮动文字</li>
+    <li>godot正式项目校验.js：追加 G5 段</li>
+    <li>跑全量校验 → 交 Casey F5 验收（和 G4 一起看）</li>
+  </ol>
+  <div class="note">按开发规则（动代码前必须先论述），本方案待 Casey 批准后执行。批准范围可整包，也可指定先做其中几件（例如先立 pcd 接口、阵元缓一拍）。</div>
+  <div class="sign"><span>如是 · 施工方案</span><span>2026-09-10</span></div>
+</section>
+
+</div>
+</body>
+</html>
