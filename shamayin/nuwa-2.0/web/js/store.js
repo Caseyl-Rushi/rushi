@@ -9,14 +9,17 @@
   const LEGACY_KEY = 'rushi.…arks';         // v0.10-v0.13c 的裸 key(名字里的点是真历史)
   const VERSION = 1;
 
-  function blank() { return { version: VERSION, marks: { contract: [] }, settings: {} }; }
+  function blank() { return { version: VERSION, marks: { contract: [] }, diary: [], settings: {} }; }
 
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && d.version === VERSION) return d;
+        if (d && d.version === VERSION) {
+          if (!d.diary) d.diary = [];          // v0.15: 日记(旧档自动补, 不动版本号)
+          return d;
+        }
       }
       // 迁移: 旧裸数组 → 新结构
       const legacy = localStorage.getItem(LEGACY_KEY);
@@ -44,6 +47,14 @@
       const d = load();
       d.marks.contract.push({ text: text, at: Date.now() });
       d.marks.contract = d.marks.contract.slice(-200);   // 上限 200, 与原行为一致
+      save(d);
+    },
+    loadDiary: function () { return load().diary || []; },
+    saveDiary: function (text) {
+      const d = load();
+      d.diary = d.diary || [];
+      d.diary.push({ text: text, at: Date.now() });
+      d.diary = d.diary.slice(-100);                     // 上限 100(原规则)
       save(d);
     },
     getSetting: function (k, def) {

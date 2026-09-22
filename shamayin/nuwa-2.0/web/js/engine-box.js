@@ -33,7 +33,7 @@
   let rotY = 0, mode = 'wall', busy = false, down = false;
   let holdTimer = null, moved = false;
   let startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0, vel = 0;
-  let pinchD = 0, onSlipTarget = false;
+  let pinchD = 0, onSlipTarget = false, onPanel = false;   // 签内/终端面板内: 不转盒不平移不叩
   let T_S = RS.TUNE.S, T_R = RS.TUNE.R;
 
   const wstate = [{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1}];
@@ -115,13 +115,14 @@
     if (e.button !== undefined && e.button !== 0) return;
     down = true;
     onSlipTarget = !!(e.target && e.target.closest && e.target.closest('.slipwrap'));
+    onPanel = !!(e.target && e.target.closest && e.target.closest('.term-panel'));
     vp.classList.add('grabbing');
     const p = e.touches ? e.touches[0] : e;
     startX = p.clientX; startY = p.clientY;
     lastX = p.clientX; lastY = p.clientY; lastT = performance.now();
     vel = 0; moved = false;
     clearTimeout(holdTimer);
-    if (mode === 'wall' && !onSlipTarget) holdTimer = setTimeout(enterRoom, 300);
+    if (mode === 'wall' && !onSlipTarget && !onPanel) holdTimer = setTimeout(enterRoom, 300);
   }
 
   function onMove(e) {
@@ -129,7 +130,7 @@
     if (e.touches && e.touches.length === 2) { clearTimeout(holdTimer); return; }
     const p = e.touches ? e.touches[0] : e;
     if (mode === 'wall') {
-      if (onSlipTarget) return;
+      if (onSlipTarget || onPanel) return;
       const dxAll = p.clientX - startX, dyAll = p.clientY - startY;
       if (!moved && Math.hypot(dxAll, dyAll) > 6) {
         clearTimeout(holdTimer);
@@ -160,22 +161,30 @@
   }
 
   let lastTap = { x: -1e4, y: -1e4, t: 0 };
+  let tapTimer = null;   // 单击延迟器: 等完双击窗口再交给单品交互(终端等)
   function onUp(e) {
     down = false;
     vp.classList.remove('grabbing');
     clearTimeout(holdTimer);
     if (mode === 'room') { exitRoom(); return; }
     if (moved) { applyInner(idxOf(), false); return; }
-    if (busy || onSlipTarget) return;
+    if (busy || onSlipTarget || onPanel) return;
     const p = e.changedTouches ? e.changedTouches[0] : e;
     if (!p || p.clientX === undefined) return;
     const now = performance.now();
     if (now - lastTap.t < 300 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < 40) {
+      clearTimeout(tapTimer);
       lastTap.t = 0;
       RSFaces.respond(idxOf(), p.clientX, p.clientY);   // 四面共用叩壁, 各自回应
     } else {
       if (RSContract.slipOpen) RSContract.closeSlip();   // 点签外: 缘尽则收
       lastTap = { x: p.clientX, y: p.clientY, t: now };
+      // 单击(延迟 330ms, 给双击留窗口): 单品交互——终端面板等
+      const fiS = idxOf(), sxS = p.clientX, syS = p.clientY;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(function () {
+        if (!down && !busy && window.RSTerminal) RSTerminal.tap(fiS, sxS, syS);
+      }, 330);
     }
   }
 
@@ -214,6 +223,13 @@
   window.addEventListener('blur', onUp);
 
   document.addEventListener('keydown', (e) => {
+    if (window.RSTerminal && RSTerminal.isOpen()) {
+      if (e.key === 'Escape') { RSTerminal.close(); return; }
+      const t = e.target, inPanel = t && t.closest && t.closest('.term-panel');
+      if (inPanel) return;                       // 面板内输入: 按键放行(光标/换行)
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      RSTerminal.close();                        // 方向键: 收面板并继续转盒
+    }
     if (RSContract.slipOpen) {
       if (e.key === 'Escape') RSContract.closeSlip();
       else if (e.key === 'Enter') RSContract.commitSlip();

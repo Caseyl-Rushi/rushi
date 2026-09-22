@@ -1,8 +1,8 @@
 /* ═══════════════════════════════════════════════════════════
    main.js — 装配(R1 架构拆分 2026-09-21)
    自检锚路由 / 启动序。锚清单:
-   #room #rot45 #rot90 #t?s=&r= | #drawdesk #stress #horizon #blank | #write #stamp
-   后缀 -still = 冻结动画(截图自检)
+   #room #rot45 #rot90 #t?s=&r= | #drawdesk #stress #horizon #blank | #write #stamp | #terminal #diary
+   后缀 -still = 冻结动画(截图自检); 时间钉定 time=HH:MM 可拼入任意锚(如 #terminal&time=21:30)
    ═══════════════════════════════════════════════════════════ */
 (function () {
   const STILL = RS.STILL;
@@ -40,6 +40,29 @@
   else if (location.hash.indexOf('#blank') === 0) {
     RSBox.rotY = -90; RSBox.applyWorld();
     setTimeout(() => RSFaces.respond(3, 0, 0), 150);
+  }
+  // #terminal[-still] / #diary[-still]: 全息终端自检锚(#diary 带两则种子日记)
+  else if (location.hash.indexOf('#terminal') === 0 || location.hash.indexOf('#diary') === 0) {
+    RSBox.rotY = 90; RSBox.applyWorld();
+    setTimeout(function () {
+      if (location.hash.indexOf('#diary') === 0) {
+        RSStore.saveDiary('今早的风很轻，像谁在慢慢说话。');
+        RSStore.saveDiary('把一件小事做完了，心定了一点。');
+      }
+      RSTerminal.open();
+      var n = RSTerminal.isOpen() ? 1 : 0;
+      RSTest.report('terminal', n, n > 0);
+      // 落款全链路自检(仅 #diary): 填字→点落款→验存档; 任何一环断则面板红脸
+      if (location.hash.indexOf('#diary') === 0) {
+        setTimeout(function () {
+          var panel = document.getElementById('termPanel');
+          document.getElementById('diaryInput').value = '试写一句，看它落款。';
+          document.getElementById('diarySave').click();
+          var n3 = RSStore.loadDiary().length;
+          if (n3 !== 3) panel.style.background = '#b23a2e';
+        }, 500);
+      }
+    }, 150);
   }
   else if (location.hash.indexOf('#write') === 0) {
     RSBox.applyWorld();

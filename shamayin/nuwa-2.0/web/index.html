@@ -6,6 +6,10 @@
 <title>如是 · 六面体</title>
 <style>
   /* ═══════════════════════════════════════════
+     如是 · 六面体 v0.15 — 光与终端
+     v0.15: 时间系统v1(真实时钟→--ambient/--wall-light/--night 三变量; 时辰墨纱
+              只暗墙面不暗物——银河屋的底; 天暗字亮如星光——心象卡13/14/15/17/21直译)
+             + 全息终端v1(点击案台→月白面板: 日记写/落款/回看; 檐下·集市留位)
      如是 · 六面体 v0.14(收口版) — 笔墨·光·空间
      v0.14.6 反馈修+测试钉视口: 空气层CSS兜底/三元素z-index分层(
               空气1<地平线2<回响3)/--paper-side变量/锚模式钉视口 1280×800
@@ -89,6 +93,8 @@
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper);
     border: 1px solid var(--line);
+    /* 时辰墨纱(v0.15): 天暗墙暗, 物不受影响——银河屋的底(心象卡15); JS每分更新变量, 增量极小如自然 */
+    box-shadow: inset 0 0 0 9999px rgba(23, 25, 33, calc((1 - var(--ambient, 1)) * 0.82));
     backface-visibility: hidden;
     overflow: hidden;
   }
@@ -181,6 +187,9 @@
     font-size: calc(var(--a) * 0.016);
     letter-spacing: .42em; text-indent: .42em;
     white-space: nowrap;
+    /* 天暗字亮: 如点点星光(心象卡13) */
+    color: color-mix(in srgb, #3a3b3e, #f2ead8 calc(var(--wall-light, 0) * 100%));
+    text-shadow: 0 0 calc(var(--wall-light, 0) * 22px) rgba(242, 234, 216, calc(var(--wall-light, 0) * .5));
     animation: breath 6.4s ease-in-out infinite;
     pointer-events: none;
   }
@@ -296,9 +305,9 @@
     position: absolute;
     background: linear-gradient(90deg,
       transparent 0,
-      rgba(58,59,62,.08) 15%,
-      rgba(58,59,62,.15) 50%,
-      rgba(58,59,62,.08) 85%,
+      color-mix(in srgb, rgba(58,59,62,.08), rgba(242,234,216,.16) calc(var(--wall-light,0) * 100%)) 15%,
+      color-mix(in srgb, rgba(58,59,62,.15), rgba(242,234,216,.30) calc(var(--wall-light,0) * 100%)) 50%,
+      color-mix(in srgb, rgba(58,59,62,.08), rgba(242,234,216,.16) calc(var(--wall-light,0) * 100%)) 85%,
       transparent 100%);
     pointer-events: none;
     opacity: 0;                              /* 无留痕时全隐(空墙不预支存在感) */
@@ -314,12 +323,62 @@
     font-size: calc(var(--a) * 0.0178);
     letter-spacing: .42em; text-indent: .42em;
     white-space: nowrap;
-    color: rgba(58, 59, 62, .88);
+    color: color-mix(in srgb, rgba(58,58,62,.88), rgba(242,234,218,.92) calc(var(--wall-light,0) * 100%));
     pointer-events: none;
     opacity: 0;
   }
   .chtext.h { writing-mode: horizontal-tb; }
   .chtext.v { writing-mode: vertical-rl; }   /* 竖排: 从右到左, 古籍的方向 */
+
+  /* ═══ 全息终端 v0.15: 月白面板(灰白荧光如月光——心象卡14; 长在墙上, 随墙平移) ═══ */
+  .term-panel {
+    position: absolute; left: 19%; top: 24%; width: 62%; height: 50%;
+    display: flex; flex-direction: column;
+    padding: 3.2% 4%; box-sizing: border-box;
+    background: #e9edf0;                       /* 月白 */
+    box-shadow:
+      0 0 0 1px rgba(120, 130, 140, .38),
+      0 0 calc(70px + var(--night, 0) * 130px) calc(14px + var(--night, 0) * 46px) rgba(233, 237, 240, calc(.42 + var(--night, 0) * .42));
+    opacity: 0; transform: scale(.965);
+    transform-origin: 40% 52%;                 /* 从终端位展开 */
+    transition: opacity .28s ease-out, transform .28s ease-out;
+    pointer-events: none;
+  }
+  .term-panel.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+  .term-panel .tabs { display: flex; gap: .9em; font-size: calc(var(--a) * 0.0165); letter-spacing: .3em; margin-bottom: 2.6%; }
+  .term-panel .tab { padding-bottom: 14px; }
+  .term-panel .tab.on { color: var(--ink); border-bottom: 4px solid var(--朱红); }
+  .term-panel .tab.mute { color: rgba(138, 132, 120, .5); }
+  .term-panel textarea {
+    width: 100%; height: 30%; resize: none; outline: none;
+    background: transparent; border: none;
+    border-bottom: 2px solid rgba(93, 127, 150, .35);
+    font-family: inherit; font-size: calc(var(--a) * 0.0148);
+    line-height: 1.8; letter-spacing: .1em;
+    color: var(--ink);
+  }
+  .term-panel textarea::placeholder { color: rgba(138, 132, 120, .65); }
+  .term-panel .trow { display: flex; justify-content: flex-end; margin: 1.6% 0 2.4%; }
+  .term-panel .tbtn {
+    font-size: calc(var(--a) * 0.0145);
+    letter-spacing: .3em; text-indent: .3em;
+    padding: 10px 34px 12px;
+    border: 2px solid rgba(58, 59, 62, .5);
+    color: var(--ink); cursor: pointer;
+    user-select: none;
+  }
+  .term-panel .tbtn:active { background: rgba(58, 59, 62, .08); }
+  .term-panel .tlist { flex: 1; overflow-y: auto; border-top: 1px solid rgba(93, 127, 150, .3); }
+  .term-panel .titem {
+    padding: 2.2% 0; border-bottom: 1px solid rgba(93, 127, 150, .22);
+    font-size: calc(var(--a) * 0.0145); line-height: 1.85; letter-spacing: .08em;
+    white-space: pre-wrap;
+  }
+  .term-panel .tclose {
+    position: absolute; top: 3%; right: 3.6%;
+    font-size: calc(var(--a) * 0.0135); letter-spacing: .2em;
+    color: rgba(138, 132, 120, .75); cursor: pointer; user-select: none;
+  }
 
   /* ═══ 四面轻交互(v0.11) ═══ */
   /* 宣纸纹理: 纸的质地——普通叠加(2026-09-22 性能: multiply 在大面上合成开销高, 视觉差异极小) */
@@ -353,8 +412,8 @@
     /* 柱头收口 rx 已改为 rect 属性(CSS 几何属性兼容性差——9-21 反馈) */
   }
   .paint .term {
-    stroke: rgba(93,127,150,.8);
-    filter: drop-shadow(0 0 26 rgba(93,127,150,.3));
+    stroke: color-mix(in srgb, rgba(93,127,150,.8), rgba(216,230,240,.95) calc(var(--night, 0) * 100%));
+    filter: drop-shadow(0 0 calc(26px + var(--night, 0) * 70px) rgba(150, 190, 215, calc(.3 + var(--night, 0) * .45)));
     animation: breath 6.4s ease-in-out infinite;
   }
   /* .drawn 仅作状态标记(墙名让位/探针识别); 运笔动画由 JS 内联驱动(学费33) */
@@ -470,6 +529,13 @@
         <ellipse class="fade" cx="2395" cy="2622" rx="26" ry="7" data-dur="900"/>
         <path class="fade" style="fill:none" d="M 2372 2618 Q 2395 2614 2418 2618" stroke="rgba(255,253,246,.55)" stroke-width="3" data-dur="900" data-delay="0"/>
       </svg>
+      <div class="term-panel" id="termPanel" hidden>
+        <span class="tclose" id="termClose">收</span>
+        <div class="tabs"><span class="tab on">日记</span><span class="tab mute">檐下</span><span class="tab mute">集市</span></div>
+        <textarea id="diaryInput" placeholder="写一句，留在屋里" maxlength="300"></textarea>
+        <div class="trow"><span class="tbtn" id="diarySave">落 款</span></div>
+        <div class="tlist" id="diaryList"></div>
+      </div>
     </div></div>
     <div class="face back">
       <div class="inner"><div class="name">阳台面</div></div>   <!-- 内容层: 随 pan/zoom -->
@@ -498,7 +564,9 @@
 <script src="js/engine-box.js"></script>
 <script src="js/wall-contract.js"></script>
 <script src="js/faces-respond.js"></script>
+<script src="js/wall-terminal.js"></script>
 <script src="js/test-harness.js"></script>
+<script src="js/engine-time.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
