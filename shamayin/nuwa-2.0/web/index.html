@@ -7,6 +7,9 @@
 <style>
   /* ═══════════════════════════════════════════
      如是 · 六面体 v0.14(收口版) — 笔墨·光·空间
+     v0.14.6 反馈修+测试钉视口: 空气层CSS兜底/三元素z-index分层(
+              空气1<地平线2<回响3)/--paper-side变量/锚模式钉视口 1280×800
+              (headless内视口漂移根治——测试跑道找平)
      v0.14.5 性能: 纹理去 multiply 混合/.inner 的 will-change 降为拖动时启用/
               --p 写入去重(旋转每帧不再触发全局样式失效)/通道文字改 transform 动画
      本版跨度: 五刀换笔/淡墨归色 → SVG运笔+变宽笔提按 → 每墙受光+包浆+地板天花光斑
@@ -28,6 +31,7 @@
     --stroke: calc(var(--a) * 0.0042);   /* 笔锋线厚: 从基准 a 生(学费25) */
     --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='11'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");   /* 宣纸纹理: 明度微扰<4%, 不占色 */
     --paper: #edeae2;         /* 月白纸 */
+    --paper-side: #e9e5db;    /* 侧墙纸(右/左) */
     --paper-floor: #e6e2d8;
     --paper-top: #f3f0e9;
     --line: rgba(93, 127, 150, .4);   /* 天青细线 */
@@ -56,6 +60,9 @@
     overflow: hidden;
     cursor: grab;
   }
+  /* 测试锚时视口钉死(2026-09-22): headless 窗内视口尺寸逐次漂移(实测 1256x712),
+     锚模式下把 .viewport 钉为基准 1280×800 → 世界中心恒为(640,400), 截图可复现 */
+  html.testpin .viewport { position: fixed; inset: auto; top: 0; left: 0; width: 1280px; height: 800px; }
   .viewport.grabbing { cursor: grabbing; }
 
   .world {
@@ -93,12 +100,12 @@
   .face.right   { transform: rotateY(-90deg) translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
-      #e9e5db; }
+      var(--paper-side); }
   .face.left    { transform: rotateY(90deg)  translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,253,246,.5) 0%, rgba(255,253,246,.15) 60%, transparent 100%),
-      #e9e5db; }   /* 最后一层: 中心更亮——腾空的白纸(留白比别的墙更空) */
+      var(--paper-side); }   /* 最后一层: 中心更亮——腾空的白纸(留白比别的墙更空) */
   .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 80% 60% at 50% 90%, rgba(255,253,246,.4) 0%, transparent 70%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
@@ -366,16 +373,25 @@
     background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.7) 38.2%, rgba(58,59,62,.7) 61.8%, transparent 100%);   /* 长渐隐 φ⁻² */
     border-radius: 999px;
     filter: drop-shadow(0 0 calc(var(--stroke)*1.618) rgba(58,59,62,.14));
+    z-index: 2;
     transform: scaleX(0); transform-origin: center;
     transition: transform .6s ease-out;
   }
   .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; }
   @keyframes hbreath { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
-  /* 空气层(真 DOM): 贴线窄亮带——线附近水汽最浓, 高处散尽; 位置/背景由 JS 内联(学费42) */
+  /* 空气层(真 DOM): 贴线窄亮带——线附近水汽最浓, 高处散尽
+     位置/背景 CSS 几何常量兜底(JS 挂了也在正确位置), JS 内联仅覆盖 position 校准 */
   .airband {
     position: absolute; left: 0; width: 100%;
+    top: calc(var(--a) * 0.568);       /* 61.8% - 5%: 贴线 */
+    height: calc(var(--a) * 0.05);
+    background: linear-gradient(180deg,
+      transparent 0,
+      rgba(255,253,246,.22) 55%,
+      rgba(255,253,246,.5) 100%);
     pointer-events: none;
+    z-index: 1;   /* 层叠: 空气1 < 地平线2 < 回响3 */
     opacity: 0; transition: opacity .6s ease;
   }
 
@@ -386,6 +402,7 @@
     height: calc(var(--a) * 0.006);
     background: linear-gradient(90deg, transparent 0, rgba(255,253,246,.5) 30%, rgba(255,253,246,.5) 70%, transparent 100%);
     border-radius: 999px;
+    z-index: 3;   /* 亮在线上(层叠最上) */
     opacity: 0; pointer-events: none;
     transition: opacity 1s ease;
   }

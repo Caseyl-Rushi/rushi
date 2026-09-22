@@ -16,7 +16,8 @@
   let P_WALL = 0, P_ROOM = 0;
   let lastP = '', lastWT = '';   // 热路径去重缓存(声明须在 computeSizes() 首调之前)
   function computeSizes() {
-    const mx = Math.max(window.innerWidth, window.innerHeight);
+    // 测试钉视口: 锚模式下用基准 1280×800(不读飘移的 innerWidth/innerHeight)
+    const mx = RS.TESTPIN ? RS.BASE_W : Math.max(window.innerWidth, window.innerHeight);
     RET = Math.round(mx * RS.GEO.retF);
     P_WALL = Math.round(mx * RS.GEO.wallP);
     P_ROOM = Math.round(mx * RS.GEO.roomP);

@@ -9,6 +9,10 @@ RS.PHI = 1.618;                             // 黄金比(尺寸链遍布各模�
 RS.FRONT = 0;                               // 面序: 0契约壁 1工作面 2阳台面 3留白角落
 RS.NAMES = ['契约壁', '工作面', '阳台面', '留白角落'];
 RS.STILL = /-still/.test(location.hash);    // 截图自检锚后缀: 冻结动画
+// 测试钉视口(2026-09-22 实测 headless 内视口逐次漂移): 带 hash 的锚一律钉 1280×800
+RS.TESTPIN = !!location.hash;
+if (RS.TESTPIN) document.documentElement.classList.add('testpin');
+RS.BASE_W = 1280; RS.BASE_H = 800;          // 钉定后的一切推导都从这个基准走
 
 RS.GEO = {
   wallP: 0.8,     // P_WALL = max边×0.8(墙态透视)
