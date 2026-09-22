@@ -7,6 +7,7 @@
 <style>
   /* ═══════════════════════════════════════════
      如是 · 六面体 v0.15 — 光与终端
+     v0.15.3 走半步(9-22 评审二): 收字留白(4%/5%) + 面板生长原点=终端矩形中心(31%/63%)
      v0.15.2 评审整改(9-22 Casey 反馈): 终端面板移出内容层(墙固定层, 不受 pan/zoom)/
               hidden 归真+开合强制落定(过渡必触发——单帧 rAF 会被批量合并)/夜字色过渡+兼容降级/脚本次序
      v0.15.1 紧急修(9-22 Casey实测): 测试钉视口白名单化(严禁误伤 #time= 等用户参数——曾致大屏只渲染左上角+点击映射错位)/wallXY双模式中心
@@ -353,7 +354,7 @@
       0 0 0 1px rgba(120, 130, 140, .38),
       0 0 calc(70px + var(--night, 0) * 130px) calc(14px + var(--night, 0) * 46px) rgba(233, 237, 240, calc(.42 + var(--night, 0) * .42));
     opacity: 0; transform: scale(.965);
-    transform-origin: 40% 52%;                 /* 从终端位展开 */
+    transform-origin: 31% 63%;                 /* 终端矩形几何中心(9-22 评审: 由路径起点28%/50%精确到中心) */
     transition: opacity .28s ease-out, transform .28s ease-out;
     pointer-events: none;
   }
@@ -388,7 +389,7 @@
     white-space: pre-wrap;
   }
   .term-panel .tclose {
-    position: absolute; top: 3%; right: 3.6%;
+    position: absolute; top: 4%; right: 5%;   /* 留白呼吸(9-22 评审: 原3%/3.6%太贴边) */
     font-size: calc(var(--a) * 0.0135); letter-spacing: .2em;
     color: rgba(138, 132, 120, .75); cursor: pointer; user-select: none;
   }
