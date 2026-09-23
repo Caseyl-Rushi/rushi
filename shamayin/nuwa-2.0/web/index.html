@@ -109,14 +109,13 @@
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper);
     border: 1px solid var(--line);
-    /* 时辰墨纱(v0.15): 天暗墙暗, 物不受影响——银河屋的底(心象卡15); JS每分更新变量, 增量极小如自然
-       (性能注 9-22: 变量更新会重绘整面大墙——engine-time 已加旋转中推迟, 避免撞上转盒) */
-    box-shadow: inset 0 0 0 9999px rgba(23, 25, 33, calc((1 - var(--ambient, 1)) * 0.82));
+    /* 时辰墨纱已移至独立子层 .face-veil(9-23 Casey 方案): box-shadow 挂本元素引用 var(--ambient)——
+       变量每分钟一变=本面 4250px 整体失效重绘(含背景+纹理+内容), 旋转中撞上=撕裂/白块主源;
+       子层提升为合成层后变量步进=纯合成器 alpha 更新, 零重绘 */
     backface-visibility: hidden;
     overflow: hidden;
   }
-  .face.front   { transform: translateZ(calc(var(--a) / -2)); }
-  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
+  .face.front   { transform: translateZ(calc(var(--a) / -2)); }  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper); }
@@ -137,6 +136,17 @@
       radial-gradient(ellipse 70% 50% at 50% 90%, rgba(255,253,246,.25) 0%, transparent 70%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-top); }
+
+  /* 时辰墨纱·纱层(9-23 Casey 方案): 独立子层纯色+opacity——变量步进=纯合成器 alpha 更新, 零重绘;
+     首子元素=在背景上、内容下(同 inset shadow 语义: 只暗墙不暗物); 白天 opacity=0 合成器跳过零成本 */
+  .face-veil {
+    position: absolute; inset: 0; pointer-events: none;
+    background: rgb(23, 25, 33);
+    /* 0.75=观感对齐补偿: box-shadow 版实测欠暗(隐含 alpha≈0.64, 大 spread 阴影渲染细节),
+       veil 理论值(0.82)比已验收的夜间观感深——系数对齐后夜间墙亮度与旧版一致(探针 100.7 校准) */
+    opacity: calc((1 - var(--ambient, 1)) * 0.75);
+    will-change: opacity;
+  }
 
   /* 墙内容层(①层平移/缩放作用于此)
      性能(v0.14.5): will-change 只在拖动时启用(.live)——常驻会导致四大层占显存 */
@@ -212,7 +222,8 @@
       变量更新触发 2s 的带模糊文字重绘窗口——步进<1% 瞬变无感, 不值得 2 秒的重绘) */
     animation: breath 6.4s ease-in-out infinite;
     will-change: opacity;   /* 呼吸提升为独立合成小层(9-23 卡顿二轮): 无此, 夜间 text-shadow 的 opacity 动画
-      每帧重光栅化文字区+整面失效; 小层仅数十字节 KB, GPU 合成零重绘 */
+      每帧重光栅化文字区+整面失效; 小层仅数十 KB, GPU 合成零重绘。
+      (Casey 提醒 9-23: 常驻 will-change 若将来 .breath 变大块内容需重评——现在层小, 保留) */
     pointer-events: none;
   }
   .breath span { transition: opacity .6s ease; }
@@ -419,16 +430,21 @@
   .street.grabbing { cursor: grabbing; }
   .street-scroll {
     position: absolute; top: 0; left: 0;
+    transform: translateZ(0);   /* 强制 GPU 合成(9-23 Casey: Edge 下撕裂——3D 变换层降级 CPU 合成时帧内不同步) */
     transition: transform .45s cubic-bezier(0.22, 0.9, 0.3, 1);
   }
   /* will-change 仅拖动期启用(.live 控制)——v0.14.5 纪律: 常驻会永久提升合成层, 全卷 SVG 会吃大量显存(9-22 Casey P1-1) */
   .street-scroll.live { transition: none; will-change: transform; }
   .street-scroll svg { display: block; width: 100%; height: 100%; }
-  /* 时辰墨纱(同墙面公式; 语义: 街道是户外——天黑全暗, 物也入夜.
-     未来夜间灯火(窗/灯)将挂在纱之上的新层, 不做进卷轴里) */
+  /* 时辰墨纱(街道·9-23 同墙面改为纯色+opacity 合成): 户外全暗, 物也入夜;
+     未来夜间灯火挂纱之上的新层 */
   .street-veil {
     position: absolute; inset: 0; pointer-events: none;
-    box-shadow: inset 0 0 0 9999px rgba(23, 25, 33, calc((1 - var(--ambient, 1)) * 0.82));
+    background: rgb(23, 25, 33);
+    /* 全屏小层无大 spread 截断问题: 实测 0.82 理论值即与旧 box-shadow 夜色一致(85.3 基线),
+     与墙面(4250px 大面, 需 0.75 补偿)不同——两处分别校准 */
+    opacity: calc((1 - var(--ambient, 1)) * 0.82);
+    will-change: opacity;
   }
   /* 宣纸纹理(与墙面同源; 在纱之上=纸的质地恒定, 同 v0.15 既定) */
   .street::after {
@@ -566,14 +582,14 @@
 
 <div class="viewport" id="viewport">
   <div class="world" id="world">
-    <div class="face front"><div class="inner">
+    <div class="face front"><div class="face-veil"></div><div class="inner">
       <div class="breath"><span id="breathText">慢慢来，讲心意。</span></div>
       <div class="slipwrap" id="slipwrap" hidden>
         <input id="slipInput" type="text" maxlength="24" placeholder="一句话，落在墙上" autocomplete="off">
         <div class="stamp" id="stamp">落墨</div>
       </div>
     </div></div>
-    <div class="face right"><div class="inner">
+    <div class="face right"><div class="face-veil"></div><div class="inner">
       <div class="name">工作面</div>
       <svg class="paint" viewBox="0 0 4250 4250" preserveAspectRatio="xMidYMid slice">
         <defs>
@@ -610,17 +626,18 @@
     </div>
     </div>
     <div class="face back">
+      <div class="face-veil"></div>
       <div class="inner"><div class="name">阳台面</div></div>   <!-- 内容层: 随 pan/zoom -->
       <div class="horizon" id="horizon"></div>   <!-- 墙固定层: 不随 pan/zoom -->
       <div class="airband" id="airband"></div>
       <div class="horizon-echo" id="hzEcho"></div>
     </div>
-    <div class="face left"><div class="inner">
+    <div class="face left"><div class="face-veil"></div><div class="inner">
       <div class="name">留白角落</div>
       <div class="blankflash" id="blankflash"></div>
     </div></div>
-    <div class="face floor"></div>
-    <div class="face ceiling"><div class="ceilglow" id="ceilGlow"></div></div>
+    <div class="face floor"><div class="face-veil"></div></div>
+    <div class="face ceiling"><div class="face-veil"></div><div class="ceilglow" id="ceilGlow"></div></div>
   </div>
 </div>
 
