@@ -21,16 +21,29 @@
     RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none';
     RSBox.applyWorld(); showDbg();
   } else if (location.hash.indexOf('#perf') === 0) {
-    // 9-23 性能实测锚: 进 room 但**不钉视口**(用真实窗口尺寸) —— 与 #room 的区别正在此;
-    // 4K/全屏下 a 随真实视口走(aF 可被 &a= 覆盖), off= 可单变量关断。用于色块/光栅化实测
+    // 9-23 性能实测锚: room + 真实视口 + **自动旋转** + 键 1-4 实时切 aF —— 同屏同窗连续对比,
+    // 消除"换窗口/换显示器"的混淆变量( Casey 首轮实测: 3 vs 4 同窗对比有效, 1-2 对比被窗口尺寸干扰 )
     RSBox.mode = 'room'; document.body.classList.add('room');
     RSBox.vp.style.transition = 'none'; RSBox.applyWorld();
     var pdbg = document.getElementById('dbg');
-    if (pdbg) {
-      pdbg.textContent = 'a=' + getComputedStyle(document.documentElement).getPropertyValue('--a') +
-        '  dpr=' + (window.devicePixelRatio || 1) + '  ' + (location.hash.split('&').slice(1).join('&') || '');
+    var pvals = [3.32, 2.4, 2.0, 1.6];
+    var pspin = true, pspd = 0.4;
+    function pupd() {
+      if (!pdbg) return;
+      pdbg.textContent = 'aF=' + RS.GEO.aF + '  a=' + getComputedStyle(document.documentElement).getPropertyValue('--a') +
+        '  dpr=' + (window.devicePixelRatio || 1) + '  ' + (pspin ? '旋转中' : '已停') + '   [1-4]切aF [空格]暂停';
       pdbg.style.opacity = 1;
     }
+    pupd();
+    (function ploop() {
+      if (pspin) { RSBox.rotY = RSBox.rotY + pspd; RSBox.applyWorld(); }
+      requestAnimationFrame(ploop);
+    })();
+    document.addEventListener('keydown', function (e) {
+      var i = '1234'.indexOf(e.key);
+      if (i >= 0) { RS.GEO.aF = pvals[i]; if (RSBox.resize) RSBox.resize(); pupd(); }
+      else if (e.key === ' ') { pspin = !pspin; pupd(); e.preventDefault(); }
+    });
   }
   else if (location.hash === '#room') { RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none'; RSBox.applyWorld(); showDbg(); }
   else if (location.hash === '#rot45') { RSBox.mode = 'room'; RSBox.vp.style.transition = 'none'; document.body.classList.add('room'); RSBox.rotY = 45; RSBox.applyWorld(); }

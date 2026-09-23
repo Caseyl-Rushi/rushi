@@ -284,6 +284,7 @@
     world: world, vp: vp,
     P_WALL: function () { return P_WALL; },
     P_ROOM: function () { return P_ROOM; },
+    resize: computeSizes,          // 9-23 性能实测: 动态改 aF 后重算面尺寸(#perf 键切)
     enterRoom: enterRoom
   };
 })();
