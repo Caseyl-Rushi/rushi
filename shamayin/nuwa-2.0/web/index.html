@@ -44,7 +44,7 @@
     --p: 1024px;
     --a: 4250px;
     --stroke: calc(var(--a) * 0.0042);   /* 笔锋线厚: 从基准 a 生(学费25) */
-    --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='11'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");   /* 宣纸纹理: 明度微扰<4%, 不占色 */
+    --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='11'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.044'/%3E%3C/svg%3E");   /* 宣纸纹理: 明度微扰<4%, 不占色。opacity 0.044=原 0.055×层 opacity .8 的等效换算(9-23 性能: 纹理并入背景多重背景, 光栅化时不再单独画一整层) */
     --paper: #edeae2;         /* 月白纸 */
     --paper-side: #e9e5db;    /* 侧墙纸(右/左) */
     --paper-floor: #e6e2d8;
@@ -105,6 +105,7 @@
     top: calc(var(--a) / -2);
     width: var(--a); height: var(--a);
     background:
+      var(--tex),
       radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper);
@@ -116,23 +117,28 @@
     overflow: hidden;
   }
   .face.front   { transform: translateZ(calc(var(--a) / -2)); }  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
+      var(--tex),
       radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper); }
   .face.right   { transform: rotateY(-90deg) translateZ(calc(var(--a) / -2)); background:
+      var(--tex),
       radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-side); }
   .face.left    { transform: rotateY(90deg)  translateZ(calc(var(--a) / -2)); background:
+      var(--tex),
       radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,253,246,.5) 0%, rgba(255,253,246,.15) 60%, transparent 100%),
       var(--paper-side); }   /* 最后一层: 中心更亮——腾空的白纸(留白比别的墙更空) */
   .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background:
+      var(--tex),
       radial-gradient(ellipse 80% 60% at 50% 90%, rgba(255,253,246,.4) 0%, transparent 70%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-floor); }
   .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2)); background:
+      var(--tex),
       radial-gradient(ellipse 70% 50% at 50% 90%, rgba(255,253,246,.25) 0%, transparent 70%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper-top); }
@@ -420,7 +426,8 @@
   /* ═══ 街道长卷 v0.16: 卷轴场景层(入街自右滑入/离街向左收卷; 骨架=尺规笔墨) ═══ */
   .street {
     position: fixed; inset: 0; z-index: 40;
-    background: var(--paper);
+    background-image: var(--tex);
+    background-color: var(--paper);
     transform: translateX(100%);
     transition: transform .55s cubic-bezier(0.25, 0.8, 0.35, 1);
     overflow: hidden; cursor: grab;
@@ -446,28 +453,21 @@
     opacity: calc((1 - var(--ambient, 1)) * 0.82);
     will-change: opacity;
   }
-  /* 宣纸纹理(与墙面同源; 在纱之上=纸的质地恒定, 同 v0.15 既定) */
-  .street::after {
-    content: ''; position: absolute; inset: 0;
-    background-image: var(--tex); pointer-events: none; opacity: .8;
-  }
+  /* 宣纸纹理: 已并入 .street 多重背景(9-23, 同墙面); 语义注: 纹理从"纱之上"移到"最底",
+     夜间纱半透时纸纹被压暗——4% 图案在暗墙无感 */
   /* 码头微光(到岸): 月白; 多码头=每块自持, .hot 标吸附目标(v0.16b) */
   .dock-glow { opacity: 0; transition: opacity .8s ease; }
   .street.docked .dock-glow.hot { opacity: .55; }
   /* 影子微呼吸(与呼吸句同律; 作用域限定在街上——防将来撞名) */
   .street .sfigure { animation: street-sfig 6.4s ease-in-out infinite; }
   @keyframes street-sfig { 0%, 100% { opacity: .62; } 50% { opacity: .88; } }
+  .street-veil {
   /* 街上时收起盒内浮层 */
   body.street-on .caption, body.street-on .dots, body.street-on .hint { opacity: 0; }
 
   /* ═══ 四面轻交互(v0.11) ═══ */
-  /* 宣纸纹理: 纸的质地——普通叠加(2026-09-22 性能: multiply 在大面上合成开销高, 视觉差异极小) */
-  .face::after {
-    content: ''; position: absolute; inset: 0;
-    background-image: var(--tex);
-    pointer-events: none;
-    opacity: .8;
-  }
+  /* 宣纸纹理: 已并入 .face 多重背景首层(9-23 性能: 删除独立 ::after 全尺寸层——光栅化时少画一层;
+     取舍: 纹理从"物上"移到"物下", 物表面失去 <4% 明度微扰, 肉眼无感; 换取每 tile 光栅化提速) */
   /* 工作面 · SVG 运笔(v0.13a): 转身到位自动画出——加载即生成, 生成即运笔(阵元:
      注视中展开)。笔序: 案面(微弧)→左腿→右腿→终端; 墨色成形/天青科技
      pathLength=1 + dashoffset 动画 = 笔沿着路运走 */
