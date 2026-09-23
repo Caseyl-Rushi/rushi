@@ -576,6 +576,14 @@
   .noanim .paint .pr { transform: scaleY(1) !important; }
   .noanim .paint .fade { opacity: 1 !important; }
   .noanim .horizon { transform: scaleX(1); }
+
+  /* ── 单变量关断开关(9-23 性能排障用, 非产品功能; 由 test-harness 解析 off= 加类) ── */
+  html.off-veil .face-veil, html.off-veil .street-veil { display: none; }
+  html.off-tex .face::after, html.off-tex .street::after { display: none; }
+  html.off-svg .paint { display: none; }
+  html.off-chan .trackline, html.off-chan .chtext, html.off-chan .channel { display: none; }
+  html.off-grad .face { background: var(--paper); }
+  html.off-breath .breath { animation: none; }
 </style>
 </head>
 <body>

@@ -50,4 +50,15 @@
       }
     }
   };
+
+  /* ── 单变量关断开关(9-23 性能排障): hash 带 off=veil,tex,svg,chan,grad 时给 html 加类 ──
+     用法: index.html#room&off=veil  —— 一次只关一个, 看哪个开关让色块消失/减轻。
+     (学费53: 性能修复必须单变量+快验证; 此开关是测量工具, 不是产品功能) */
+  (function () {
+    var m = location.hash.match(/off=([a-z,]+)/);
+    if (!m) return;
+    m[1].split(',').forEach(function (k) {
+      if (k) document.documentElement.classList.add('off-' + k);
+    });
+  })();
 })();

@@ -17,9 +17,17 @@ RS.BASE_W = 1280; RS.BASE_H = 800;          // 钉定后的一切推导都从这
 RS.GEO = {
   wallP: 0.8,     // P_WALL = max边×0.8(墙态透视)
   roomP: 0.627,   // P_ROOM = max边×0.627(room 态; 实测标定 v0.9)
-  aF: 3.32,       // --a = max边×3.32(面宽)
+  aF: 3.32,       // --a = max边×3.32(面宽)  ← 9-23 诊断: 4K 下 a=11424px, 光栅化面积爆炸→旋转色块;
+                  //   待用 #room&a= 参数实测"不露边的最小值"后下调
   retF: 0.315     // RET(退役保留, #t 参数扫描锚仍引用)
 };
+
+// 9-23 诊断: --a 系数可被 hash 覆盖(#room&a=2.4) —— 实测光栅化面积/色块的最小安全值
+// (必须在 engine-box 的 computeSizes 前生效——config 最早加载)
+(function () {
+  var am = location.hash.match(/[?&#]a=([0-9.]+)/);
+  if (am) RS.GEO.aF = parseFloat(am[1]);
+})();
 
 RS.TUNE = { S: 0.84, R: 0 };                // room 收缩(实测标定: S=0.84 → 前墙~90%屏)
 

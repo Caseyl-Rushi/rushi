@@ -20,7 +20,19 @@
   if (hm) {
     RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none';
     RSBox.applyWorld(); showDbg();
-  } else if (location.hash === '#room') { RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none'; RSBox.applyWorld(); showDbg(); }
+  } else if (location.hash.indexOf('#perf') === 0) {
+    // 9-23 性能实测锚: 进 room 但**不钉视口**(用真实窗口尺寸) —— 与 #room 的区别正在此;
+    // 4K/全屏下 a 随真实视口走(aF 可被 &a= 覆盖), off= 可单变量关断。用于色块/光栅化实测
+    RSBox.mode = 'room'; document.body.classList.add('room');
+    RSBox.vp.style.transition = 'none'; RSBox.applyWorld();
+    var pdbg = document.getElementById('dbg');
+    if (pdbg) {
+      pdbg.textContent = 'a=' + getComputedStyle(document.documentElement).getPropertyValue('--a') +
+        '  dpr=' + (window.devicePixelRatio || 1) + '  ' + (location.hash.split('&').slice(1).join('&') || '');
+      pdbg.style.opacity = 1;
+    }
+  }
+  else if (location.hash === '#room') { RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none'; RSBox.applyWorld(); showDbg(); }
   else if (location.hash === '#rot45') { RSBox.mode = 'room'; RSBox.vp.style.transition = 'none'; document.body.classList.add('room'); RSBox.rotY = 45; RSBox.applyWorld(); }
   else if (location.hash === '#rot90') { RSBox.mode = 'room'; RSBox.vp.style.transition = 'none'; document.body.classList.add('room'); RSBox.rotY = 90; RSBox.applyWorld(); }
   else if (location.hash.indexOf('#drawdesk') === 0) {
