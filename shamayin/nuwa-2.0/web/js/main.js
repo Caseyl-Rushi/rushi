@@ -21,23 +21,34 @@
     RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none';
     RSBox.applyWorld(); showDbg();
   } else if (location.hash.indexOf('#hitprobe') === 0) {
-    // 9-24 悬停链路自检: 转到工作面→运笔→模拟 mousemove 到终端屏幕坐标→断言 termhover 挂上
+    // 9-24 终端链路自检(真机同源公式): 转工作面→运笔→用"SVG世界坐标×缩放k×投影projS"算
+    // 终端真实屏幕位 → mousemove 断言 termhover → tap 断言面板。结果画大色块(绿=通/红=断)供截图判读
     RSBox.rotY = 90; RSBox.applyWorld();
     setTimeout(function () {
       RSPaint.paintFace(1);
       setTimeout(function () {
-        // 终端墙坐标(1625.5,2356) → 屏幕坐标(反推 wallXY; 初始 pan=0 zoom=1, projS 请求实测)
-        var a2 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a')) / 2;
+        var a = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a'));
+        var k = a / 4250, Pp = RSBox.P_WALL(), projS = Pp / (Pp + a / 2);
         var cx = RS.TESTPIN ? RS.BASE_W / 2 : window.innerWidth / 2;
         var cy = RS.TESTPIN ? RS.BASE_H / 2 : window.innerHeight / 2;
-        var sx = 1625.5 - a2 + cx, sy = 2356 - a2 + cy;
+        var sx = (1625.5 - 2125) * k * projS + cx, sy = (2356 - 2125) * k * projS + cy;
         document.dispatchEvent(new MouseEvent('mousemove', { clientX: sx, clientY: sy, bubbles: true }));
         setTimeout(function () {
           var on = document.documentElement.classList.contains('termhover');
           var hit = window.RSTerminal ? RSTerminal.hitTest(sx, sy) : 'noFn';
-          var pt = RSContract.wallXY(sx, sy, 1);
-          RSTest.report('hitprobe', (on ? 'ON' : 'OFF') + '.hit=' + hit + '.wx=' + pt.x.toFixed(0) + '.wy=' + pt.y.toFixed(0), on && hit === true);
-        }, 120);
+          RSTerminal.tap(1, sx, sy);
+          setTimeout(function () {
+            var pl = document.getElementById('termPanel');
+            var opened = !!(pl && !pl.hidden && pl.classList.contains('open'));
+            var pass = on && hit === true && opened;
+            RSTest.report('hitprobe', 'sx=' + sx.toFixed(0) + '.sy=' + sy.toFixed(0) + '.hover=' + on + '.hit=' + hit + '.panel=' + opened, pass);
+            var blk = document.createElement('div');
+            blk.style.cssText = 'position:fixed;left:0;top:0;width:240px;height:100px;z-index:99999;background:' + (pass ? '#2e7d32' : '#b23a2e');
+            blk.textContent = pass ? 'PASS' : 'FAIL';
+            blk.style.color = '#fff'; blk.style.font = 'bold 28px sans-serif'; blk.style.textAlign = 'center'; blk.style.lineHeight = '100px';
+            document.body.appendChild(blk);
+          }, 500);
+        }, 150);
       }, 2600);
     }, 150);
   } else if (location.hash.indexOf('#perf') === 0) {
@@ -94,13 +105,15 @@
         RSStore.saveDiary('今早的风很轻，像谁在慢慢说话。');
         RSStore.saveDiary('把一件小事做完了，心定了一点。');
       }
-      // 走真实点击链路(与 engine-box 单击等价): 终端中心墙坐标→屏幕坐标→RSTerminal.tap
+      // 走真实点击链路(与 engine-box 单击等价): 终端中心【世界坐标→面坐标(×k)→屏幕坐标】→RSTerminal.tap
+      // 9-24 修: 世界坐标(4250)与面坐标存在缩放 k=a/4250——原式直接拿世界坐标当屏幕反推, 仅 a=4250 时成立
       var aNow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a'));
       var pNow = RSBox.P_WALL();
       var s2 = pNow / (pNow + aNow / 2);
+      var k2 = aNow / 4250;
       var cx2 = RS.TESTPIN ? RS.BASE_W / 2 : window.innerWidth / 2;
       var cy2 = RS.TESTPIN ? RS.BASE_H / 2 : window.innerHeight / 2;
-      RSTerminal.tap(1, cx2 + (1625.5 - aNow / 2) * s2, cy2 + (2356 - aNow / 2) * s2);
+      RSTerminal.tap(1, cx2 + (1625.5 - 2125) * k2 * s2, cy2 + (2356 - 2125) * k2 * s2);
       var n = RSTerminal.isOpen() ? 1 : 0;
       RSTest.report('terminal', n, n > 0);
       // 落款全链路自检(仅 #diary): 填字→点落款→验存档; 任何一环断则面板红脸

@@ -8,8 +8,25 @@
    ═══════════════════════════════════════════════════════════ */
 (function () {
   const DESK = 1;                             // 工作面
-  // 终端命中区(墙坐标, 含余量): SVG 矩形 1535..1716 x 2086..2626
-  const HIT = { x0: 1500, x1: 1755, y0: 2040, y1: 2670 };
+  // 终端命中区——以 SVG 世界坐标(4250 系)定义: 矩形 1535..1716 x 2086..2626 含余量
+  // 9-24 修(终端点不到真因): 面尺寸 a 与 SVG 世界(4250)存在等比缩放 k=a/4250(slice cover),
+  //   wallXY 返回的是"面坐标", 需按 k 换算后比对——仅当 a=4250(旧基准视口 1280)时二者才重合;
+  //   视口变大(如 1912 → a=5354)后命中区错位 26%, 终端永远点不中、悬停不亮
+  const HIT_W = { x0: 1500, x1: 1755, y0: 2040, y1: 2670 };
+  const WORLD = 4250, WC = 2125;              // 世界尺寸与中心
+
+  function getA() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a')) || WORLD; }
+  function hitArea() {                        // 世界坐标 → 面坐标(运行时)
+    const a = getA(), k = a / WORLD, half = a / 2;
+    return {
+      x0: (HIT_W.x0 - WC) * k + half, x1: (HIT_W.x1 - WC) * k + half,
+      y0: (HIT_W.y0 - WC) * k + half, y1: (HIT_W.y1 - WC) * k + half
+    };
+  }
+  function inHit(pt) {
+    const h = hitArea();
+    return pt.x >= h.x0 && pt.x <= h.x1 && pt.y >= h.y0 && pt.y <= h.y1;
+  }
 
   const panel = document.getElementById('termPanel');
   const input = document.getElementById('diaryInput');
@@ -61,15 +78,13 @@
     tap: function (i, sx, sy) {
       if (i !== DESK) return;
       if (open) { close(); return; }   // 面板内的点到不了这里(引擎 onPanel 已拦截); 剩余=面内空点: 收
-      const pt = RSContract.wallXY(sx, sy, DESK);
-      if (pt.x >= HIT.x0 && pt.x <= HIT.x1 && pt.y >= HIT.y0 && pt.y <= HIT.y1) openPanel();
+      if (inHit(RSContract.wallXY(sx, sy, DESK))) openPanel();
     },
-    /* 悬停监测(9-24 ①C): 屏幕点是否在终端命中区(计入 pan/zoom) —— engine-box 的 mousemove 调用,
+    /* 悬停监测(9-24 ①C): 屏幕点是否在终端命中区(计入 pan/zoom 与世界缩放) —— engine-box 的 mousemove 调用,
        命中时给 html 挂 .termhover(线亮一档+光标 pointer); 不用 CSS hover: preserve-viewport 下不可靠 */
     hitTest: function (sx, sy) {
       if (open || (window.RSBox && RSBox.mode !== 'wall')) return false;
-      const pt = RSContract.wallXY(sx, sy, DESK);
-      return pt.x >= HIT.x0 && pt.x <= HIT.x1 && pt.y >= HIT.y0 && pt.y <= HIT.y1;
+      return inHit(RSContract.wallXY(sx, sy, DESK));
     },
     isOpen: function () { return open; },
     open: openPanel,        // 测试锚用

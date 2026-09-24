@@ -723,7 +723,8 @@
         var pt = RSContract.wallXY(cx, cy, 1);
         row('屏心→墙坐标', 'wx=' + pt.x.toFixed(0) + ' wy=' + pt.y.toFixed(0) + (pt.x > 0 && pt.x < a && pt.y > 0 && pt.y < a ? ' ' + G() : ' ' + B('面外')));
         var st = RSBox.wstate[1];
-        var sx = (1625.5 - a / 2 + st.x) * st.s + cx, sy = (2356 - a / 2 + st.y) * st.s + cy;
+        var k = a / 4250, Pp = RSBox.P_WALL(), projS = Pp / (Pp + a / 2);
+        var sx = (((1625.5 - 2125) * k) * st.s + st.x) * projS + cx, sy = (((2356 - 2125) * k) * st.s + st.y) * projS + cy;
         var hit = RSTerminal.hitTest ? RSTerminal.hitTest(sx, sy) : null;
         row('hitTest(终端位)', hit === true ? G() + ' (' + sx.toFixed(0) + ',' + sy.toFixed(0) + ')' : B('hit=' + hit));
         var term = document.querySelector('.paint .term');
