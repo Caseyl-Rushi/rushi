@@ -503,14 +503,15 @@
   /* 终端待机微光(9-24 回看反馈 ①: 入口无揭示——Casey 只偶然打开过一次):
      运笔画完(.drawn)后, 终端矩形内叠一层极淡月白呼吸——"它在待机, 等你";
      几何发光(填充非滤镜), 呼吸幅度小, 无滤镜无重绘风险 */
-  .paint .termglow { fill: rgba(216, 230, 240, .06); opacity: 0; }
-  .paint.drawn .termglow { animation: termGlow 6.4s ease-in-out infinite; }
+  .paint .termglow { fill: rgba(216, 230, 240, .16); opacity: 0; }
+  .paint path.drawn ~ .termglow, .paint.drawn .termglow { animation: termGlow 6.4s ease-in-out infinite; }
+  /* 注: .drawn 加在各 path 上(engine-paint), ~ 兄弟选择器: 终端线画完(.term.drawn)后微光启动
   @keyframes termGlow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   /* 悬停增强(9-24 ①C): JS 动态监测命中区, 挂 html.termhover 时线亮一档+光标 pointer */
   html.termhover .paint .term {
     stroke: rgba(216, 230, 240, .98);
   }
-  html.termhover .viewport { cursor: pointer; }   /* 悬停命中区: 光标提示可点 */
+  html.termhover .viewport, html.termhover .viewport * { cursor: pointer !important; }   /* 悬停命中区: 光标提示可点(!important: 压过基础 grab 与 street/grabbing 的竞争) */
   /* 看墙模式(9-24 ②): 双击进入/退出——凑近看墙细节; 进入后光标 grab, 平移可用; 物在墙上, 默认固定 */
   html.viewmode .viewport { cursor: grab; }
   html.viewmode .viewport.grabbing { cursor: grabbing; }

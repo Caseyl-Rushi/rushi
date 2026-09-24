@@ -20,6 +20,26 @@
   if (hm) {
     RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none';
     RSBox.applyWorld(); showDbg();
+  } else if (location.hash.indexOf('#hitprobe') === 0) {
+    // 9-24 悬停链路自检: 转到工作面→运笔→模拟 mousemove 到终端屏幕坐标→断言 termhover 挂上
+    RSBox.rotY = 90; RSBox.applyWorld();
+    setTimeout(function () {
+      RSPaint.paintFace(1);
+      setTimeout(function () {
+        // 终端墙坐标(1625.5,2356) → 屏幕坐标(反推 wallXY; 初始 pan=0 zoom=1, projS 请求实测)
+        var a2 = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a')) / 2;
+        var cx = RS.TESTPIN ? RS.BASE_W / 2 : window.innerWidth / 2;
+        var cy = RS.TESTPIN ? RS.BASE_H / 2 : window.innerHeight / 2;
+        var sx = 1625.5 - a2 + cx, sy = 2356 - a2 + cy;
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: sx, clientY: sy, bubbles: true }));
+        setTimeout(function () {
+          var on = document.documentElement.classList.contains('termhover');
+          var hit = window.RSTerminal ? RSTerminal.hitTest(sx, sy) : 'noFn';
+          var pt = RSContract.wallXY(sx, sy, 1);
+          RSTest.report('hitprobe', (on ? 'ON' : 'OFF') + '.hit=' + hit + '.wx=' + pt.x.toFixed(0) + '.wy=' + pt.y.toFixed(0), on && hit === true);
+        }, 120);
+      }, 2600);
+    }, 150);
   } else if (location.hash.indexOf('#perf') === 0) {
     // 9-23 性能实测锚: room + 真实视口 + **自动旋转** + 键 1-4 实时切 aF —— 同屏同窗连续对比,
     // 消除"换窗口/换显示器"的混淆变量( Casey 首轮实测: 3 vs 4 同窗对比有效, 1-2 对比被窗口尺寸干扰 )
