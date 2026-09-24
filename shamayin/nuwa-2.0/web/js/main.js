@@ -20,6 +20,58 @@
   if (hm) {
     RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none';
     RSBox.applyWorld(); showDbg();
+  } else if (location.hash.indexOf('#panelprobe') === 0) {
+    // 9-24 面板交互自检(常驻): 开面板 → **按真实 target** 派发点击(面板内) → 断言不关 → 文本框可聚焦 → 落款入档
+    // (学费: document.dispatchEvent 的 target 是 document, 与真实点击不同——探针必须按 elementFromPoint 派发)
+    RSBox.rotY = 90; RSBox.applyWorld();
+    setTimeout(function () {
+      RSPaint.paintFace(1);
+      setTimeout(function () {
+        var a = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--a'));
+        var k = a / 4250, Pp = RSBox.P_WALL(), projS = Pp / (Pp + a / 2);
+        var cx = RS.TESTPIN ? RS.BASE_W / 2 : window.innerWidth / 2;
+        var cy = RS.TESTPIN ? RS.BASE_H / 2 : window.innerHeight / 2;
+        var sx = (1625.5 - 2125) * k * projS + cx, sy = (2356 - 2125) * k * projS + cy;
+        function fire(x, y, type) {
+          var t = document.elementFromPoint(x, y) || document;
+          t.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, button: 0 }));
+        }
+        var log = [];
+        RSTerminal.tap(1, sx, sy);
+        var pl = document.getElementById('termPanel');
+        setTimeout(function () {
+          log.push('open1=' + !!pl.classList.contains('open'));
+          // 面板内点击(真实 target)
+          var r = pl.getBoundingClientRect();
+          var pcx = r.left + r.width * 0.5, pcy = r.top + r.height * 0.2;   // 面板上部(非文本框)
+          fire(pcx, pcy, 'mousedown'); fire(pcx, pcy, 'mouseup'); fire(pcx, pcy, 'click');
+          setTimeout(function () {
+            log.push('open2=' + !!pl.classList.contains('open'));
+            // 文本框: 点击 → 聚焦 → 输入 → 落款
+            var ta = document.getElementById('diaryInput');
+            var tr = ta.getBoundingClientRect();
+            var tcx = tr.left + tr.width / 2, tcy = tr.top + tr.height / 2;
+            fire(tcx, tcy, 'mousedown'); fire(tcx, tcy, 'mouseup');
+            ta.focus();
+            log.push('focus=' + (document.activeElement === ta));
+            ta.value = '自检一句，看它落款。';
+            var before = RSStore.loadDiary().length;
+            document.getElementById('diarySave').click();
+            setTimeout(function () {
+              var after = RSStore.loadDiary().length;
+              log.push('saved=' + (after === before + 1) + '(' + before + '→' + after + ')');
+              log.push('open3=' + !!pl.classList.contains('open'));
+              var pass = pl.classList.contains('open') && document.activeElement === ta && after === before + 1;
+              RSTest.report('panelprobe', log.join(' '), pass);
+              var blk = document.createElement('div');
+              blk.style.cssText = 'position:fixed;left:0;top:0;right:0;z-index:99999;background:' + (pass ? '#2e7d32' : '#b23a2e') + ';color:#fff;font:14px monospace;padding:10px';
+              blk.textContent = (pass ? 'PASS ' : 'FAIL ') + log.join('  ');
+              document.body.appendChild(blk);
+            }, 400);
+          }, 500);
+        }, 500);
+      }, 2600);
+    }, 150);
   } else if (location.hash.indexOf('#hitprobe') === 0) {
     // 9-24 终端链路自检(真机同源公式): 转工作面→运笔→用"SVG世界坐标×缩放k×投影projS"算
     // 终端真实屏幕位 → mousemove 断言 termhover → tap 断言面板。结果画大色块(绿=通/红=断)供截图判读

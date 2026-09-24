@@ -113,7 +113,9 @@
        变量每分钟一变=本面 4250px 整体失效重绘(含背景+纹理+内容), 旋转中撞上=撕裂/白块主源;
        子层提升为合成层后变量步进=纯合成器 alpha 更新, 零重绘 */
     backface-visibility: hidden;
-    overflow: hidden;
+    /* ⚠ overflow:hidden 已移除(9-24 破案): 3D 变换元素上的 overflow 裁剪会整个破坏其子树的命中测试 */
+    /* (elementFromPoint/elementsFromPoint 只返回 .viewport, 面板/输入框均不可点——终端"能开不能用"的真因, 自 v0.15 存在);
+       clip-path / contain / 内层裁剪均不能替代。内容溢出面外的部分落在屏幕之外(面投影 a×projS 恒大于视口), 无需裁剪 */
   }
   .face.front   { transform: translateZ(calc(var(--a) / -2)); }  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
