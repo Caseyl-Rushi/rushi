@@ -500,6 +500,20 @@
        月白线本身即星光(心象卡13)。严禁在此元素加 opacity 动画(SVG 子元素动画无法提升合成器,
        曾致夜间旋转卡顿+白块——9-22 报障); 呼吸留给将来的独立光晕层 */
   }
+  /* 终端待机微光(9-24 回看反馈 ①: 入口无揭示——Casey 只偶然打开过一次):
+     运笔画完(.drawn)后, 终端矩形内叠一层极淡月白呼吸——"它在待机, 等你";
+     几何发光(填充非滤镜), 呼吸幅度小, 无滤镜无重绘风险 */
+  .paint .termglow { fill: rgba(216, 230, 240, .06); opacity: 0; }
+  .paint.drawn .termglow { animation: termGlow 6.4s ease-in-out infinite; }
+  @keyframes termGlow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+  /* 悬停增强(9-24 ①C): JS 动态监测命中区, 挂 html.termhover 时线亮一档+光标 pointer */
+  html.termhover .paint .term {
+    stroke: rgba(216, 230, 240, .98);
+  }
+  html.termhover .viewport { cursor: pointer; }   /* 悬停命中区: 光标提示可点 */
+  /* 看墙模式(9-24 ②): 双击进入/退出——凑近看墙细节; 进入后光标 grab, 平移可用; 物在墙上, 默认固定 */
+  html.viewmode .viewport { cursor: grab; }
+  html.viewmode .viewport.grabbing { cursor: grabbing; }
   /* .drawn 仅作状态标记(墙名让位/探针识别); 运笔动画由 JS 内联驱动(学费33) */
   /* 变宽笔(v0.13c): d 由 JS 按提按关键帧实时生成(双轨闭合填充); mask 白线揭示运笔 */
   .paint .vw { fill: rgba(58,59,62,.66); filter: drop-shadow(0 0 29 rgba(58,59,62,.16)); }
@@ -616,6 +630,7 @@
         <rect class="pr leg" x="1416" y="2654" width="124" height="535" rx="62" fill="url(#cyl)" data-dur="180"/>
         <rect class="pr leg" x="2760" y="2654" width="124" height="535" rx="62" fill="url(#cyl)" data-dur="220"/>
         <path class="pk term" pathLength="1" data-dur="340" data-delay="60" d="M 1535 2086 h 181 v 540 h -181 z"/>
+        <rect class="termglow" x="1536" y="2087" width="179" height="538"/>
         <!-- 茶盏: 案上第一件器物(人间烟火); 坐在案面上(x2395处案面y≈2680, 碗底2699沉线19) -->
         <path class="pk ink" pathLength="1" data-dur="180" style="stroke-width:32" d="M 2328 2604 Q 2395 2588 2462 2604"/>
         <path class="pk ink" pathLength="1" data-dur="260" d="M 2345 2608 Q 2395 2790 2445 2608"/>

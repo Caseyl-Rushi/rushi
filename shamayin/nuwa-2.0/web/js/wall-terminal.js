@@ -64,6 +64,13 @@
       const pt = RSContract.wallXY(sx, sy, DESK);
       if (pt.x >= HIT.x0 && pt.x <= HIT.x1 && pt.y >= HIT.y0 && pt.y <= HIT.y1) openPanel();
     },
+    /* 悬停监测(9-24 ①C): 屏幕点是否在终端命中区(计入 pan/zoom) —— engine-box 的 mousemove 调用,
+       命中时给 html 挂 .termhover(线亮一档+光标 pointer); 不用 CSS hover: preserve-viewport 下不可靠 */
+    hitTest: function (sx, sy) {
+      if (open || (window.RSBox && RSBox.mode !== 'wall')) return false;
+      const pt = RSContract.wallXY(sx, sy, DESK);
+      return pt.x >= HIT.x0 && pt.x <= HIT.x1 && pt.y >= HIT.y0 && pt.y <= HIT.y1;
+    },
     isOpen: function () { return open; },
     open: openPanel,        // 测试锚用
     close: close

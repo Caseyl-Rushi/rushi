@@ -34,6 +34,7 @@
   let holdTimer = null, moved = false;
   let startX = 0, startY = 0, lastX = 0, lastY = 0, lastT = 0, vel = 0;
   let pinchD = 0, onSlipTarget = false, onPanel = false;   // 签内/终端面板内: 不转盒不平移不叩
+  let viewmode = false;   // 看墙模式(9-24 回看反馈 ②: 双击进入/退出——普通拖动不再平移墙, 物是固定的)
   let T_S = RS.TUNE.S, T_R = RS.TUNE.R;
 
   const wstate = [{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1},{x:0,y:0,s:1}];
@@ -76,6 +77,7 @@
   function enterRoom() {
     if (mode === 'room' || busy) return;
     if (RSContract.slipOpen) RSContract.closeSlip();   // 墙外推了, 签无所依附即收
+    if (viewmode) { viewmode = false; document.documentElement.classList.remove('viewmode'); }   // 看墙模式不跨场景(9-24)
     mode = 'room';
     document.body.classList.add('room');
     world.classList.add('anim');
@@ -127,6 +129,13 @@
   }
 
   function onMove(e) {
+    if (!down && !viewmode && e.type === 'mousemove') {   // 悬停监测(未按下时): 终端命中区 → 光标/线亮
+      if (window.RSTerminal && RSTerminal.hitTest && idxOf() === 1) {
+        document.documentElement.classList.toggle('termhover', !!RSTerminal.hitTest(e.clientX, e.clientY));
+      } else if (document.documentElement.classList.contains('termhover')) {
+        document.documentElement.classList.remove('termhover');
+      }
+    }
     if (!down || busy) return;
     if (e.touches && e.touches.length === 2) { clearTimeout(holdTimer); return; }
     const p = e.touches ? e.touches[0] : e;
@@ -138,13 +147,15 @@
         moved = true;
         inners[idxOf()].classList.add('live');
       }
-      if (moved) {
+      if (moved && viewmode) {                    // 看墙模式内才平移(9-24 ②: 物固定, 凑近看须双击进入)
         const i = idxOf();
         const st = wstate[i];
         const lim = Math.max(window.innerWidth, window.innerHeight) * 0.35;
         st.x = Math.max(-lim, Math.min(lim, st.x + (p.clientX - lastX)));
         st.y = Math.max(-lim, Math.min(lim, st.y + (p.clientY - lastY)));
         applyInner(i, true);
+        lastX = p.clientX; lastY = p.clientY;
+      } else if (moved) {                         // 非看墙模式: 拖动不动墙(手势空转, 不平移)
         lastX = p.clientX; lastY = p.clientY;
       }
       return;
@@ -177,7 +188,17 @@
     if (now - lastTap.t < 300 && Math.hypot(p.clientX - lastTap.x, p.clientY - lastTap.y) < 40) {
       clearTimeout(tapTimer);
       lastTap.t = 0;
-      RSFaces.respond(idxOf(), p.clientX, p.clientY);   // 四面共用叩壁, 各自回应
+      if (mode === 'wall' && (idxOf() === 1 || idxOf() === 3)) {   // 看墙模式双击切换(9-24 ②): 仅工作面/留白
+        viewmode = !viewmode;
+        document.documentElement.classList.toggle('viewmode', viewmode);
+        if (!viewmode) {                                           // 退出: 平移归零回正(物回原位)
+          const st = wstate[idxOf()];
+          st.x = 0; st.y = 0;
+          applyInner(idxOf(), false);
+        }
+        return;
+      }
+      RSFaces.respond(idxOf(), p.clientX, p.clientY);   // 其余面: 四面共用叩壁, 各自回应
     } else {
       if (RSContract.slipOpen) RSContract.closeSlip();   // 点签外: 缘尽则收
       lastTap = { x: p.clientX, y: p.clientY, t: now };
