@@ -131,14 +131,13 @@
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,253,246,.5) 0%, rgba(255,253,246,.15) 60%, transparent 100%),
       var(--paper-side); }   /* 最后一层: 中心更亮——腾空的白纸(留白比别的墙更空) */
-  .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2)); background:
-      radial-gradient(ellipse 80% 60% at 50% 90%, rgba(255,253,246,.4) 0%, transparent 70%),
-      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
-      var(--paper-floor); }
-  .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2)); background:
-      radial-gradient(ellipse 70% 50% at 50% 90%, rgba(255,253,246,.25) 0%, transparent 70%),
-      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
-      var(--paper-top); }
+  .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2));
+    background: rgb(233, 229, 219);   /* 纯色单层(9-28 夜间竖纹根治第一步: tile 接缝无内容可错位; 
+       渐变+纹理多层在核显高 DPR 合成下, tile 边界产生 30px 暗纹——Casey 三张截图实测 86-90 vs 墙 113) */
+  }
+  .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2));
+    background: rgb(236, 233, 224);   /* 纯色单层(同 floor; 顶面常被裁切, 视觉损失极小) */
+  }
 
   /* 时辰墨纱·纱层(9-23 Casey 方案): 独立子层纯色+opacity——变量步进=纯合成器 alpha 更新, 零重绘;
      首子元素=在背景上、内容下(同 inset shadow 语义: 只暗墙不暗物); 白天 opacity=0 合成器跳过零成本 */
