@@ -79,7 +79,10 @@
     document.querySelector('.face.back'),
     document.querySelector('.face.left')
   ];
-  const FACE_BASE = [0, 90, 180, -90];   // 各面自身朝向基准(front 转到 rotY=0 时正对相机)
+  const FACE_BASE = [0, -90, 180, 90];   // 各面正对所需 world rotY 的相反数(9-28 修正: right/left 符号曾写反——
+                                         // 事实链: idxOf(rotY/90) 是既有映射, rotY=90 正对工作面(.face.right) →
+                                         // right 基准 = -90; 反号会导致 rotY=90 时工作面被误判背对而隐藏,
+                                         // 露出相邻留白角落白纸=Casey 真机"工作面内容丢失"真因)
   function cullFaces() {
     // 只在 room 模式剔除(多面同时可见才需要); wall 模式正对单面, 全显——
     // 收紧动机: 剔除逻辑理论上对任意 rotY 正确, 但它引入了新的可见性状态,
