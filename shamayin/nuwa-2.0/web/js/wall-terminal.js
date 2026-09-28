@@ -38,7 +38,7 @@
   /* v0.16d 完整迁移(9-28 下午重试): 开合迁入 RSPanel 状态机(可打断/同步落定——上午失败根因= rAF 异步加类,
      已修为与 RS.reveal 同构的强制 reflow); 开= reveal 曲线(果厂 ×1.5 慢), 收= soft-close(纸被轻轻放下) */
   const machine = new RSPanel.Panel(panel, {
-    openDur: 630, closeDur: 460,
+    openDur: 900, closeDur: 750,   /* 与 CSS 过渡同步(9-28 手感: 0.28s→0.9s/0.75s——慢世界的从容) */
     onOpen: function () { renderList(); },
     onClose: function () { input.blur(); }
   });

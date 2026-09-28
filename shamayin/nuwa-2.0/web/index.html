@@ -380,7 +380,10 @@
       0 0 calc(70px + var(--night, 0) * 130px) calc(14px + var(--night, 0) * 46px) rgba(233, 237, 240, calc(.42 + var(--night, 0) * .42));
     opacity: 0; transform: scale(.965);
     transform-origin: 31% 63%;                 /* 终端矩形几何中心(9-22 评审: 由路径起点28%/50%精确到中心) */
-    transition: opacity .28s ease-out, transform .28s ease-out;
+    /* v0.16d 手感(9-28 Casey: 原0.28s太快/无感): 换果厂曲线+如是节奏——
+       开=reveal(appleEase 0.25,0.8,0.35,1 ×1.5慢≈0.9s 浮出), 收=soft-close(paperWind≈0.75s 纸放下);
+       时长与 transitions.js 目录对应(wall-terminal 状态机 openDur/closeDur 同步), 曲线单一事实源 */
+    transition: opacity .9s cubic-bezier(.25, .8, .35, 1), transform .9s cubic-bezier(.25, .8, .35, 1);
     pointer-events: none;
   }
   .term-panel.open { opacity: 1; transform: scale(1); pointer-events: auto; }
