@@ -39,6 +39,11 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 
 ## 环境笔记（OpenClaw exec / Windows）
 
+### 无头截图稳定配方（2026-09-28 重大发现）
+- **headless Edge 截图必须加 `--run-all-compositor-stages-before-draw`**——vtb 模式下截图飘忽（同代码一跑 PASS 一跑零产出）的根治；不加时早期碰巧能跑，后期必飘。
+- 截图前若连日多次跑：先清残留进程（Get-CimInstance Win32_Process, filter msedge + CommandLine 匹配 'Users\Public\ep_' 或 'headless=new'），否则资源堆积导致起不来。
+- 单次跑串行 + Start-Sleep 3-4s + 独立 user-data-dir（ep_vNN_x）；不要并发截图（会互踩）。
+
 ### 控制台编码与中文输出（2026-09-22）
 - exec 的 PowerShell 默认 `[Console]::OutputEncoding` = CP936：git 等程序输出的 UTF-8 中文**显示乱码**（字节本身无问题——曾用 node `execFileSync` 字节级验证）。
 - 需要看中文输出的命令，前置一句：`[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()`

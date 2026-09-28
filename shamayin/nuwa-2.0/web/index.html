@@ -117,7 +117,8 @@
     /* (elementFromPoint/elementsFromPoint 只返回 .viewport, 面板/输入框均不可点——终端"能开不能用"的真因, 自 v0.15 存在);
        clip-path / contain / 内层裁剪均不能替代。内容溢出面外的部分落在屏幕之外(面投影 a×projS 恒大于视口), 无需裁剪 */
   }
-  .face.front   { transform: translateZ(calc(var(--a) / -2)); }  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
+  .face.front { transform: translateZ(calc(var(--a) / -2)); }
+  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
       radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
       radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
       var(--paper); }
@@ -386,6 +387,9 @@
     transition: opacity .9s cubic-bezier(.25, .8, .35, 1), transform .9s cubic-bezier(.25, .8, .35, 1);
     pointer-events: none;
   }
+  /* 收合时长用类切换(9-28 Casey 评审方案 2: CSS 保留所有权, JS 只切类——单一事实源在 CSS 内自洽,
+     不靠 JS 内联覆盖的隐形契约): 收=soft-close 纸风 0.75s */
+  .term-panel.closing { transition: opacity .75s cubic-bezier(.22, .68, .32, 1), transform .75s cubic-bezier(.22, .68, .32, 1); }
   .term-panel.open { opacity: 1; transform: scale(1); pointer-events: auto; }
   .term-panel .tabs { display: flex; gap: .9em; font-size: calc(var(--a) * 0.0165); letter-spacing: .3em; margin-bottom: 2.6%; }
   .term-panel .tab { padding-bottom: 14px; }
@@ -510,14 +514,16 @@
      运笔画完(.drawn)后, 终端矩形内叠一层极淡月白呼吸——"它在待机, 等你";
      几何发光(填充非滤镜), 呼吸幅度小, 无滤镜无重绘风险 */
   .paint .termglow { fill: rgba(216, 230, 240, .16); opacity: 0; }
-  .paint path.drawn ~ .termglow, .paint.drawn .termglow { animation: termGlow 6.4s ease-in-out infinite; }
-  /* 注: .drawn 加在各 path 上(engine-paint), ~ 兄弟选择器: 终端线画完(.term.drawn)后微光启动
-  @keyframes termGlow { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+  .paint path.term.drawn ~ .termglow, .paint.drawn .termglow { animation: termGlow 6.4s ease-in-out infinite; }
+  /* 注: .drawn 加在各 path 上(engine-paint), ~ 兄弟选择器: 终端线画完(.term.drawn)后微光启动 */
+  @keyframes termGlow { 0%, 100% { opacity: .5; } 50% { opacity: .1; } }
+  /* (9-28 Casey 评审: 原注释块未闭合吞掉 @keyframes——微光自 9-24 起从未生效, 静默失效无报错;
+     呼吸幅度同时改为 .1↔.5: 待机的克制, 呼吸感在但不抢戏——若真机仍嫌亮再降底色) */
   /* 悬停增强(9-24 ①C): JS 动态监测命中区, 挂 html.termhover 时线亮一档+光标 pointer */
   html.termhover .paint .term {
     stroke: rgba(216, 230, 240, .98);
   }
-  html.termhover .viewport, html.termhover .viewport * { cursor: pointer !important; }   /* 悬停命中区: 光标提示可点(!important: 压过基础 grab 与 street/grabbing 的竞争) */
+  html.termhover .viewport:not(.grabbing), html.termhover .viewport:not(.grabbing) * { cursor: pointer !important; }   /* 悬停命中区: 光标提示可点(!important 压过基础 grab; :not(.grabbing) 拖动优先于悬停提示——9-28 Casey 评审) */
   /* 看墙模式(9-24 ②): 双击进入/退出——凑近看墙细节; 进入后光标 grab, 平移可用; 物在墙上, 默认固定 */
   html.viewmode .viewport { cursor: grab; }
   html.viewmode .viewport.grabbing { cursor: grabbing; }

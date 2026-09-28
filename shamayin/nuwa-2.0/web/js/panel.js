@@ -29,6 +29,7 @@
     var self = this;
     try { if (window.__panelDbg) window.__panelDbg.push('open:st=' + this.state + '→opening hidden=' + this.el.hidden); } catch (err) {}
     this.state = 'opening';
+    this.el.classList.remove('closing');   // 打断清理: 收合类不残留(防影响下一轮开合曲线; 9-28 评审)
     if (this.el.hidden) { this.el.hidden = false; }
     void this.el.offsetWidth;
     this.el.classList.add('open');
@@ -51,9 +52,10 @@
     if (this.anim) this.anim.cancel();
     var self = this;
     this.state = 'closing';
+    this.el.classList.add('closing');    // 收合曲线由 CSS .closing 类持有(单一事实源; 9-28 Casey 评审方案 2)
     this.el.classList.remove('open');
     if (instant) { this._setClosed(); return; }
-    var dur = this.opts.closeDur || 420;
+    var dur = this.opts.closeDur || 750;
     this.anim = RSTrans.track(function (t) {
       if (t >= 1) self._setClosed();
     }, dur);
@@ -63,6 +65,7 @@
     this.state = 'closed';
     this.anim = null;
     this.el.hidden = true;
+    this.el.classList.remove('closing');   // 清收合类(下轮开合从干净状态起)
     if (this.onClose) this.onClose();
   };
 
