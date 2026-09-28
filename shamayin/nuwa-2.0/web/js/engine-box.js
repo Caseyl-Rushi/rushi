@@ -81,11 +81,15 @@
   ];
   const FACE_BASE = [0, 90, 180, -90];   // 各面自身朝向基准(front 转到 rotY=0 时正对相机)
   function cullFaces() {
+    // 只在 room 模式剔除(多面同时可见才需要); wall 模式正对单面, 全显——
+    // 收紧动机: 剔除逻辑理论上对任意 rotY 正确, 但它引入了新的可见性状态,
+    // Casey 真机报"契约壁内容丢失"时 headless 全过——把新机制限定在必需场景, 排除而外因素(9-28)
+    const cull = mode === 'room' && !busy;
     for (let k = 0; k < 4; k++) {
       let ang = (FACE_BASE[k] + rotY) % 360;
       if (ang > 180) ang -= 360;
       if (ang < -180) ang += 360;
-      const back = Math.abs(ang) > 90;
+      const back = cull && Math.abs(ang) > 90;
       const el = FACE_EL[k];
       if (el) el.style.visibility = back ? 'hidden' : 'visible';
     }
