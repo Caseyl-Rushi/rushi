@@ -63,6 +63,32 @@
       world.style.transform = wt;
       lastWT = wt;
     }
+    cullFaces();
+  }
+
+  /* ── 面剔除(9-28 全屏色块复发修正): 每面法线在相机系的角度 = (面基准角 + rotY) 归一到 (-180,180],
+     |角| > 90° 即背对相机 → visibility:hidden——彻底退出光栅与合成(纹理都不占),
+     全屏旋转时实际活着的面从 6 → 2~3, 光栅总量 -50%+。
+     注: floor/ceiling(俯仰面)绕 Y 轴转时法线永不为正对, 但透视下边缘仍可见, 不剔除仅在其
+     进入视野边缘时保留; 简化处理: 只按 rotY 剔 4 面墙, floor/ceiling 常驻(它们无重内容, 光栅小)。
+     机构照游戏引擎背面剔除(frustum/backface culling) ── 但用 visibility 而非 display,
+     避免 DOM 重排。 */
+  const FACE_EL = [
+    document.querySelector('.face.front'),
+    document.querySelector('.face.right'),
+    document.querySelector('.face.back'),
+    document.querySelector('.face.left')
+  ];
+  const FACE_BASE = [0, 90, 180, -90];   // 各面自身朝向基准(front 转到 rotY=0 时正对相机)
+  function cullFaces() {
+    for (let k = 0; k < 4; k++) {
+      let ang = (FACE_BASE[k] + rotY) % 360;
+      if (ang > 180) ang -= 360;
+      if (ang < -180) ang += 360;
+      const back = Math.abs(ang) > 90;
+      const el = FACE_EL[k];
+      if (el) el.style.visibility = back ? 'hidden' : 'visible';
+    }
   }
 
   function setFace(i) {
