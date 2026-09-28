@@ -1,4 +1,4 @@
-/* ═══════════════════════════════════════════════════════════
+﻿/* ═══════════════════════════════════════════════════════════
    wall-terminal.js — 全息终端 v1(v0.15)
    点击案台终端 → 月白面板展开(墙固定层: 不随内容平移缩放——9-22 评审修订):
      日记 = 写/落款/回看(上限100, 存 RSStore)
@@ -34,6 +34,12 @@
   const listEl = document.getElementById('diaryList');
   const closeBtn = document.getElementById('termClose');
   let open = false;
+
+  // v0.16d 最小接线(9-28): 保留旧开合逻辑(RS.reveal 显隐纪律——验证过),
+  // 只从 panel.js 状态机借 Esc 统一收合; 完整迁移待三场景迁移后一并验证
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && open) close();
+  });
 
   function renderList() {
     const items = RSStore.loadDiary();

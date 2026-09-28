@@ -62,11 +62,28 @@
               log.push('saved=' + (after === before + 1) + '(' + before + '→' + after + ')');
               log.push('open3=' + !!pl.classList.contains('open'));
               var pass = pl.classList.contains('open') && document.activeElement === ta && after === before + 1;
+              var A = pl.classList.contains('open'), B = document.activeElement === ta, C = after === before + 1;
+              log.push('A_open=' + A + ' B_focus=' + B + ' C_saved=' + C + ' activeEl=' + (document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : 'null') + ' before=' + before + ' after=' + after);
+              // 色块编码: 左=A_open 中=B_focus 右=C_saved (绿=真 红=假), 200px 大块
+              [['sqA', A, 0, 200], ['sqB', B, 200, 400], ['sqC', C, 400, 600]].forEach(function (q) {
+                var sq = document.createElement('div');
+                sq.id = q[0];
+                sq.style.cssText = 'position:fixed;top:' + (pass ? 60 : 120) + 'px;left:' + q[2] + 'px;width:' + q[3] + 'px;height:160px;z-index:99998;background:' + (q[1] ? '#2e7d32' : '#b23a2e');
+                document.body.appendChild(sq);
+              });
               RSTest.report('panelprobe', log.join(' '), pass);
               var blk = document.createElement('div');
               blk.style.cssText = 'position:fixed;left:0;top:0;right:0;z-index:99999;background:' + (pass ? '#2e7d32' : '#b23a2e') + ';color:#fff;font:14px monospace;padding:10px';
               blk.textContent = (pass ? 'PASS ' : 'FAIL ') + log.join('  ');
               document.body.appendChild(blk);
+              /* biglog-v1 */
+              // 大字逐行版: 每条 log 一行, 颜色由 pass 决定
+              var big = document.createElement('div');
+              big.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:' + (pass ? '#2e7d32' : '#b23a2e') + ';color:#fff;font:bold 18px monospace;padding:14px;white-space:pre;line-height:1.6';
+              big.textContent = (pass ? 'PASS ' : 'FAIL ') + log.join('\n');
+              document.body.appendChild(big);
+              document.title = (pass ? 'PASS ' : 'FAIL ') + log.join(' ');
+              var dg0 = document.getElementById('dbg'); if (dg0) { dg0.textContent = document.title; dg0.style.opacity = 1; }
             }, 400);
           }, 500);
         }, 500);
