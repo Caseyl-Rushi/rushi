@@ -436,7 +436,8 @@
   .street-scroll {
     position: absolute; top: 0; left: 0;
     transform: translateZ(0);   /* 强制 GPU 合成(9-23 Casey: Edge 下撕裂——3D 变换层降级 CPU 合成时帧内不同步) */
-    transition: transform .45s cubic-bezier(0.22, 0.9, 0.3, 1);
+    /* v0.16d(9-28): 吸附/回弹接果厂曲线——settle=appleSpring(轻过冲落定, 慢世界×1.5≈0.72s), 与 transitions.js 目录同源; 拖动态(.live)仍无过渡(跟手) */
+    transition: transform .72s cubic-bezier(.5, 1.2, .35, 1);
   }
   /* will-change 仅拖动期启用(.live 控制)——v0.14.5 纪律: 常驻会永久提升合成层, 全卷 SVG 会吃大量显存(9-22 Casey P1-1) */
   .street-scroll.live { transition: none; will-change: transform; }
