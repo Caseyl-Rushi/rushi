@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>如是可用技术全景 — 优劣对比</title>
+<style>
+  :root { --paper:#edeae2; --ink:#3a3b3e; --dim:#8a8478; --line:rgba(93,127,150,.4); --zhu:#b23a2e; --tq:#5d7f96; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--paper); color:var(--ink); font-family:"Songti SC","Noto Serif SC",serif; line-height:1.85; padding:5vh 5vw; }
+  .doc { max-width:920px; margin:0 auto; }
+  h1 { font-size:24px; letter-spacing:.2em; margin-bottom:6px; }
+  .meta { color:var(--dim); font-size:13px; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:24px; }
+  h2 { font-size:17px; margin:32px 0 10px; letter-spacing:.14em; }
+  h2::before { content:''; display:inline-block; width:8px; height:8px; background:var(--zhu); margin-right:10px; vertical-align:1px; }
+  p { margin:9px 0; font-size:15px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:13.5px; }
+  th,td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { background:#f3f0e9; white-space:nowrap; }
+  .note { border-left:3px solid var(--tq); background:rgba(93,127,150,.06); padding:11px 16px; margin:14px 0; font-size:14px; }
+  .r { color:var(--zhu); font-weight:600; }
+  .g { color:#2e7d32; font-weight:600; }
+  b.t { color:var(--tq); }
+  .colophon { margin-top:44px; padding-top:14px; border-top:1px solid var(--line); color:var(--dim); font-size:12.5px; letter-spacing:.06em; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>如是可用技术全景</h1>
+  <div class="meta">2026-09-28 深夜 · 应 Casey「把能为如是服务的技术都找出来，作优劣比较」· 检索核实于 2026-09</div>
+
+  <h2>一、先说结论：不需要推倒重来</h2>
+  <p>两件事要分开：<b>渲染方式</b>（怎么把画面画出来）确实要换，这周已经裁决；但<b>资产与逻辑层</b>（墙面的 SVG 内容、运笔引擎、街道长卷、时间系统、契约壁、终端、全部设计语言）是干净的、与渲染无关的——它们不是"被推倒"的对象，而是<b>搬到新地基上的家当</b>。真正的重写只发生在"投影层"，约占现有代码的两成。</p>
+
+  <h2>二、候选技术全景（六条路线）</h2>
+  <table>
+    <tr><th>路线</th><th>是什么</th><th>优</th><th>劣</th><th>对如是的判定</th></tr>
+    <tr>
+      <td><b class="t">① Canvas 2D + 全景烘焙</b></td>
+      <td>墙面预画成位图，canvas 拼贴投影（街景地图/VR 看房的做法；今晚 POC 验过管线）</td>
+      <td class="g">零依赖零构建；file:// 直开；封装 App 后最稳；性能余量极大（烘焙图千像素级，主流机器轻松满帧）；现有资产几乎全保留</td>
+      <td class="r">透视是"贴照片"，不是真 3D（对如是够用——房间永远是房间）；需要写投影代码（已验证可写）</td>
+      <td><b>近期最优。原型到封装一路通用</b></td>
+    </tr>
+    <tr>
+      <td><b class="t">② PixiJS（WebGL 渲染库）</b></td>
+      <td>网页游戏界最流行的 2D 渲染库，GPU 加速的精灵/滤镜/遮罩</td>
+      <td class="g">性能强（万级精灵）；成熟文档社区；比裸 WebGL 便宜一个量级的开发成本；npm 引入即可</td>
+      <td class="r">引入依赖与构建链（与"file:// 直开"冲突，需打包）；对我们的规模是高射炮（我们每帧只有百来个元素）</td>
+      <td><b>备选</b>——若将来元素数暴涨再上，届时也是平移</td>
+    </tr>
+    <tr>
+      <td><b class="t">③ Three.js（WebGL 3D）</b></td>
+      <td>浏览器 3D 的事实标准库</td>
+      <td class="g">真 3D：将来"星球层"若要真空间，它是正解；全景贴图也是它的拿手戏</td>
+      <td class="r">依赖+构建；3D 概念成本（相机/材质/场景图）；对我们的"一个房间"仍是牛刀</td>
+      <td><b>远期备选</b>——星球层（大卷）时代的候选</td>
+    </tr>
+    <tr>
+      <td><b class="t">④ Godot Web 导出</b></td>
+      <td>完整游戏引擎，导出网页版（Casey 偏好其可视化编辑器——已试过街角场景）</td>
+      <td class="g">编辑器体验最好（拖拽/时间轴）；完整引擎能力一次到位；开源免费</td>
+      <td class="r">web 导出包 30MB+（如是的轻资产哲学冲突）；移动端浏览器加载慢；运行时内存高；"网页打开即入"的轻盈感消失；引擎绑定=放弃 file:// 直开</td>
+      <td><b>不推荐作 web 载体</b>；若将来做桌面/App 版本，Godot 是首选引擎</td>
+    </tr>
+    <tr>
+      <td><b class="t">⑤ Unity/Unreal Web</b></td>
+      <td>重型商业引擎的 web 导出</td>
+      <td class="g">工业级能力上限</td>
+      <td class="r">包体更重（50-100MB+）；与如是体量、哲学、成本全面不匹配</td>
+      <td><b>排除</b></td>
+    </tr>
+    <tr>
+      <td><b class="t">⑥ 纯 CSS/HTML 强化版</b></td>
+      <td>现状路线的极限优化（继续省层/降尺寸）</td>
+      <td class="g">零改动成本</td>
+      <td class="r">已用尽（剔除/纯色/系数全贴下限）；tile 竖纹是架构固有；性能余量永远紧</td>
+      <td><b>已裁决放弃</b>（9-28 评估报告）</td>
+    </tr>
+  </table>
+
+  <h2>三、按如是的三层空间对号入座</h2>
+  <table>
+    <tr><th>层</th><th>近期（原型→封装）</th><th>远期（世界变大时）</th></tr>
+    <tr><td><b>阳台</b>（房间）</td><td>① Canvas 全景烘焙</td><td>同左（房间永远是房间，不需要升级）</td></tr>
+    <tr><td><b>街道</b>（长卷）</td><td><b>维持现状</b>——纯 2D 横卷，本就没有 3D 病，性能健康</td><td>元素过万时 → ② PixiJS</td></tr>
+    <tr><td><b>星球</b>（大卷·未建）</td><td>—</td><td>③ Three.js（真空间感）或 ② ——到时按需选</td></tr>
+  </table>
+
+  <h2>四、判定汇总</h4>
+  <p><b>主路线：① Canvas 2D + 全景烘焙</b>——它同时满足施工宪法三条：画面干净（烘焙图即设计稿，构图恒定）、手感顺滑（主流机器余量十倍以上）、借现有公开技术（街景/VR 同源，无黑科技）。且它是六条路里唯一"file:// 直开 + 封装 App 双兼容"的。</p>
+  <p><b>次选：② PixiJS</b>——如果①在某个环节证明不够（目前看不出），升级路径平滑。</p>
+  <p><b>Godot 的正确位置</b>：不做 web 载体，但保留为"将来原生 App/桌面版"的引擎候选—— Casey 对其编辑器的偏好记录在案，届时是它 vs 封装 WebView 的对比。</p>
+
+  <div class="note"><b>待 Casey 拍板</b>：主路线 ① 确认后，全景屋正式动工（内容从现有 SVG 完整烘焙——上一轮教训：不递毛坯）。</div>
+
+  <div class="colophon">检索来源：gessa.ai 浏览器引擎对比 2026 · engineranked.com PlayCanvas vs Godot · superpowers-html5.com HTML5 引擎综述 · cinevva.com WebGPU vs WebGL 2026 · 项目自身：v0.14-v0.16 工程实践 + 9-28 渲染架构评估</div>
+</div>
+</body>
+</html>
