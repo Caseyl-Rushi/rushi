@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>渲染架构评估 — 当前做法是否值得</title>
+<style>
+  :root { --paper:#edeae2; --ink:#3a3b3e; --dim:#8a8478; --line:rgba(93,127,150,.4); --zhu:#b23a2e; --tq:#5d7f96; }
+  body { background:var(--paper); color:var(--ink); font-family:"Songti SC","Noto Serif SC",serif; line-height:1.9; padding:6vh 6vw; }
+  .doc { max-width:820px; margin:0 auto; }
+  h1 { font-size:24px; letter-spacing:.2em; margin-bottom:6px; }
+  .meta { color:var(--dim); font-size:13.5px; border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:28px; }
+  h2 { font-size:18px; margin:38px 0 12px; letter-spacing:.15em; }
+  h2::before { content:''; display:inline-block; width:9px; height:9px; background:var(--zhu); margin-right:12px; vertical-align:1px; }
+  p { margin:10px 0; font-size:15.5px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14.5px; }
+  th,td { border:1px solid var(--line); padding:8px 12px; text-align:left; vertical-align:top; }
+  th { background:#f3f0e9; white-space:nowrap; }
+  .note { border-left:3px solid var(--tq); background:rgba(93,127,150,.06); padding:12px 18px; margin:16px 0; font-size:14.5px; }
+  code { font-family:Consolas,monospace; background:#f3f0e9; padding:1px 6px; border:1px solid var(--line); font-size:13.5px; }
+  b.t { color:var(--tq); }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>渲染架构评估</h1>
+  <div class="meta">2026-09-28 夜 · 应 Casey 三问（本末倒置？iPhone 对照？方式错了？）· 结论：换投影仪，不换胶片</div>
+
+  <h2>一、当前做法的真实账单</h2>
+  <p>全屏 + 150% 缩放（DPR 1.5）下，每面墙约 5376×5376 物理像素、多层纹理（渐变+纱+内容+纸纹），单面纹理约 115MB，六面合计数百 MB；旋转时<b>每一帧</b>都要对全部可见面做透视重采样——每秒约一百亿次像素采样的量级。Intel 核显的带宽预算被吃掉一半以上，卡顿与竖纹（光栅瓦片接缝错位）都是这份账单的利息。</p>
+  <p><b>视觉产出：一张纸，几条墨线。渲染成本：约等于一个 3D 游戏。</b>这就是 Casey 说的"本末倒置"的技术形态。</p>
+
+  <h2>二、iPhone 对照为什么成立</h2>
+  <p>手机上的 3D 界面/游戏流畅，不是因为手机 GPU 更强（它远弱于这台笔记本的核显），而是因为它们用<b>成熟的渲染方式</b>：墙面预烘焙成一张小纹理（1024² 级），运行时 GPU 只做"变换这张照片"的廉价运算——成本约为我们的 1/20。而我们让浏览器<code>CSS 3D</code>每帧从头重画整栋房子（多层 DOM × 巨型纹理 × 透视重采样）。Casey 的直觉正确：问题不在硬件，不在代码细节，在<b>处理方式</b>。</p>
+
+  <h2>三、功与过（诚实版）</h2>
+  <table>
+    <tr><th>当前架构（CSS 3D 六面体）</th><th>评定</th></tr>
+    <tr><td>16 天从零走到"房间+街道+终端可用"，设计语言（纸/墨/时辰/慢）全部验证——快速原型的脚手架</td><td><b class="t">功</b>：值得。胶片（墙面内容引擎、SVG 运笔、全部素材）100% 保留</td></tr>
+    <tr><td>本周色块/竖纹/构图漂移/命中失效连发，每次补丁药效递减——aF 临界线、tile 接缝、坐标系耦合全是架构固有</td><td><b class="t">过</b>：作为永久地基不合格。三天来我在架构内打补丁不愿上浮，是判断失误</td></tr>
+  </table>
+
+  <h2>四、三条路</h2>
+  <table>
+    <tr><th>路</th><th>做法</th><th>成本</th><th>判定</th></tr>
+    <tr><td>A 继续修补</td><td>在 CSS 3D 内继续省（已用尽：剔除/纯色/面系数全贴下限）</td><td>零新投入</td><td>收益递减，放弃</td></tr>
+    <tr><td><b class="t">B 混合渲染（推荐）</b></td><td>平时（95% 时间）：纯 2D 墙面——正对的那面墙就是一个平面页面，清晰、零 3D 成本；转盒（过渡态）：canvas 用预烘焙的墙面小图自绘透视（条带法），几百像素宽的小纹理，任何机器都跑得动</td><td>约 2-3 天</td><td><b>最优解</b>：卡顿/竖纹/构图三病同治</td></tr>
+    <tr><td>C WebGL 房间</td><td>真 3D 引擎渲染</td><td>1 周+，加依赖</td><td>杀鸡用牛刀，留给将来世界变大时</td></tr>
+  </table>
+
+  <h2>五、B 路如何同时治好构图</h2>
+  <p>2D 墙面可以固定在<b>设计坐标系</b>（如 1600×1000 的设计画布，按窗口等比缩放居中）——构图由设计定，不再随窗口尺寸漂移。这几天"画面脱离几何构图要求"的根源（面尺寸系数耦合视口）被连根拔掉。Casey 验收过的 v0.14-v0.16 构图比例可以精确回归。</p>
+
+  <h2>六、本质一句话</h2>
+  <p>我们要照搬的"现成手段"就是这个：<b>所有成熟产品的做法——把静态内容预画成照片，运行时只做廉价变换；而不是让浏览器每帧重画整栋房子。</b>换的是投影仪，胶片不动：墙面内容、运笔、时辰、街道、终端全部原样保留。</p>
+
+  <div class="note">待 Casey 拍板：选 B 后出详细动工论述（墙面分层清单：哪些进预烘焙、哪些留动态浮层）。</div>
+</div>
+</body>
+</html>
