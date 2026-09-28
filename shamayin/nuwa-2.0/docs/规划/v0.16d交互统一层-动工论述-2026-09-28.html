@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>v0.16d 交互统一层 — 动工论述</title>
+<style>
+  :root {
+    --paper: #edeae2; --paper-top: #f3f0e9; --ink: #3a3b3e; --dim: #8a8478;
+    --line: rgba(93,127,150,.4); --zhu: #b23a2e; --tianqing: #5d7f96;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--paper); color: var(--ink); font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; line-height: 1.85; padding: 6vh 6vw; }
+  .doc { max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 26px; letter-spacing: .22em; font-weight: 600; margin-bottom: 6px; }
+  .meta { color: var(--dim); font-size: 13.5px; letter-spacing: .12em; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 30px; }
+  h2 { font-size: 18px; letter-spacing: .18em; margin: 42px 0 12px; font-weight: 600; }
+  h2::before { content: ''; display: inline-block; width: 9px; height: 9px; background: var(--zhu); margin-right: 12px; vertical-align: 1px; }
+  p { margin: 10px 0; font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--paper-top); font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 13.5px; }
+  code { background: var(--paper-top); padding: 1px 6px; border: 1px solid var(--line); }
+  .note { border-left: 3px solid var(--tianqing); background: rgba(93,127,150,.06); padding: 12px 18px; margin: 16px 0; font-size: 14.5px; }
+  .phi { color: var(--zhu); }
+  b.t { color: var(--tianqing); }
+  ul { margin: 10px 0 10px 1.6em; }
+  li { margin: 5px 0; font-size: 15px; }
+  .colophon { margin-top: 52px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>v0.16d 交互统一层</h1>
+  <div class="meta">动工论述 · 2026-09-28 · 品质基准「果里果气」（Casey 定词 9-27）· 待批后动工</div>
+
+  <h2>一、为什么：这五天教会我们的事</h2>
+  <p>v0.15→v0.16c 的全部交互问题——终端"能开不能用"（v0.15 埋下的 overflow 命中失效）、坐标系错位（视口≠1280 即点不中）、面板状态散装（点哪都关）、手势互相踩（拖动误触转盒）——<b>没有一个是"如是思想"的问题，全是交互基础设施的问题</b>。创造力预算的分配是反的：80% 花在别人已解决好的机构上，20% 才花在如是独有的东西上。</p>
+  <p>v0.16d 只做一件事：<b>把交互地基一次性抽干净，此后所有新功能不再趟浑水。</b>做完全部迁移后，v0.17「街道有人」直接往上盖，不再碰任何手势/面板/命中层。</p>
+
+  <h2>二、借什么：机构照果厂，脾气照如是</h2>
+  <p>iOS 手感的本质不是快，是<b>确定性</b>——指哪到哪、从不夺走控制权、中断可逆、反馈从不缺席。这套机构是几千工程年的公共财富，照搬机构不丢人；但节奏参数是如是自己的：慢世界需要的是"慢慢地动，但从不失约"，不是玻璃的脆，是纸的稳。</p>
+
+  <h2>三、四件套（全部照成熟范本写，无发明）</h2>
+  <table>
+    <tr><th>模块</th><th>做什么</th><th>范本</th><th>替换掉的现状</th></tr>
+    <tr><td><b class="t">gesture.js</b></td><td>统一手势识别器：tap / 双击 / 长按 / 拖拽 / 双指缩放；一次识别多场景分发；阈值与曲线参数化</td><td>iOS UIGestureRecognizer 架构（识别器彼此独立、可同时激活）</td><td>engine-box / engine-street / wall-contract 各自的散装 mousedown/touch 监听</td></tr>
+    <tr><td><b class="t">panel.js</b></td><td>面板状态机：closed→opening→open→closing，<b>任意时刻可打断</b>；键盘 Esc 统一；面板内事件不再外泄</td><td>iOS 交互式转场（interactive transitions）</td><td>终端面板/签的散装 open/close + onPanel 手工判定（点哪都关的病根）</td></tr>
+    <tr><td><b class="t">transitions.js</b></td><td>转场目录：reveal（浮出）/ slide（卷动）/ settle（吸附）/ soft-close（收合）四种，曲线形状照果厂（起手快收尾缓），时长照如是（默认 ×1.5 慢）；全部可中断续接</td><td>Apple 缓动曲线家族 + View Transitions API（Edge 原生，渐进增强）</td><td>各处自写的 transition CSS/JS</td></tr>
+    <tr><td><b class="t">hittest.js</b></td><td>统一命中路由：一个点落下，先问面板层→再问场景层→最后到墙体；穿透规则一处定义</td><td>系统 hit-testing 层级</td><td>各引擎手工判定（overflow 命中失效那类坑的根治）</td></tr>
+  </table>
+
+  <h2>四、迁移范围（本轮动的地方）</h2>
+  <ul>
+    <li><b>房间</b>（engine-box）：拖动转盒/看墙模式双击/单击路由 → gesture.js + hittest.js</li>
+    <li><b>街道</b>（engine-street）：滑卷动量/码头吸附/拉出收卷 → gesture.js（动量物理保留，接入识别器）</li>
+    <li><b>终端面板 + 签</b>（wall-terminal / wall-contract 面板部分）：开合/打断/Esc → panel.js + transitions.js</li>
+    <li><b>不动</b>：运笔引擎（一次性动画，非交互）、时间系统、街道内容、建筑格位</li>
+  </ul>
+
+  <h2>五、「果里果气清单」（验收标准，逐项可测）</h2>
+  <table>
+    <tr><th>#</th><th>标准</th><th>测法</th></tr>
+    <tr><td>1</td><td><b>指哪到哪</b>：按下后 &lt;100ms 内画面开始响应（第一帧就动）</td><td>探针：dispatchEvent 计时</td></tr>
+    <tr><td>2</td><td><b>从不夺走控制权</b>：任何动画进行中，手势一抓即停（转盒中可抓、面板展开中可反向）</td><td>真机手测 + 状态断言</td></tr>
+    <tr><td>3</td><td><b>中断可逆</b>：取消即回弹，无跳变无闪帧</td><td>真机手测</td></tr>
+    <tr><td>4</td><td><b>反馈零缺席</b>：hover / 按压 / 禁用全状态；每个可交互物有"它知道你在看它"的回应</td><td>CSS 状态完备性检查</td></tr>
+    <tr><td>5</td><td><b>曲线果味</b>：起手快收尾缓的物理感（参数化，如是默认慢 ×1.5）</td><td>录帧检查缓动形状</td></tr>
+    <tr><td>6</td><td><b>回归全绿</b>：全部既有锚（terminal/diary/street×3/cycle/panelprobe/hitprobe/blank/write）不退化</td><td>headless 全套</td></tr>
+  </table>
+
+  <h2>六、顺序与回滚</h2>
+  <p>按依赖顺序：<b>hittest → gesture → panel → transitions → 三场景迁移</b>。每步一 commit，任何一步回归红即回滚该步（学费 53：单变量、快验证、快回滚）。预估全天完成；若迁移中发现未知深坑，优先保「房间+终端」可用，街道迁移可拆到明天。</p>
+
+  <h2>七、边界（不做）</h2>
+  <p>NPC（v0.17）、贴皮、内容差异化、封装、gitee 瘦身、cron 修复——一概不动。</p>
+
+  <div class="note"><b>待 Casey 批：</b>回复"开工"即动工；对四件套范围或验收表有增删，先说再动。</div>
+
+  <div class="colophon">依据：9-27 夜谈（借机构/果里果气/明天开工）· 学费 44-53 · 纪律清单 16 条 · v0.16c 全部交互教训</div>
+</div>
+</body>
+</html>
