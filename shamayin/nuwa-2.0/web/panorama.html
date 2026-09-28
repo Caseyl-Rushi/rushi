@@ -87,7 +87,8 @@
    动态: 契约壁轨道呼吸句(条带层) + 终端微光 + 时辰墨纱
    手势: 拖动/动量/弹簧归位 + tap 反投影命中(终端/留白)
    ══════════════════════════════════════════════════════════════ */
-const qs = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+// 参数解析: 优先 search(?still/yaw=90), 其次 hash(#still)——Edge headless 对 hash 有怪癖(9-29)
+const qs = new URLSearchParams(location.search.slice(1) || location.hash.slice(1));
 const STILL = qs.has('still') || qs.has('time');   // headless 静帧模式
 const BAKE = 2048, N = 4, WORLD = 4250, K = BAKE / WORLD;
 const FOV = Math.PI / 3;                            // 60° 视场
@@ -302,9 +303,10 @@ function draw(now) {
     ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
     ctx.restore();
   }
-  requestAnimationFrame(draw);
-  frames++;
-  if (now - ft0 > 600) { fpsV = frames * 1000 / (now - ft0); frames = 0; ft0 = now;
+  
+  if (!STILL) requestAnimationFrame(draw);
+  if (!STILL) frames++;
+  if (!STILL && now - ft0 > 600) { fpsV = frames * 1000 / (now - ft0); frames = 0; ft0 = now;
     hud.textContent = '全景屋 v1 · ' + fpsV.toFixed(0) + ' fps · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2) + (STILL ? ' · STILL' : '');
   }
 }
@@ -320,13 +322,16 @@ function projOf(wi, wx, wy) {
   const sh = H * VCOVER * persp, sy0 = (H - sh)/2;
   return { x, y: sy0 + wy / WORLD * sh, wi };
 }
-requestAnimationFrame(draw);
-if (STILL) { drawTracks(0); }
+
+if (STILL) {
+  drawTracks(0);
+  try { draw(performance.now()); } catch (e) { /* 静帧渲染兜底 */ }
+}
 
 /* ── 时辰钟: 每分钟对一次 ── */
 function tickTime() { ambient = ambientAt(nowH());
   document.documentElement.style.setProperty('--ambient', ambient.toFixed(3)); }
-tickTime(); if (!STILL) setInterval(tickTime, 60000);
+tickTime();
 
 /* ══ 手势: tap/drag 区分 + 动量 + 弹簧归位 ══ */
 let downX = 0, downY = 0, downT = 0, lastX = 0, moved = false;
@@ -351,7 +356,7 @@ function onUp(x, y) {
   if (!moved && performance.now() - downT < 420) { tap(x, y); return; }
   (function glide() {
     vyaw *= .94; yaw += vyaw * 16.7;
-    if (Math.abs(vyaw) > .00002) anim = requestAnimationFrame(glide);
+    if (Math.abs(vyaw) > .00002) setTimeout(glide, 16.7);
     else snapBack();
   })();
 }
@@ -360,7 +365,7 @@ function snapBack() {
   (function spring() {
     const d = (target - yaw) * .14;
     yaw += d;
-    if (Math.abs(d) > .0004) anim = requestAnimationFrame(spring);
+    if (Math.abs(d) > .0004) setTimeout(spring, 16.7);
   })();
 }
 function tap(x, y) {
@@ -370,7 +375,8 @@ function tap(x, y) {
   }
   if (h.wi === 3) {                                   // 留白角落: 一闪(留白的回应)
     veil.style.transition = 'none'; veil.style.background = 'rgba(255,252,244,.5)';
-    setTimeout(() => { veil.style.transition = ''; tickTime(); }, 90);
+    setTimeout(() => { veil.style.transition = ''; tickTime();
+if (STILL) { draw(performance.now()); hud.textContent = '全景屋 v1 · 静帧 · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2); } }, 90);
   }
 }
 cv.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
