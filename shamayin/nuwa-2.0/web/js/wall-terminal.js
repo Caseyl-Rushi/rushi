@@ -35,10 +35,12 @@
   const closeBtn = document.getElementById('termClose');
   let open = false;
 
-  // v0.16d 最小接线(9-28): 保留旧开合逻辑(RS.reveal 显隐纪律——验证过),
-  // 只从 panel.js 状态机借 Esc 统一收合; 完整迁移待三场景迁移后一并验证
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && open) close();
+  /* v0.16d 完整迁移(9-28 下午重试): 开合迁入 RSPanel 状态机(可打断/同步落定——上午失败根因= rAF 异步加类,
+     已修为与 RS.reveal 同构的强制 reflow); 开= reveal 曲线(果厂 ×1.5 慢), 收= soft-close(纸被轻轻放下) */
+  const machine = new RSPanel.Panel(panel, {
+    openDur: 630, closeDur: 460,
+    onOpen: function () { renderList(); },
+    onClose: function () { input.blur(); }
   });
 
   function renderList() {
@@ -53,18 +55,16 @@
   }
 
   function openPanel() {
-    if (open) return;
+    if (machine.isOpen()) return;
     open = true;
     renderList();
-    RS.reveal(panel, 'open');   // 显隐纪律: hidden→落定→加类(RS.reveal, 9-22 凝练)
+    machine.open();
   }
 
   function close() {
-    if (!open) return;
+    if (!machine.isOpen()) return;
     open = false;
-    panel.classList.remove('open');
-    input.blur();
-    setTimeout(function () { if (!open) panel.hidden = true; }, 320);
+    machine.close();
   }
 
   function save() {

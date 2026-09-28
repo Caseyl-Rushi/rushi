@@ -27,15 +27,15 @@
     if (this.state === 'open') return;
     if (this.anim) this.anim.cancel();          // 反向打断: closing 中可再展
     var self = this;
+    try { if (window.__panelDbg) window.__panelDbg.push('open:st=' + this.state + '→opening hidden=' + this.el.hidden); } catch (err) {}
     this.state = 'opening';
     if (this.el.hidden) { this.el.hidden = false; }
-    // 下一帧加 .open 类, 让 CSS 过渡接管(显隐纪律: hidden→落定→加类)
-    requestAnimationFrame(function () {
-      self.el.classList.add('open');
-    });
+    void this.el.offsetWidth;
+    this.el.classList.add('open');
+    try { if (window.__panelDbg) window.__panelDbg.push('open:class+ hidden=' + this.el.hidden + ' cls=' + this.el.className); } catch (err) {}
     if (instant) { this._setOpen(); return; }
     var dur = this.opts.openDur || 520;
-    this.anim = RSTrans.track(function (t) {    // 计时器仅用于状态落定; 视觉由 CSS 过渡
+    this.anim = RSTrans.track(function (t) {
       if (t >= 1) self._setOpen();
     }, dur);
   };

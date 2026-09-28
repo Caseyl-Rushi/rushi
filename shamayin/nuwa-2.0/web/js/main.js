@@ -21,6 +21,7 @@
     RSBox.mode = 'room'; document.body.classList.add('room'); RSBox.vp.style.transition = 'none';
     RSBox.applyWorld(); showDbg();
   } else if (location.hash.indexOf('#panelprobe') === 0) {
+    window.__panelDbg = [];   // 状态机探针账本(9-28 下午: 面板迁移 FAIL 二次排查)
     // 9-24 面板交互自检(常驻): 开面板 → **按真实 target** 派发点击(面板内) → 断言不关 → 文本框可聚焦 → 落款入档
     // (学费: document.dispatchEvent 的 target 是 document, 与真实点击不同——探针必须按 elementFromPoint 派发)
     RSBox.rotY = 90; RSBox.applyWorld();
@@ -64,8 +65,10 @@
               var pass = pl.classList.contains('open') && document.activeElement === ta && after === before + 1;
               var A = pl.classList.contains('open'), B = document.activeElement === ta, C = after === before + 1;
               log.push('A_open=' + A + ' B_focus=' + B + ' C_saved=' + C + ' activeEl=' + (document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : 'null') + ' before=' + before + ' after=' + after);
-              // 色块编码: 左=A_open 中=B_focus 右=C_saved (绿=真 红=假), 200px 大块
-              [['sqA', A, 0, 200], ['sqB', B, 200, 400], ['sqC', C, 400, 600]].forEach(function (q) {
+              log.push('machineDbg=' + JSON.stringify(window.__panelDbg || []));
+              // 色块编码: 左=A_open 中=B_focus 右=C_saved 第四=D_状态机走到加类(绿=走到)
+              var D = (window.__panelDbg || []).some(function (l) { return l.indexOf('open:class+') >= 0; });
+              [['sqA', A, 0, 200], ['sqB', B, 200, 400], ['sqC', C, 400, 600], ['sqD', D, 600, 800]].forEach(function (q) {
                 var sq = document.createElement('div');
                 sq.id = q[0];
                 sq.style.cssText = 'position:fixed;top:' + (pass ? 60 : 120) + 'px;left:' + q[2] + 'px;width:' + q[3] + 'px;height:160px;z-index:99998;background:' + (q[1] ? '#2e7d32' : '#b23a2e');
