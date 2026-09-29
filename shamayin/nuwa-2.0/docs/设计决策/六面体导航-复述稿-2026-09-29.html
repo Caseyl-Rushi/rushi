@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六面体导航 · 复述稿 — 如是 · 设计讨论 2026-09-29</title>
+<style>
+  :root{
+    --paper:#F6F2E8;
+    --ink:#211C15;
+    --ink-2:#6B6353;
+    --ink-3:#8B8371;
+    --body:#332D22;
+    --hair:rgba(33,28,21,.16);
+    --hair-2:rgba(33,28,21,.34);
+    --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16.5px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  ::selection{background:rgba(62,110,120,.16)}
+  .shell{max-width:1280px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:232px minmax(0,1fr);gap:clamp(36px,4vw,64px)}
+
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:19px;font-weight:600;margin-top:8px;letter-spacing:.02em}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:.04em}
+  .side-nav{margin-top:36px}
+  .side-nav a{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px;transition:color .15s ease}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em;letter-spacing:.06em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3);letter-spacing:.04em}
+
+  main{min-width:0;max-width:720px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-head{display:flex;gap:26px;align-items:flex-start;margin-top:64px}
+  .cover-head svg{margin-top:14px;flex:none}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(42px,4.6vw,56px);line-height:1.14;letter-spacing:-.01em}
+  .cover-lede{margin-top:26px;font-size:16.5px;line-height:2;color:var(--body)}
+  .cover-how{margin-top:10px;font-size:13px;color:var(--ink-2)}
+  .cover-meta{margin-top:40px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px;color:var(--ink)}
+
+  section{margin-top:88px;padding-top:34px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px;letter-spacing:.04em}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:30px;line-height:1.3;letter-spacing:.01em}
+  .lede{margin-top:16px;color:var(--body)}
+  p{margin:14px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+
+  .quote{margin:26px 0 0;padding:2px 0 2px 26px;border-left:2px solid var(--hair-2)}
+  .quote p{font-family:var(--font-d);font-size:19px;line-height:2.05;color:var(--ink);margin:0}
+  .quote footer{margin-top:14px;font-family:var(--font-b);font-size:13px;letter-spacing:.06em;color:var(--ink-2)}
+
+  ol.restate,ol.cal{list-style:none;margin:18px 0 0;padding:0}
+  ol.restate{counter-reset:r}
+  ol.restate>li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:15px 0;border-bottom:1px solid var(--hair);counter-increment:r}
+  ol.restate>li::before{content:counter(r,decimal-leading-zero);font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:5px;letter-spacing:.04em}
+  ol.restate li p{margin:0}
+
+  ol.flow{list-style:none;margin:24px 0 0;padding:0}
+  ol.flow>li{position:relative;padding:2px 0 26px 34px;border-left:1px solid var(--hair-2);margin-left:5px}
+  ol.flow>li:last-child{padding-bottom:2px}
+  ol.flow>li::before{content:"";position:absolute;left:-5px;top:9px;width:8px;height:8px;background:var(--paper);border:1.5px solid var(--ink-2)}
+  ol.flow>li p{margin:0}
+
+  .note{margin:26px 0 0;border:1px solid var(--hair);padding:18px 22px;background:#F2EDE0}
+  .note-title{font-size:12px;letter-spacing:.16em;color:var(--ink-2)}
+  .note ul{margin:10px 0 0;padding:0;list-style:none}
+  .note li{padding:5px 0 5px 18px;position:relative;font-size:14px;color:var(--body)}
+  .note li::before{content:"—";position:absolute;left:0;color:var(--ink-3)}
+
+  figure{margin:30px 0 0}
+  figure .fig-kicker{font-size:12px;letter-spacing:.18em;color:var(--ink-3);margin-bottom:10px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:12px;font-size:13px;line-height:1.85;color:var(--ink-2)}
+
+  .face{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:22px 0;border-bottom:1px solid var(--hair)}
+  .face-num{font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:7px;letter-spacing:.04em}
+  .face h3{margin:0;font-family:var(--font-d);font-weight:600;font-size:21px;letter-spacing:.02em}
+  .face .role{margin-top:7px;color:var(--body)}
+  .face .basis{margin-top:9px;font-size:13px;color:var(--ink-2)}
+
+  ol.cal{counter-reset:c}
+  ol.cal>li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:19px 0;border-bottom:1px solid var(--hair);counter-increment:c}
+  ol.cal>li::before{content:counter(c,decimal-leading-zero);font-family:var(--font-d);font-size:14px;color:var(--accent);padding-top:3px;letter-spacing:.04em}
+  .cal-q{margin:0}
+  .cal-s{margin:7px 0 0;font-size:14px;color:var(--ink-2)}
+
+  .colophon{margin-top:100px;padding-top:18px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2);letter-spacing:.03em}
+
+  @media (max-width:980px){
+    .shell{grid-template-columns:minmax(0,1fr)}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 设计讨论</div>
+    <div class="side-title">六面体导航</div>
+    <div class="side-meta">复述稿 v0.1 · 2026-09-29</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>原话存档</a>
+      <a href="#s2"><span>02</span>复述</a>
+      <a href="#s3"><span>03</span>手势与状态</a>
+      <a href="#s4"><span>04</span>六面与六区</a>
+      <a href="#s5"><span>05</span>判读</a>
+      <a href="#s6"><span>06</span>待校准清单</a>
+    </nav>
+    <div class="side-foot">讨论中 —— 校准前不实施</div>
+  </aside>
+
+  <main>
+    <header class="cover">
+      <div class="cover-top"><span>如是 · 设计讨论</span><span>v0.1 · 2026-09-29</span></div>
+      <div class="cover-head">
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <g stroke="#211C15" stroke-opacity=".82" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M24 5 L6 15 L6 35 L24 45 L42 35 L42 15 Z"/>
+            <path d="M24 5 L42 15"/>
+            <path d="M24 25 L6 15 M24 25 L42 15 M24 25 L24 45"/>
+          </g>
+        </svg>
+        <div>
+          <div class="cover-kicker">界面结构 · 构想复述</div>
+          <h1>六面体导航</h1>
+        </div>
+      </div>
+      <p class="cover-lede">本文是 Casey 界面构想的复述稿——先把构想复述准，再给出判读，最后列出需要校准的六个点。按复述纪律：校准之前，不进入实施。</p>
+      <p class="cover-how">怎么读：02 节看复述准不准；06 节是校准清单，逐条批复即可。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">提出</div><div class="cm-value">Casey</div></div>
+        <div><div class="cm-label">整理</div><div class="cm-value">如是</div></div>
+        <div><div class="cm-label">日期</div><div class="cm-value">2026-09-29</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">讨论稿 · 待校准</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>原话存档</div>
+      <h2>原话存档</h2>
+      <p class="lede">以下为 Casey 原话，一字未动（2026-09-29 14:46 消息）。</p>
+      <blockquote class="quote">
+        <p>我想我们现在应该谈谈对如是这个app本身的具体的想法，先说界面。我坚持继续使用六面体造型，而且要继续在六面体上做文章。相较于绝大多数的app，都是顶部或底部一排导航标签，然后各种标签分级展开，如是没有这些。如是有只有六个标签，契约壁、全息屏、物候架、萤火巷、时间海、（暂时预留一个面），这六个面分别就是一个正方体的六个面，手势就是按住屏幕，画面回缩，展现六面体，自由旋转，停在那个面就进入那个标签页。六个面各自独立，但内容要相互连接。画面回缩时各进程即挂起，停在那个面，那个面的进程即被唤醒。在旋转六面体时，每个面就是挂起时的截图。注意，这个视角仍然在六面体内部，就好比把地球变成正方体，我们站在地球中心，看整个宇宙。</p>
+        <footer>—— Casey · 2026-09-29 14:46</footer>
+      </blockquote>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>复述</div>
+      <h2>复述</h2>
+      <p class="lede">把这段话拆成七条，逐条复述。有一句与你的原意不符，直接指出来——复述的意义就在这里。</p>
+      <ol class="restate">
+        <li><p>六面体继续用，而且继续在六面体上做文章——它是容器本身，不是过渡造型。</p></li>
+        <li><p>导航不学常规 app：没有顶部或底部的分级标签栏——如是没有这些。</p></li>
+        <li><p>全部一级区 = 六个面：契约壁、全息屏、物候架、萤火巷、时间海，另留一个面暂作预留。</p></li>
+        <li><p>六个面各自独立（各自进程、各自状态），但内容相互连接。</p></li>
+        <li><p>手势：按住屏幕 → 画面回缩，显出六面体 → 自由旋转 → 停在哪个面，就进入哪个面。</p></li>
+        <li><p>进程语义：回缩时各进程挂起；停在哪个面，哪个面的进程被唤醒；旋转过程中，每个面就是挂起时的截图。</p></li>
+        <li><p>视角永远在六面体内部——像把地球变成了正方体，我们站在地球中心看整个宇宙；不从外面看一个立方体模型。</p></li>
+      </ol>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>手势与状态</div>
+      <h2>手势与状态</h2>
+      <p class="lede">这条手势链是整套导航的骨架。拆成状态看，只有两态——聚焦态：某面满屏、进程活跃；回缩态：内景观全局、六面静帧、自由旋转。（这两个叫法是本稿起的，有更顺口的直接改。）</p>
+      <p>手势链逐步拆开是这样的：</p>
+      <ol class="flow">
+        <li><p><strong>按住</strong> —— 当前面从视野里轻轻退开，回缩开始。</p></li>
+        <li><p><strong>回缩</strong> —— 你退到立方体中心，六面浮现：每面一张挂起截图，绕你而立。回缩启动的瞬间，当前面挂起。</p></li>
+        <li><p><strong>旋转</strong> —— 拖动自由旋转，沿用现有的动量与弹簧手感。</p></li>
+        <li><p><strong>停面</strong> —— 松手，就近吸附到一个面。转回原来那面，就是取消。</p></li>
+        <li><p><strong>进入</strong> —— 该面苏醒、放大满屏；其余面继续休眠。回归旧面等于唤醒续跑，不是重载。</p></li>
+      </ol>
+      <div class="note">
+        <div class="note-title">三个已经定下的含义</div>
+        <ul>
+          <li>挂起 = 截图冻结。旋转过程中所有面都是静帧——睡着的面就该静。</li>
+          <li>唤醒 = 续跑，不是重载。回到一个面，一切还在原处。</li>
+          <li>性能红利：同一时刻只有一个面在跑——与阵元纪律「被看见 = 激活，离开 = 休眠」完全同构。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>六面与六区</div>
+      <h2>六面与六区</h2>
+      <p class="lede">六个面 = 六个一级区。既有档案里的基础都在，只有「预留」是全新的。先看方位假设——这张图纯属猜测，请按你脑子里的画面校准；甚至可能整张图都该反过来。</p>
+      <figure>
+        <div class="fig-kicker">图 01 · 俯视方位假设（待校准）</div>
+        <svg viewBox="0 0 660 430" role="img" aria-label="俯视方位假设：契约壁、全息屏、物候架、萤火巷四面环绕，中心是视角">
+          <g stroke="rgba(33,28,21,.45)" stroke-width="1.5" fill="none">
+            <rect x="180" y="80" width="300" height="300"/>
+            <path d="M330 80 L330 62 M330 380 L330 398 M180 230 L162 230 M480 230 L498 230"/>
+          </g>
+          <circle cx="330" cy="230" r="4" fill="#3E6E78"/>
+          <text x="330" y="252" text-anchor="middle" font-size="12.5" fill="#6B6353">你</text>
+          <text x="330" y="48" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">契约壁</text>
+          <text x="330" y="420" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">萤火巷</text>
+          <text x="152" y="235" text-anchor="end" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">物候架</text>
+          <text x="508" y="235" text-anchor="start" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">全息屏</text>
+        </svg>
+        <figcaption>四壁沿既有墙序重命名：工作面 → 全息屏、阳台面 → 萤火巷、留白角落 → 物候架。地面 = 时间海（向下看是时间之海）；顶面 = 预留（向上看是未知）。</figcaption>
+      </figure>
+      <div class="face">
+        <div class="face-num">壹</div>
+        <div>
+          <h3>契约壁</h3>
+          <p class="role">只输出的墙：承诺与经历的留痕，有历史、可回溯。输入统一走全息屏里的「契约」入口。</p>
+          <p class="basis">依据：《阳台系统设计》（8-13）、《契约壁叩壁书写 · 动工论述》（9-18）｜ 现状：已有——呼吸句已跑通</p>
+        </div>
+      </div>
+      <div class="face">
+        <div class="face-num">贰</div>
+        <div>
+          <h3>全息屏</h3>
+          <p class="role">工作面终端 = tab 容器：日记、檐下、契约写入；未来所有内容模块都从这里接入。</p>
+          <p class="basis">依据：终端 tab 注册表（8-13）｜ 现状：已有——开合手感已跑通</p>
+        </div>
+      </div>
+      <div class="face">
+        <div class="face-num">叁</div>
+        <div>
+          <h3>物候架</h3>
+          <p class="role">檐下 · 物候的陈列面：从世界带回的物、交换来的信物——有自己的时令，该出现时出现，该消失时消失。</p>
+          <p class="basis">依据：《檐下 · 物候》（8-12）＋ 房间展示位（留白角落 6 位 + 桌面 3 位）｜ 现状：有规划、未实装</p>
+        </div>
+      </div>
+      <div class="face">
+        <div class="face-num">肆</div>
+        <div>
+          <h3>萤火巷</h3>
+          <p class="role">看向、走进街道的方向：公共空间、人间烟火；108 × 20 长卷，横向滑动。</p>
+          <p class="basis">依据：街道长卷 v0.16（试验段已落地）｜ 现状：已有基础</p>
+        </div>
+      </div>
+      <div class="face">
+        <div class="face-num">伍</div>
+        <div>
+          <h3>时间海</h3>
+          <p class="role">时间的方向：旧留痕可查阅、可写下注脚；沉下去的东西不再改变水面，但可以潜下去看。</p>
+          <p class="basis">依据：《时间海》素材（8-03）、《回响系统》（8-12）｜ 现状：概念已有</p>
+        </div>
+      </div>
+      <div class="face">
+        <div class="face-num">陆</div>
+        <div>
+          <h3>预留</h3>
+          <p class="role">暂不定义内容的那一面。</p>
+          <p class="basis">待定：旧「留白角落」原为入口与出口（登录 = 从角落醒来）——这个角色在新结构里归谁，请你定。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>判读</div>
+      <h2>判读</h2>
+      <p><strong>这个方向解决的是「app 感」。</strong>导航栏是工具的语言——它每一秒都在提醒你「你在用一个软件」；回缩与转身是世界的语言——没有菜单、没有「更多」，你只是转过头去。世界即菜单。这与容器 / 筛选器的哲学同构。</p>
+      <p><strong>它不是新起炉灶，是回原点。</strong>原型线的第一个形态就是六面体（v0.14）；现在的全景烘焙引擎渲染的正是「立方体内表面」——六面体的六个方向，引擎已经在画了。拖动手感、动量、弹簧（交互四件套）现成；「进程挂起 / 唤醒」与阵元树「被看见 = 激活、离开 = 休眠」同构。所以「要不要推倒」有了答案：不用推倒——是把容器命题做透。</p>
+      <p><strong>一个几何上的诚实提醒。</strong>站在正方体正中心，六面占六个方向——自然镜头一眼最多看到两三面交角；「一眼看全六面」需要广角或风格化镜头。所以「看整个宇宙」的体感有两条路：自然转身（安全、耐看），或超广角（惊艳、要调）。列为第 03 号校准项。</p>
+      <p><strong>互连是下一场重头戏。</strong>「各自独立」已经能看见（进程语义）；「内容相互连接」先备了三条候选：全息屏日记里的一句话 → 可贴到契约壁；萤火巷里的一次相遇 → 自动落进时间海；物候架上的物 → 随赛季涨落、来了又走。这一项值得单独一轮，今天不展开。</p>
+      <p><strong>最要紧的是「中心」。</strong>「把地球变成正方体、站在地球中心看整个宇宙」——重要的不是六面体，是中心。以前换过几轮外壳；这个构想第一次讲清了「你在世界里的位置」：你不在外面看世界，你在世界的正中。位置感就是世界感。</p>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>待校准清单</div>
+      <h2>待校准清单</h2>
+      <p class="lede">六条。每条都给了建议默认值——同意就跳过，不同意就指出。校准完，本稿升格为决策档案的界面结构条款。</p>
+      <ol class="cal">
+        <li>
+          <p class="cal-q">方位映射 —— 四壁 = 契约壁 / 全息屏 / 物候架 / 萤火巷；地面 = 时间海（向下看）；顶面 = 预留（向上看）。对吗？旧「留白角落」的入口与出口角色归谁？</p>
+          <p class="cal-s">建议：先按上图假设记档；留白角落的角色暂并入预留面叙述，等你明确。</p>
+        </li>
+        <li>
+          <p class="cal-q">手势层次 —— 短拖动 = 环视（保持现状），按住 ≈ 0.3 秒 = 回缩；回缩后拖动 = 旋转；松手就近吸附并直接进入；转回原面 = 取消。要不要补「点按确认」？桌面端要不要 Esc 等价键？</p>
+          <p class="cal-s">建议：不加点按（多一步就钝了）；桌面端补 Esc。</p>
+        </li>
+        <li>
+          <p class="cal-q">回缩视野 —— 自然广角（转到哪看到哪），还是超广角（尽力一眼见多面）？聚焦一个面时，其余面要不要在余光里隐约可见？</p>
+          <p class="cal-s">建议：先自然广角 + 聚焦时全遮挡（干净）；超广角留给以后做风格实验。</p>
+        </li>
+        <li>
+          <p class="cal-q">挂起时点 —— 按住启动的瞬间就挂起当前面并冻结截图，还是离开这个面时才挂？</p>
+          <p class="cal-s">建议：按住即挂起——回缩一开始，六个面就都是静的。</p>
+        </li>
+        <li>
+          <p class="cal-q">旋转保真 —— 挂起的面用纯静帧，还是留一丝「呼吸」（微光、尘埃）表示它们只是睡着了？</p>
+          <p class="cal-s">建议：纯静帧。睡着的面就该静，唤醒即睁眼。</p>
+        </li>
+        <li>
+          <p class="cal-q">后议两项 —— ①六面互连的通道清单（单独一轮）；②大层（时间海 / 星球）与六面的关系——预留面是不是将来通向它的那扇门？</p>
+          <p class="cal-s">建议：两项都先挂号，放到下一轮话题。</p>
+        </li>
+      </ol>
+      <p>批复方式：逐条回，或一句「都对」。校准完，我把本稿升格为决策档案的界面结构条款。</p>
+    </section>
+
+    <footer class="colophon">
+      复述稿 v0.1 · 2026-09-29 · 讨论中：未经校准不作为实施依据；校准后并入《如是 · 项目状态与决策档案》。
+    </footer>
+  </main>
+
+</div>
+</body>
+</html>
