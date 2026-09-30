@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观感 · 底色与灯光 — 提案 v0.1 — 如是 2026-09-30</title>
+<style>
+  :root{
+    --paper:#F6F2E8;
+    --ink:#211C15;
+    --ink-2:#6B6353;
+    --ink-3:#8B8371;
+    --body:#332D22;
+    --hair:rgba(33,28,21,.16);
+    --hair-2:rgba(33,28,21,.34);
+    --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16.5px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  ::selection{background:rgba(62,110,120,.16)}
+  .shell{max-width:1280px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:232px minmax(0,1fr);gap:clamp(36px,4vw,64px)}
+
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:19px;font-weight:600;margin-top:8px;letter-spacing:.02em}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:.04em}
+  .side-nav{margin-top:36px}
+  .side-nav a{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px;transition:color .15s ease}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em;letter-spacing:.06em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3);letter-spacing:.04em}
+
+  main{min-width:0;max-width:720px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-head{display:flex;gap:26px;align-items:flex-start;margin-top:64px}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(40px,4.4vw,54px);line-height:1.16;letter-spacing:-.01em}
+  .cover-lede{margin-top:26px;font-size:16.5px;line-height:2;color:var(--body)}
+  .cover-how{margin-top:10px;font-size:13px;color:var(--ink-2)}
+  .cover-meta{margin-top:40px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px;color:var(--ink)}
+
+  section{margin-top:84px;padding-top:34px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px;letter-spacing:.04em}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:30px;line-height:1.3;letter-spacing:.01em}
+  .lede{margin-top:16px;color:var(--body)}
+  p{margin:14px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+
+  .quote{margin:26px 0 0;padding:2px 0 2px 26px;border-left:2px solid var(--hair-2)}
+  .quote p{font-family:var(--font-d);font-size:18px;line-height:2.05;color:var(--ink);margin:0}
+  .quote footer{margin-top:14px;font-family:var(--font-b);font-size:13px;letter-spacing:.06em;color:var(--ink-2)}
+
+  .facts{margin:22px 0 0;border-top:1px solid var(--hair)}
+  .facts .f{display:grid;grid-template-columns:110px minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--hair)}
+  .facts .fk{font-size:13px;color:var(--ink-2);letter-spacing:.06em}
+  .facts .fv{font-size:15px}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:24px 0 0;border-top:1px solid var(--hair)}
+  .duo .d{padding:18px 20px 18px 0;border-bottom:1px solid var(--hair)}
+  .duo .d+.d{border-left:1px solid var(--hair);padding-left:22px}
+  .duo h3{margin:0;font-family:var(--font-d);font-weight:600;font-size:19px}
+  .duo p{margin:8px 0 0;font-size:14px;color:var(--body)}
+  .duo .dim{font-size:12px;color:var(--ink-3);letter-spacing:.08em}
+
+  figure{margin:30px 0 0}
+  figure .fig-kicker{font-size:12px;letter-spacing:.18em;color:var(--ink-3);margin-bottom:10px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:12px;font-size:13px;line-height:1.85;color:var(--ink-2)}
+
+  table.map{width:100%;border-collapse:collapse;margin:24px 0 0}
+  table.map th,table.map td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--hair);font-size:14.5px}
+  table.map th{font-size:12px;letter-spacing:.12em;color:var(--ink-2);font-weight:600;border-bottom:1px solid var(--hair-2)}
+  table.map td:first-child{white-space:nowrap;color:var(--ink)}
+  .tnote{margin-top:10px;font-size:12.5px;color:var(--ink-3)}
+
+  ol.rules,ol.open{list-style:none;margin:18px 0 0;padding:0;counter-reset:r}
+  ol.rules>li,ol.open>li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:15px 0;border-bottom:1px solid var(--hair);counter-increment:r}
+  ol.rules>li::before,ol.open>li::before{content:counter(r,decimal-leading-zero);font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:5px;letter-spacing:.04em}
+  ol.open>li::before{color:var(--accent)}
+  ol.rules li p,ol.open li p{margin:0}
+
+  .colophon{margin-top:100px;padding-top:18px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2);letter-spacing:.03em}
+
+  @media (max-width:980px){
+    .shell{grid-template-columns:minmax(0,1fr)}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .duo{grid-template-columns:1fr}
+    .duo .d+.d{border-left:none;padding-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 设计讨论</div>
+    <div class="side-title">观感 · 底色与灯光</div>
+    <div class="side-meta">提案 v0.1 · 2026-09-30</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>原话存档</a>
+      <a href="#s2"><span>02</span>检索结论</a>
+      <a href="#s3"><span>03</span>观感模型</a>
+      <a href="#s4"><span>04</span>管线与示例</a>
+      <a href="#s5"><span>05</span>纪律与边界</a>
+      <a href="#s6"><span>06</span>色库计划</a>
+      <a href="#s7"><span>07</span>开放问题</a>
+    </nav>
+    <div class="side-foot">讨论中 —— 校准前不实施</div>
+  </aside>
+
+  <main>
+    <header class="cover">
+      <div class="cover-top"><span>如是 · 设计讨论</span><span>v0.1 · 2026-09-30</span></div>
+      <div class="cover-head">
+        <div>
+          <div class="cover-kicker">观感系统 · 提案讨论稿</div>
+          <h1>底色与灯光</h1>
+        </div>
+      </div>
+      <p class="cover-lede">如是的观感由底色和灯光两部分决定，而这两部分由用户此时此刻所处的环境决定。本稿：检索结论（《国色300色》）、观感模型、管线与示例、纪律与边界、色库计划、开放问题。</p>
+      <p class="cover-how">怎么读：02 是检索结论；04 是示例映射；07 是开放问题。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">提出</div><div class="cm-value">Casey</div></div>
+        <div><div class="cm-label">整理</div><div class="cm-value">如是</div></div>
+        <div><div class="cm-label">日期</div><div class="cm-value">2026-09-30</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">讨论稿 · 待校准</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>原话存档</div>
+      <h2>原话存档</h2>
+      <p class="lede">以下为 Casey 原话（2026-09-30 10:33，节取色彩部分），一字未动。</p>
+      <blockquote class="quote">
+        <p>我今早要说一下色彩的问题，我最近看了一本书，名字是《国色300》，如果你能检索到这本书的内容，那么将来如是所使用的全部颜色，都必须从中国颜色中选取。另外就是，我有一个想法，如是的观感由底色和灯光两部分决定，而这两部分由用户此时此刻所处的环境决定，比如今天太原市的天气多云偏阴天，风五级，降温明显，那整个系统的底色就是芦穗灰（r185g171b170），光则是冷泛光。</p>
+        <footer>—— Casey · 2026-09-30 10:33</footer>
+      </blockquote>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>检索结论</div>
+      <h2>检索结论：《国色300色》</h2>
+      <p class="lede">检索到了——书名、作者、内容与色值形式都能对上，规则可以生效。</p>
+      <div class="facts">
+        <div class="f"><div class="fk">书名</div><div class="fv">《国色300色：染出经典里的中国传统色》</div></div>
+        <div class="f"><div class="fk">作者</div><div class="fv">黄荣华（非遗植物染传承人）</div></div>
+        <div class="f"><div class="fk">内容</div><div class="fv">精选 300 种经典中国传统色；从先秦「五正色」体系，到历代分类，再到明清精细的色彩命名</div></div>
+        <div class="f"><div class="fk">色值</div><div class="fv">含 RGB / CMYK 色值，随书附赠电子色卡</div></div>
+        <div class="f"><div class="fk">取向</div><div class="fv">注重传统染色工艺的复现——颜色不只在纸上，可以真的被染出来</div></div>
+      </div>
+      <p><strong>规则生效：</strong>今后如是所使用的全部颜色，从中国色中选取。原「九色宪法」升级为「国色体系」：九色保留为锚色 / 核心色（身份色），选色来源放宽到中国色全库；用法纪律（玄 / 紫棠 / 赭石是底，天青 / 靛蓝 / 月白是气，朱红一屏最多一处）不变。</p>
+      <p><strong>一个缺口与一个办法：</strong>完整色值在线没有可靠全表——以书与附赠电子色卡为准。按需建库：如是列出实际要用的色单（首期 20–30 个），逐色核准后建 <span style="letter-spacing:.02em">colors-china.json</span>（名称 + RGB + 出处），渲染层统一引用。检索的色名索引片段里已见 鹤灰、古鼎灰、鸽子灰、芦穗灰 等——灰系充足，正合底色用途。</p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>观感模型</div>
+      <h2>观感模型：底色 + 灯光</h2>
+      <p class="lede">一句话：<strong>你窗外的天，就是如是的起手式。</strong>这条把「如实」从内容层延伸到了观感层——以前「阳台」是房间的一面墙；现在整个如是，就是你面向世界的阳台。</p>
+      <div class="duo">
+        <div class="d">
+          <div class="dim">LAYER 1</div>
+          <h3>底色</h3>
+          <p>环境基调色——整个画面的底。一期一色，从中国色中取（如：多云偏阴 → 芦穗灰）。</p>
+        </div>
+        <div class="d">
+          <div class="dim">LAYER 2</div>
+          <h3>灯光</h3>
+          <p>光质——冷暖 / 明暗 / 柔硬三个参数（如：多云偏阴 → 冷泛光）。</p>
+        </div>
+      </div>
+      <p>定位：<strong>氛围，非信息</strong>——它不是天气播报，不写一个字，只是让如是的屋子里，光线和基调悄悄跟着你的世界变。</p>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>管线与示例</div>
+      <h2>管线与示例映射</h2>
+      <figure>
+        <div class="fig-kicker">图 01 · 环境 → 观感 管线</div>
+        <svg viewBox="0 0 660 150" role="img" aria-label="环境到观感的管线：输入、映射、渲染">
+          <g stroke="rgba(33,28,21,.45)" stroke-width="1.5" fill="none">
+            <rect x="16" y="30" width="180" height="90"/>
+            <rect x="216" y="30" width="230" height="90"/>
+            <rect x="466" y="30" width="178" height="90"/>
+          </g>
+          <text x="30" y="54" font-size="11.5" fill="#8B8371" letter-spacing="2">输入</text>
+          <text x="30" y="80" font-size="13.5" fill="#211C15">城市天气 · 时辰 · 季节</text>
+          <text x="30" y="102" font-size="11.5" fill="#8B8371">（原型可先手填）</text>
+          <text x="204" y="82" font-size="17" fill="#6B6353">→</text>
+          <text x="230" y="54" font-size="11.5" fill="#8B8371" letter-spacing="2">映射</text>
+          <text x="230" y="80" font-size="13.5" fill="#211C15">底色 = 中国色 · 一期一色</text>
+          <text x="230" y="102" font-size="13.5" fill="#211C15">灯光 = 冷暖 · 明暗 · 柔硬</text>
+          <text x="454" y="82" font-size="17" fill="#6B6353">→</text>
+          <text x="480" y="54" font-size="11.5" fill="#8B8371" letter-spacing="2">渲染</text>
+          <text x="480" y="80" font-size="13.5" fill="#211C15">全局分级层</text>
+          <text x="480" y="102" font-size="11.5" fill="#8B8371">缓慢过渡（分钟级）</text>
+        </svg>
+        <figcaption>输入接天气接口（城市级，也可先手填验证观感）；映射为确定性表格，不含随机；渲染是一道覆盖全局的分级层。</figcaption>
+      </figure>
+      <table class="map">
+        <thead><tr><th>环境</th><th>底色（示例）</th><th>灯光（示例）</th></tr></thead>
+        <tbody>
+          <tr><td>晴 · 昼</td><td>月白</td><td>暖直光 · 明亮</td></tr>
+          <tr><td>多云偏阴（今日太原，样例）</td><td>芦穗灰（r185 g171 b170）</td><td>冷泛光</td></tr>
+          <tr><td>雨</td><td>鹤灰</td><td>冷柔光 · 低对比</td></tr>
+          <tr><td>雾</td><td>鸽子灰</td><td>柔冷 · 极低对比</td></tr>
+          <tr><td>雪</td><td>月白</td><td>漫射 · 清亮微冷</td></tr>
+          <tr><td>黄昏</td><td>赭石</td><td>暖金泛光</td></tr>
+          <tr><td>夜</td><td>玄色</td><td>暖点光 · 低</td></tr>
+        </tbody>
+      </table>
+      <p class="tnote">以上为映射逻辑示范（草案）；色名与色值以《国色300色》及附赠电子色卡校准后锁定。</p>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>纪律与边界</div>
+      <h2>纪律与边界</h2>
+      <ol class="rules">
+        <li><p><strong>氛围非信息。</strong>不出现任何文字提示、不催促——它是光线，不是播报。</p></li>
+        <li><p><strong>不夺内容。</strong>幅度克制（时辰墨纱量级）；墨线、宣纸、国色纪律优先级更高。</p></li>
+        <li><p><strong>缓变。</strong>分钟级过渡，看不出切换；醒来时取一次，长会话缓慢跟随。</p></li>
+        <li><p><strong>兜底与隐私。</strong>无定位 / 无网 → 按季节 + 时辰的默认季相；只取城市级天气，不追踪位置；可关闭。</p></li>
+      </ol>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>色库计划</div>
+      <h2>色库计划</h2>
+      <p><strong>colors-china.json —— 单一事实源。</strong>结构：色名（书中的中文原名，如「芦穗灰」）+ RGB + 出处（书页 / 色卡编号）。渲染层一切颜色统一从这里引用。</p>
+      <p><strong>按需逐色录入。</strong>不做全量抄录：先列首期色单（环境映射所需，约 20–30 色），从书与电子色卡逐色核对，之后随使用扩展。</p>
+    </section>
+
+    <section id="s7">
+      <div class="sec-kicker"><b>07</b>开放问题</div>
+      <h2>开放问题</h2>
+      <ol class="open">
+        <li><p>第一版只做两轴——<strong>天况 + 时辰</strong>；温度 / 风放入观察名单（风将来或可做「光的微动」）。</p></li>
+        <li><p>更新频率与过渡时长：醒来取一次 + 每 30–60 分钟缓慢跟随，是否合适？</p></li>
+        <li><p>这个系统要不要起个名字——如是投「天光」一票（底色与灯光都收在词里）；也可叫「窗色」。</p></li>
+      </ol>
+    </section>
+
+    <footer class="colophon">
+      观感提案 v0.1 · 2026-09-30 · 讨论中：未经校准不作为实施依据；校准后并入《如是 · 项目状态与决策档案》。
+    </footer>
+  </main>
+
+</div>
+</body>
+</html>
