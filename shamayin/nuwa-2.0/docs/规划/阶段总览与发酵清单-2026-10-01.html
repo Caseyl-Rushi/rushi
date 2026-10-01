@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>如是 · 阶段总览与发酵清单 — 2026-09-29 → 10-01</title>
+<style>
+  :root{
+    --paper:#F6F2E8;
+    --ink:#211C15;
+    --ink-2:#6B6353;
+    --ink-3:#8B8371;
+    --body:#332D22;
+    --hair:rgba(33,28,21,.16);
+    --hair-2:rgba(33,28,21,.34);
+    --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16.5px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  ::selection{background:rgba(62,110,120,.16)}
+  .shell{max-width:1280px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:232px minmax(0,1fr);gap:clamp(36px,4vw,64px)}
+
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:19px;font-weight:600;margin-top:8px;letter-spacing:.02em}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:.04em}
+  .side-nav{margin-top:36px}
+  .side-nav a{display:flex;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px;transition:color .15s ease}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em;letter-spacing:.06em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3);letter-spacing:.04em}
+
+  main{min-width:0;max-width:720px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-head{display:flex;gap:26px;align-items:flex-start;margin-top:64px}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(40px,4.4vw,54px);line-height:1.16;letter-spacing:-.01em}
+  .cover-lede{margin-top:26px;font-size:16.5px;line-height:2;color:var(--body)}
+  .cover-how{margin-top:10px;font-size:13px;color:var(--ink-2)}
+  .cover-meta{margin-top:40px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px;color:var(--ink)}
+
+  section{margin-top:84px;padding-top:34px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px;letter-spacing:.04em}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:30px;line-height:1.3;letter-spacing:.01em}
+  .lede{margin-top:16px;color:var(--body)}
+  p{margin:14px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+
+  .tl{margin:24px 0 0}
+  .tl .t{position:relative;padding:2px 0 24px 34px;border-left:1px solid var(--hair-2);margin-left:5px}
+  .tl .t:last-child{padding-bottom:2px}
+  .tl .t::before{content:"";position:absolute;left:-5px;top:9px;width:8px;height:8px;background:var(--paper);border:1.5px solid var(--ink-2)}
+  .tl .th{font-family:var(--font-d);font-weight:600;font-size:17px}
+  .tl .tx{margin-top:4px;font-size:14.5px;color:var(--body)}
+  .tl .tm{font-size:12px;color:var(--ink-3);letter-spacing:.08em;margin-bottom:2px}
+
+  ol.def,ol.ferm{list-style:none;margin:18px 0 0;padding:0;counter-reset:r}
+  ol.def>li,ol.ferm>li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;padding:15px 0;border-bottom:1px solid var(--hair);counter-increment:r}
+  ol.def>li::before,ol.ferm>li::before{content:counter(r,decimal-leading-zero);font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:5px;letter-spacing:.04em}
+  ol.def li p,ol.ferm li p{margin:0}
+  .sub{font-size:13.5px;color:var(--ink-2);margin-top:5px}
+  .sub2{font-size:13.5px;color:var(--ink-2);margin-top:3px}
+
+  .groups{margin:24px 0 0;border-top:1px solid var(--hair)}
+  .grp{padding:18px 0;border-bottom:1px solid var(--hair)}
+  .grp h3{margin:0;font-family:var(--font-d);font-weight:600;font-size:19px}
+  .grp .gt{font-size:12px;letter-spacing:.12em;color:var(--ink-3);margin-bottom:4px}
+  .grp ul{margin:8px 0 0;padding:0;list-style:none}
+  .grp li{padding:4px 0 4px 18px;position:relative;font-size:14.5px;color:var(--body)}
+  .grp li::before{content:"·";position:absolute;left:2px;color:var(--ink-3)}
+
+  .tree{margin:26px 0 0;border-top:1px solid var(--hair)}
+  .tree .layer{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--hair)}
+  .tree .lk{font-family:var(--font-d);font-size:15px;color:var(--ink-3);padding-top:2px;letter-spacing:.12em}
+  .tree .lv{font-size:15px}
+  .tree .lv b{font-weight:600}
+  .tree .lr{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+
+  .end{margin-top:26px;border:1px solid var(--hair);padding:18px 22px;background:#F2EDE0}
+  .end .et{font-size:12px;letter-spacing:.16em;color:var(--ink-2)}
+  .end ol{margin:10px 0 0;padding-left:18px}
+  .end li{padding:4px 0;font-size:14.5px}
+
+  .colophon{margin-top:100px;padding-top:18px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2);letter-spacing:.03em}
+
+  @media (max-width:980px){
+    .shell{grid-template-columns:minmax(0,1fr)}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 阶段盘点</div>
+    <div class="side-title">阶段总览与发酵清单</div>
+    <div class="side-meta">2026-10-01 · 国庆夜</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>三天账</a>
+      <a href="#s2"><span>02</span>已定 · 六件定本</a>
+      <a href="#s3"><span>03</span>待发酵 · 四类</a>
+      <a href="#s4"><span>04</span>一条思路（根干枝叶）</a>
+      <a href="#s5"><span>05</span>下一步建议</a>
+    </nav>
+    <div class="side-foot">整理：如是 —— 来源：决策档案 + 日志</div>
+  </aside>
+
+  <main>
+    <header class="cover">
+      <div class="cover-top"><span>如是 · 阶段盘点</span><span>2026-10-01</span></div>
+      <div class="cover-head">
+        <div>
+          <div class="cover-kicker">国庆夜 · 把账翻出来</div>
+          <h1>三天，一座山</h1>
+        </div>
+      </div>
+      <p class="cover-lede">你说"好像什么都没做"——我先把账翻出来：9 月 29 日凌晨到 9 月 30 日下午，六件定本级落到纸上、300 色的色库建成、两场风暴（内容层 / 底面）开了头；10 月 1 日国庆休息，是它该有的呼吸。这份总览：已定的、待发酵的、以及一条串起它们的思路线。</p>
+      <p class="cover-how">怎么读：02 是已定清单；03 是你要的"继续发酵"；04 是思路；05 是下一步。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">跨度</div><div class="cm-value">9-29 → 10-01</div></div>
+        <div><div class="cm-label">定本</div><div class="cm-value">6 件</div></div>
+        <div><div class="cm-label">色库</div><div class="cm-value">300 色</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">缓慢、干净、没停</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>三天账</div>
+      <h2>三天账</h2>
+      <div class="tl">
+        <div class="t"><div class="tm">9-28 夜 · 起点</div><div class="th">渲染架构换代</div><div class="tx">色块深查定案 → CSS 3D 换 Canvas 全景烘焙；施工宪法三条（画面 / 手感 / 方法）落地。</div></div>
+        <div class="t"><div class="tm">9-29 晨 · 三给定</div><div class="th">一支笔、一张纸、画的方式</div><div class="tx">全景屋 v1 落地；真机满帧确认——旧架构的病根（卡顿 / 竖纹 / 色块）在新架构下消失。</div></div>
+        <div class="t"><div class="tm">9-29 上午 · 魂</div><div class="th">最高追求定本</div><div class="tx">"不能消除苦难、不能阻挡罪恶；留下一小片纯净天地，后来的人打扫干净"＋"不需要变强，只要保持干净"。<b>"推倒"有了答案</b>：不推倒家当——推倒"先建世界再放联系"的顺序。复述纪律生效。</div></div>
+        <div class="t"><div class="tm">9-29 下午 · 壳</div><div class="th">六面体导航定稿</div><div class="tx">六面 = 六个一级区；按住回缩 → 自由旋转 → 停面即入；回缩即挂起、旋转即截屏。当日复述、当日校准、定稿 v1.0。</div></div>
+        <div class="t"><div class="tm">9-30 凌晨 · 想象</div><div class="th">空间站比喻 · 时间海修正</div><div class="tx">"400km 静止轨道：头顶星河、脚下大地、身边设备与珍藏"；时间海从"沉淀池"修正为将来时 / 演绎（后再度修正为"时空 · 看时间"，Casey 再构想）。增补五条：灯效各不同频 / 醒来仪式 / 满屏 / 球感 / 游戏定位。</div></div>
+        <div class="t"><div class="tm">9-30 上午 · 色与光</div><div class="th">国色 + 天光 + 中国叙事</div><div class="tx">《国色300色》规则生效 → 电子色卡到手 → colors-china.json（300 色）；天光系统校准（命名 / 60 分钟 / 全量含温度风）；中国叙事写进定义；手感总则；锥角 30°。</div></div>
+        <div class="t"><div class="tm">9-30 下午 · 内</div><div class="th">内容层开局</div><div class="tx">写（全息屏）·演（街道）·藏（物候架）·待（契约壁）；底面方向渐明（真实世界的地标）；参与权力修正（默默看着也是参与）。</div></div>
+        <div class="t"><div class="tm">10-01 · 歇</div><div class="th">国庆</div><div class="tx">无记录的一天，是呼吸。今晚这份盘点。</div></div>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>已定</div>
+      <h2>已定 · 六件定本（＋四项方向）</h2>
+      <p class="lede">六件定本级——全部落在纸上（总纲 / 决策档案 / 复述稿 / 色库文件），任何一条都能顺着找到原文。</p>
+      <ol class="def">
+        <li><div><p><strong>最高追求</strong>——总纲第一句话。留下痕迹、保持干净；不变强。</p><div class="sub">出处：哲学思想总纲「最高追求」节</div></div></li>
+        <li><div><p><strong>中国叙事</strong>——定义级。五千年积攒下来的生活观：自处（留白、守静、自省）/ 相处（三信、礼数、帮衬）/ 时间（物候、节气、天时）/ 世界（顺天，尊道，养德）。中国风 ≠ 中国叙事。</p><div class="sub">出处：总纲「中国叙事」节</div></div></li>
+        <li><div><p><strong>六面体导航 v1.2</strong>——界面结构。六面 = 六个一级区；按住回缩 / 自由旋转 / 停面即入（锥角 30°）；回缩即挂起、旋转即微光截屏；醒来从全局开始，面前契约壁。</p><div class="sub">出处：六面体导航-复述稿-2026-09-29.html（v1.2）</div></div></li>
+        <li><div><p><strong>天光</strong>——观感系统定稿 v0.2。底色 + 灯光，由用户此刻环境决定；60 分钟全量（天况 / 时辰 / 季节 / 温度 / 风）；四条纪律（氛围非信息 / 不夺内容 / 缓变 / 兜底与隐私）。</p><div class="sub">出处：观感-底色与灯光-提案-2026-09-30.html（定稿 v0.2）</div></div></li>
+        <li><div><p><strong>国色体系</strong>——全部颜色从中国色中选取；九色为锚色。《国色300色》电子色卡已解析建库：colors-china.json（300 色 / 8 系 / CMYK·RGB·COLORO·hex）。</p><div class="sub">出处：assets/colors-china.json</div></div></li>
+        <li><div><p><strong>手感总则</strong>——何时何处，手感要细腻，不要怕麻烦。</p><div class="sub">出处：MEMORY 施工宪法旁</div></div></li>
+      </ol>
+      <p><strong>四项方向级（方向已定，形态在沉）：</strong>① 空间站比喻（已入判读）；② 时间海 = 时空、为"看时间"（Casey 再构想）；③ 底面方向 = 真实世界的地标（名字候选「如实」）；④ 内容框架 = 写 · 演 · 藏 · 待。</p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>待发酵</div>
+      <h2>待发酵 · 四类</h2>
+      <p class="lede">"发酵"这个词你用得好——有些事不是做出来的，是熟出来的。分成四类，一眼看清谁在等谁。</p>
+      <div class="groups">
+        <div class="grp">
+          <div class="gt">A · 等它自己熟（要时间，不要催）</div>
+          <ul>
+            <li><strong>时间海再构想</strong>——"看时间"的三个方向（回溯 / 当下写照 / 未来梦境）怎么长成形态，Casey 沉。</li>
+            <li><strong>底面「如实」定案</strong>——名字、门槛刻度、与公开坐标权的对接细节。</li>
+            <li><strong>内容层的再消化</strong>——写·演·藏·待 是否顺手；四面的各自深化（契约壁的"脸色"、物候架的"字与物"、街道的"落笔与运墨"）。</li>
+          </ul>
+        </div>
+        <div class="grp">
+          <div class="gt">B · 可以起锅（思想够了，差动手——先论述再动）</div>
+          <ul>
+            <li><strong>第一刀：全景屋 → 六面体导航对齐</strong>（回缩 / 挂起 / 微光 / 球感）。</li>
+            <li><strong>球感单独立项</strong>——拨球物理：两轴 + 动量 + 摩擦 + 弹性吸附 + 微过冲，真机调参。</li>
+            <li><strong>天光落地</strong>——映射表校准成正式版（用色库）；首期色单（30 色内）选定。</li>
+            <li><strong>第一件内容原型</strong>——"第一次留下痕迹"：写一句 → 被记下 → 看得见变化。</li>
+          </ul>
+        </div>
+        <div class="grp">
+          <div class="gt">C · 腌着（旧线索，盖到那层再收）</div>
+          <ul>
+            <li><strong>街道旧账</strong>——议题系统（怎么混、什么质感）、回响事件（八端判定）。</li>
+            <li><strong>女娲 2.0 深化</strong>——人格池、记忆网络、演化引擎。</li>
+          </ul>
+        </div>
+        <div class="grp">
+          <div class="gt">D · 还没下料（全新或远期）</div>
+          <ul>
+            <li><strong>声音</strong>——"天声"从未上桌：环境声、开合的呼吸、街道的蒸汽与麻将。</li>
+            <li><strong>对外发声</strong>——药引子五纪律已就位，等原型更厚。</li>
+            <li><strong>封装与多端</strong>——远景（一张纸的形态先跑稳）。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>一条思路</div>
+      <h2>一条思路：根 → 干 → 枝 → 叶</h2>
+      <p class="lede">这段时间的东西看着多，其实都长在同一棵树上。以后迷失方向的时候，从根往上找。</p>
+      <div class="tree">
+        <div class="layer"><div class="lk">根</div><div><div class="lv"><b>为什么</b>——最高追求（留下痕迹、保持干净）＋ 中国叙事（用什么语法活）</div><div class="lr">凡是与它冲突的，不论多好看，都不要。</div></div></div>
+        <div class="layer"><div class="lk">干</div><div><div class="lv"><b>怎么存在</b>——一体六面（一个本体，六个片段）＋ 六面体导航（空间里的六个窗）</div><div class="lr">六个面不是六个系统，是一个世界的六个方向。</div></div></div>
+        <div class="layer"><div class="lk">枝</div><div><div class="lv"><b>六个面</b>——写（全息屏）· 演（街道）· 藏（物候架）· 待（契约壁）· 看（时间海）· 未知（如实 / 预留）</div><div class="lr">"一个人在这里活过"留下的六种痕迹。</div></div></div>
+        <div class="layer"><div class="lk">叶</div><div><div class="lv"><b>怎么被感知</b>——天光（底色 + 灯光）· 色（国色 300）· 手（球感 + 手感总则）· 光效（挂起微光）</div><div class="lr">叶子不舒服，整棵树都不舒服；叶子只是叶子，别把它当树。</div></div></div>
+      </div>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>下一步建议</div>
+      <h2>下一步建议</h2>
+      <div class="end">
+        <div class="et">国庆没有时间表压力（施工宪法第④条）。真要动，这个顺序最舒服：</div>
+        <ol>
+          <li><strong>先把「内容版图」聊顺</strong>——它是最重的部分，也最需要发酵；聊顺了，后面全有靶子。</li>
+          <li><strong>然后动「第一刀」</strong>——全景屋向六面体导航对齐；思想已够，差一份动工论述。</li>
+          <li><strong>小活随时</strong>——天光映射校准、首期色单、"复述稿"收尾这类，适合"有精力就做一点"。</li>
+        </ol>
+      </div>
+      <p>三天里的文件都在：<strong>哲学思想总纲</strong>（最高追求 + 中国叙事）、<strong>六面体导航复述稿 v1.2</strong>、<strong>天光定稿 v0.2</strong>、<strong>colors-china.json</strong>、<strong>决策档案</strong>（最新状态块已同步）。</p>
+    </section>
+
+    <footer class="colophon">
+      阶段总览与发酵清单 · 2026-10-01 夜 · 由如是整理 —— 来源：决策档案 + 9-29 / 9-30 日志。
+    </footer>
+  </main>
+
+</div>
+</body>
+</html>
