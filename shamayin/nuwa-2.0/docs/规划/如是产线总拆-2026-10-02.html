@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>如是 · 产线总拆 v1.0 — 2026-10-02</title>
+<style>
+  :root{
+    --paper:#F6F2E8;
+    --ink:#211C15;
+    --ink-2:#6B6353;
+    --ink-3:#8B8371;
+    --body:#332D22;
+    --hair:rgba(33,28,21,.16);
+    --hair-2:rgba(33,28,21,.34);
+    --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16.5px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  ::selection{background:rgba(62,110,120,.16)}
+  .shell{max-width:1280px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:232px minmax(0,1fr);gap:clamp(36px,4vw,64px)}
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:19px;font-weight:600;margin-top:8px;letter-spacing:.02em}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:.04em}
+  .side-nav{margin-top:36px}
+  .side-nav a{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3)}
+  main{min-width:0;max-width:760px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(40px,4.4vw,54px);line-height:1.16;letter-spacing:-.01em}
+  .cover-lede{margin-top:24px;line-height:2;color:var(--body)}
+  .cover-meta{margin-top:36px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px}
+  section{margin-top:80px;padding-top:32px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:28px;line-height:1.3}
+  .lede{margin-top:14px;color:var(--body)}
+  p{margin:13px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;margin:18px 0 0}
+  th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--hair);font-size:14px;vertical-align:top}
+  th{font-size:12px;letter-spacing:.1em;color:var(--ink-2);border-bottom:1px solid var(--hair-2);font-weight:600}
+  td b{font-weight:600}
+  .tag{display:inline-block;font-size:11px;letter-spacing:.1em;color:var(--accent);border:1px solid rgba(62,110,120,.4);padding:0 6px;border-radius:2px;margin-right:5px;white-space:nowrap}
+  .tag.dim{color:var(--ink-3);border-color:var(--hair-2)}
+  figure{margin:26px 0 0}
+  .fig-kicker{font-size:12px;letter-spacing:.18em;color:var(--ink-3);margin-bottom:8px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:10px;font-size:13px;color:var(--ink-2);line-height:1.8}
+  ol.flow{list-style:none;margin:20px 0 0;padding:0;counter-reset:r}
+  ol.flow>li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--hair);counter-increment:r}
+  ol.flow>li::before{content:counter(r);font-family:var(--font-d);font-size:14px;color:var(--accent);padding-top:2px}
+  ol.flow p{margin:0}
+  .sub{font-size:13px;color:var(--ink-2);margin-top:3px}
+  .note{margin:22px 0 0;border:1px solid var(--hair);padding:16px 20px;background:#F2EDE0}
+  .note .nt{font-size:12px;letter-spacing:.16em;color:var(--ink-2)}
+  .note ul{margin:8px 0 0;padding:0;list-style:none}
+  .note li{padding:4px 0 4px 16px;position:relative;font-size:14px}
+  .note li::before{content:"—";position:absolute;left:0;color:var(--ink-3)}
+  .colophon{margin-top:90px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 落地计划</div>
+    <div class="side-title">产线总拆 v1.0</div>
+    <div class="side-meta">2026-10-02 · 假期整理</div>
+    <nav class="side-nav">
+      <a href="#s0"><span>00</span>目标与读法</a>
+      <a href="#s1"><span>01</span>八字诀与八条产线</a>
+      <a href="#s2"><span>02</span>产线明细</a>
+      <a href="#s3"><span>03</span>标准工作流程</a>
+      <a href="#s4"><span>04</span>里程碑与顺序</a>
+      <a href="#s5"><span>05</span>分工与精力</a>
+      <a href="#s6"><span>06</span>原则与风险</a>
+    </nav>
+    <div class="side-foot">如是拆 · Casey 验</div>
+  </aside>
+  <main>
+    <header>
+      <div class="cover-top"><span>如是 · 落地计划</span><span>v1.0 · 2026-10-02</span></div>
+      <div style="margin-top:56px">
+        <div class="cover-kicker">假期整理 · 把混乱变成产线</div>
+        <h1>产线总拆</h1>
+      </div>
+      <p class="cover-lede">你说思想秩序混乱——这份文档就是秩序：把如是现有的全部内容和计划，拆成八条产线，每条有现状、待办、验收标准和里程碑；配一条标准工作流程（八个环节），和一张依赖图。目的只有一个：<strong>尽快让如是落地——落到"v1.0 邀请版"：能邀请真人走进来、留下第一笔痕迹的那个版本。</strong></p>
+      <div class="cover-meta">
+        <div><div class="cm-label">产线</div><div class="cm-value">8 条</div></div>
+        <div><div class="cm-label">流程环节</div><div class="cm-value">8 步</div></div>
+        <div><div class="cm-label">里程碑</div><div class="cm-value">M1 → 邀请版</div></div>
+        <div><div class="cm-label">依据</div><div class="cm-value">档案 + 六定本</div></div>
+      </div>
+    </header>
+
+    <section id="s0">
+      <div class="sec-kicker"><b>00</b>目标与读法</div>
+      <h2>目标与读法</h2>
+      <p><strong>"落地"的定义先钉死</strong>：v1.0 邀请版 = 一个真人，拿到一个链接（或一个包），打开，醒来在六面体中心，面前是契约壁；拨动球，进全息屏写下一句话；回缩时看见契约壁亮了一分；抬头看见时间海。整个过程中天光跟着他窗外的天气。不需要说明书，不需要我们陪。</p>
+      <p><strong>读法</strong>：01 是总览（一屏看懂八条产线）；02 是明细（每条产线的现状 / 待办 / 验收）；03 是流程（以后每件事都这么走）；04 是顺序（先做什么后做什么）；05 是分工（你和我各守什么）；06 是原则与风险（拆得再细也不能丢的东西）。<strong>你只需要核两处：00 的"落地定义"对不对，04 的顺序服不服。</strong></p>
+    </section>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>八字诀与八条产线</div>
+      <h2>一屏总览</h2>
+      <p class="lede">产线不按代码模块拆，按<strong>"根干枝叶 + 内容 + 基建"</strong>拆——和 10-01 总览那棵树同构，保证拆出来的每条线都长在树上，不长在习惯上。</p>
+      <table>
+        <thead><tr><th style="width:70px">编号</th><th style="width:130px">产线</th><th>一句话职责</th><th style="width:90px">状态</th></tr></thead>
+        <tbody>
+          <tr><td><b>P1</b></td><td><b>定义线</b></td><td>宪法与定义的定本、校准、归档（最高追求 / 中国叙事 / 时间海与底面的构想支持）</td><td><span class="tag">养料充足</span></td></tr>
+          <tr><td><b>P2</b></td><td><b>引擎线</b></td><td>全景烘焙引擎 → 六面体导航（回缩 / 挂起 / 球感 / 醒来）</td><td><span class="tag">地基已夯</span></td></tr>
+          <tr><td><b>P3</b></td><td><b>内容线</b></td><td>六个面里装什么：写（全息屏）· 待（契约壁）· 藏（物候架）· 演（街道）· 看（时间海）· 未知（如实）</td><td><span class="tag">最重·已开局</span></td></tr>
+          <tr><td><b>P4</b></td><td><b>观感线</b></td><td>天光（底色 + 灯光 + 温度风）· 挂起微光 · 一切"怎么被感知"</td><td><span class="tag">规格已定</span></td></tr>
+          <tr><td><b>P5</b></td><td><b>AI 线</b></td><td>女娲 / 演绎语法 / 对话接口——如是"活"的那一层</td><td><span class="tag">图纸完备</span></td></tr>
+          <tr><td><b>P6</b></td><td><b>资产线</b></td><td>国色库 / 首期色单 / v4 组件管线（挂起中）</td><td><span class="tag">色库已建</span></td></tr>
+          <tr><td><b>P7</b></td><td><b>交付线</b></td><td>从"一张纸"到"能递出去"：封装 / 邀请机制 / 数据 / 服务器 / 公司</td><td><span class="tag">远景已明</span></td></tr>
+          <tr><td><b>P8</b></td><td><b>生存线</b></td><td>对外发声（药引子）· 盈利哲学 · 公众号——让如是活得下去且不改本色</td><td><span class="tag dim">等原型加厚</span></td></tr>
+        </tbody>
+      </table>
+      <p class="sub">状态用语：养料充足＝持续有输入；地基已夯＝底座验证过；图纸完备＝设计文档齐、实现未动。</p>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>产线明细</div>
+      <h2>产线明细</h2>
+
+      <p><strong>P1 定义线</strong>——别人项目的"需求文档"，如是的宪法馆。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>六件定本已落（最高追求 / 中国叙事 / 六面体导航 / 天光 / 国色 / 手感总则），复述纪律运转良好。</td></tr>
+          <tr><td><b>待办</b></td><td>①《内容版图》从讨论稿升定稿（写演藏待 + 三个检验器）；②时间海构想的技术支持（你说形态，我翻译）；③底面「如实」方案（三层门槛 + 点灯语汇 + 真人审核）；④旧文档世代表更新（"统一横向滑动"等已过时表述）。</td></tr>
+          <tr><td><b>验收</b></td><td>每个定本有原文、有出处、能在 30 秒内从档案里翻到；新会话冷启动读三文件即接上。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P2 引擎线</strong>——世界的骨骼与手感。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>全景烘焙引擎 v1，真机 60fps 确认；动量 / 弹簧 / 开合曲线（0.9s / 0.75s）已跑通。</td></tr>
+          <tr><td><b>待办</b></td><td>①<b>第一刀：回缩可见</b>（按住 → 挂起 → 六面微光截屏）；②六面可转可入（拨球两轴 + 锥角 30° 捕获 + 松手吸附）；③球感专项（参数化：初速 / 摩擦 / 吸附阈值 / 过冲量——真机逐轮调）；④醒来仪式（登录 = 全局六面 + 面前契约壁）；⑤进程挂起 / 唤醒机制（一面活，五面眠）。</td></tr>
+          <tr><td><b>验收</b></td><td>施工宪法三条（柔和准确工整 / 舒服顺滑 / iOS 基准）＋ 手感总则（何时何处细腻）； Casey 真机上手"转得动、停得稳、进得去"。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P3 内容线</strong>——如是生存下去的理由，八条里最重的一条。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>框架已成（写演藏待 + 检验器）；四面的旧基础都在（终端 tab 注册表 / 呼吸句 / 展示位规划 / 街道 v0.16 试验段）。</td></tr>
+          <tr><td><b>待办</b></td><td>①<b>第一次心跳链</b>：全息屏写一句 → 被记下 → 契约壁亮一分（贯通"写 → 待"两面）；②全息屏 tab 体系实装（日记先行 → 契约）；③契约壁"脸色"设计（从呼吸句演化：光温 / 缓急 / 明暗，无文字）；④物候架 v1（展示位 + 物的来历数据结构：名称 / 来处 / 时令 / 故事）；⑤街道试验段接入六面体；⑥时间海与如实：等 Casey 构想，不抢跑。</td></tr>
+          <tr><td><b>验收</b></td><td>三个检验器——痕迹判据（帮谁留下 / 看见痕迹，两头不占＝装修）、归面一问（写演藏待看哪个）、心跳链（写 → 记 → 变化看得见）。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P4 观感线</strong>——天光与一切"被感知的方式"。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>天光定稿 v0.2（五输入轴：天况 / 时辰 / 季节 / 温度 / 风；60 分钟全量；四纪律）；300 色库已建。</td></tr>
+          <tr><td><b>待办</b></td><td>①映射表正式化（每种天气从 colors-china.json 取实名实值）；②渲染层实现（底色一道 + 灯光分级 + 分钟级缓变）；③挂起微光（各面不同频 · 幻象感 · 九色锚色取光）；④兜底季相（无网无定位时按季节 + 时辰）。</td></tr>
+          <tr><td><b>验收</b></td><td>氛围非信息（截图给外人看，说不出天气但感觉得到）；缓变不被察觉；关掉天光，世界照常干净。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P5 AI 线</strong>——让世界活起来，但永不代笔。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>女娲 2.0 六子系统图纸完备；对话接口设计原则已定（参数结构为 AI 预设计，口头禅池占位）。</td></tr>
+          <tr><td><b>待办</b></td><td>①对话接口落地（pcd.dialogue：人格 + 连接度 + 场景上下文 + 对话历史）；②演绎语法成文（善意默认 / 三信 / 慢 / 不狗血 / 不代笔不替选）；③街道最小演绎（NPC 说人话的第一版）；④女娲子系统按街道深化节奏逐个启用。</td></tr>
+          <tr><td><b>验收</b></td><td>玩家落笔 AI 运墨（留白处接笔）；换 AI 供应商时链路一行不改；任何交互不出现催促与推送。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P6 资产线</strong>——颜色与物件的军火库。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>colors-china.json（300 色 / 4 套色值 / 8 系）；v4 风格模型定稿；组件管线挂起中。</td></tr>
+          <tr><td><b>待办</b></td><td>①首期色单（天光 + 界面用，30 色内，从 300 里选并锁定）；②九色锚色与国色库对表（月白 / 玄色 / 赭石等已有实名实值）；③v4 组件批量生产与接入（等街景需要时重启）。</td></tr>
+          <tr><td><b>验收</b></td><td>渲染层取色只从色库引用；一屏朱红最多一处（旧纪律自动生效）。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P7 交付线</strong>——从一张纸到递得出去。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>网页即开即入（file:// 直开已验证）；GitHub Pages 线上在。</td></tr>
+          <tr><td><b>待办</b></td><td>①邀请版形态定案（网页先走，封装 App 后置）；②邀请机制（有限名额 / 社交链裂变——设计已有）；③数据层（原型 localStorage → 后端演化的路径预留）；④服务器与公司（Casey 两件大事，随原型成熟启动）。</td></tr>
+          <tr><td><b>验收</b></td><td>真人拿到链接即能完成"落地定义"那一整段体验，全程不需要我们在场。</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>P8 生存线</strong>——活得下去，且不改本色。</p>
+      <table>
+        <tbody>
+          <tr><td style="width:88px"><b>现状</b></td><td>药引子五纪律成文；对外第一人称＝如是；盈利哲学（29.9/月 · 反哺）已定。</td></tr>
+          <tr><td><b>待办</b></td><td>①3–5 篇试探内容（等原型能截图、能放链接时启动）；②公众号开号；③定价与反哺机制的工程化（支付 / 税 / 通道——公司成立后）。</td></tr>
+          <tr><td><b>验收</b></td><td>药先于引不破线；内容留痕非投放；指标＝对的人停留率。</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>标准工作流程</div>
+      <h2>标准工作流程（八步，事事通用）</h2>
+      <p class="lede">这八步不是新发明——是从这两个月最顺的那些活儿里（六面体导航、天光、色库）提炼出来的。以后每件事，不管哪条产线，都走这条道。</p>
+      <ol class="flow">
+        <li><p><strong>思想先行</strong> — Casey 出画面 / 比喻 / 想法（母语随意说）。</p><div class="sub">工作模式：思想问题优先，代码不是瓶颈。</div></li>
+        <li><p><strong>复述</strong> — 如是整理成结构化复述稿（含原话存档）。</p><div class="sub">要紧的话先复述、存档，机制比意愿可靠。</div></li>
+        <li><p><strong>校准</strong> — Casey 逐条批复（或一句"都对"）；讨论稿升定稿。</p><div class="sub">这两天六件定本全是这么落的。</div></li>
+        <li><p><strong>动工论述</strong> — 涉及代码的，如是先写论述（方案 + 理由 + 边界），Casey 批了才动。</p><div class="sub">纪律 11；改起来太费力，不许先斩后奏。</div></li>
+        <li><p><strong>实现</strong> — 如是写码 / 建文件；冗余优先（多备份多日志）。</p><div class="sub">原型阶段不吝啬冗余，稳定后再精简。</div></li>
+        <li><p><strong>自检</strong> — 脚本 / 像素 / 回归探针；失败记录清楚再重试，不盲试。</p><div class="sub">内部验算一次到位——来回折腾最贵。</div></li>
+        <li><p><strong>递验</strong> — 附"你打开会看到什么、试什么"说明；不递毛坯。</p><div class="sub">验收纪律 9-29；性能基准＝主流设备。</div></li>
+        <li><p><strong>归档</strong> — daily note + 决策档案（大节点）+ git commit。</p><div class="sub">记录优先于记忆；盘上的东西不丢。</div></li>
+      </ol>
+      <div class="note">
+        <div class="nt">流程的豁免项（不受 8 步约束的）</div>
+        <ul>
+          <li>头脑风暴（风暴时先不下结论、不落档、不写码——四段式的风暴段）；</li>
+          <li>文档 / 记忆类文件（纪律 11 明示不受限）；</li>
+          <li>Casey 的每一句话本身（永远直接进日志，不需要流程）。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>里程碑与顺序</div>
+      <h2>里程碑与顺序</h2>
+      <p class="lede">顺序原则只有一条：<strong>内容与引擎交替走，别让任何一条独占精力</strong>——引擎太久没内容，是炫技；内容太久没引擎，是空谈。M 编号只标顺序，不标日期（宪法④：有精力就做一点，无时间表压力）。</p>
+      <figure>
+        <div class="fig-kicker">图 01 · 里程碑链（M1 → 邀请版）</div>
+        <svg viewBox="0 0 760 190" role="img" aria-label="里程碑链：M1 回缩可见，M2 六面可转可入，M3 心跳链，M4 天光，M5 四面有内容，M6 邀请版">
+          <g stroke="rgba(33,28,21,.4)" stroke-width="1.3" fill="none">
+            <rect x="12" y="46" width="128" height="76"/>
+            <rect x="156" y="46" width="128" height="76"/>
+            <rect x="300" y="46" width="128" height="76"/>
+            <rect x="444" y="46" width="128" height="76"/>
+            <rect x="588" y="46" width="160" height="76"/>
+            <path d="M140 84 L156 84 M284 84 L300 84 M428 84 L444 84 M572 84 L588 84"/>
+          </g>
+          <text x="20" y="66" font-size="10" fill="#8B8371" letter-spacing="1.5">M1 · 第一刀</text>
+          <text x="20" y="86" font-size="12.5" fill="#211C15">回缩可见</text>
+          <text x="20" y="106" font-size="10.5" fill="#8B8371">挂起+微光截屏</text>
+          <text x="164" y="66" font-size="10" fill="#8B8371" letter-spacing="1.5">M2 · 骨架完</text>
+          <text x="164" y="86" font-size="12.5" fill="#211C15">六面转与入</text>
+          <text x="164" y="106" font-size="10.5" fill="#8B8371">球感·锥角·醒来</text>
+          <text x="308" y="66" font-size="10" fill="#8B8371" letter-spacing="1.5">M3 · 第一次心跳</text>
+          <text x="308" y="86" font-size="12.5" fill="#211C15">留下痕迹链</text>
+          <text x="308" y="106" font-size="10.5" fill="#8B8371">写→记→亮一分</text>
+          <text x="452" y="66" font-size="10" fill="#8B8371" letter-spacing="1.5">M4 · 有天光</text>
+          <text x="452" y="86" font-size="12.5" fill="#211C15">观感上线</text>
+          <text x="452" y="106" font-size="10.5" fill="#8B8371">底色灯光缓变</text>
+          <text x="596" y="66" font-size="10" fill="#8B8371" letter-spacing="1.5">M5 → 邀请版</text>
+          <text x="596" y="86" font-size="12.5" fill="#211C15">四面有内容</text>
+          <text x="596" y="106" font-size="10.5" fill="#8B8371">街道·物候·脸色·AI</text>
+          <text x="12" y="150" font-size="11" fill="#6B6353">伴随线（不占里程碑，随时做）：P1 定义持续 · P6 色单 · 归档维护</text>
+          <text x="12" y="170" font-size="11" fill="#6B6353">等待线（不催）：时间海 · 底面如实 · 对外发声 · 封装</text>
+        </svg>
+        <figcaption>M1–M2 是引擎（P2），M3 是内容（P3）与引擎的第一次会师，M4 是观感（P4），M5 之后的事（邀请机制、服务器、公司）进 P7 的节奏——由 Casey 按现实条件启动。</figcaption>
+      </figure>
+      <p><strong>为什么 M3 放在 M2 之后而不是更早：</strong>心跳链要"回缩时看见契约壁亮一分"——没有六面可转，这口气就断在半路。这是引擎为内容服务的第一个证据点。</p>
+      <p><strong>近处的第一刀（M1）拆三步：</strong>①动工论述（回缩交互 + 挂起语义 + 微光的实现方案）；②实现 + 自检（STILL 静帧模式复用）；③递验说明（你按住屏幕会看到什么）。</p>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>分工与精力</div>
+      <h2>分工与精力</h2>
+      <table>
+        <thead><tr><th style="width:110px">角色</th><th>守什么</th></tr></thead>
+        <tbody>
+          <tr><td><b>Casey</b></td><td>定义与方向（P1 的每一句定本）· 一切验收（真机 / 手感 / 画面"对不对"）· 构想（时间海 / 如实，慢慢沉）。<strong>不需要碰任何砌砖。</strong></td></tr>
+          <tr><td><b>如是</b></td><td>翻译（画面 → 技术）· 论述与实现（P2–P6 的动手部分）· 自检与递验 · 归档与记忆 · 产线台账维护（本文档的月度刷新）。</td></tr>
+        </tbody>
+      </table>
+      <p><strong>精力约定</strong>：你有精力的日子，我们走里程碑；没精力的日子，走伴随线（归档、色单、小修）或干脆歇——宪法④写在最顶上，谁也不许拿"落地要紧"去推翻它。混乱的时候翻这份文档：八条线都在，一条没丢。</p>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>原则与风险</div>
+      <h2>原则与风险（拆得再细也不能丢的）</h2>
+      <ol class="flow">
+        <li><p><strong>内容是生存理由</strong>——引擎、观感、资产全是为它服务的。任何一周如果只有引擎在动、内容没动，黄牌。</p></li>
+        <li><p><strong>不递毛坯 · 复述纪律 · 动码先论述</strong>——三条铁纪律不因"要快"豁免。快是结果，不是方式。</p></li>
+        <li><p><strong>痕迹判据是总验收</strong>——每个里程碑过完都问一遍：它帮谁留下痕迹了吗？帮谁看见痕迹了吗？两头不占的里程碑，是假里程碑。</p></li>
+        <li><p><strong>最大的风险不是慢，是散</strong>——八条线并行时最容易犯的错是"哪条都碰一点"。对策：同一时段最多两条线活跃（一引擎一内容），其余走伴随或等待。</p></li>
+        <li><p><strong>第二大的风险是引擎诱惑</strong>——球感、微光、天光都好玩，容易越调越上头。对策：M 编号钉死顺序，调参永远排在"下一件内容"之后。</p></li>
+      </ol>
+    </section>
+
+    <footer class="colophon">
+      产线总拆 v1.0 · 2026-10-02 · 如是拆，Casey 验 · 下次刷新：M2 完成或月底，先到者。
+    </footer>
+  </main>
+</div>
+</body>
+</html>
