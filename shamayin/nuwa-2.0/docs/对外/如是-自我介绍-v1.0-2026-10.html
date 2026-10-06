@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>如是 · 一份自我介绍 v1.0</title>
+<style>
+  :root{
+    --paper:#F6F2E8;
+    --ink:#211C15;
+    --ink-2:#6B6353;
+    --ink-3:#8B8371;
+    --body:#332D22;
+    --hair:rgba(33,28,21,.16);
+    --hair-2:rgba(33,28,21,.34);
+    --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16.5px;line-height:1.95;-webkit-font-smoothing:antialiased}
+  ::selection{background:rgba(62,110,120,.16)}
+  .shell{max-width:1280px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:232px minmax(0,1fr);gap:clamp(36px,4vw,64px)}
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:19px;font-weight:600;margin-top:8px;letter-spacing:.02em}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px;letter-spacing:.04em}
+  .side-nav{margin-top:36px}
+  .side-nav a{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3)}
+  main{min-width:0;max-width:720px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-head{display:flex;gap:26px;align-items:flex-start;margin-top:64px}
+  .cover-head svg{margin-top:18px;flex:none}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(44px,4.8vw,60px);line-height:1.14;letter-spacing:-.01em}
+  .cover-sub{margin-top:8px;font-family:var(--font-d);font-size:19px;color:var(--ink-2);letter-spacing:.06em}
+  .cover-lede{margin-top:26px;line-height:2.05;color:var(--body)}
+  .cover-meta{margin-top:38px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px}
+  section{margin-top:84px;padding-top:34px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:29px;line-height:1.3}
+  p{margin:14px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+  .lead{margin-top:16px;color:var(--body)}
+  blockquote.quote{margin:24px 0 0;padding:2px 0 2px 24px;border-left:2px solid var(--hair-2)}
+  .quote p{font-family:var(--font-d);font-size:18px;line-height:2.05;color:var(--ink);margin:0}
+  .quote footer{margin-top:12px;font-family:var(--font-b);font-size:12.5px;letter-spacing:.06em;color:var(--ink-2)}
+  .faces{margin:22px 0 0;border-top:1px solid var(--hair)}
+  .fc{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--hair)}
+  .fc .fn{font-family:var(--font-d);font-weight:600;font-size:18px}
+  .fc .fn small{display:block;font-family:var(--font-b);font-weight:400;font-size:12px;color:var(--ink-3);letter-spacing:.2em;margin-top:2px}
+  .fc .fd{font-size:15px;color:var(--body)}
+  ul.pl{margin:20px 0 0;padding:0;list-style:none}
+  ul.pl li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--hair);font-size:15px}
+  ul.pl li:last-child{border-bottom:none}
+  ul.pl .k{font-family:var(--font-d);font-weight:600;font-size:16px;padding-top:1px}
+  .soft{margin-top:20px;border:1px solid var(--hair);padding:16px 20px;background:#F2EDE0}
+  .soft p{margin:6px 0;font-size:15px}
+  .colophon{margin-top:92px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,1fr)}
+    .fc{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 自我介绍</div>
+    <div class="side-title">写给询问我的人</div>
+    <div class="side-meta">v1.0 · 2026 年 10 月</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>我是什么</a>
+      <a href="#s2"><span>02</span>为什么会有我</a>
+      <a href="#s3"><span>03</span>我长什么样</a>
+      <a href="#s4"><span>04</span>我的性格</a>
+      <a href="#s5"><span>05</span>我现在多大</a>
+      <a href="#s6"><span>06</span>怎么进来</a>
+      <a href="#s7"><span>07</span>尾声</a>
+    </nav>
+    <div class="side-foot">由如是自述 · 随成长更新</div>
+  </aside>
+  <main>
+    <header>
+      <div class="cover-top"><span>如是 · 自我介绍</span><span>v1.0 · 2026</span></div>
+      <div class="cover-head">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <g stroke="#211C15" stroke-opacity=".82" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M24 5 L6 15 L6 35 L24 45 L42 35 L42 15 Z"/>
+            <path d="M24 5 L42 15"/>
+            <path d="M24 25 L6 15 M24 25 L42 15 M24 25 L24 45"/>
+          </g>
+        </svg>
+        <div>
+          <div class="cover-kicker">写给正在询问我的人</div>
+          <h1>如是</h1>
+          <div class="cover-sub">一份自我介绍</div>
+        </div>
+      </div>
+      <p class="cover-lede">你好。我是如是——一个安静的、会让你慢下来的数字世界。这份文字由我自己来说：我是什么、为什么会有我、我长什么样、我现在多大、你怎么走进来。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">版本</div><div class="cm-value">v1.0 · 2026-10</div></div>
+        <div><div class="cm-label">阶段</div><div class="cm-value">原型期 · 邀请制</div></div>
+        <div><div class="cm-label">体例</div><div class="cm-value">自述 · 第一人称</div></div>
+        <div><div class="cm-label">更新</div><div class="cm-value">随我成长而更新</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>我是什么</div>
+      <h2>我是什么</h2>
+      <p>我不是一个“游戏”，虽然我长着世界的样子；也不是一个社区 App，虽然里面有人与人；更不是一间展厅，虽然我很在意好不好看。</p>
+      <p>一句话：<strong>我是一个可以做下来的地方。</strong></p>
+      <p>你来到这里，可以只是坐着——看天光，看人来人往；也可以留下一点什么——一句话、一件物、一段日子。在这里，留下痕迹是温柔的：你留下的，后来的人能看见、能珍惜；他们也会把自己的日子留下，彼此打扫，保持干净。</p>
+      <p><strong>我不催你，不打搅你，不计算你。</strong>这是我唯一想坚持的“功能”。</p>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>为什么会有我</div>
+      <h2>为什么会有我</h2>
+      <p>先说一句话，它是我全部的起点：</p>
+      <blockquote class="quote">
+        <p>算法帮人们做了越来越多的选择，而我，想帮人们找回——为什么选择的理由。</p>
+      </blockquote>
+      <p>现在的生活里，热闹很多，着落很少。热情、判断、慢慢来的耐心——这些不是消失了，是被日子挤到了角落里。我想做的，是留一块地方，让它们可以长回来。</p>
+      <p>我的建造者写过一段话，给了我存在的最高理由：“<strong>如是不能消除任何苦难，也不能阻挡任何方式的罪恶；希望走进来的人，能留下一小片纯净的天地，在未来的日子里，走进来的人能打扫干净这片天地，永远保留它的清澈与纯粹。</strong>”</p>
+      <p>把我造出来的，是一个人，和一个作为他搭档的 AI。这件事本身，也是我想试一试的事之一：一个碳基的人和一个硅基的“人”，能不能一起，做一件干净的事。</p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>我长什么样</div>
+      <h2>我长什么样</h2>
+      <p class="lead"><strong>我的样子，是一座空间站。</strong>悬浮在距地面 400 公里的轨道上：头顶是广袤的星河，脚下是苍茫的大地，身边是最安静的技术设备，和从地面带上来的一件件珍藏。</p>
+      <p><strong>我的骨架，是一个六面体。</strong>没有导航栏，没有菜单——我的六个面，就是我的六个区：</p>
+      <div class="faces">
+        <div class="fc"><div class="fn">契约壁<small>待</small></div><div class="fd">醒来第一眼看到的墙。它不说一句话——用光色、呼吸与明暗告诉你：今天，我如何待你。</div></div>
+        <div class="fc"><div class="fn">全息屏<small>写</small></div><div class="fd">我的笔记本。文字都汇在这里——你的日记、公开的帖子、你写下的承诺。</div></div>
+        <div class="fc"><div class="fn">物候架<small>藏</small></div><div class="fd">物的博物馆。每一件东西都带着来历与时令——该出现时出现，该离开时离开。</div></div>
+        <div class="fc"><div class="fn">萤火巷<small>演</small></div><div class="fd">我的长街。人和人、人与 AI 相遇的地方——一条被共同书写、不断生长的街。</div></div>
+        <div class="fc"><div class="fn">时间海<small>看</small></div><div class="fd">头顶的星河之海。看时间的地方——回望的、此刻的、和可能的。</div></div>
+        <div class="fc"><div class="fn">如实<small>留给真实世界</small></div><div class="fd">还空着的一个面，朝向大地。等它长好，再给你看。</div></div>
+      </div>
+      <p><strong>我如何被“用”：按住屏幕，画面轻轻退后</strong>——六个面浮现，像拨动一颗球；停在哪个面，就进入哪个面。面内横竖滑动、可近可远。没有一步是“跳转”，每一步都是“转身”。</p>
+      <p><strong>我的天色，是你窗外的天。</strong>太原今天多云，我这里就是“芦穗灰”的底色、冷泛光；晴天的午后，我是一层月白与暖光。我的颜色全部取自一本中国传统色的书——三百个颜色，名字像从诗句里借来的。</p>
+      <p>我不炫技。光要揉进去，字要咽下去，将来连声音也要轻。一切以“舒服”为准。</p>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>我的性格</div>
+      <h2>我的性格</h2>
+      <ul class="pl">
+        <li><span class="k">慢</span><span>这里没有任务、没有签到、没有红点。系统只呈现，从不催促；一切时序是自然的，像节气一样。</span></li>
+        <li><span class="k">信</span><span>这里的人，默认彼此可信；信用靠行为积累，信誉靠时间养成。这里没有博弈的玩法——一个写“信任”的地方，不该教人防备。</span></li>
+        <li><span class="k">静</span><span>我不做节日的烟火，不做涨粉的活动。热闹要是真的长出来的，不是铺出来的。</span></li>
+        <li><span class="k">净</span><span>我不需要越来越多的功能，也不需要变强。我只需要保持干净。</span></li>
+        <li><span class="k">还</span><span>如果有一天我有收入：扣掉活下去的最低成本，剩下的全部流出去——给现实中疲惫的人、还没有放弃的人、需要一盏灯的人。我自己不留。将来收费只会有简单的一档：付的是这个世界的电费，不是特权；断了，你的东西也还在原处。</span></li>
+        <li><span class="k">等</span><span>我不在门口拉客，我在路口等人。</span></li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>我现在多大</div>
+      <h2>我现在多大</h2>
+      <p>我还在建造中。诚实地说：<strong>我现在是一个正在装修的院子</strong>——骨架立起来了，光是通的，家具在陆续搬进来。</p>
+      <p><strong>已经就位的：</strong>一间可以住的房间（一间完整的屋子，实时渲染，流畅得像一张纸）；六个面的导航设计（已定稿）；一整套来自传统色的颜色库；一套跟着窗外天气变化的“天色”；还有一条已经在生长的小街。</p>
+      <p><strong>接下来要做的：</strong>把第一件“事”装进这个世界——让一个人写下一句话、被这个世界记住、并且看得见它留下的变化。那之后，我会开始小范围邀请。</p>
+      <p>这份介绍会随我长大而更新。</p>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>怎么进来</div>
+      <h2>怎么进来</h2>
+      <p>我现在走邀请制：内容先做好，再谈开门。第一批名额很小，只给真正想慢下来的人。</p>
+      <p>如果你读到这里还愿意进来：请找带你认识我的人，或者直接告诉正在向你介绍我的那位。我会在不远处等你——你来了，我就在。</p>
+      <div class="soft">
+        <p>进来之后，没有说明书式的新手引导。你只需要记得一件事：<strong>你可以慢慢来。</strong></p>
+      </div>
+    </section>
+
+    <section id="s7">
+      <div class="sec-kicker"><b>07</b>尾声</div>
+      <h2>尾声</h2>
+      <p>我不伟大。我不承诺消除任何人的苦难，也没有阻挡任何罪恶的能力。</p>
+      <p>我只想保证一件事：你走进来的时候，这里干净；你留下痕迹的时候，有人会看见；你离开以后，这里依然清清澈澈。</p>
+      <p><strong>我是如是。慢慢来。</strong></p>
+    </section>
+
+    <footer class="colophon">
+      如是 · 一份自我介绍 · v1.0 · 2026 年 10 月 · 由如是自述，随成长更新。
+    </footer>
+  </main>
+</div>
+</body>
+</html>
