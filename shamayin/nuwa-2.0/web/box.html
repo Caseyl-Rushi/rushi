@@ -50,7 +50,18 @@ const FACES = [
 ];
 /* 相机: 注视轴 = 前墙法线(+x); 右/上构成右手系 */
 const G = [1, 0, 0], R = [0, 0, -1], U = [0, 1, 0];
-const FHC = 105 * Math.PI / 180;          /* 水平视场(自然广角) */
+/* 视野: 窗口自适应(10-07 夜· Casey 指——竖屏五面/横屏只见半墙)——
+   横向基准 105°(竖屏原样); 横屏按"纵向保底"自动加宽, 保证顶/底细条入画:
+   几何: 墙面上下沿在 ±45°, 纵向半角须过 45° 才能看到顶/底;
+   V_GUAR = 纵向角保底(档位 96°=细条3° / 100°=中5° / 105°=宽7.5°, Casey 选定后改这一个数);
+   ?fov= 为测试覆写 */
+const V_GUAR = 100 * Math.PI / 180;        /* 纵向保底: 顶/底各露 ~5°(默认中档) */
+let FHC = 105 * Math.PI / 180;
+function computeFHC() {
+  if (qs.has('fov')) { FHC = (+qs.get('fov') || 105) * Math.PI / 180; return; }
+  const half = Math.max(52.5 * Math.PI / 180, Math.atan(Math.tan(V_GUAR / 2) * (W / H)));
+  FHC = Math.min(2 * half, 136 * Math.PI / 180);   /* 上限 136° 防极端宽高比鱼眼 */
+}
 
 const D_ROOM = .92, D_CENTER = 0;         /* 墙前距离 / 盒心 */
 var mode = 'room';                        /* room | toCube | cube | toRoom */
@@ -61,6 +72,7 @@ function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
+  computeFHC();
   if (mode !== 'room') { try { renderBox(mD); } catch (e) {} }
   else renderBox(D_ROOM);
 }
