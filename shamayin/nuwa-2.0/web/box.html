@@ -92,13 +92,20 @@ function nowH() {
   if (qs.has('time')) { const t = qs.get('time').split(':'); return (+t[0]) + (+t[1] || 0) / 60; }
   const d = new Date(); return d.getHours() + d.getMinutes() / 60;
 }
+/* ── 灯的环境系数: 午夜后(00:00→01:00 渐至, 至 05:00)略调暗 ≈22%; 06:00 回升 ── */
+function nightDim(h) {
+  if (h >= 5 && h < 6) return .78 + .22 * (h - 5);
+  if (h >= 6 || h < 0) return 1;
+  return h <= 1 ? (1 - .22 * h) : .78;
+}
 let ambient = ambientAt(nowH());
-if (!STILL) setInterval(() => { ambient = ambientAt(nowH()); }, 60000);   /* 时辰钟: 每分钟对一次 */
+let lampDim = nightDim(nowH());
+if (!STILL) setInterval(() => { const h = nowH(); ambient = ambientAt(h); lampDim = nightDim(h); }, 60000);
 
 /* ── 灯光: 六面灯芯(面上呼吸微光, 各面不同频; 越夜越亮) ──
    LAMP = 夜间峰值透明度(档位 A .06 / B .11 / C .18); ?lamp= 覆写 */
 const LAMP = qs.has('lamp') ? (+qs.get('lamp') || .11) : .11;
-const LAMP_RGB = '255,243,222';           /* 暖白(灯下) */
+const LAMP_RGB = '255,236,196';           /* 暖白(灯下)——23:04 更暖(玉白→暖玉) */
 const BREATH = [[.0007,0],[.00113,2.1],[.00088,4.2],[.00131,1.2],[.00079,5.1],[.00101,3.3]];   /* [角速度,相位] */
 
 /* ── 细粒(全帧): 破 8bit 渐变色带 + 纸感 ── */
@@ -176,10 +183,14 @@ function renderBox(d) {                   /* d = 相机在注视轴上距盒心�
       pts.forEach(p => { const dd = Math.hypot(p[0]-cx, p[1]-cy); if (dd > r2) r2 = dd; });
       r2 = Math.max(r2, 40);
       const br = BREATH[idx % BREATH.length];
-      const breath = .85 + .15 * Math.sin(performance.now()*br[0] + br[1]);
-      const a = LAMP * (.30 + .70 * (1 - ambient)) * breath;
+      const bh = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2)
+                       : Math.sin(performance.now()*br[0] + br[1]);
+      const breath = .70 + .30 * bh;   /* 23:04 呼吸加强(摆幅×2; still 固定相位 ?phase=, 默认 .25=峰) */
+      const a = LAMP * (.30 + .70 * (1 - ambient)) * breath * lampDim;
       const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r2);
       gr.addColorStop(0, 'rgba(' + LAMP_RGB + ',' + a.toFixed(3) + ')');
+      gr.addColorStop(.45, 'rgba(' + LAMP_RGB + ',' + (a*.55).toFixed(3) + ')');   /* 长尾软衰减(23:12): 消"环" */
+      gr.addColorStop(.75, 'rgba(' + LAMP_RGB + ',' + (a*.22).toFixed(3) + ')');
       gr.addColorStop(1, 'rgba(' + LAMP_RGB + ',0)');
       ctx.fillStyle = gr; ctx.fill(path);
     }
