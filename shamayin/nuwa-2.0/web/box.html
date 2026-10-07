@@ -141,23 +141,32 @@ function bezierY(x1, y1, x2, y2, t) {
 const EASE_RETRACT = t => bezierY(.22, .68, .32, 1, t);
 const EASE_RETURN  = t => bezierY(.25, .80, .35, 1, t);
 
-/* ══ 房间态: 四壁条带环视(素面, 无内容) ══ */
+/* ══ 房间态: 四壁条带环视(素面; 广角看得见两侧墙与角落——围合感) ══ */
+const ROOM_FOV = 100 * Math.PI / 180;   /* 房间水平视场(广角): 看得见两侧墙与屋角 */
 function renderRoom(g, w, h, yawArg, withVeil) {
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   g.fillStyle = '#232428'; g.fillRect(0, 0, w, h);
-  const stripW = w / STRIPS, fov = Math.PI / 3;
+  const stripW = w / STRIPS;
   for (let s = 0; s < STRIPS; s++) {
-    const c = (s + .5) / STRIPS * fov - fov / 2;
+    const c = (s + .5) / STRIPS * ROOM_FOV - ROOM_FOV / 2;
     let a = yawArg + c; while (a < 0) a += Math.PI*2; while (a >= Math.PI*2) a -= Math.PI*2;
-    const wallF = a / (Math.PI/2), u = wallF - Math.floor(wallF);
-    const persp = 1 / Math.max(.38, Math.cos(c));
+    const wallF = a / (Math.PI/2);
+    const wn = (Math.floor(wallF) + .5) * (Math.PI/2);       /* 该条带所属墙的法线角 */
+    let d = wn - yawArg; while (d > Math.PI) d -= Math.PI*2; while (d < -Math.PI) d += Math.PI*2;
+    const lum = .42 + .58 * Math.pow(Math.max(0, Math.cos(d)), 1.5);   /* 正对墙亮, 侧墙随角度沉(围合) */
+    const persp = 1 / Math.max(.30, Math.cos(c));
     const sh = h * VCOVER * persp, sy0 = (h - sh) / 2;
-    /* 素面: 纸底 × 面内倾斜明度(中心亮, 临边微沉——屋角的暗示) */
-    const lum = 1 - .07 * (Math.abs(u - .5) * 2);
     g.fillStyle = paperColor(lum);
     g.fillRect(s * stripW, sy0, stripW + 1.4, sh);
   }
-  if (withVeil) paintVeil(g, w, h);   /* 静帧需把墨纱烘进画面(live 走 DOM veil) */
+  /* 顶/底软影: 有天有地——屋的暗示 */
+  const vg = g.createLinearGradient(0, 0, 0, h);
+  vg.addColorStop(0, 'rgba(56,48,36,.10)');
+  vg.addColorStop(.22, 'rgba(56,48,36,0)');
+  vg.addColorStop(.78, 'rgba(56,48,36,0)');
+  vg.addColorStop(1, 'rgba(56,48,36,.14)');
+  g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  if (withVeil) paintVeil(g, w, h);
   paintGrain(g, w, h);
 }
 
@@ -196,7 +205,12 @@ function renderCubeStatic(d) {
     const path = new Path2D();
     valid.forEach((p, k) => k ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
     path.closePath();
-    g.fillStyle = paperColor(1); g.fill(path);
+    /* 面亮度: 正对你的面亮, 斜过去的面沉(视角定面差——盒子的"体") */
+    let dn = 0;
+    if (fi < 4) { dn = Math.atan2(B.n[0], B.n[2]) - yaw; while (dn > Math.PI) dn -= Math.PI*2; while (dn < -Math.PI) dn += Math.PI*2; }
+    else dn = Math.PI / 2;                             /* 顶/底: 视线水平时它们是斜的 */
+    const fl = .48 + .52 * Math.pow(Math.max(0, Math.cos(dn)), 1.35);
+    g.fillStyle = paperColor(fl); g.fill(path);
     /* 受光: 自面心极淡提亮(两停平滑, 无圈) */
     let cx = 0, cy = 0, r = 0;
     valid.forEach(p => { cx += p[0]; cy += p[1]; });
@@ -207,9 +221,26 @@ function renderCubeStatic(d) {
     rad.addColorStop(0, 'rgba(255,252,244,.12)');
     rad.addColorStop(1, 'rgba(255,252,244,0)');
     g.fillStyle = rad; g.fill(path);
-    /* 面间微差(屋角起形): 前 1.00 / 侧 .955 / 顶 .935 / 底 .90 */
-    const fl = fi === curFace ? 1 : (fi < 4 ? .955 : (fi === 4 ? .935 : .90));
-    if (fl < 1) { g.fillStyle = 'rgba(56,48,36,' + (1 - fl).toFixed(3) + ')'; g.fill(path); }
+    /* 屋角阴影(AO): 每条面边向内柔沉——面与面的交界可见, 盒子起形 */
+    g.save(); g.clip(path);
+    for (let e = 0; e < valid.length; e++) {
+      const p = valid[e], q2 = valid[(e+1) % valid.length];
+      const mx = (p[0]+q2[0])/2, my = (p[1]+q2[1])/2;
+      const ex = q2[0]-p[0], ey = q2[1]-p[1]; const L = Math.hypot(ex, ey) || 1;
+      const nx2 = -ey/L, ny2 = ex/L;
+      const sgn = (nx2*(cx-mx) + ny2*(cy-my)) >= 0 ? 1 : -1;   /* 朝面心方向 */
+      const depth = Math.min(L, r) * .18;
+      const gr2 = g.createLinearGradient(mx, my, mx + sgn*nx2*depth, my + sgn*ny2*depth);
+      gr2.addColorStop(0, 'rgba(56,48,36,.13)');
+      gr2.addColorStop(1, 'rgba(56,48,36,0)');
+      g.fillStyle = gr2;
+      g.beginPath();
+      g.moveTo(p[0], p[1]); g.lineTo(q2[0], q2[1]);
+      g.lineTo(q2[0] + sgn*nx2*depth, q2[1] + sgn*ny2*depth);
+      g.lineTo(p[0] + sgn*nx2*depth, p[1] + sgn*ny2*depth);
+      g.closePath(); g.fill();
+    }
+    g.restore();
   }
 }
 function presentCube(now, aRoom) {   /* 呈现: 静态层 + (过渡)房间帧交叠 + 墨纱 + 灯 + 细粒 */
