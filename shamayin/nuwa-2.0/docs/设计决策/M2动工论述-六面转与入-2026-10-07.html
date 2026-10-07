@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M2 动工论述 · 六面转与入 — 如是 2026-10-07</title>
+<style>
+  :root{
+    --paper:#F6F2E8; --ink:#211C15; --ink-2:#6B6353; --ink-3:#8B8371; --body:#332D22;
+    --hair:rgba(33,28,21,.16); --hair-2:rgba(33,28,21,.34); --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1180px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(32px,4vw,56px)}
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:18px;font-weight:600;margin-top:8px}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px}
+  .side-nav{margin-top:32px}
+  .side-nav a{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3)}
+  main{min-width:0;max-width:740px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(38px,4.2vw,52px);line-height:1.16}
+  .cover-sub{margin-top:8px;font-family:var(--font-d);font-size:18px;color:var(--ink-2)}
+  .cover-lede{margin-top:22px;line-height:2;color:var(--body)}
+  .cover-meta{margin-top:34px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px}
+  section{margin-top:76px;padding-top:32px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:27px;line-height:1.3}
+  h3{margin:26px 0 0;font-family:var(--font-d);font-weight:600;font-size:18px}
+  p{margin:12px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+  ul,ol{margin:12px 0;padding-left:0;list-style:none}
+  ul li{padding:5px 0 5px 20px;position:relative;font-size:15px;color:var(--body)}
+  ul li::before{content:"—";position:absolute;left:0;color:var(--ink-3)}
+  ol{counter-reset:r}
+  ol li{padding:8px 0 8px 34px;position:relative;font-size:15px;color:var(--body);counter-increment:r;border-bottom:1px solid var(--hair)}
+  ol li:last-child{border-bottom:none}
+  ol li::before{content:counter(r,decimal-leading-zero);position:absolute;left:0;font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:3px}
+  .note{margin:20px 0 0;border:1px solid var(--hair);padding:14px 18px;background:#F2EDE0}
+  .note p{margin:6px 0;font-size:14.5px}
+  table{width:100%;border-collapse:collapse;margin:16px 0 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--hair);font-size:14px;vertical-align:top}
+  th{font-size:12px;letter-spacing:.1em;color:var(--ink-2);border-bottom:1px solid var(--hair-2);font-weight:600}
+  code{font-family:Consolas,Menlo,monospace;font-size:13px;background:#EFEBDE;padding:1px 5px;border-radius:3px}
+  figure{margin:26px 0 0}
+  figure svg{display:block;width:100%;height:auto}
+  .fig-kicker{font-size:12px;letter-spacing:.18em;color:var(--ink-3);margin:26px 0 10px}
+  figcaption{margin-top:10px;font-size:13px;line-height:1.85;color:var(--ink-2)}
+  .colophon{margin-top:84px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 动工论述</div>
+    <div class="side-title">M2 · 六面转与入</div>
+    <div class="side-meta">2026-10-07 · 待批</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>目标与依据</a>
+      <a href="#s2"><span>02</span>现状盘点</a>
+      <a href="#s3"><span>03</span>方案</a>
+      <a href="#s4"><span>04</span>边界（不做）</a>
+      <a href="#s5"><span>05</span>验收与递验</a>
+      <a href="#s6"><span>06</span>工作序与备份</a>
+    </nav>
+    <div class="side-foot">先论述 · 后动工</div>
+  </aside>
+  <main>
+    <header>
+      <div class="cover-top"><span>如是 · 动工论述</span><span>2026-10-07</span></div>
+      <div style="margin-top:56px">
+        <div class="cover-kicker">第二刀 · M2</div>
+        <h1>六面转与入</h1>
+        <div class="cover-sub">全景屋 → 六面体导航，第二步 · 骨架完</div>
+      </div>
+      <p class="cover-lede">M2 的验收物是一件事：<strong>让屋子转起来，让门打开</strong>——按住回缩后，拖动即转（像拨一个任意滑动的球）：松手、停下、对着哪个面就进哪个面；转回原面就是取消。登录仪式同步落地：<strong>每次醒来，从全局六面开始，面前是契约壁</strong>，滑动之后，世界才开始工作。本文按纪律 11 撰写：先论述，批后动工。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">依据</div><div class="cm-value">产线总拆 M2 / 六面体导航 v1.2</div></div>
+        <div><div class="cm-label">改动面</div><div class="cm-value">web/panorama.html（单文件）</div></div>
+        <div><div class="cm-label">纪律</div><div class="cm-value">备份优先 · 可中断 · 不递毛坯</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">待批 · 批后动工</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>目标与依据</div>
+      <h2>目标与依据</h2>
+      <p><strong>唯一目标：六面可转可入。</strong>产线总拆里，M2 的名字是「骨架完」——把转与入拼上，六面体导航的骨架就齐了。</p>
+      <p>拆开是三件：①<strong>转</strong>——回缩态里，整个屋子在你指下滚动：两轴（上下左右）、跟手、带惯性、摩擦停稳；②<strong>入</strong>——停到哪个面就进入哪个面：面轴入锥（±30°）即捕获、松手即入、不加确认；转回原面即取消；③<strong>醒来仪式</strong>——每次登录从全局六面开始、面前契约壁、滑动进入、系统开始工作（9-29 遗留，已定）。</p>
+      <div class="note">
+        <p><strong>依据：</strong>产线总拆（M2 六面可转可入）；六面体导航 v1.2 的对表条目——手势链五步（按住→回缩→旋转→停面→进入）、回缩即挂起、旋转中＝挂起截图＋微光（M1 已落）、30° 锥判定（9-30 已定，真机 ±5° 微调）、进入＝旧面续跑不是重载、转场曲线 0.75s / 0.9s。</p>
+        <p><strong>一条纪律：</strong>球感单独立项打磨（9-30 定）——M2 交付机制与初值，精修另立一轮，不混入本刀。</p>
+      </div>
+      <div class="note">
+        <p><strong>为什么 M2 是它：</strong>M1 把「回缩」跑通了——六面截图、内景投影、微光都已在位；M2 是给这个内景装上「能转的球」和「能进的门」。M3 的心跳链要在「回缩时看见契约壁亮一分」——没有可转的六面，这口气就断在半路。</p>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>现状盘点</div>
+      <h2>现状盘点（M1 铺设 → M2 怎么用）</h2>
+      <table>
+        <thead><tr><th style="width:230px">已有（M1）</th><th>M2 用它来做什么</th></tr></thead>
+        <tbody>
+          <tr><td>内景投影器 <code>renderCubeStatic(d)</code>：相机沿视线退至盒心、六面三角精确贴图</td><td>把「相机基」从单轴换成两轴姿态——投影本身不动，只喂给它新的姿态</td></tr>
+          <tr><td><code>basisAt(yaw)</code> 水平视角基</td><td>扩为 <code>basisAt(yaw, pitch)</code>：抬起头、低下头的世界</td></tr>
+          <tr><td>挂起截帧 <code>makeFaceTex()</code>：四壁全高截帧＋顶底纸面</td><td>醒来仪式的六面截图直接复用</td></tr>
+          <tr><td>过渡通道 <code>toCube / toRoom</code>：0.75s 纸风 / 0.9s 浮出、反向可打断、房间帧交叠</td><td>「进入 / 取消」整条复用；只多一个「目标面」</td></tr>
+          <tr><td>房间吸附 <code>snapBack</code>（弹簧）</td><td>cube 对心吸附沿用同族弹簧，加微过冲</td></tr>
+          <tr><td><code>?dbg</code> / <code>?cube</code> / shot.js / live.js 工具链</td><td>端到端测试与静帧矩阵直接扩展</td></tr>
+        </tbody>
+      </table>
+      <p><strong>缺口（本刀要补）：</strong>①两轴姿态与投影（含 pitch 限位）；② cube 手势（现状：内景态手势静默）；③动量 / 摩擦 / 捕获判定 / 弹簧对齐；④「进入目标面」（现状：松手永远回原面）；⑤醒来模式 wake；⑥顶 / 底面的「进入」占位。</p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>方案</div>
+      <h2>方案</h2>
+
+      <h3>A · 姿态与投影（两轴，无滚转）</h3>
+      <ul>
+        <li>姿态 = (yaw, pitch)。yaw 管左右（绕竖直轴），pitch 管上下（抬头看时间海、低头看预留）。<strong>不做滚转</strong>——地平线永远水平：屋子的墙得立着（「拨球两轴」按 9-30 记录）。</li>
+        <li><code>basisAt(yaw, pitch)</code>；正视契约壁时 pitch=0；pitch 限位 ±90°（天顶钳位：到正上方/正下方停住，不翻过头顶）。</li>
+        <li><code>renderCubeStatic / presentCube</code> 接姿态参数；旋转中每帧重投影一次——与 M1 过渡帧同负载（网格分级复用），60fps 档不降。</li>
+        <li>自检：六面心静帧＋无主带静帧＋极轴静帧（无头像素探针）。</li>
+      </ul>
+
+      <h3>B · 球感（拖动即滚 → 动量 → 摩擦 → 捕获）</h3>
+      <ul>
+        <li>手势自「回缩启动」即开放——按住 0.3s 后回缩一开始，指头就能拨，不必等它走完。</li>
+        <li><strong>拖动即滚：</strong>拖动增量 → 姿态增量，跟手（初值：水平 ≈105°/屏宽——与内景水平视场一致，中心内容跟手；垂直 ≈75°/屏高）。</li>
+        <li><strong>松手：</strong>以释放速度进入动量滚动 → 指数摩擦（τ≈0.45s 初值）缓缓停稳。</li>
+        <li><strong>低速判定</strong>（9-30 已定：仅低速吸附阶段触发）：
+          <ul>
+            <li>锥内（偏离面轴 ≤30°）→ 即时捕获 → 对心吸附；</li>
+            <li>无主带（&gt;30°，两面之间）→ 不即时捕获——缓和弹簧把球继续滚向更近的一面，入锥后接管（球不在棱上停住；最近者得）。</li>
+          </ul>
+        </li>
+        <li><strong>对心吸附：</strong>欠阻尼弹簧、微过冲（≈4–5%，对齐 ≈0.45s）——「果里果气」里那一点回弹；细修单独立项。</li>
+        <li><strong>任何时刻可打断：</strong>滚动 / 吸附 / 浮出中途，按下即抓住，球停在指下。</li>
+      </ul>
+
+      <figure>
+        <div class="fig-kicker">图 01 · 捕获锥与无主带（俯视截面）</div>
+        <svg viewBox="0 0 660 430" role="img" aria-label="捕获锥与无主带示意">
+          <circle cx="330" cy="215" r="150" fill="none" stroke="rgba(33,28,21,.26)" stroke-width="1.2" stroke-dasharray="3 4"/>
+          <g>
+            <path d="M330 215 L255 85.1 A150 150 0 0 1 405 85.1 Z" fill="rgba(62,110,120,.13)" stroke="rgba(62,110,120,.38)" stroke-width="1"/>
+            <path d="M330 215 L459.9 140 A150 150 0 0 1 459.9 290 Z" fill="rgba(62,110,120,.13)" stroke="rgba(62,110,120,.38)" stroke-width="1"/>
+            <path d="M330 215 L405 344.9 A150 150 0 0 1 255 344.9 Z" fill="rgba(62,110,120,.13)" stroke="rgba(62,110,120,.38)" stroke-width="1"/>
+            <path d="M330 215 L200.1 290 A150 150 0 0 1 200.1 140 Z" fill="rgba(62,110,120,.13)" stroke="rgba(62,110,120,.38)" stroke-width="1"/>
+          </g>
+          <g stroke="rgba(33,28,21,.55)" stroke-width="1.4" stroke-linecap="round">
+            <path d="M330 185 L330 70"/>
+            <path d="M345 215 L470 215"/>
+            <path d="M330 250 L330 360"/>
+            <path d="M315 215 L190 215"/>
+          </g>
+          <circle cx="330" cy="215" r="4" fill="#3E6E78"/>
+          <text x="352" y="238" font-size="12.5" fill="#6B6353">你</text>
+          <text x="330" y="42" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">契约壁</text>
+          <text x="525" y="220" text-anchor="start" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">全息屏</text>
+          <text x="330" y="398" text-anchor="middle" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">萤火巷</text>
+          <text x="135" y="220" text-anchor="end" font-family="'Noto Serif SC','Songti SC',SimSun,serif" font-size="16" fill="#211C15">物候架</text>
+          <text x="330" y="132" text-anchor="middle" font-size="12" fill="#3E6E78">±30° 锥</text>
+          <text x="438" y="98" text-anchor="middle" font-size="12" fill="#8B8371">无主带 30°</text>
+          <text x="438" y="114" text-anchor="middle" font-size="11" fill="#8B8371">（不即时捕获）</text>
+        </svg>
+        <figcaption>俯视截面：四个壁面各自 ±30° 的捕获锥（着色）；相邻锥之间留 30° 无主带——落在其中不即时捕获，由缓和弹簧滚向更近的一面。顶（时间海）与底（预留）两面垂直于本图：抬头 / 低头到 60° 以上，才进入它们的锥。</figcaption>
+      </figure>
+
+      <h3>C · 进入与取消</h3>
+      <ul>
+        <li>捕获 → 对心（微过冲）→ 0.9s 浮出（宪法曲线）→ 该面苏醒：
+          <ul>
+            <li>四壁：回到该面房间——进程续跑（契约壁的句子接着流）。</li>
+            <li>顶 / 底（时间海 / 预留）：M2 先落「该面满屏静帧＋微光」占位；两面各自的进程等它们的内容线（时间海再构想中、底面未定案）。占位态和任何面一样：按住即可再次回缩离去。</li>
+          </ul>
+        </li>
+        <li><strong>转回原面＝取消：</strong>直接浮出回原面、零打扰（唤醒续跑，不是重载）。</li>
+        <li>一句话原则：<strong>旧面＝继续，新面＝开始</strong>；两边都不是「重启」。</li>
+      </ul>
+
+      <h3>D · 醒来仪式（9-29 遗留，已定）</h3>
+      <ul>
+        <li>每次登录：不直接进房间——从<strong>全局六面</strong>开始。六面＝加载时截帧（各面当前的样子），微光各自呼吸。</li>
+        <li>面前是<strong>契约壁</strong>（正视、pitch=0）；不自动进入、不自动回位——没有提示、没有字幕、什么都不要弹。</li>
+        <li>首次拨动 → 球醒；松手 → 捕获判定 → 进入某面 → 该面进程开始（「滑动进入，系统开始工作」）。</li>
+        <li>点按在全局态一律忽略——没有隐藏开关。</li>
+      </ul>
+
+      <h3>E · 参数表（全部为初值 → 真机 ±微调）</h3>
+      <table>
+        <thead><tr><th style="width:170px">参数</th><th style="width:220px">初值</th><th>备注</th></tr></thead>
+        <tbody>
+          <tr><td>按住触发</td><td>300ms</td><td>已定（M1），不动</td></tr>
+          <tr><td>回缩 / 浮出</td><td>0.75s / 0.9s</td><td>宪法曲线，不动</td></tr>
+          <tr><td>捕获锥角</td><td>30°</td><td>已定（9-30）；真机 ±5° 微调</td></tr>
+          <tr><td>捕获速度阈</td><td>|ω| &lt; 15°/s</td><td>「低速吸附阶段」的低速线</td></tr>
+          <tr><td>摩擦</td><td>τ ≈ 0.45s（指数）</td><td>滚得起来、停得下来</td></tr>
+          <tr><td>拖动增益</td><td>水平 ≈105°/屏宽 · 垂直 ≈75°/屏高</td><td>中心内容跟手</td></tr>
+          <tr><td>对心弹簧</td><td>k=140 s⁻² · c≈16.6 s⁻¹（ζ≈0.7）</td><td>微过冲 ≈4.6%、对齐 ≈0.45s</td></tr>
+          <tr><td>缓吸（无主带）</td><td>刚度 ≈ 1/3 对心弹簧、无过冲</td><td>滚向更近的一面</td></tr>
+          <tr><td>pitch 限位</td><td>±90°（天顶钳位）</td><td>极轴行为真机微调</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>边界</div>
+      <h2>边界（M2 不做）</h2>
+      <ul>
+        <li><strong>手感深度打磨单独立项</strong>：本刀只到「机制＋初值＋一轮真机微调」；真机反馈先记档，攒足一轮再统一精修（不追一次到位）。</li>
+        <li>不做 cube 内点按进面（tap 进面）、不做双指手势、不做缩放、不做声音。</li>
+        <li>顶 / 底「进入」只做满屏静帧占位；四面壁内容不动（只接「进入」入口）。</li>
+        <li>不动房间手势与全景渲染核心（只增不改）；终端与契约壁行为不动。</li>
+        <li>不做「无主带＝原地停留」——先按「松手必有结果」做；是否要中立带，批注位留了口子。</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>验收与递验</div>
+      <h2>验收与递验</h2>
+      <p><strong>自检（我）：</strong></p>
+      <ol>
+        <li>无头静帧矩阵：六面心、无主带、极轴、旋转中间态——贴图朝向 / 接缝 / 遮挡像素探针；</li>
+        <li>实况脚本（live.js 扩展）：按住→拖 300px 核姿态增量；松手→动量→捕获→吸附→浮出 全链时序（<code>?dbg</code> 扩展 yaw / pitch / target / omega）；锥边界（29° / 31° 两个姿态）判定；</li>
+        <li>醒来：加载后 6s 内不自动进入 → 拨动 → 进入；重载复现；</li>
+        <li>回归：房间拖动 / 吸附 / 终端 / 呼吸句 零回归（时间锁定 A/B）。</li>
+      </ol>
+      <p><strong>真机（你，约十分钟）：</strong></p>
+      <ol>
+        <li>按住 0.3s 回缩后拖动——转一整圈（左右、上下），感受 跟手 / 惯性 / 停得住；</li>
+        <li>对着某面中央松手——看吸附（微过冲那一下）、看进入（0.9s 浮出）；</li>
+        <li>两面之间松手——看它滚向更近的一面（顺不顺）；</li>
+        <li>转回原面松手——取消，零打扰；</li>
+        <li>转一半再按住——抓住（可打断）；</li>
+        <li>刷新页面——醒来仪式（契约壁在面前、安安静静、滑动进入）；</li>
+        <li>转到顶 / 底面——进入占位看一眼（能否接受这个过渡形态）。</li>
+      </ol>
+      <p><strong>通过标准：</strong>转＝滚得起来、停得下来、吸得轻（过冲可感知但不晃）；入＝顺滑、确定、可打断；醒来＝安静，没有任何催促感。不过的地方，改到过为止再递。</p>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>工作序与备份</div>
+      <h2>工作序与备份</h2>
+      <ul>
+        <li>动工前：<code>git tag panorama-m1</code> 钉住当前提交（<code>9654bd4</code> 为基线；M1 全部已提交）。</li>
+        <li>小步提交（每步可退、每步过自检）：①两轴姿态＋投影 → ②cube 拖动 → ③动量 / 摩擦 / 捕获 → ④对心吸附＋浮出进入 / 取消 → ⑤醒来模式 → ⑥汇总自检＋递验。</li>
+        <li>单文件内新增（<code>web/panorama.html</code>）；预估 +200~300 行；无新依赖。</li>
+        <li>递验时附《你打开会看到什么、试什么》。</li>
+      </ul>
+      <div class="note">
+        <p><strong>批注位（一句话可改的两处）：</strong></p>
+        <p>① 无主带：现设计＝不逗留、缓滚向更近的一面（「松手必有结果」）。若要「原地中立带停留」，一句话改。</p>
+        <p>② 顶 / 底进入占位：现设计＝满屏静帧＋微光。若要「只可转、不可入」（M2 暂不进入顶底），一句话改。</p>
+        <p>③ 参数表全为初值；真机按手感共调，深度打磨另立一轮。</p>
+      </div>
+    </section>
+
+    <footer class="colophon">
+      M2 动工论述 · 六面转与入 · 2026-10-07 · 如是拟 · 待批——批后按 06 工作序动工。
+    </footer>
+  </main>
+</div>
+</body>
+</html>
