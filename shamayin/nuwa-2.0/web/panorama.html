@@ -75,7 +75,7 @@
     <input type="text" id="pnInput" maxlength="40" placeholder="写一句, 送到契约壁上" autocomplete="off">
     <button type="submit">落墨</button>
   </form>
-  <div class="seal" id="pnSeal">如是 · 全景屋 v1</div>
+  <div class="seal" id="pnSeal">如是 · 全景屋 M1</div>
 </div>
 
 <script>
@@ -86,6 +86,7 @@
    内容: 真实墨线坐标(承 index.html SVG 4250 世界系) + 变宽笔双轨
    动态: 契约壁轨道呼吸句(条带层) + 终端微光 + 时辰墨纱
    手势: 拖动/动量/弹簧归位 + tap 反投影命中(终端/留白)
+   M1(10-07): 按住300ms→挂起截帧→回缩内景(盒心五面)→松手回位; 验证钩子 ?cube/?dbg
    ══════════════════════════════════════════════════════════════ */
 // 参数解析: 优先 search(?still/yaw=90), 其次 hash(#still)——Edge headless 对 hash 有怪癖(9-29)
 const qs = new URLSearchParams(location.search.slice(1) || location.hash.slice(1));
@@ -320,7 +321,7 @@ function draw(now) {
   renderView(ctx, W, H, yaw, FOV, now, false);
   if (!STILL) { rafId = requestAnimationFrame(draw); frames++; }
   if (!STILL && now - ft0 > 600) { fpsV = frames * 1000 / (now - ft0); frames = 0; ft0 = now;
-    hud.textContent = '全景屋 v1 · ' + fpsV.toFixed(0) + ' fps · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2) + (STILL ? ' · STILL' : '');
+    hud.textContent = '全景屋 M1 · ' + fpsV.toFixed(0) + ' fps · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2) + (STILL ? ' · STILL' : '');
   }
 }
 /* 世界坐标 → 屏幕(正投影: 只对正对的那面有效, 微光/命中用; 参数化供截帧复用) */
@@ -393,8 +394,8 @@ function onUp(x, y) {
   })();
 }
 function snapBack() {
-  /* 面中心吸附(修复 v1 错位: 原目标 i*90° 是面接缝, 面内容中心在 (i+.5)*90°) */
-  const target = (Math.floor(yaw / (Math.PI/2) + .5) + .5) * (Math.PI/2);
+  /* 面中心吸附: 面内容中心 = (i+.5)*90°; 落最近面心(10-7 自检: 原式偏半格, 后半格会跳下一面) */
+  const target = (Math.floor(yaw / (Math.PI/2)) + .5) * (Math.PI/2);
   (function spring() {
     const d = (target - yaw) * .14;
     yaw += d;
@@ -409,7 +410,7 @@ function tap(x, y) {
   if (h.wi === 3) {                                   // 留白角落: 一闪(留白的回应)
     veil.style.transition = 'none'; veil.style.background = 'rgba(255,252,244,.5)';
     setTimeout(() => { veil.style.transition = ''; tickTime();
-if (STILL) { draw(performance.now()); hud.textContent = '全景屋 v1 · 静帧 · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2); } }, 90);
+if (STILL) { draw(performance.now()); hud.textContent = '全景屋 M1 · 静帧 · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2); } }, 90);
   }
 }
 cv.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
@@ -435,7 +436,7 @@ function bezierY(x1, y1, x2, y2, t) {
 const EASE_RETRACT = t => bezierY(.22, .68, .32, 1, t);   // 收·纸风
 const EASE_RETURN  = t => bezierY(.25, .80, .35, 1, t);   // 开·浮出
 
-function nearestFace() { return ((Math.floor(yaw / (Math.PI/2) + .5) % N) + N) % N; }
+function nearestFace() { return ((Math.floor(yaw / (Math.PI/2)) % N) + N) % N; }
 
 function suspendWorld() {           /* 挂起: 停主循环 + 冻结动态 + 四壁截帧 */
   if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
@@ -633,7 +634,7 @@ function renderPanel() {
   pnBreath.textContent = breathState.texts[0] || '—';
   const h = (JSON.parse(localStorage.getItem('pano.hist') || '[]'));
   pnHist.innerHTML = h.length ? h.slice(-6).map(t => '· ' + t).join('<br>') : '还没有字落下来。';
-  pnSeal.textContent = '如是 · 全景屋 v1 · 落墨 ' + (breathState.sealN || 0);
+  pnSeal.textContent = '如是 · 全景屋 M1 · 落墨 ' + (breathState.sealN || 0);
 }
 function openPanel() { panelOpen = true; renderPanel();
   panel.classList.remove('closing'); panel.classList.add('open'); }
@@ -653,6 +654,8 @@ document.getElementById('pnForm').addEventListener('submit', e => {
 });
 /* 验证钩子: #panel=1 直接开 */
 if (qs.has('panel')) setTimeout(openPanel, STILL ? 300 : 400);
+/* 验证钩子: ?dbg=1 暴露只读状态(无头端到端测试用) */
+if (qs.has('dbg')) window.__dbg = () => ({ yaw: yaw * 180 / Math.PI, mode, mD, dragging });
 })();
 </script>
 </body>
