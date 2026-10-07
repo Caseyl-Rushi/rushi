@@ -64,43 +64,48 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-/* ── 盒子渲染: 平面填充 + 棱线。无贴图/无光影/无颜色设计 ── */
+/* ── 盒子渲染: 平面填充 + 棱线。无贴图/无光影/无颜色设计
+   裁剪(21:43 修): 面多边形按相机近平面(zc≥NEAR)做正规裁剪——
+   此前整面“有角在身后就跳过”导致盒心只剩正面一个缩小方块(Casey 实机抓到) ── */
 const FACE_FILL = '#eceae2';              /* 唯一的底色(素纸) */
 const EDGE_INK = '#55575c';               /* 棱线(墨灰) */
-const EDGE_W = 2;
+const EDGE_W = 2, NEAR = .02;
 function renderBox(d) {                   /* d = 相机在注视轴上距盒心的距离 */
   if (!W || !H) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#2e2f33'; ctx.fillRect(0, 0, W, H);
   const cam = [d, 0, 0];
   const f = (W / 2) / Math.tan(FHC / 2);
-  const proj = (B, o1, o2) => {           /* 面角点 → 屏 xy(相机前裁剪) */
-    const vx = B.n[0] + B.r[0]*o1 + B.u[0]*o2 - cam[0];
-    const vy = B.n[1] + B.r[1]*o1 + B.u[1]*o2 - cam[1];
-    const vz = B.n[2] + B.r[2]*o1 + B.u[2]*o2 - cam[2];
-    const zc = vx*G[0] + vy*G[1] + vz*G[2];
-    if (zc <= .02) return null;
-    const xc = vx*R[0] + vy*R[1] + vz*R[2];
-    const yc = vx*U[0] + vy*U[1] + vz*U[2];
-    return [W/2 + xc/zc*f, H/2 - yc/zc*f];
-  };
-  const fills = [], edges = [];
   for (const B of FACES) {
-    const q = [proj(B,-1,-1), proj(B,1,-1), proj(B,1,1), proj(B,-1,1)];
-    const valid = q.filter(Boolean);
-    if (valid.length < 3) continue;
-    const xs = valid.map(p => p[0]), ys = valid.map(p => p[1]);
-    if (Math.max(...xs) < 0 || Math.min(...xs) > W || Math.max(...ys) < 0 || Math.min(...ys) > H) continue;
+    /* 面四角 → 相机系(xc/yc/zc), 对 zc≥NEAR 做多边形裁剪 */
+    const cs = [];
+    for (const [o1, o2] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+      const vx = B.n[0]+B.r[0]*o1+B.u[0]*o2 - cam[0];
+      const vy = B.n[1]+B.r[1]*o1+B.u[1]*o2 - cam[1];
+      const vz = B.n[2]+B.r[2]*o1+B.u[2]*o2 - cam[2];
+      cs.push([vx*R[0]+vy*R[1]+vz*R[2], vx*U[0]+vy*U[1]+vz*U[2], vx*G[0]+vy*G[1]+vz*G[2]]);
+    }
+    const poly = [];
+    for (let i = 0; i < 4; i++) {
+      const a = cs[i], b = cs[(i+1)%4];
+      const ain = a[2] >= NEAR, bin = b[2] >= NEAR;
+      if (ain) poly.push(a);
+      if (ain !== bin) {
+        const t = (NEAR - a[2]) / (b[2] - a[2]);
+        poly.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, NEAR]);
+      }
+    }
+    if (poly.length < 3) continue;         /* 整面在身后 */
     const path = new Path2D();
-    valid.forEach((p, k) => k ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
+    poly.forEach((p, k) => {
+      const x = W/2 + p[0]/p[2]*f, y = H/2 - p[1]/p[2]*f;
+      k ? path.lineTo(x, y) : path.moveTo(x, y);
+    });
     path.closePath();
-    fills.push(path);
-    if (valid.length === 4) edges.push(path);   /* 只描完整可见面的棱(避免近面裁切出怪线) */
+    ctx.fillStyle = FACE_FILL; ctx.fill(path);
+    ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
+    ctx.stroke(path);
   }
-  ctx.fillStyle = FACE_FILL;
-  fills.forEach(p => ctx.fill(p));
-  ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
-  edges.forEach(p => ctx.stroke(p));
 }
 
 /* ── 缓动(宪法曲线): 收 0.75s / 开 0.9s ── */
