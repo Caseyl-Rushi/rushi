@@ -17,7 +17,7 @@
   #cv.grabbing { cursor: grabbing; }
   /* 时辰墨纱: 只暗画面, 不参与烘焙(时辰是光, 不是纸的属性) */
   #veil { position: fixed; inset: 0; pointer-events: none; z-index: 3;
-    background: rgb(21 23 31 / calc((1 - var(--ambient)) * .58));
+    background: rgb(40 31 20 / calc((1 - var(--ambient)) * .46));   /* 暖玄墨纱(灯下版): 只暗不夺暖(10-07晚改) */
     transition: background 2.4s linear; }
   /* ── 终端面板(果厂曲线: 开 0.9s 浮出 / 收 0.75s 纸风——宪法参数) ── */
   #panel { position: fixed; z-index: 10; left: 50%; top: 50%;
@@ -264,6 +264,7 @@ var faceTex = null, snapRoom = null, cubeStill = null, cubePolys = null;
 var FHC = 105 * Math.PI / 180;        // 内景水平视场(105°: 中面宽+两侧窄边, 自然广角)
 var G_ANIM = 10, G_REST = 18;         // 面网格细分(过渡中/静置)
 var GLOW_T = [[.0007,0],[.00113,2.1],[.00088,4.2],[.00131,1.2],[.00079,5.1]];  // 微光[角速度,相位]各不同频
+var GLOW_C = ['250,241,220','244,239,228','239,241,237','248,238,215','242,242,238','246,239,228'];  // 微光色(国色·暖白系微差: 月白/藤黄色域间, "灯芯"各自的灯色)
 let ambient = ambientAt(nowH());
 document.documentElement.style.setProperty('--ambient', ambient.toFixed(3));
 
@@ -331,7 +332,7 @@ function renderView(g, w, h, yawArg, fovArg, now, withVeil) {
     g.restore();
   }
   /* 时辰墨纱(主视图走 DOM veil; 截帧需烘进画面) */
-  if (withVeil) { g.fillStyle = 'rgb(21 23 31 / ' + ((1 - ambient) * .58).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
+  if (withVeil) { g.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
 }
 function draw(now) {
   const dt = Math.min(50, now - lastT); lastT = now;
@@ -491,7 +492,7 @@ function makeFaceTex() {            /* 挂起截帧: 烘焙位图+当刻动态�
       g.strokeRect(WX(TERM_R.x1), WY(TERM_R.y0), (TERM_R.x1 - TERM_R.x0) * K, (TERM_R.y1 - TERM_R.y0) * K);
       g.restore();
     }
-    g.fillStyle = 'rgb(21 23 31 / ' + ((1 - ambient) * .58).toFixed(3) + ')';   /* 时辰墨纱烘入(与 DOM veil 同式) */
+    g.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')';   /* 时辰墨纱烘入(暖玄·灯下版) */
     g.fillRect(0, 0, BAKE, BAKE);
     faceTex.push(c);
   }
@@ -516,7 +517,7 @@ function captureRoom() {            /* 房间静帧(过渡衔接用, 墨纱烘�
   const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
   const g = c.getContext('2d');
   g.drawImage(cv, 0, 0);
-  g.fillStyle = 'rgb(21 23 31 / ' + ((1 - ambient) * .58).toFixed(3) + ')';
+  g.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')';
   g.fillRect(0, 0, c.width, c.height);
   return c;
 }
@@ -562,7 +563,7 @@ function renderCubeStatic(d) {
     if (!valid.length) continue;                       /* 整面在相机后 */
     const xs = valid.map(p => p[0]), ys = valid.map(p => p[1]);
     if (Math.max(...xs) < 0 || Math.min(...xs) > W || Math.max(...ys) < 0 || Math.min(...ys) > H) continue;   /* 整面在屏外 */
-    if (valid.length === 4) cubePolys.push(q);         /* 微光只挂完整可见面 */
+    if (valid.length >= 3) cubePolys.push(valid);      /* 微光: 完整/部分可见面都挂(侧板也点灯) */
     for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
       const t0 = i/G, t1 = (i+1)/G, w0 = j/G, w1 = (j+1)/G;
       const p00 = proj(t0, w0), p10 = proj(t1, w0), p11 = proj(t1, w1), p01 = proj(t0, w1);
@@ -599,13 +600,24 @@ function presentCube(now, aRoom) {  /* 呈现: 静态层 + (过渡)房间帧交�
     ctx.globalAlpha = 1;
   }
   if (cubePolys) {
+    /* 六面微光(10-07晚·"灯芯各自眨"升级): 各面不同频暖光呼吸, 径向自面心柔落; 完整/部分可见面都挂 */
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    cubePolys.forEach((q, i) => {
+    cubePolys.forEach((pts, i) => {
+      if (pts.length < 3) return;
       const gt = GLOW_T[i % GLOW_T.length];
-      const a = Math.max(0, .045 + .032 * Math.sin(now*gt[0] + gt[1]));
-      ctx.fillStyle = 'rgba(244,238,220,' + a.toFixed(3) + ')';
+      const a = Math.max(.02, .065 + .045 * Math.sin(now*gt[0] + gt[1]));
+      let cx = 0, cy = 0, r = 0;
+      pts.forEach(p => { cx += p[0]; cy += p[1]; });
+      cx /= pts.length; cy /= pts.length;
+      pts.forEach(p => { const d = Math.hypot(p[0]-cx, p[1]-cy); if (d > r) r = d; });
+      r = Math.max(r, 80);
+      const col = GLOW_C[i % GLOW_C.length];
+      const gr = ctx.createRadialGradient(cx, cy, r*.1, cx, cy, r);
+      gr.addColorStop(0, 'rgba(' + col + ',' + a.toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(' + col + ',0)');
+      ctx.fillStyle = gr;
       ctx.beginPath();
-      q.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      pts.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
       ctx.closePath(); ctx.fill();
     });
     ctx.restore();
