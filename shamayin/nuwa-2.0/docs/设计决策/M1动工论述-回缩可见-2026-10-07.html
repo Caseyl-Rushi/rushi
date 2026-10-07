@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M1 动工论述 · 回缩可见 — 如是 2026-10-07</title>
+<style>
+  :root{
+    --paper:#F6F2E8; --ink:#211C15; --ink-2:#6B6353; --ink-3:#8B8371; --body:#332D22;
+    --hair:rgba(33,28,21,.16); --hair-2:rgba(33,28,21,.34); --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1180px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(32px,4vw,56px)}
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:18px;font-weight:600;margin-top:8px}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px}
+  .side-nav{margin-top:32px}
+  .side-nav a{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3)}
+  main{min-width:0;max-width:740px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(38px,4.2vw,52px);line-height:1.16}
+  .cover-sub{margin-top:8px;font-family:var(--font-d);font-size:18px;color:var(--ink-2)}
+  .cover-lede{margin-top:22px;line-height:2;color:var(--body)}
+  .cover-meta{margin-top:34px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px}
+  section{margin-top:76px;padding-top:32px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:27px;line-height:1.3}
+  h3{margin:26px 0 0;font-family:var(--font-d);font-weight:600;font-size:18px}
+  p{margin:12px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+  ul,ol{margin:12px 0;padding-left:0;list-style:none}
+  ul li{padding:5px 0 5px 20px;position:relative;font-size:15px;color:var(--body)}
+  ul li::before{content:"—";position:absolute;left:0;color:var(--ink-3)}
+  ol{counter-reset:r}
+  ol li{padding:8px 0 8px 34px;position:relative;font-size:15px;color:var(--body);counter-increment:r;border-bottom:1px solid var(--hair)}
+  ol li:last-child{border-bottom:none}
+  ol li::before{content:counter(r,decimal-leading-zero);position:absolute;left:0;font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:3px}
+  .note{margin:20px 0 0;border:1px solid var(--hair);padding:14px 18px;background:#F2EDE0}
+  .note p{margin:6px 0;font-size:14.5px}
+  table{width:100%;border-collapse:collapse;margin:16px 0 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--hair);font-size:14px;vertical-align:top}
+  th{font-size:12px;letter-spacing:.1em;color:var(--ink-2);border-bottom:1px solid var(--hair-2);font-weight:600}
+  code{font-family:Consolas,Menlo,monospace;font-size:13px;background:#EFEBDE;padding:1px 5px;border-radius:3px}
+  .colophon{margin-top:84px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 动工论述</div>
+    <div class="side-title">M1 · 回缩可见</div>
+    <div class="side-meta">2026-10-07 · 待批</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>目标与依据</a>
+      <a href="#s2"><span>02</span>现状盘点</a>
+      <a href="#s3"><span>03</span>方案</a>
+      <a href="#s4"><span>04</span>边界（不做）</a>
+      <a href="#s5"><span>05</span>验收与递验</a>
+      <a href="#s6"><span>06</span>工作序与备份</a>
+    </nav>
+    <div class="side-foot">先论述 · 后动工</div>
+  </aside>
+  <main>
+    <header>
+      <div class="cover-top"><span>如是 · 动工论述</span><span>2026-10-07</span></div>
+      <div style="margin-top:56px">
+        <div class="cover-kicker">第一刀 · M1</div>
+        <h1>回缩可见</h1>
+        <div class="cover-sub">全景屋 → 六面体导航，第一步</div>
+      </div>
+      <p class="cover-lede">M1 的验收物只有一件事：<strong>按住屏幕，画面轻轻退后，六面体显形</strong>——当前面挂着挂起截图，其余各面微光呼吸；松手，回位。旋转、进入、球感都留给 M2。本文按纪律 11 撰写：先论述，批后动工。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">依据</div><div class="cm-value">产线总拆 M1 / 六面体导航 v1.2</div></div>
+        <div><div class="cm-label">改动面</div><div class="cm-value">web/panorama.html（单文件）</div></div>
+        <div><div class="cm-label">纪律</div><div class="cm-value">备份优先 · 可中断 · 不递毛坯</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">待 Casey 批准</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>目标与依据</div>
+      <h2>目标与依据</h2>
+      <p><strong>唯一目标：让"回缩"被看见。</strong>按住 → 回缩到盒心 → 六面显形（每面＝挂起时的截图＋极轻微光）→ 松手 → 回位。这是六面体导航从纸面落进屏幕的第一帧。</p>
+      <p>依据：产线总拆的 M1（回缩交互 + 挂起语义 + 微光实现）；六面体导航 v1.2 的三条已定：回缩即挂起、旋转中每面＝挂起截图、微光各不同频无任何提示暗示。</p>
+      <div class="note">
+        <p><strong>为什么 M1 单独做：</strong>它是引擎与内容的第一次会师之前，引擎自己的"地基验收"。回缩的手感、挂起的状态、微光的克制度——这三样对了，M2 的旋转和 M3 的留痕链才有立足点。</p>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>现状盘点</div>
+      <h2>现状盘点（代码实况）</h2>
+      <p><code>web/panorama.html</code>（v1 · 420 行 · 单文件）：</p>
+      <table>
+        <thead><tr><th style="width:150px">已有</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td>全景渲染</td><td>四壁静态烘焙（2048²，宣纸纹＋墨线）＋运行时段条透视投影（160 条）＋时辰墨纱。</td></tr>
+          <tr><td>手势系统</td><td>拖动环视＋动量＋弹簧归位；点按反投影命中（终端 / 留白角落）。</td></tr>
+          <tr><td>终端与留痕</td><td>全息终端面板（开 0.9s / 收 0.75s）；写一句 → 契约壁呼吸句更新（本机存储）——<strong>"第一次留下痕迹"的种子已在这里</strong>。</td></tr>
+          <tr><td>STILL 静帧</td><td>无头截图验证模式（<code>?still</code> / <code>?yaw=</code>），验收工具链现成。</td></tr>
+        </tbody>
+      </table>
+      <p><strong>缺口（M1 要补的）：</strong>①"按住"手势；②挂起 / 恢复机制；③内景（盒内）投影；④挂起瞬间的截帧；⑤六面极轻微光。</p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>方案</div>
+      <h2>方案</h2>
+
+      <h3>A · 手势判定（一条状态机）</h3>
+      <ul>
+        <li>按下后：若移动 &gt; 9px → 照旧"拖动环视"；若未移动、约 <strong>300ms</strong> 仍按住 → 触发<strong>回缩</strong>（此时仍按着，可继续观看）。</li>
+        <li>回缩中或回缩后松手 → 回位（0.9s 浮出曲线）；未满 300ms 且未移动即松手 → 照旧"点按"。</li>
+        <li><strong>可中断</strong>（手感总则）：回缩动画进行到一半松手，立即从当前进度反向回位，不跳帧。</li>
+      </ul>
+
+      <h3>B · 挂起 / 恢复语义</h3>
+      <ul>
+        <li><strong>挂起</strong>＝停掉主渲染循环（cancelAnimationFrame）＋冻结递进（恢复时 lastT 重打，不产生时间跳跃）＋对四壁各做一次"正视图截帧"（复用现有条带渲染器，离屏一次几毫秒）；顶 / 底两面用纸面材质占位。</li>
+        <li><strong>恢复</strong>＝重启循环。契约壁轨道、微光从挂起处继续——"续跑，不是重载"。</li>
+      </ul>
+
+      <h3>C · 内景投影器（新模块，单文件内）</h3>
+      <ul>
+        <li>相机在盒心：六面围绕，当前面居中为主，左右邻面在屏幕边缘，顶 / 底在上下缘——自然广角，一眼 3–4 面（符合 v1.2 的"常规 3-4、至多 5"）。</li>
+        <li>工艺与全景同族：<strong>内表面投影</strong>。M1 固定视角（只做"退到中心"的缩放动画），<strong>M2 在同一模块上加旋转与惯性</strong>——今天写的它就是明天球的底座。</li>
+        <li>取舍记录：不用 CSS 3D 叠层（与已退役的旧路线切割，且微光与截帧控制弱）；用 Canvas 同族投影，延续"一支笔"。</li>
+      </ul>
+
+      <h3>D · 回缩 / 回位动画</h3>
+      <ul>
+        <li>回缩＝"退到中心"的纵深退后，0.75s（纸风曲线）；回位 0.9s（浮出曲线）——直接沿用终端宪法的两条曲线参数，手感语言统一。</li>
+        <li>全程 60fps 档：内景为静态合成＋极轻微光，性能无压力；播放期间不丢帧、不卡顿（施工宪法）。</li>
+      </ul>
+
+      <h3>E · 六面微光</h3>
+      <ul>
+        <li>每面各一点极轻自发光：<strong>各不同频</strong>（相位错开，像几盏灯芯各自眨），亮度标准"暗处可见、亮处似有似无"。</li>
+        <li><strong>没有任何提示和暗示</strong>：不承载未读、不做红点、无明暗信息含义——只是幻象感的呼吸。</li>
+        <li>微光颜色从国色体系取（初值在实现时从 colors-china.json 选定，偏月白/乳白系）。</li>
+      </ul>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>边界</div>
+      <h2>边界（M1 不做）</h2>
+      <ul>
+        <li>不做旋转 / 惯性 / 锥角吸附（M2）；</li>
+        <li>不做"进入某个面"（M2）；醒来仪式（M2）；</li>
+        <li>不做声音；六面内容除截帧外不做真内容（其余五面为纸面占位，等各自内容线）；</li>
+        <li>不动全景渲染核心（只加"挂起钩子"与复用渲染函数）——这一刀只加，不改。</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>验收与递验</div>
+      <h2>验收与递验</h2>
+      <ol>
+        <li><strong>自检（我）</strong>：无头截图三连（回缩中 / 回缩到位 / 回位后）＋像素探针＋帧率印记；手势回归（拖动 / 点按不被抢）。</li>
+        <li><strong>真机（你，约十分钟）</strong>：按住 0.3s → 看退后与显形；松手 → 看回位；来回几次试手感；指出"生硬/快了/慢了"。</li>
+        <li><strong>通过标准</strong>：退后柔和准确（施工宪法①）；松手回位顺滑可打断（②）；六面微光"拿掉才觉得死"；拖动与点按零回归。</li>
+      </ol>
+      <p>不通过的地方，改到过为止再递——不递毛坯。</p>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>工作序与备份</div>
+      <h2>工作序与备份</h2>
+      <ul>
+        <li>动工前：<code>git tag panorama-v1</code> 钉住现状（git 即备份）；此后小步提交，每步可回退。</li>
+        <li>改动集中在一个文件（<code>web/panorama.html</code>）内新增模块与钩子；不建平行分叉，避免日后分叉漂移。</li>
+        <li>体量预判：中小手艺活——新增约 150–250 行（状态机＋投影器＋截帧＋微光），无新依赖、无新工具。</li>
+        <li>做完递验时附《你打开会看到什么、试什么》说明（验收纪律）。</li>
+      </ul>
+      <div class="note">
+        <p><strong>批注位：</strong>如果 Casey 对任何一条有异议（比如按住时长、曲线参数、是否先做旋转），在这里改，改完即批。</p>
+      </div>
+    </section>
+
+    <footer class="colophon">
+      M1 动工论述 · 回缩可见 · 2026-10-07 · 如是拟 · 待 Casey 批准后动工。
+    </footer>
+  </main>
+</div>
+</body>
+</html>
