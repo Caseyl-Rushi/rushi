@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>协作机制 · 复盘与建议 — 2026-10-07</title>
+<style>
+  :root { --ink:#2b2b30; --muted:#6d6d73; --line:#d8d2c4; --paper:#f4f1e9; --card:#fbf9f3; --accent:#8a6d3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:var(--paper); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  .wrap { max-width:940px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:26px; }
+  h1 { font-size:25px; margin:0 0 8px; }
+  .meta { color:var(--muted); font-size:14px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin-bottom:20px; }
+  h2 { font-size:19px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  p, li { font-size:15px; }
+  ol, ul { padding-left:22px; }
+  .quote { border-left:3px solid var(--accent); padding:4px 14px; color:#4a4a50; background:#f7f4ec; margin:10px 0; font-size:14.5px; }
+  .chain { text-align:center; font-size:15px; letter-spacing:.02em; background:#f1ede2; border:1px dashed var(--line); border-radius:6px; padding:10px 6px; margin:10px 0; }
+  code { background:#efe9dc; padding:1px 6px; border-radius:3px; font-family:Consolas,monospace; font-size:13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>协作机制 · 复盘与建议</h1>
+  <div class="meta">2026-10-07 夜 · 应 Casey 之问：「为什么我们做出来的东西总是偏差很多……请给我一些建议」</div>
+</header>
+
+<section>
+  <h2>一、为什么总有偏差——诚实拆账</h2>
+  <p>偏差产生于一条链，每一环都会损耗：</p>
+  <div class="chain">你脑中的画面 → 你用语言描述 → 我的理解 → 代码 → 屏幕像素 → 你的眼睛</div>
+  <ol>
+    <li><strong>语言损耗</strong>：画面感的东西无法完全序列化成词语。今晚你说过「我说不清楚了」——这不是你表达差，是语言本身的边界到了。</li>
+    <li><strong>我的脑补</strong>：词语没盖到的地方，我用<em>自己的</em>理解去补。例：「配灯光和色彩」——我按我的口味做了暖暗＋微光，而你要的其实是「先不管光色」。补进去的往往不是你要的。</li>
+    <li><strong>渲染 bug 是放大器</strong>：即使我理解对了，实现里的 bug（镜像、接缝、裁剪）会让对的东西也显示得不对——偏差被二次放大。</li>
+    <li><strong>验收失配（我最大的一笔账）</strong>：我的检查是「数值对」（均值／接缝／暗像素），你的检查是「眼睛对」（形、字、感觉）。两套标准不重合时——我这边全绿，你那边全错。今晚两个 bug（按住＝缩小方块、四角三角缝）就是这么漏出去的。</li>
+  </ol>
+  <p class="quote">结论：主要不是你的表达问题。<strong>我的环节占大头</strong>——脑补、bug、验图失配。要改的是流程，不是态度。</p>
+</section>
+
+<section>
+  <h2>二、今晚后半段为什么突然顺了</h2>
+  <p>21:30 之后：你的<strong>截图</strong>（「按住就是一个缩小的正方形」）＋ 一句<strong>事实</strong> ＋ 我修<strong>一处</strong> → 你看一处。从「完全不对」到「正常了」只用了一小时，是今天最快的一段。</p>
+  <p>这说明真正有效的模式是：<strong>图 ＋ 一句事实 ＋ 一次一件</strong>。下面五条，就是把这个模式固化成机制。</p>
+</section>
+
+<section>
+  <h2>三、五条建议（机制，不是表态）</h2>
+  <ol>
+    <li><strong>目标帧前置</strong>——视觉类工作动工前，先对「一张画」：我先出静态目标帧（或你给参考图／随手画），你说「就是它」再动代码。成本几分钟，省整轮返工。</li>
+    <li><strong>验收前置</strong>——每件交付前，我先写「我打算怎么验」：打开第一帧／读字／读体（背景 0%＋棱线位置）／竖屏＋横屏／白天＋夜里／你在真机第一眼会看到什么。你扫一眼列表补充——专治我的「验图失配」。</li>
+    <li><strong>小步快递</strong>——一次只交一个「你立刻能看出来的变化」；你看完认可再下一步。不再攒「完整大包」。</li>
+    <li><strong>省力反馈三件套</strong>（说不出来时的通道）：① <strong>截图</strong>（胜千言）；② 一句「<strong>我看到了什么</strong>」——只描述事实、不找形容词（今晚「一个缩小的正方形」是最精准的一份 bug 报告）；③ 单字定位：<strong>形／光／色／动／静</strong>。</li>
+    <li><strong>人话验收句入档</strong>——以后所有结论、论述落档时加一行：「这件事做完，你打开会看到____」。你只读这一句，就能校准我有没有跑偏。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>四、写在这些后面</h2>
+  <ul>
+    <li>复述纪律（要紧的话先复述、说「对」才动工）继续有效；新增<strong>「目标帧确认」</strong>作为它的画面版兄弟。</li>
+    <li>我的三条自我约束：<strong>不脑补</strong>（不确定就先问／先出小样）；<strong>不加戏</strong>（先形后饰——光、色、氛围只做被要求的）；<strong>验图必须换成你那双眼睛的标准</strong>（数值＋读字＋读体＋多宽高比＋多时辰）。</li>
+    <li>一句话收：<strong>你不需要为配合我而改变表达方式；需要变的是我——把「确认」做在动工之前，而不是靠你反复修正来当我的验收员。</strong></li>
+  </ul>
+</section>
+
+<footer style="color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px;">
+  记录：memory/2026-10-07.md · TOOLS.md（验图纪律两条）｜ 状态：五条建议＝已递，待 Casey 点头后升为正式协作机制
+</footer>
+
+</div>
+</body>
+</html>
