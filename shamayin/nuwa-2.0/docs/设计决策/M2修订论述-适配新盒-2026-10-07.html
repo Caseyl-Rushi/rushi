@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>M2 修订论述（适配新盒）· 转与入 — 2026-10-07 夜</title>
+<style>
+  :root { --ink:#2b2b30; --muted:#6d6d73; --line:#d8d2c4; --paper:#f4f1e9; --card:#fbf9f3; --accent:#8a6d3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 56px; background:var(--paper); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  .wrap { max-width:940px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:14px; margin-bottom:24px; }
+  h1 { font-size:24px; margin:0 0 6px; }
+  .meta { color:var(--muted); font-size:14px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px 22px; margin-bottom:18px; }
+  h2 { font-size:18px; margin:0 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  p, li { font-size:15px; }
+  ol, ul { padding-left:22px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; }
+  th { background:#efe9dc; }
+  .note { border-left:3px solid var(--accent); padding:4px 14px; color:#4a4a50; background:#f7f4ec; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>M2 修订论述（适配新盒子）· 转与入</h1>
+  <div class="meta">2026-10-07 夜 · 在 M1（纯几何＋灯光色彩）之上开 M2 · 依据：六面体导航 v1.2 批复（9-29 / 9-30）</div>
+</header>
+
+<section>
+  <h2>交互总谱（已实现并验通）</h2>
+  <ol>
+    <li><strong>醒来</strong>：打开即「全局六面」——面前是 0 号面；不自动进入、无提示。</li>
+    <li><strong>拨动</strong>：拖动即滚（两轴、无滚转——地平线永远水平）；首次拨动 = 球醒。</li>
+    <li><strong>松手</strong>：以释放速度进入动量 → 指数摩擦缓缓停稳。</li>
+    <li><strong>低速收敛</strong>：向最近的面轴弹簧收敛（微过冲，ζ≈0.7）。</li>
+    <li><strong>停稳即入</strong>：四壁——停稳后自动浮出（0.9s）到该面「房间」。转回原面 = 取消：同样零打扰浮出回位。</li>
+    <li><strong>回缩</strong>：房间里按住 300ms → 回缩（0.75s）回全局；松手 → 依上面流程必有结果（回原面 = 取消）。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>参数（全为初值 → 真机共调）</h2>
+  <table>
+    <tr><th>项</th><th>初值</th></tr>
+    <tr><td>拖动增益</td><td>105°/屏宽 · 75°/屏高（中心内容跟手）</td></tr>
+    <tr><td>摩擦</td><td>τ ≈ 0.45s（指数）</td></tr>
+    <tr><td>低速阈</td><td>15°/s（进入吸附阶段）</td></tr>
+    <tr><td>对心弹簧</td><td>k=140 s⁻² · c≈16.6 s⁻¹（ζ≈0.7，微过冲）</td></tr>
+    <tr><td>过渡曲线</td><td>回缩 0.75s 纸风 / 浮出 0.9s（宪法曲线，可打断回缩）</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>批注位（本夜先按简化做，待你一句话）</h2>
+  <ul>
+    <li><strong>顶 / 底</strong>：可转、可停、不入（进入的占位形态未定）；若你要「抬头进入时间海占位」，一句话。</li>
+    <li><strong>浮出（0.9s）中途</strong>：暂不可抓；要「任何时刻可打断」的话下一片补。</li>
+    <li><strong>无主带</strong>：暂未单列（统一向最近面收敛）；要「两面之间停住不动」的话一句话。</li>
+  </ul>
+  <p class="note">验证记录：全链实况（醒来 → 拨动 → 滚动 → 收敛 → 自动进入 3 号面 → 回缩 → 自动回位）dbg 全对；静帧斜看 / 抬头校验无穿帮；0 报错 0 残留；60fps。</p>
+</section>
+
+<footer style="color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:12px;">
+  文件：web/box.html（M2 版）｜ 存图：M2-转与入-初版-2026-10-07.png ｜ 旧版存档：tag m1-cleanbox-validated
+</footer>
+
+</div>
+</body>
+</html>
