@@ -55,7 +55,7 @@ const G = [1, 0, 0], R = [0, 0, -1], U = [0, 1, 0];
    几何: 墙面上下沿在 ±45°, 纵向半角须过 45° 才能看到顶/底;
    V_GUAR = 纵向角保底(档位 96°=细条3° / 100°=中5° / 105°=宽7.5°, Casey 选定后改这一个数);
    ?fov= 为测试覆写 */
-const V_GUAR = 100 * Math.PI / 180;        /* 纵向保底: 顶/底各露 ~5°(默认中档) */
+const V_GUAR = 100 * Math.PI / 180;        /* 纵向保底: 顶/底各露 ~5° = B 档【Casey 选定 10-07 22:34】*/
 let FHC = 105 * Math.PI / 180;
 function computeFHC() {
   if (qs.has('fov')) { FHC = (+qs.get('fov') || 105) * Math.PI / 180; return; }
