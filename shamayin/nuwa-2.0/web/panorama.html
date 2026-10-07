@@ -356,10 +356,14 @@ if (STILL) {
   }
 }
 
+/* 主循环启动(10-07 自检修复): 此前漏启动——页面打开后主循环从未运行, 首屏全黑,
+   直到走完一次"按住→回缩→松手"才被 exitCube 意外点亮(与 v1 同病)。 */
+if (!STILL) rafId = requestAnimationFrame(draw);
+
 /* ── 时辰钟: 每分钟对一次 ── */
 function tickTime() { ambient = ambientAt(nowH());
   document.documentElement.style.setProperty('--ambient', ambient.toFixed(3)); }
-tickTime();
+tickTime(); if (!STILL) setInterval(tickTime, 60000);   /* 时辰钟: 每分钟对一次(v1 原有, 9-29 误删后恢复) */
 
 /* ══ 手势: tap/drag 区分 + 按住回缩(M1) + 动量 + 弹簧归位 ══ */
 let downX = 0, downY = 0, downT = 0, lastX = 0, moved = false;
@@ -508,7 +512,7 @@ function renderCubeStatic(d) {
   cubeStill.width = cv.width; cubeStill.height = cv.height;
   const g = cubeStill.getContext('2d');
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  g.fillStyle = '#191a1e'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, H);   /* 垫纸色底: 三角绘制接缝的抗锯齿像素与底色相混, 消除网格伪影(10-07自检修) */
   const cB = basisAt(yaw);                          /* 相机朝向=当前视线 */
   const cam = [cB.n[0]*d, 0, cB.n[2]*d];
   const f = (W/2) / Math.tan(FHC/2);
@@ -521,8 +525,8 @@ function renderCubeStatic(d) {
       B = faceBasis(si); tex = faceTex[si];
       tx = t => (1 - (.5 + Math.atan(2*t - 1) / (Math.PI/2))) * tex.width;  /* atan: 与房间条带同构(角度线性+镜像) */
       ty = w => (1 - w) * tex.height;
-    } else if (si === -1) { B = { n: [0,1,0], r: cB.r, u: [cB.n[0], 0, cB.n[2]] }; tex = faceTex[4]; tx = t => t*tex.width; ty = w => w*tex.height; }
-    else { B = { n: [0,-1,0], r: cB.r, u: [-cB.n[0], 0, -cB.n[2]] }; tex = faceTex[5]; tx = t => t*tex.width; ty = w => w*tex.height; }
+    } else if (si === -1) { const S = Math.SQRT1_2; B = { n: [0,1,0], r: [S,0,S], u: [S,0,-S] }; tex = faceTex[4]; tx = t => t*tex.width; ty = w => w*tex.height; }
+    else { const S = Math.SQRT1_2; B = { n: [0,-1,0], r: [S,0,S], u: [S,0,-S] }; tex = faceTex[5]; tx = t => t*tex.width; ty = w => w*tex.height; }
     const proj = (t, w01) => {      /* 面参数(0..1)² → 屏 xy(相机前裁剪) */
       const o1 = t*2 - 1, o2 = w01*2 - 1;
       const vx = B.n[0] + B.r[0]*o1 + B.u[0]*o2 - cam[0];

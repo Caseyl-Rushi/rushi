@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自检 · 运行混乱排查与修复 — 如是 2026-10-07</title>
+<style>
+  :root{
+    --paper:#F6F2E8; --ink:#211C15; --ink-2:#6B6353; --ink-3:#8B8371; --body:#332D22;
+    --hair:rgba(33,28,21,.16); --hair-2:rgba(33,28,21,.34); --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1180px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(32px,4vw,56px)}
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:18px;font-weight:600;margin-top:8px}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px}
+  .side-nav{margin-top:32px}
+  .side-nav a{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3)}
+  main{min-width:0;max-width:740px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(38px,4.2vw,52px);line-height:1.16}
+  .cover-sub{margin-top:8px;font-family:var(--font-d);font-size:18px;color:var(--ink-2)}
+  .cover-lede{margin-top:22px;line-height:2;color:var(--body)}
+  .cover-meta{margin-top:34px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px}
+  section{margin-top:76px;padding-top:32px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:27px;line-height:1.3}
+  h3{margin:28px 0 0;font-family:var(--font-d);font-weight:600;font-size:18px}
+  p{margin:12px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+  ul,ol{margin:12px 0;padding-left:0;list-style:none}
+  ul li{padding:5px 0 5px 20px;position:relative;font-size:15px;color:var(--body)}
+  ul li::before{content:"—";position:absolute;left:0;color:var(--ink-3)}
+  ol{counter-reset:r}
+  ol li{padding:8px 0 8px 34px;position:relative;font-size:15px;color:var(--body);counter-increment:r;border-bottom:1px solid var(--hair)}
+  ol li:last-child{border-bottom:none}
+  ol li::before{content:counter(r,decimal-leading-zero);position:absolute;left:0;font-family:var(--font-d);font-size:13px;color:var(--ink-3);padding-top:3px}
+  .note{margin:20px 0 0;border:1px solid var(--hair);padding:14px 18px;background:#F2EDE0}
+  .note p{margin:6px 0;font-size:14.5px}
+  table{width:100%;border-collapse:collapse;margin:16px 0 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--hair);font-size:14px;vertical-align:top}
+  th{font-size:12px;letter-spacing:.1em;color:var(--ink-2);border-bottom:1px solid var(--hair-2);font-weight:600}
+  code{font-family:Consolas,Menlo,monospace;font-size:13px;background:#EFEBDE;padding:1px 5px;border-radius:3px}
+  .colophon{margin-top:84px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 自检报告</div>
+    <div class="side-title">运行混乱 · 排查与修复</div>
+    <div class="side-meta">2026-10-07 · 三项修复 · 已复测</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>症状与结论</a>
+      <a href="#s2"><span>02</span>主循环·首屏黑</a>
+      <a href="#s3"><span>03</span>网格伪影</a>
+      <a href="#s4"><span>04</span>顶底几何错位</a>
+      <a href="#s5"><span>05</span>环境与工具链</a>
+      <a href="#s6"><span>06</span>复测矩阵</a>
+      <a href="#s7"><span>07</span>遗留与建议</a>
+    </nav>
+    <div class="side-foot">自检 · 修复 · 复测</div>
+  </aside>
+  <main>
+    <header>
+      <div class="cover-top"><span>如是 · 自检报告</span><span>2026-10-07</span></div>
+      <div style="margin-top:56px">
+        <div class="cover-kicker">Casey 触发 · 全检一轮</div>
+        <h1>运行混乱 · 排查与修复</h1>
+        <div class="cover-sub">主循环黑屏 · 内景网格伪影 · 顶底几何错位 —— 三项修复全部复测通过</div>
+      </div>
+      <p class="cover-lede">Casey：「代码或许是健康的，但运行结果是混乱且不达标的，我没法描述——请先自检一遍。」自检结果：<strong>三个缺陷各自独立、叠加成那团「没法描述」的混乱</strong>——① 主循环从未启动（打开即黑屏，9-29 收档时被误删，潜伏至今）；② 内景三角接缝网格伪影（满屏细网，混乱感的主源）；③ 顶/底两面 45° 几何错位（角缝+错位）。另清出一处环境病灶（27 个泄漏的无头进程）。全部修复并复测通过，本文为全记录。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">触发</div><div class="cm-value">Casey 真机反馈</div></div>
+        <div><div class="cm-label">改动面</div><div class="cm-value">web/panorama.html + 工具链</div></div>
+        <div><div class="cm-label">纪律</div><div class="cm-value">先自检 · 定位根因 · 修后复测</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">三项修复 · 全绿</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>症状与结论</div>
+      <h2>症状与结论</h2>
+      <p><strong>症状：</strong>上一轮对话卡死、两轮无结果；上手运行「混乱且不达标」，难以描述。先说文件面：提交链完整、工作区干净——「代码或许是健康的」属实；问题全在<strong>运行态</strong>。</p>
+      <p><strong>结论（三项缺陷 + 一处环境病灶）：</strong></p>
+      <table>
+        <thead><tr><th style="width:170px">项</th><th>一句话</th><th style="width:150px">潜伏期</th></tr></thead>
+        <tbody>
+          <tr><td><strong>① 主循环漏启动</strong></td><td>页面打开后主循环从未运行——首屏为深色空屏；须走完一次「按住→回缩→松手」才被意外点亮</td><td>9-29 收档误删起（v1 正式版之后）</td></tr>
+          <tr><td><strong>② 内景网格伪影</strong></td><td>六面体回缩视图里，三角接缝的抗锯齿像素透出深色底——满屏细网格线，「施工蓝图」感</td><td>M1 施工（10-07）</td></tr>
+          <tr><td><strong>③ 顶底几何错位</strong></td><td>顶/底两面的坐标基用了相机系——角视角下错转 45°，顶部/底部正中留出可见小暗缝</td><td>M1 施工（10-07）</td></tr>
+          <tr><td>环境病灶</td><td>无头测试进程泄漏 27 个（约 1.8GB 常驻）——历次「卡死」的疑似土壤</td><td>连日测试堆积</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        <p><strong>为什么此前没被发现：</strong>所有实况验证都在「交互之后」截图（回缩态、回位态、拖动后）——没有任何一次拍过<strong>「无交互初始帧」</strong>；黑屏恰好只存在于那片空档里。补一条测试纪律：递验必须包含"打开后原样第一帧"。</p>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>主循环 · 首屏黑</div>
+      <h2>① 主循环最早只走「迟到」的路</h2>
+      <h3>定位</h3>
+      <ul>
+        <li>无头实测：live 模式加载后 <strong>18 秒无交互——98% 以上像素为深色空屏</strong>；点一下只是触发「留白角落」的闪白，并不点亮画面。</li>
+        <li>唯一能点亮画面的路径：完整走一次「按住→回缩→松手」——回位时 <code>exitCube()</code> 顺手重启了主循环。也就是说：主循环<strong>从未在加载时启动过</strong>，一直被"意外扶起来"。</li>
+        <li>git 溯源：v1 正式版（<code>2b05cb5</code>，9-29 06:05）里本有一行加载启动；9-29 晨「收档」提交（<code>242be6d</code>）重构时被误删——<strong>同时被删的还有「时辰钟」的每分钟刷新</strong>。其后 fcfd6e9、M1 全版本都带着此病。</li>
+      </ul>
+      <h3>修复</h3>
+      <ul>
+        <li>补回加载启动：<code>if (!STILL) rafId = requestAnimationFrame(draw);</code>（带句柄，与 M1 挂起/恢复机制同构）。</li>
+        <li>恢复时辰钟：<code>setInterval(tickTime, 60000)</code>（与 v1 原形一致）。</li>
+      </ul>
+      <h3>验证</h3>
+      <ul>
+        <li>打开即渲染：整屏均值 <strong>41 → 224</strong>（深色空屏 → 宣纸亮面）；HUD 在无任何交互时即报 <code>60 fps</code>。</li>
+        <li>全链复测：短按不误触 / 按住→cube / 松手→回位 / 中途打断——状态机全绿，0 页面异常。</li>
+      </ul>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>网格伪影</div>
+      <h2>② 满屏细网：三角接缝透出了深色底</h2>
+      <h3>定位</h3>
+      <ul>
+        <li>内景截图全屏覆盖着规律的细网格（竖线 + 斜线 + 密集刻度区）——"混乱"最主要的视觉来源。</li>
+        <li>关键对照：<strong>同一张贴图，房间渲染器（条带法）干净、内景渲染器（三角网格法）出网</strong>——结论：是<strong>渲染接缝</strong>，不是贴图内容。</li>
+        <li>机制：面片按 18×18 三角形分块绘制，每块边缘的抗锯齿像素与<strong>底下的深色画布底</strong>混色——每条接缝就是一道 1px 的暗线（实测接缝列对比度 40–57 灰阶，正常底噪约 2）。检出位置与网格数学位置逐一吻合。</li>
+      </ul>
+      <h3>修复</h3>
+      <ul>
+        <li>内景画布改为<strong>垫纸色底</strong>（<code>#e8e4d8</code>）——接缝的抗锯齿像素改与纸色相混，暗线消失于纸面。一处底色的改动，全部接缝同时愈合。</li>
+      </ul>
+      <h3>验证</h3>
+      <ul>
+        <li>接缝对比度：<strong>57.6 → ≤ 3.7</strong>（≈ 底噪）；静置与过渡帧（粗细两种网格）全部干净；修复前后对比图见证据链。</li>
+      </ul>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>顶底几何错位</div>
+      <h2>③ 顶与底：两面墙的「斜」了 45°</h2>
+      <h3>定位</h3>
+      <ul>
+        <li>顶部/底部正中（x≈780–820）各有一处小暗缝——共 690 个深色像素，即背景穿帮。</li>
+        <li>代数验证：顶/底面的坐标基当时用了<strong>相机系</strong>（随视角漂移）——只有正对墙面时形状正确；在角视角下整体错转 45°，并且与四面墙的顶边之间留出几何缝隙（穿帮的来源）。</li>
+      </ul>
+      <h3>修复</h3>
+      <ul>
+        <li>改为<strong>固定世界轴基</strong>：<code>r=(√½,0,√½) · u=(√½,0,-√½)</code>——顶面四角与四面墙的顶点严丝合缝，任意视角恒成立。</li>
+      </ul>
+      <h3>验证</h3>
+      <ul>
+        <li>深色穿帮像素：<strong>690 → 0</strong>；竖屏（900×1600，顶底纸面带最显眼的形态）同样干净。</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>环境与工具链</div>
+      <h2>④ 环境病灶与工具链</h2>
+      <ul>
+        <li>清出<strong>27 个泄漏的无头浏览器进程</strong>（3 个实例，约 1.8GB 常驻内存）——来源：截图工具对「发射后不管」的 Edge 杀错了进程，实例从未真正关闭。疑似历次「卡死」的土壤之一。</li>
+        <li>工具链修复：<code>shot.js</code> / <code>live.js</code> 收尾改为经调试口 <code>Browser.close</code> 干净关闭浏览器整实例；修复后单跑验证——<strong>残留 0</strong>。</li>
+      </ul>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>复测矩阵</div>
+      <h2>复测矩阵</h2>
+      <table>
+        <thead><tr><th>项</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>打开即渲染（无交互）</td><td>整屏均值 224 · 深色像素 0% · HUD 即报 60 fps</td></tr>
+          <tr><td>短按不误触 / 按住→回缩 / 松手→回位 / 中断反向</td><td>状态机全绿 · 0 异常</td></tr>
+          <tr><td>静帧矩阵（面心 / 角缝 / 中间态 / 竖屏 ×2）</td><td>深色像素全 0 · 接缝对比 ⊆ 底噪</td></tr>
+          <tr><td>过渡帧（回缩中 / 回位中）</td><td>深色像素 0 · 接缝对比 ≤ 3.4</td></tr>
+          <tr><td>静帧模式回归（房间 / 内景）</td><td>正常出图 · 与修复前一致（改动只及内景渲染）</td></tr>
+          <tr><td>进程泄漏</td><td>27 → 0 · 工具改造后单跑复测 0</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s7">
+      <div class="sec-kicker"><b>07</b>遗留与建议</div>
+      <h2>遗留与建议（待 Casey 看）</h2>
+      <ol>
+        <li><strong>初始视角＝角缝。</strong>打开时正对两面墙的交界（yaw=0），而不是某一面墙——建议改为「正对契约壁」，与 M2 醒来（面前契约壁）一致。一行改动，待点头。</li>
+        <li><strong>一处微技术债。</strong> glide/spring 在 9-29 重构时从动画帧句柄改成了定时器，但 onDown 里「打断归位动画」的句柄已失效——影响面小（拖动打断归位动画的边界场景），记录待清。</li>
+        <li><strong>测试纪律新增一条。</strong>任何递验须含「打开后原样第一帧」——这次黑屏就是被这片盲区藏了 8 天。</li>
+        <li>静帧验证模式下轨道文字不出现（动画冻结在注入前）属正常；实况下文字正常流动。</li>
+      </ol>
+    </section>
+
+    <footer class="colophon">
+      自检 · 运行混乱排查与修复 · 2026-10-07 · 如是 · 改动：web/panorama.html（三处）+ 工具链（两处）· 复测全绿 · 待 Casey 重开验证
+    </footer>
+  </main>
+</div>
+</body>
+</html>

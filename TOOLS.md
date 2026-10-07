@@ -55,6 +55,11 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 - **稳定法器已固化**：`.openclaw/tools/shot.js`（CDP 强制视口截图，`node shot.js <url> <out.png> [W] [H] [waitMs]`，默认 1600×900）+ `.openclaw/tools/live.js`（CDP 合成鼠标实况测试：短按/按住/拖动/松手，配页面 `?dbg=1` 钩子读内部状态）。
 - 无头脚本日志纪律：关键结果 `appendFileSync` 落盘（`process.exit` 会吞 stdout 缓冲）；spawn Edge 别忘 `--user-data-dir=` 前缀（漏写=Edge 把路径当 URL 打开，调试口不通且静默）。
 
+### 无头工具链纪律（2026-10-07 修复轮）
+- **收尾必须 Browser.close**（经 `/json/version` 的浏览器级 WS 发出）——`proc.kill()` 杀不动“发射后不管”的 Edge 实例，连日堆积过 27 进程/1.8GB（疑似历次卡死土壤）；改后单跑复测残留 0。
+- **测试必须含“无交互初始帧”**：主循环漏启动（打开即黑屏）藏了 8 天——此前验证全在交互后取样。自检/递验一律先拍“打开原样第一帧”。
+- 排查留档在 `.openclaw/tmp/`：capbatch（多 URL 静帧批次）/ dualver（v1 对照）/ textprobe / imgstats1-4（像素统计）。
+
 Add whatever helps you do your job. This is your cheat sheet.
 Do not store passwords, API keys, tokens, or secrets here in plain text.
 For sensitive items, use aliases and safe context only.
