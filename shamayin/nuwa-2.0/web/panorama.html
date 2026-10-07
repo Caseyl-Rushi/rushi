@@ -57,15 +57,12 @@
   #hud { position: fixed; left: 12px; top: 12px; z-index: 5; font: 12.5px/1.7 Consolas, monospace;
     color: #d8d4c8; background: rgb(28 29 34 / .55); border: 1px solid rgb(216 212 200 / .16);
     padding: 8px 12px; white-space: pre; border-radius: 6px; backdrop-filter: blur(4px); }
-  .hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 5;
-    color: rgb(216 212 200 / .5); font-size: 13px; letter-spacing: .35em; pointer-events: none; }
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="veil"></div>
 <div id="hud">…</div>
-<div class="hint">拖 动 转 屋 · 按 住 回 缩 · 点 终 端</div>
 
 <div id="panel">
   <h3>全息终端 <span class="sub">桌上计算机 · 日记</span></h3>
@@ -91,6 +88,22 @@
 // 参数解析: 优先 search(?still/yaw=90), 其次 hash(#still)——Edge headless 对 hash 有怪癖(9-29)
 const qs = new URLSearchParams(location.search.slice(1) || location.hash.slice(1));
 const STILL = qs.has('still') || qs.has('time');   // headless 静帧模式
+/* 内容线总闸(10-07晚 Casey「只做六面体, 不带任何内容」): 文字/线条/陈设/点按拖动全关, 代码保留, 待内容线再开 */
+const CONTENT = false;
+/* 素面纸纹/抖动粒(10-07晚): 每像素级细噪声(±1.5级)——破渐变色带 + 纸感;
+   定义位置须在任何渲染调用之前(静帧钩子在脚本前部即调用渲染) */
+const grainC = document.createElement('canvas'); grainC.width = grainC.height = 256;
+{ const gg = grainC.getContext('2d');
+  const id = gg.createImageData(256, 256);
+  for (let j = 0; j < id.data.length; j += 4) {
+    const v = (Math.random()*255) | 0;
+    id.data[j] = id.data[j+1] = id.data[j+2] = v; id.data[j+3] = 3;
+  }
+  gg.putImageData(id, 0, 0);
+  for (let j = 0; j < 80; j++) { const x = Math.random()*256, y = Math.random()*256, ang = Math.random()*Math.PI, L = 5 + Math.random()*5;
+    gg.strokeStyle = 'rgba(120,110,94,' + (.018 + Math.random()*.02).toFixed(3) + ')'; gg.lineWidth = .8;
+    gg.beginPath(); gg.moveTo(x, y); gg.lineTo(x + Math.cos(ang)*L, y + Math.sin(ang)*L); gg.stroke(); }
+}
 const BAKE = 2048, N = 4, WORLD = 4250, K = BAKE / WORLD;
 const FOV = Math.PI / 3;                            // 60° 视场
 const STRIPS = 160;
@@ -149,9 +162,9 @@ function bakeFace(i) {
   /* 受光: 房间灯不均匀(中心微亮, 四角沉一点)——极淡, 克制 */
   const lg = [ [.42,.30], [.58,.30], [.5,.62], [.5,.5] ][i];
   const rad = g.createRadialGradient(lg[0]*BAKE, lg[1]*BAKE, BAKE*.1, lg[0]*BAKE, lg[1]*BAKE, BAKE*1.02);
-  rad.addColorStop(0, 'rgba(255,252,244,.34)');
-  rad.addColorStop(.45, 'rgba(255,252,244,.07)');
-  rad.addColorStop(1, 'rgba(112,100,82,.10)');
+  rad.addColorStop(0, 'rgba(255,252,244,.16)');
+  rad.addColorStop(.45, 'rgba(255,252,244,.04)');
+  rad.addColorStop(1, 'rgba(112,100,82,.06)');
   g.fillStyle = rad; g.fillRect(0, 0, BAKE, BAKE);
   /* 宣纸纹: 两层(细纤维短划 + 粗颗粒微点), 烘焙一次, 运行时零成本 */
   for (let s = 0; s < 2; s++) {
@@ -165,7 +178,7 @@ function bakeFace(i) {
     }
   }
   const INK = 'rgba(58,59,62,', TERM = 'rgba(93,127,150,';
-  if (i === 1) {
+  if (CONTENT && i === 1) {
     /* ── 工作面: 真实墨线(坐标承 index.html SVG) ── */
     /* 案台: 变宽弧笔(起收细, 中段沉) */
     const arc = sampleQ({x:977,y:2636},{x:2125,y:2694},{x:3272,y:2636}, 44);
@@ -194,9 +207,9 @@ function bakeFace(i) {
     g.strokeStyle = 'rgba(255,253,246,.75)'; g.lineWidth = 5;
     g.beginPath(); g.moveTo(WX(2372), WY(2618)); g.quadraticCurveTo(WX(2395), WY(2614), WX(2418), WY(2618)); g.stroke();
   }
-  /* 墙名(右上小字, 画完让位的那个) */
-  g.fillStyle = INK + '.42)'; g.font = '46px "Songti SC","Noto Serif SC",serif';
-  g.textAlign = 'right'; mirrorText(g, FACE_NAMES[i], BAKE - 64, 78);
+  /* 墙名(右上小字, 画完让位的那个)——内容线开时再画 */
+  if (CONTENT) { g.fillStyle = INK + '.42)'; g.font = '46px "Songti SC","Noto Serif SC",serif';
+    g.textAlign = 'right'; mirrorText(g, FACE_NAMES[i], BAKE - 64, 78); }
   return c;
 }
 
@@ -306,8 +319,8 @@ function renderView(g, w, h, yawArg, fovArg, now, withVeil) {
     if (cB - cA > .01) {
       g.save(); g.translate(X0 + X1, 0); g.scale(-1, 1);
       g.drawImage(WALLS[wi], cA, 0, cB - cA, BAKE, X0 + (cA - sA) / sc, sy0, (cB - cA) / sc, sh);
-      /* 契约壁: 动态轨道条带叠画 */
-      if (wi === 0) {
+      /* 契约壁: 动态轨道条带叠画(内容线开时再画) */
+      if (CONTENT && wi === 0) {
         TRACK_Y.forEach((wy, ti) => {
           const th0 = Math.ceil(TRACK_H * K) * ti, thh = Math.ceil(TRACK_H * K);
           g.drawImage(dynC, cA, th0, cB - cA, thh, X0 + (cA - sA) / sc, sy0 + (wy - TRACK_H/2)/WORLD*sh, (cB - cA)/sc, TRACK_H/WORLD*sh);
@@ -316,7 +329,8 @@ function renderView(g, w, h, yawArg, fovArg, now, withVeil) {
       g.restore();
     }
   }
-  /* 终端微光: 反投影四角, 呼吸矩形(承 termGlow .5↔.1 克制版) */
+  /* 终端微光: 反投影四角, 呼吸矩形(承 termGlow .5↔.1 克制版)——内容线开时再画 */
+  if (CONTENT) {
   const glow = .1 + .4 * (0.5 + 0.5 * Math.sin(now * .0011));
   const p0 = projOf(1, TERM_R.x0, TERM_R.y0, yawArg, w, h, fovArg), p1 = projOf(1, TERM_R.x1, TERM_R.y1, yawArg, w, h, fovArg);
   if (p0 && p1 && p0.wi === 1) {
@@ -331,12 +345,16 @@ function renderView(g, w, h, yawArg, fovArg, now, withVeil) {
     g.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
     g.restore();
   }
+  }
   /* 时辰墨纱(主视图走 DOM veil; 截帧需烘进画面) */
   if (withVeil) { g.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
+  /* 细粒抖动(全帧): 破低斜率渐变的8bit色带(与内景同一张粒) */
+  const rpat = g.createPattern(grainC, 'repeat');
+  if (rpat) { g.fillStyle = rpat; g.fillRect(0, 0, w, h); }
 }
 function draw(now) {
   const dt = Math.min(50, now - lastT); lastT = now;
-  drawTracks(dt);
+  if (CONTENT) drawTracks(dt);   /* 内容线开时再画 */
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   renderView(ctx, W, H, yaw, FOV, now, false);
   if (!STILL) { rafId = requestAnimationFrame(draw); frames++; }
@@ -399,6 +417,7 @@ function onDown(x, y) {
 function onMove(x, y) {
   if (!dragging || mode !== 'room') return;
   if (Math.abs(x - downX) + Math.abs(y - downY) > 9) { moved = true; clearTimeout(holdTimer); }
+  if (!CONTENT) return;                            /* 只做六面体: 拖动环视暂关(10-07晚)——不再"翻到另一面" */
   const now = performance.now(), dx = x - lastX;
   const dth = -dx / W * FOV * .92;
   yaw += dth;
@@ -410,6 +429,7 @@ function onUp(x, y) {
   dragging = false; cv.classList.remove('grabbing');
   if (mode === 'toCube' || mode === 'cube') { beginReturn(); return; }   // M1: 松手回位
   if (mode !== 'room') return;
+  if (!CONTENT) return;                            /* 只做六面体: 点按/拖动行为暂关(10-07晚) */
   if (!moved && performance.now() - downT < 420) { tap(x, y); return; }
   (function glide() {
     vyaw *= .94; yaw += vyaw * 16.7;
@@ -473,13 +493,13 @@ function makeFaceTex() {            /* 挂起截帧: 烘焙位图+当刻动态�
     const c = document.createElement('canvas'); c.width = c.height = BAKE;
     const g = c.getContext('2d');
     g.drawImage(WALLS[i], 0, 0);
-    if (i === 0) {                  /* 契约壁: 呼吸句轨道(此刻相位冻结) */
+    if (CONTENT && i === 0) {       /* 契约壁: 呼吸句轨道(内容线开时再画) */
       TRACK_Y.forEach((wy, ti) => {
         const th0 = Math.ceil(TRACK_H * K) * ti, thh = Math.ceil(TRACK_H * K);
         g.drawImage(dynC, 0, th0, BAKE, thh, 0, wy * K - thh / 2, BAKE, thh);
       });
     }
-    if (i === 1) {                  /* 工作面: 终端微光(此刻呼吸冻结) */
+    if (CONTENT && i === 1) {       /* 工作面: 终端微光(内容线开时再画) */
       const glow = .1 + .4 * (0.5 + 0.5 * Math.sin(performance.now() * .0011));
       g.save();
       g.globalAlpha = glow * ambient + glow * .18;
@@ -492,8 +512,7 @@ function makeFaceTex() {            /* 挂起截帧: 烘焙位图+当刻动态�
       g.strokeRect(WX(TERM_R.x1), WY(TERM_R.y0), (TERM_R.x1 - TERM_R.x0) * K, (TERM_R.y1 - TERM_R.y0) * K);
       g.restore();
     }
-    g.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')';   /* 时辰墨纱烘入(暖玄·灯下版) */
-    g.fillRect(0, 0, BAKE, BAKE);
+    /* 面贴图保持素面: 墨纱改为在 presentCube 统一实画(10-07晚) */
     faceTex.push(c);
   }
   faceTex.push(paperTex('#efece3', 'rgba(255,252,244,.4)', 'rgba(120,108,88,.16)'));   /* 顶 */
@@ -513,18 +532,16 @@ function paperTex(base, hi, lo) {   /* 顶/底面: 纸面暗示(无内容, 留�
   }
   return c;
 }
-function captureRoom() {            /* 房间静帧(过渡衔接用, 墨纱烘入) */
+function captureRoom() {            /* 房间静帧(过渡衔接用; 墨纱改为由 presentCube 实画) */
   const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
   const g = c.getContext('2d');
   g.drawImage(cv, 0, 0);
-  g.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')';
-  g.fillRect(0, 0, c.width, c.height);
   return c;
 }
 function basisAt(th) {              /* 任意角度的视角基(法线/右/上) */
   return { n: [Math.sin(th), 0, Math.cos(th)], r: [Math.cos(th), 0, -Math.sin(th)], u: [0, 1, 0] };
 }
-function faceBasis(i) { return basisAt((i + .5) * Math.PI / 2); }
+function faceBasis(i) { return basisAt((i + .5) * Math.PI / 2); }   /* grainC 已移至文件前部(须先于静帧钩子调用) */
 /* 内景静态层: 相机在用户当前视线上距盒心 mD(零跳变); 五面三角形精确贴图 */
 function renderCubeStatic(d) {
   if (!W || !H) return;
@@ -536,17 +553,14 @@ function renderCubeStatic(d) {
   const cB = basisAt(yaw);                          /* 相机朝向=当前视线 */
   const cam = [cB.n[0]*d, 0, cB.n[2]*d];
   const f = (W/2) / Math.tan(FHC/2);
-  const G = (mode === 'cube') ? G_REST : G_ANIM;
   cubePolys = [];
   const sides = [curFaceIdx, (curFaceIdx+1)%N, (curFaceIdx+2)%N, (curFaceIdx+3)%N, -1, -2];  /* 四壁+顶底, 背面自然淘汰 */
   for (const si of sides) {
-    let B, tex, tx, ty;
-    if (si >= 0) {
-      B = faceBasis(si); tex = faceTex[si];
-      tx = t => (1 - (.5 + Math.atan(2*t - 1) / (Math.PI/2))) * tex.width;  /* atan: 与房间条带同构(角度线性+镜像) */
-      ty = w => (1 - w) * tex.height;
-    } else if (si === -1) { const S = Math.SQRT1_2; B = { n: [0,1,0], r: [S,0,S], u: [S,0,-S] }; tex = faceTex[4]; tx = t => t*tex.width; ty = w => w*tex.height; }
-    else { const S = Math.SQRT1_2; B = { n: [0,-1,0], r: [S,0,S], u: [S,0,-S] }; tex = faceTex[5]; tx = t => t*tex.width; ty = w => w*tex.height; }
+    /* 素面(10-07晚「只做六面体」): 不做贴图采样——底纸+受光渐变直接填充, 三角接缝("格子")从根上消失 */
+    let B;
+    if (si >= 0) B = faceBasis(si);
+    else if (si === -1) { const S = Math.SQRT1_2; B = { n: [0,1,0], r: [S,0,S], u: [S,0,-S] }; }
+    else { const S = Math.SQRT1_2; B = { n: [0,-1,0], r: [S,0,S], u: [S,0,-S] }; }
     const proj = (t, w01) => {      /* 面参数(0..1)² → 屏 xy(相机前裁剪) */
       const o1 = t*2 - 1, o2 = w01*2 - 1;
       const vx = B.n[0] + B.r[0]*o1 + B.u[0]*o2 - cam[0];
@@ -560,16 +574,27 @@ function renderCubeStatic(d) {
     };
     const q = [proj(0,0), proj(1,0), proj(1,1), proj(0,1)];
     const valid = q.filter(Boolean);
-    if (!valid.length) continue;                       /* 整面在相机后 */
+    if (valid.length < 3) continue;                    /* 可见角不足三: 跳过 */
     const xs = valid.map(p => p[0]), ys = valid.map(p => p[1]);
     if (Math.max(...xs) < 0 || Math.min(...xs) > W || Math.max(...ys) < 0 || Math.min(...ys) > H) continue;   /* 整面在屏外 */
-    if (valid.length >= 3) cubePolys.push(valid);      /* 微光: 完整/部分可见面都挂(侧板也点灯) */
-    for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
-      const t0 = i/G, t1 = (i+1)/G, w0 = j/G, w1 = (j+1)/G;
-      const p00 = proj(t0, w0), p10 = proj(t1, w0), p11 = proj(t1, w1), p01 = proj(t0, w1);
-      if (p00 && p10 && p11) triTex(g, tex, p00, p10, p11, [tx(t0), ty(w0)], [tx(t1), ty(w0)], [tx(t1), ty(w1)]);
-      if (p00 && p11 && p01) triTex(g, tex, p00, p11, p01, [tx(t0), ty(w0)], [tx(t1), ty(w1)], [tx(t0), ty(w1)]);
-    }
+    cubePolys.push(valid);                             /* 微光挂面 */
+    const path = new Path2D();
+    valid.forEach((p, k) => k ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1]));
+    path.closePath();
+    g.fillStyle = '#edeae2'; g.fill(path);
+    /* 受光: 自面心极淡提亮(平滑两停, 无圈) */
+    let cx = 0, cy = 0, r = 0;
+    valid.forEach(p => { cx += p[0]; cy += p[1]; });
+    cx /= valid.length; cy /= valid.length;
+    valid.forEach(p => { const dd = Math.hypot(p[0]-cx, p[1]-cy); if (dd > r) r = dd; });
+    r = Math.max(r, 60);
+    const rad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    rad.addColorStop(0, 'rgba(255,252,244,.12)');
+    rad.addColorStop(1, 'rgba(255,252,244,0)');
+    g.fillStyle = rad; g.fill(path);
+    /* 面间微差(屋角起形): 前 1.00 / 侧 .955 / 顶 .935 / 底 .90 */
+    const fl = si >= 0 ? (si === curFaceIdx ? 1 : .955) : (si === -1 ? .935 : .90);
+    if (fl < 1) { g.fillStyle = 'rgba(56,48,36,' + (1 - fl).toFixed(3) + ')'; g.fill(path); }
   }
 }
 function triTex(g, tex, p0, p1, p2, q0, q1, q2) {   /* 精确三角形贴图(任意三对应点, 仿射无余量; 外拓 0.6px 消缝) */
@@ -599,13 +624,16 @@ function presentCube(now, aRoom) {  /* 呈现: 静态层 + (过渡)房间帧交�
     ctx.drawImage(snapRoom, 0, 0, W, H);
     ctx.globalAlpha = 1;
   }
+  /* 时辰墨纱: 面已素(不再烘进贴图), 在呈现层统一实画(与 DOM veil 同式; 灯在其上) */
+  ctx.fillStyle = 'rgb(40 31 20 / ' + ((1 - ambient) * .46).toFixed(3) + ')';
+  ctx.fillRect(0, 0, W, H);
   if (cubePolys) {
     /* 六面微光(10-07晚·"灯芯各自眨"升级): 各面不同频暖光呼吸, 径向自面心柔落; 完整/部分可见面都挂 */
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     cubePolys.forEach((pts, i) => {
       if (pts.length < 3) return;
       const gt = GLOW_T[i % GLOW_T.length];
-      const a = Math.max(.02, .065 + .045 * Math.sin(now*gt[0] + gt[1]));
+      const a = Math.max(.02, .065 + .045 * Math.sin(now*gt[0] + gt[1])) * (.3 + .8 * (1 - ambient));   /* 灯: 越夜越亮 */
       let cx = 0, cy = 0, r = 0;
       pts.forEach(p => { cx += p[0]; cy += p[1]; });
       cx /= pts.length; cy /= pts.length;
@@ -622,6 +650,9 @@ function presentCube(now, aRoom) {  /* 呈现: 静态层 + (过渡)房间帧交�
     });
     ctx.restore();
   }
+  /* 细粒抖动(全帧): 破渐变色带(纸纹/灯光的低斜率渐变在8bit下的必然环纹) */
+  const dpat = ctx.createPattern(grainC, 'repeat');
+  if (dpat) { ctx.fillStyle = dpat; ctx.fillRect(0, 0, W, H); }
 }
 function cubeLoop(now) {            /* 内景循环: 过渡推进 / 静置微光 */
   if (mode === 'toCube') {
