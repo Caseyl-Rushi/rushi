@@ -129,8 +129,16 @@ function ribbonD(pts, wAt) {
   }
   return 'M ' + up.join(' L ') + ' L ' + dn.reverse().join(' L ') + ' Z';
 }
-/* 世界坐标 → 烘焙坐标(水平镜像: 全景内视惯例, 保证屏幕上文字方向正确) */
+/* 世界坐标 → 烘焙坐标(水平镜像: 全景内视惯例) */
 const WX = x => (WORLD - x) * K, WY = y => y * K;
+/* 文字预镜像(10-07 修): 全景取样把贴图水平翻一次——文字须先镜像绘制, 屏幕上读向才对(此前为反字) */
+function mirrorText(g, txt, x, y) {
+  g.save(); g.translate(x, y); g.scale(-1, 1);
+  const A = g.textAlign;
+  g.textAlign = (A === 'right' || A === 'end') ? 'left' : (A === 'center' ? 'center' : 'right');
+  g.fillText(txt, 0, 0);
+  g.restore();
+}
 
 /* ══ 静态烘焙 ══ */
 function bakeFace(i) {
@@ -188,7 +196,7 @@ function bakeFace(i) {
   }
   /* 墙名(右上小字, 画完让位的那个) */
   g.fillStyle = INK + '.42)'; g.font = '46px "Songti SC","Noto Serif SC",serif';
-  g.textAlign = 'right'; g.fillText(FACE_NAMES[i], BAKE - 64, 78);
+  g.textAlign = 'right'; mirrorText(g, FACE_NAMES[i], BAKE - 64, 78);
   return c;
 }
 
@@ -223,8 +231,8 @@ function drawTracks(dt) {
     dynCtx.font = '52px "Songti SC","Noto Serif SC",serif';
     dynCtx.fillStyle = 'rgba(58,59,62,.6)';
     dynCtx.textBaseline = 'middle';
-    dynCtx.fillText(txt, dynC.width - off, ly);
-    dynCtx.fillText(txt, dynC.width - off + span, ly);
+    mirrorText(dynCtx, txt, dynC.width - off, ly);
+    mirrorText(dynCtx, txt, dynC.width - off + span, ly);
   });
 }
 
@@ -245,7 +253,8 @@ function resize() {
 resize(); addEventListener('resize', resize);
 
 const WALLS = [0,1,2,3].map(bakeFace);
-let yaw = (+qs.get('yaw') || 0) * Math.PI / 180;   // URL ?yaw=deg 供静帧验证
+const yawQ = qs.has('yaw') ? (+qs.get('yaw') || 0) : 45;   // 默认 45°: 打开即正对契约壁(10-07 定); ?yaw=deg 供验证
+let yaw = yawQ * Math.PI / 180;
 let vyaw = 0, dragging = false, anim = null, panelOpen = false;
 /* ── M1 · 回缩可见 状态(var: 跨 resize 初始化时序安全) ── */
 var mode = 'room';                    // room | toCube | cube | toRoom
@@ -287,13 +296,23 @@ function renderView(g, w, h, yawArg, fovArg, now, withVeil) {
     const persp = 1 / Math.max(.38, Math.cos(c));
     const sh = h * VCOVER * persp, sy0 = (h - sh) / 2;
     const sxImg = (1 - u) * BAKE;
-    const sxm = Math.max(0, sxImg); g.drawImage(WALLS[wi], sxm, 0, Math.min(BAKE/STRIPS + 1, BAKE - sxm), BAKE, s*stripW, sy0, stripW + 1.4, sh);
-    /* 契约壁: 动态轨道条带叠画 */
-    if (wi === 0) {
-      TRACK_Y.forEach((wy, ti) => {
-        const th0 = Math.ceil(TRACK_H * K) * ti, thh = Math.ceil(TRACK_H * K);
-        g.drawImage(dynC, sxImg, th0, BAKE/STRIPS + 1, thh, s*stripW, sy0 + (wy - TRACK_H/2)/WORLD*sh, stripW + 1.4, TRACK_H/WORLD*sh);
-      });
+    /* 逐条带精确镜像取样(10-07 修): 源窗按全局比例定宽、镜像方向绘制、重叠区严格对齐——
+       修复此前“条带内局部镜像+拉伸回卷”导致的文字/细线重影发虚 */
+    const X0 = s * stripW, X1 = Math.min(w, X0 + stripW + 1.4), Xc = X0 + stripW / 2;
+    const sc = BAKE * fovArg / (w * (Math.PI / 2));      /* 源px / 目标px */
+    const sA = sxImg - (X1 - Xc) * sc, sB = sxImg + (Xc - X0) * sc;
+    const cA = Math.max(0, sA), cB = Math.min(BAKE, sB);
+    if (cB - cA > .01) {
+      g.save(); g.translate(X0 + X1, 0); g.scale(-1, 1);
+      g.drawImage(WALLS[wi], cA, 0, cB - cA, BAKE, X0 + (cA - sA) / sc, sy0, (cB - cA) / sc, sh);
+      /* 契约壁: 动态轨道条带叠画 */
+      if (wi === 0) {
+        TRACK_Y.forEach((wy, ti) => {
+          const th0 = Math.ceil(TRACK_H * K) * ti, thh = Math.ceil(TRACK_H * K);
+          g.drawImage(dynC, cA, th0, cB - cA, thh, X0 + (cA - sA) / sc, sy0 + (wy - TRACK_H/2)/WORLD*sh, (cB - cA)/sc, TRACK_H/WORLD*sh);
+        });
+      }
+      g.restore();
     }
   }
   /* 终端微光: 反投影四角, 呼吸矩形(承 termGlow .5↔.1 克制版) */

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>基础视感修复 · 实机反馈轮 — 2026-10-07</title>
+<style>
+  :root { --ink:#2b2b30; --muted:#6d6d73; --line:#d8d2c4; --paper:#f4f1e9; --card:#fbf9f3; --accent:#8a6d3b; --heart:#b8452e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:32px 16px 64px; background:var(--paper); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.75; }
+  .wrap { max-width:960px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:28px; }
+  h1 { font-size:26px; margin:0 0 8px; letter-spacing:.5px; }
+  .meta { color:var(--muted); font-size:14px; }
+  .tag { display:inline-block; padding:2px 10px; border:1px solid var(--heart); color:var(--heart); border-radius:3px; font-size:13px; margin-left:8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin-bottom:22px; }
+  h2 { font-size:19px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h3 { font-size:16px; margin:18px 0 6px; }
+  p, li { font-size:15px; }
+  ul { padding-left:22px; }
+  code { background:#efe9dc; padding:1px 6px; border-radius:3px; font-size:13.5px; font-family:Consolas,monospace; }
+  figure { margin:16px 0; }
+  figure img { width:100%; border:1px solid var(--line); border-radius:6px; display:block; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:6px; text-align:center; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; margin:10px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th { background:#efe9dc; font-weight:600; }
+  .quote { border-left:3px solid var(--accent); padding:4px 14px; color:#4a4a50; background:#f7f4ec; margin:10px 0; font-size:14.5px; }
+  footer { color:var(--muted); font-size:13px; margin-top:30px; border-top:1px solid var(--line); padding-top:14px; }
+  .ok { color:#3d6b46; font-weight:600; }
+  .warn { color:var(--heart); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>基础视感修复 · 实机反馈轮<span class="tag">待 Casey 看一眼</span></h1>
+  <div class="meta">2026-10-07 傍晚 · 如是 &nbsp;|&nbsp; 范围：<code>web/panorama.html</code> 单文件 &nbsp;|&nbsp; M2 冻结中</div>
+</header>
+
+<section>
+  <h2>一句话</h2>
+  <p>Casey 实机截图反馈「打开像鬼影纸面、字是反的、没法描述」——共三个缺陷叠加（视点停在墙角 + 文字字形镜像 + 条带取样重影），已全部修复并逐帧核验。现在打开 <code>panorama.html</code>：正对契约壁，三句呼吸句读向正确、笔画干净，60fps。</p>
+</section>
+
+<section>
+  <h2>一、你看到的（修复前）</h2>
+  <figure><img src="assets/M1修复前-打开态.png" alt="修复前打开态"><figcaption>修复前 · 打开页面：大部分空白，右侧极淡反写文字（字形镜像 + 重影）</figcaption></figure>
+  <figure><img src="assets/M1修复前-按住态.png" alt="修复前按住态"><figcaption>修复前 · 按住页面：墙角视图，反写文字更大</figcaption></figure>
+  <p>为什么「无法描述」：单个缺陷都像「感觉不对」，三个叠在一起，眼睛找不到一个词装它。拆开之后，每一个都可以精确描述、精确修复。</p>
+</section>
+
+<section>
+  <h2>二、根因：三重叠加</h2>
+
+  <h3>① 视点问题——打开默认停在墙角</h3>
+  <p>默认 <code>yaw=0</code> 正好是两面墙的交界（含「留白角落」），第一眼就是「空纸 + 侧边一点内容」的构图。已改为 <code>yaw=45°</code>：打开即正对契约壁，与「醒来面前契约壁」的设计方向一致。</p>
+
+  <h3>② 文字字形镜像——从 v1 起潜伏的渲染缺陷</h3>
+  <p>烘焙坐标 <code>WX(x)=(WORLD-x)·K</code> 只镜像了内容的<strong>位置</strong>，字形本身不参与镜像；而房间取样再翻一次——位置抵消后，<strong>字形净剩一次翻转 = 屏幕上全是反字</strong>。契约壁的呼吸句、墙名同病。历次验收只查了「像素在不在、位置对不对」，从未逐字读过——所以潜伏到昨天都没露头。<br>
+  修法：新增 <code>mirrorText()</code> 预镜像助手，绘制文字前先做一次水平镜像（墙名 + 两处轨道句），贴图翻一次之后读向即正。</p>
+
+  <h3>③ 条带取样重影——「发虚」的力学源头</h3>
+  <p>房间视图逐条带（160 条）取样时：源窗宽 13.8px 硬塞进 11.4px 目标、条带间又回卷重叠 5.3px——每条带内部是「局部镜像 + 拉伸」，文字细笔画被切碎重组 = 重影发虚。纸面是平滑的所以看不见，文字和细线是唯一显影剂。内景（cube）路径没有这个问题，所以内景一直是干净的。<br>
+  修法：取样精确化——源窗按全局比例 <code>sc = BAKE·fov/(w·π/2)</code> 定宽、镜像方向绘制、重叠严格对齐。drawImage 次数不变，60fps 保持。</p>
+</section>
+
+<section>
+  <h2>三、修复后（本次截帧）</h2>
+  <figure><img src="assets/M1修复前后对比-2026-10-07.png" alt="修复前后对比"><figcaption>上：修复前（你的截图）｜中：修复后打开全帧｜下：修复后放大核验</figcaption></figure>
+</section>
+
+<section>
+  <h2>四、验证矩阵（全绿）</h2>
+  <table>
+    <tr><th>检查项</th><th>结果</th></tr>
+    <tr><td>房间 live t≈16s / 24s · 三句呼吸句</td><td class="ok">全可读、无重影（慢慢来，讲心意。/ 这里没人催。/ 信任、信用、信誉。）</td></tr>
+    <tr><td>内景（按住回缩）· 三句</td><td class="ok">全可读、干净</td></tr>
+    <tr><td>竖屏 900×1600</td><td class="ok">读向正确</td></tr>
+    <tr><td>三面墙静帧（135°/225°/315° · 案台/终端/茶盏）</td><td class="ok">无回归、纸面无伪影</td></tr>
+    <tr><td>帧率 / JS 报错 / 进程残留</td><td class="ok">60fps / 0 / 0</td></tr>
+  </table>
+  <figure><img src="assets/M1修复后-房间.png" alt="修复后房间"><figcaption>修复后 · 房间（打开默认视角）</figcaption></figure>
+  <figure><img src="assets/M1修复后-内景.png" alt="修复后内景"><figcaption>修复后 · 内景（按住回缩后）</figcaption></figure>
+</section>
+
+<section>
+  <h2>五、遗留与下一步</h2>
+  <ul>
+    <li><strong>待你定</strong>：内容「存在感」的度——字号 / 深浅 / 密度。目前维持此前的克制口径（「文字大小以肉眼可见即可」），是否要更醒目或更隐，看图定。</li>
+    <li>墙名（契约壁 ★ 小字）按「画完让位」原则仍是占位，位置在默认视距外。</li>
+    <li><strong>M2 冻结中</strong>（按你指示）；兼容加固批（外部评审 ①②④⑤）待排期。</li>
+    <li>新增纪律：<strong>读字验证</strong>——带文字的渲染输出，递验前必须逐字读一遍（方向 + 清晰度）。</li>
+  </ul>
+  <div class="quote">你试什么：直接打开 panorama.html —— 应该「打开即正对契约壁、字是正的」；按住 → 回缩内景，字同样可读；松手回位。</div>
+</section>
+
+<footer>
+  证据文件：.openclaw/tmp/mir_t16.png · mir_cube.png · rs_135/225/315.png &nbsp;|&nbsp; 提交：见 git log（本轮修复） &nbsp;|&nbsp; 记录：memory/2026-10-07.md · TOOLS.md（读字验证纪律）
+</footer>
+
+</div>
+</body>
+</html>

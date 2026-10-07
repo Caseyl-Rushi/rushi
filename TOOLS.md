@@ -60,6 +60,11 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 - **测试必须含“无交互初始帧”**：主循环漏启动（打开即黑屏）藏了 8 天——此前验证全在交互后取样。自检/递验一律先拍“打开原样第一帧”。
 - 排查留档在 `.openclaw/tmp/`：capbatch（多 URL 静帧批次）/ dualver（v1 对照）/ textprobe / imgstats1-4（像素统计）。
 
+### 实机反馈处理法 · 读字验证（2026-10-07 晚）
+- 带文字的渲染输出：递验前必须**逐字读一遍**（方向+清晰度）。低对比细笔画是镜像/条带类缺陷的唯一显影剂——只查像素位置/均值会全数漏过（本次两缺陷潜伏 8 天）。
+- 收到“说不清哪里不对”的实机反馈：先放大裁切读图的“三问”——顺序反？字形镜像？有无重影？——把模糊反馈翻译成具体缺陷清单再动手。
+- 条带取样类渲染的检查法：源窗宽度 vs 条带步长×全局比例（不等即重影）；源窗步进方向 vs 绘制方向（相反即条带内局部镜像）。
+
 Add whatever helps you do your job. This is your cheat sheet.
 Do not store passwords, API keys, tokens, or secrets here in plain text.
 For sensitive items, use aliases and safe context only.
