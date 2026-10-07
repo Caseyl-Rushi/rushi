@@ -265,61 +265,67 @@ function unproject(sx, sy) {
 }
 
 let lastT = performance.now(), frames = 0, ft0 = lastT, fpsV = 0;
-function draw(now) {
-  const dt = Math.min(50, now - lastT); lastT = now;
-  drawTracks(dt);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#232428'; ctx.fillRect(0, 0, W, H);
-  const stripW = W / STRIPS;
+let rafId = 0;                                    // 主循环句柄(M1: 挂起可停)
+/* 渲染一帧全景(参数化: 目标ctx/尺寸/yaw/视场)——主循环与 M1 截帧共用同一支笔 */
+function renderView(g, w, h, yawArg, fovArg, now, withVeil) {
+  g.fillStyle = '#232428'; g.fillRect(0, 0, w, h);
+  const stripW = w / STRIPS;
   for (let s = 0; s < STRIPS; s++) {
-    const c = (s + .5) / STRIPS * FOV - FOV/2;
-    let a = yaw + c; while (a < 0) a += Math.PI*2; while (a >= Math.PI*2) a -= Math.PI*2;
+    const c = (s + .5) / STRIPS * fovArg - fovArg/2;
+    let a = yawArg + c; while (a < 0) a += Math.PI*2; while (a >= Math.PI*2) a -= Math.PI*2;
     const wallF = a / (Math.PI/2), wi = Math.floor(wallF) % N, u = wallF - Math.floor(wallF);
     const persp = 1 / Math.max(.38, Math.cos(c));
-    const sh = H * VCOVER * persp, sy0 = (H - sh) / 2;
+    const sh = h * VCOVER * persp, sy0 = (h - sh) / 2;
     const sxImg = (1 - u) * BAKE;
-    const sxm = Math.max(0, sxImg); ctx.drawImage(WALLS[wi], sxm, 0, Math.min(BAKE/STRIPS + 1, BAKE - sxm), BAKE, s*stripW, sy0, stripW + 1.4, sh);
+    const sxm = Math.max(0, sxImg); g.drawImage(WALLS[wi], sxm, 0, Math.min(BAKE/STRIPS + 1, BAKE - sxm), BAKE, s*stripW, sy0, stripW + 1.4, sh);
     /* 契约壁: 动态轨道条带叠画 */
     if (wi === 0) {
       TRACK_Y.forEach((wy, ti) => {
         const th0 = Math.ceil(TRACK_H * K) * ti, thh = Math.ceil(TRACK_H * K);
-        const vy = sy0 + wy / WORLD * sh - thh * (sh / BAKE) / 2 + (TRACK_H*K)/2 * (sh/BAKE);
-        ctx.drawImage(dynC, sxImg, th0, BAKE/STRIPS + 1, thh, s*stripW, sy0 + (wy - TRACK_H/2)/WORLD*sh, stripW + 1.4, TRACK_H/WORLD*sh);
+        g.drawImage(dynC, sxImg, th0, BAKE/STRIPS + 1, thh, s*stripW, sy0 + (wy - TRACK_H/2)/WORLD*sh, stripW + 1.4, TRACK_H/WORLD*sh);
       });
     }
   }
   /* 终端微光: 反投影四角, 呼吸矩形(承 termGlow .5↔.1 克制版) */
   const glow = .1 + .4 * (0.5 + 0.5 * Math.sin(now * .0011));
-  const p0 = projOf(1, TERM_R.x0, TERM_R.y0), p1 = projOf(1, TERM_R.x1, TERM_R.y1);
+  const p0 = projOf(1, TERM_R.x0, TERM_R.y0, yawArg, w, h), p1 = projOf(1, TERM_R.x1, TERM_R.y1, yawArg, w, h);
   if (p0 && p1 && p0.wi === 1) {
-    ctx.save();
-    ctx.globalAlpha = glow * ambient + glow * .18;
-    ctx.fillStyle = 'rgba(93,127,150,.35)';
-    ctx.filter = 'blur(14px)';
-    ctx.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
-    ctx.filter = 'none';
-    ctx.strokeStyle = 'rgba(93,127,150,' + (.32 + glow * .4) + ')';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
-    ctx.restore();
+    g.save();
+    g.globalAlpha = glow * ambient + glow * .18;
+    g.fillStyle = 'rgba(93,127,150,.35)';
+    g.filter = 'blur(14px)';
+    g.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+    g.filter = 'none';
+    g.strokeStyle = 'rgba(93,127,150,' + (.32 + glow * .4) + ')';
+    g.lineWidth = 2;
+    g.strokeRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
+    g.restore();
   }
-  
-  if (!STILL) requestAnimationFrame(draw);
-  if (!STILL) frames++;
+  /* 时辰墨纱(主视图走 DOM veil; 截帧需烘进画面) */
+  if (withVeil) { g.fillStyle = 'rgb(21 23 31 / ' + ((1 - ambient) * .58).toFixed(3) + ')'; g.fillRect(0, 0, w, h); }
+}
+function draw(now) {
+  const dt = Math.min(50, now - lastT); lastT = now;
+  drawTracks(dt);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  renderView(ctx, W, H, yaw, FOV, now, false);
+  if (!STILL) { rafId = requestAnimationFrame(draw); frames++; }
   if (!STILL && now - ft0 > 600) { fpsV = frames * 1000 / (now - ft0); frames = 0; ft0 = now;
     hud.textContent = '全景屋 v1 · ' + fpsV.toFixed(0) + ' fps · yaw ' + (yaw*180/Math.PI).toFixed(0) + '° · ambient ' + ambient.toFixed(2) + (STILL ? ' · STILL' : '');
   }
 }
-/* 世界坐标 → 屏幕(正投影: 只对正对的那面有效, 微光/命中用) */
-function projOf(wi, wx, wy) {
+/* 世界坐标 → 屏幕(正投影: 只对正对的那面有效, 微光/命中用; 参数化供截帧复用) */
+function projOf(wi, wx, wy, yawArg, w, h) {
+  yawArg = yawArg === undefined ? yaw : yawArg;
+  w = w || W; h = h || H;
   const aC = (wi + .5) * Math.PI/2;                    // 面中心角
   const u = wx / WORLD, half = Math.PI/4;              // 面半角
   const th = aC - half + u * (Math.PI/2);              // 目标角
-  let d = th - yaw; while (d > Math.PI) d -= Math.PI*2; while (d < -Math.PI) d += Math.PI*2;
+  let d = th - yawArg; while (d > Math.PI) d -= Math.PI*2; while (d < -Math.PI) d += Math.PI*2;
   if (Math.abs(d) > FOV * .72) return null;            // 面缘透视失真大, 不画
-  const x = W/2 + d / FOV * W;
+  const x = w/2 + d / FOV * w;
   const persp = 1 / Math.max(.38, Math.cos(d));
-  const sh = H * VCOVER * persp, sy0 = (H - sh)/2;
+  const sh = h * VCOVER * persp, sy0 = (h - sh)/2;
   return { x, y: sy0 + wy / WORLD * sh, wi };
 }
 
