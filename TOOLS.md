@@ -50,6 +50,11 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 - PS 会吞向原生命令参数里的 `%` / `|`：复杂 git 操作用脚本文件 + node `execFileSync`（参数数组、不经 shell）最稳。
 - 编码纪律（与项目一致）：PS 写文件一律显式 UTF-8；.ps1 脚本保持纯 ASCII；git commit message 用 `-F` + write 工具生成的 UTF-8 文件。
 
+### CDP 截图/实况测试工具（2026-10-07 新家当）
+- **`--screenshot` 输出尺寸不跟 `--window-size` 走**（无头实测 500×450×DPR≈756×488）——像素探针/截图分析前必须先打印真实尺寸，否则会把“探针采错坐标”误诊成“页面黑屏”（10-07 学费）。
+- **稳定法器已固化**：`.openclaw/tools/shot.js`（CDP 强制视口截图，`node shot.js <url> <out.png> [W] [H] [waitMs]`，默认 1600×900）+ `.openclaw/tools/live.js`（CDP 合成鼠标实况测试：短按/按住/拖动/松手，配页面 `?dbg=1` 钩子读内部状态）。
+- 无头脚本日志纪律：关键结果 `appendFileSync` 落盘（`process.exit` 会吞 stdout 缓冲）；spawn Edge 别忘 `--user-data-dir=` 前缀（漏写=Edge 把路径当 URL 打开，调试口不通且静默）。
+
 Add whatever helps you do your job. This is your cheat sheet.
 Do not store passwords, API keys, tokens, or secrets here in plain text.
 For sensitive items, use aliases and safe context only.

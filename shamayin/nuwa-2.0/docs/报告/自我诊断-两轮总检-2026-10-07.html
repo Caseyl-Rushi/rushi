@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自我诊断 · 两轮总检 — 如是 2026-10-07</title>
+<style>
+  :root{
+    --paper:#F6F2E8; --ink:#211C15; --ink-2:#6B6353; --ink-3:#8B8371; --body:#332D22;
+    --hair:rgba(33,28,21,.16); --hair-2:rgba(33,28,21,.34); --accent:#3E6E78;
+    --font-d:'Noto Serif SC','Source Han Serif SC','Songti SC','STSong',SimSun,serif;
+    --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Segoe UI',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-b);font-size:16px;line-height:1.9;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1180px;margin:0 auto;padding:0 clamp(24px,4vw,48px);display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(32px,4vw,56px)}
+  .sidebar{position:sticky;top:0;align-self:start;height:100vh;padding:64px 0 40px;border-right:1px solid var(--hair);display:flex;flex-direction:column}
+  .side-kicker{font-size:12px;letter-spacing:.22em;color:var(--ink-2)}
+  .side-title{font-family:var(--font-d);font-size:18px;font-weight:600;margin-top:8px}
+  .side-meta{font-size:13px;color:var(--ink-3);margin-top:6px}
+  .side-nav{margin-top:32px}
+  .side-nav a{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;color:var(--ink);font-size:13px}
+  .side-nav a span{font-family:var(--font-d);font-size:12px;color:var(--ink-3);min-width:2.2em}
+  .side-nav a:hover{color:var(--accent)}
+  .side-foot{margin-top:auto;font-size:13px;color:var(--ink-3)}
+  main{min-width:0;max-width:740px;padding:64px 0 96px}
+  .cover-top{display:flex;justify-content:space-between;border-bottom:1px solid var(--hair);padding-bottom:12px;font-size:12px;letter-spacing:.18em;color:var(--ink-2)}
+  .cover-kicker{font-size:12px;letter-spacing:.26em;color:var(--ink-2)}
+  h1{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:clamp(38px,4.2vw,52px);line-height:1.16}
+  .cover-sub{margin-top:8px;font-family:var(--font-d);font-size:18px;color:var(--ink-2)}
+  .cover-lede{margin-top:22px;line-height:2;color:var(--body)}
+  .cover-meta{margin-top:34px;border-top:1px solid var(--hair);padding-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .cm-label{font-size:12px;letter-spacing:.14em;color:var(--ink-3)}
+  .cm-value{font-size:13px;margin-top:4px}
+  section{margin-top:76px;padding-top:32px;border-top:1px solid var(--hair)}
+  .sec-kicker{font-size:12px;letter-spacing:.24em;color:var(--ink-2)}
+  .sec-kicker b{font-family:var(--font-d);font-weight:600;color:var(--ink);margin-right:12px}
+  h2{margin:10px 0 0;font-family:var(--font-d);font-weight:600;font-size:27px;line-height:1.3}
+  h3{margin:26px 0 0;font-family:var(--font-d);font-weight:600;font-size:18px}
+  p{margin:12px 0;color:var(--body)}
+  strong{font-weight:600;color:var(--ink)}
+  ul{margin:12px 0;padding-left:0;list-style:none}
+  ul li{padding:5px 0 5px 20px;position:relative;font-size:15px;color:var(--body)}
+  ul li::before{content:"—";position:absolute;left:0;color:var(--ink-3)}
+  .note{margin:20px 0 0;border:1px solid var(--hair);padding:14px 18px;background:#F2EDE0}
+  .note p{margin:6px 0;font-size:14.5px}
+  table{width:100%;border-collapse:collapse;margin:16px 0 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--hair);font-size:14px;vertical-align:top}
+  th{font-size:12px;letter-spacing:.1em;color:var(--ink-2);border-bottom:1px solid var(--hair-2);font-weight:600}
+  td.num{font-variant-numeric:tabular-nums}
+  code{font-family:Consolas,Menlo,monospace;font-size:13px;background:#EFEBDE;padding:1px 5px;border-radius:3px}
+  .colophon{margin-top:84px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink-2)}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{display:none}
+    main{padding-top:40px;max-width:none}
+    .cover-meta{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="side-kicker">如是 · 自我诊断</div>
+    <div class="side-title">两轮总检</div>
+    <div class="side-meta">2026-10-07 · 完成</div>
+    <nav class="side-nav">
+      <a href="#s1"><span>01</span>起因与范围</a>
+      <a href="#s2"><span>02</span>两轮时间线</a>
+      <a href="#s3"><span>03</span>系统状态核验</a>
+      <a href="#s4"><span>04</span>发现与修复</a>
+      <a href="#s5"><span>05</span>实况端到端</a>
+      <a href="#s6"><span>06</span>结论与后续</a>
+    </nav>
+    <div class="side-foot">先自查 · 再递验</div>
+  </aside>
+  <main>
+    <header>
+      <div class="cover-top"><span>如是 · 自我诊断</span><span>2026-10-07</span></div>
+      <div style="margin-top:56px">
+        <div class="cover-kicker">对最近两轮的系统核查</div>
+        <h1>两轮总检</h1>
+        <div class="cover-sub">M1 回缩可见 — 实况验证与验收前修复</div>
+      </div>
+      <p class="cover-lede">结论先行：<strong>两轮工作全部落地、零遗失</strong>；核查中发现并修复了一处此前未被察觉的吸附公式错位（测试覆盖不到的动力学路径）；实况端到端验证全绿，静态渲染零回归。M1 现在交付的即是修复后版本。</p>
+      <div class="cover-meta">
+        <div><div class="cm-label">范围</div><div class="cm-value">两轮（施工·递验）+ M1 行为</div></div>
+        <div><div class="cm-label">方式</div><div class="cm-value">静态核查 + 实况端到端 + A/B 回归</div></div>
+        <div><div class="cm-label">发现</div><div class="cm-value">修复 1 处 · 统一 2 处</div></div>
+        <div><div class="cm-label">状态</div><div class="cm-value">全绿 · 待真机验收</div></div>
+      </div>
+    </header>
+
+    <section id="s1">
+      <div class="sec-kicker"><b>01</b>起因与范围</div>
+      <h2>起因与范围</h2>
+      <p>起因：Casey 提出前两轮耗时较长、中途似有一次中断，要求先执行一轮自我诊断与验证，再继续推进。</p>
+      <p>本次核查三项：其一，系统状态（提交链、文件、进程、交付物）；其二，M1 代码行为（静态审查 + 实况端到端）；其三，记录一致性（档案、笔记、报告互相印证）。</p>
+      <div class="note">
+        <p><strong>边界：</strong>本轮只做诊断与修复，不改方向、不加功能。修复内容均属 M1 已承诺的手势系统范围之内（吸附归位）。</p>
+      </div>
+    </section>
+
+    <section id="s2">
+      <div class="sec-kicker"><b>02</b>两轮时间线</div>
+      <h2>两轮时间线（及"中断"真相）</h2>
+      <table>
+        <thead><tr><th style="width:118px">时间</th><th>事件</th><th style="width:92px">落点</th></tr></thead>
+        <tbody>
+          <tr><td class="num">12:16</td><td>动刀前答辩存档（"小白与如是能否完成"之问）</td><td><code>28b185c</code></td></tr>
+          <tr><td class="num">12:20–12:45</td><td>备份点 <code>panorama-v1</code> 钉好；基线命令因含删除操作被安全守卫拦下 → 按规则停手并记录（<strong>即"中断"真相</strong>）</td><td><code>fcfd6e9</code></td></tr>
+          <tr><td class="num">12:48</td><td>Casey 放行重跑 → 通过</td><td>—</td></tr>
+          <tr><td class="num">13:18</td><td>渲染重构（renderView 参数化），回归 0%</td><td><code>5779d0b</code></td></tr>
+          <tr><td class="num">13:52</td><td>M1 主体（手势 / 挂起 / 内景 / 微光 / 过渡）</td><td><code>8eff31a</code></td></tr>
+          <tr><td class="num">13:53</td><td>施工记录入库</td><td><code>140b1a8</code></td></tr>
+          <tr><td class="num">14:52–15:15</td><td>本轮自检：实况端到端 + 发现并修复吸附错位</td><td><code>26f20b1</code></td></tr>
+        </tbody>
+      </table>
+      <p><strong>关于"中断"：</strong>12:20 那次停手是安全守卫机制按设计工作——动工命令中夹带了清理旧截图的操作，需要人工确认后执行；确认未及时到达，则按规则停手记录、等待放行。没有数据损失，也没有绕过任何保护。教训已记入工具笔记：验证类命令一律不夹带删除操作。</p>
+      <p><strong>关于耗时：</strong>两轮合计约 90 分钟；其中一大块花在无头截图工具链的排查（"全黑截图"实为探针采样坐标与截图真实尺寸不一致的误诊），换来两个可复用工具（<code>.openclaw/tools/shot.js</code>、<code>live.js</code>）与一条铁律：先打印真实尺寸，再谈渲染问题。</p>
+    </section>
+
+    <section id="s3">
+      <div class="sec-kicker"><b>03</b>系统状态核验</div>
+      <h2>系统状态核验</h2>
+      <table>
+        <thead><tr><th style="width:190px">项</th><th>结果</th></tr></thead>
+        <tbody>
+          <tr><td>git 工作区</td><td>自检开始前干净；提交链连续完整</td></tr>
+          <tr><td>备份标签</td><td><code>panorama-v1</code> 在位（回滚点可用）</td></tr>
+          <tr><td>残留进程</td><td>0（无 headless 实例挂留）</td></tr>
+          <tr><td>递验交付图</td><td>4 张在位（内景 D=0 / 0.25 / 0.45、竖屏）</td></tr>
+          <tr><td>tmp 目录</td><td>654 文件 · 24.6 MB——含本轮截图与临时脚本，建议择日单独清理（不阻塞任何事）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s4">
+      <div class="sec-kicker"><b>04</b>发现与修复</div>
+      <h2>发现与修复</h2>
+      <h3>主发现 · 吸附公式半格错位（验收前拦下）</h3>
+      <p>松手后的弹簧归位（<code>snapBack</code>）与挂起时的"当前面"判定（<code>nearestFace</code>），此前用 <code>floor(q+0.5)</code> 选取落点。数值扫掠 240 个角度：<strong>原式 125 个角度会把落点算到"下一个面"</strong>，并且在正对面心时反而会跳一整格；改回 <code>floor(q)</code> 后全部正确（仅精确等距点存在无实际影响的任意取向）。</p>
+      <table>
+        <thead><tr><th>样本</th><th>原式落点</th><th>应为</th></tr></thead>
+        <tbody>
+          <tr><td class="num">yaw = 60°</td><td>135°（跳一面）</td><td>45°</td></tr>
+          <tr><td class="num">yaw = 45°（面心）</td><td>135°（稳定性破坏）</td><td>45°（不动）</td></tr>
+          <tr><td class="num">yaw = 171°</td><td>225°（跳一面）</td><td>135°</td></tr>
+        </tbody>
+      </table>
+      <p>为何此前未察觉：静帧验证覆盖渲染、不覆盖手势动力学；真机验收尚未进行。本轮自检恰好补上了这条路径——<strong>它在进入你手上之前被拦下了</strong>。修复后实况验证：拖动 200px 后稳定于 −44.87°（弹簧停止窗内，等价 −45°；修复前会错误跳向 +45°）。</p>
+      <h3>小整两处</h3>
+      <ul>
+        <li>版本串统一：界面残留的"全景屋 v1"皆改为"M1"（hud / 终端面板 / 横幅，共 4 处）。</li>
+        <li>新增 <code>?dbg=1</code> 只读状态钩子：无头端到端测试用；正常访问零影响。</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <div class="sec-kicker"><b>05</b>实况端到端</div>
+      <h2>实况端到端验证</h2>
+      <p>方法：CDP 合成真实鼠标事件，把 M1 的交互从头到尾演一遍；配合 <code>?dbg</code> 钩子直读内部状态。静帧证"画得对"，实况证"动得对"——两者互补。</p>
+      <table>
+        <thead><tr><th style="width:34px">#</th><th>动作</th><th>期望</th><th>实测</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>初始</td><td>room / yaw 0</td><td>room / yaw 0</td></tr>
+          <tr><td>1</td><td>短按 120ms</td><td>不触发回缩</td><td>room 不变</td></tr>
+          <tr><td>2a</td><td>按住 480ms</td><td>回缩进行中</td><td>toCube，mD=0.189（与曲线理论值一致）</td></tr>
+          <tr><td>2b</td><td>按住 1380ms</td><td>停在内景</td><td>cube，mD=0</td></tr>
+          <tr><td>3a</td><td>松手 260ms</td><td>回位进行中</td><td>toRoom，mD=0.326（与理论值一致）</td></tr>
+          <tr><td>3b</td><td>松手 1210ms</td><td>回到房间</td><td>room，零漂移</td></tr>
+          <tr><td>4</td><td>拖右 200px → 松手</td><td>吸附 −45°</td><td>−44.87°（弹簧窗内）</td></tr>
+          <tr><td>5</td><td>反向拖 600px → 松手</td><td>合理面心</td><td>−44.87°</td></tr>
+          <tr><td>6</td><td>全程页面异常</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p>另：渲染循环心跳 64fps；时间锁定 A/B 回归（修复前 vs 修复后，以 <code>?time=12:00</code> 固定光线）：房间 0.011%、内景 0.014%——<strong>零回归</strong>。</p>
+      <div class="note">
+        <p><strong>注：</strong>本轮实况测试脚本自身也修了一个小错（Edge 启动参数漏写前缀 + 异常被静默吞掉），修正后的可用版本已固化进工具目录，与提交文件无关。</p>
+      </div>
+    </section>
+
+    <section id="s6">
+      <div class="sec-kicker"><b>06</b>结论与后续</div>
+      <h2>结论与后续</h2>
+      <ul>
+        <li><strong>结论：</strong>两轮工作全部落地、零遗失；M1 修复后版本即为交付版；系统整洁、记录互证。</li>
+        <li><strong>待办一 · 真机验收（十分钟）：</strong>按原递验说明试即可——按住的 300ms 手感、回缩 / 回位曲线、中途松手的打断；无需重看两遍（修复在验收前完成）。</li>
+        <li><strong>待办二 · tmp 清理：</strong>654 文件的临时目录，建议择日单独过一遍（含本轮截图，可保留最近一批）。</li>
+        <li><strong>待办三 · M2：</strong>M1 过验后开写《M2 · 六面转与入》动工论述。</li>
+      </ul>
+      <p>尾注：自检的价值就在"验收前"三个字——把问题拦在递给你之前。</p>
+    </section>
+
+    <footer class="colophon">
+      自我诊断 · 两轮总检 · 2026-10-07 · 如是 · 过程记录见 memory/2026-10-07.md · 修复提交 26f20b1。
+    </footer>
+  </main>
+</div>
+</body>
+</html>
