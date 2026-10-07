@@ -65,6 +65,7 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 - 收到“说不清哪里不对”的实机反馈：先放大裁切读图的“三问”——顺序反？字形镜像？有无重影？——把模糊反馈翻译成具体缺陷清单再动手。
 - 条带取样类渲染的检查法：源窗宽度 vs 条带步长×全局比例（不等即重影）；源窗步进方向 vs 绘制方向（相反即条带内局部镜像）。
 - **递验几何体必须验证"体"而非"面"**（10-07 晚教训，向 Casey 致歉轮）：相机在盒内时，六面体应包裹视野——验证判据＝背景占比≈0＋棱线位置可预期；只看"有纸色"会把"单面缩小方块"误判为"六面体已星现"（裁剪 bug 因此漏递一次）。
+- **几何验证必须含非默认宽高比**（10-07 晚教训二）：顶/底面 45° 菱形 bug 在横屏下探不到（四角落视线不经过顶底），Casey 竖屏窗口一眼照出四角深色块；盒体验证至少横屏＋竖屏各一帧。
 
 Add whatever helps you do your job. This is your cheat sheet.
 Do not store passwords, API keys, tokens, or secrets here in plain text.
