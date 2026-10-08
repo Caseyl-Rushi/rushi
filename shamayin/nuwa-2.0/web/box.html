@@ -61,7 +61,7 @@ function computeFHC() {
 }
 
 const D_ROOM = .92, D_CENTER = 0;
-var mode = 'cube';                 /* cube(醒来起点) | room | toCube | toRoom */
+var mode = 'cube';                 /* cube(醒来起点) | room | toCube | toRoom | catch */
 var mD = 0, mDfrom = 0, transT0 = 0;
 var cyaw = 0, cpitch = 0;          /* 内景姿态(方位/仰角) */
 var vyaw = 0, vpitch = 0;          /* 角速度(rad/ms) */
@@ -216,7 +216,7 @@ const EASE_RETURN  = t => bezierY(.25, .80, .35, 1, t);
 /* ── 共享姿态: 各模式统一从 (cyaw, cpitch, mD) 渲染 ── */
 function draw() { renderBox(mD, dirFrom(cyaw, cpitch)); }
 function hudText() {
-  const st = mode === 'room' ? '墙前' : mode === 'cube' ? '盒心' : mode === 'toCube' ? '回缩中' : '进入中';
+  const st = mode === 'room' ? '墙前' : mode === 'cube' ? '盒心' : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
   return '六面体 M2 · ' + st + ' · ambient ' + ambient.toFixed(2);
 }
 
@@ -243,6 +243,10 @@ function beginEnter(k) {
   enterFace = k; p0az = cyaw; p0el = cpitch;
   mode = 'toRoom'; transT0 = performance.now(); mDfrom = mD;
 }
+function beginCatch() {                /* 浮出中途: 按下即抓住 → 快速拉回盒心(10-08) */
+  if (mode !== 'toRoom') return;
+  mode = 'catch'; transT0 = performance.now(); mDfrom = mD;
+}
 function beginRetract() {
   if (mode !== 'room') return;
   mode = 'toCube'; transT0 = performance.now();
@@ -268,6 +272,11 @@ function loop(now) {
     mD = D_ROOM * EASE_RETURN(t);
     draw();
     if (t >= 1) { mode = 'room'; mD = D_ROOM; viewFace = enterFace; cyaw = ax.az; cpitch = 0; }
+  } else if (mode === 'catch') {
+    const t = Math.min(1, (now - transT0) / 280);
+    mD = mDfrom * (1 - t*t*(3-2*t));
+    draw();
+    if (t >= 1) { mode = 'cube'; mD = D_CENTER; }
   } else if (mode === 'cube') {
     if (!dragging) {
       if (Math.hypot(vyaw, vpitch) > SLOW_V) {          /* 动量 + 摩擦 */
@@ -308,6 +317,13 @@ function onDown(x, y) {
     cv.classList.add('grabbing');
     return;
   }
+  if (mode === 'toRoom') {                              /* 浮出中途: 按下即抓住(拉回, 停在指下) */
+    beginCatch();
+    dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
+    vyaw = vpitch = 0;
+    cv.classList.add('grabbing');
+    return;
+  }
   if (mode === 'toCube' || mode === 'cube') {           /* 球醒: 抓住(可打断滚动/吸附) */
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
     vyaw = vpitch = 0;
@@ -320,7 +336,7 @@ function onMove(x, y) {
     if (Math.abs(x - downX) + Math.abs(y - downY) > 9) { moved = true; clearTimeout(holdTimer); }
     return;
   }
-  if (mode !== 'toCube' && mode !== 'cube') return;
+  if (mode !== 'toCube' && mode !== 'cube' && mode !== 'catch') return;
   if (!woke) woke = true;                               /* 首次拨动 → 球醒(点按不算) */
   const now = performance.now(), dt = Math.max(1, now - lastT2);
   const dx = x - lastX, dy = y - lastY;
