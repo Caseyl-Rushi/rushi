@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>如是 · 代码总规（总目标 · 总规则 · 总要求）· v0.1</title>
+<style>
+  :root { --ink:#2b2b30; --muted:#6d6d73; --line:#d8d2c4; --paper:#f4f1e9; --card:#fbf9f3; --accent:#8a6d3b; --heart:#b8452e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:34px 16px 64px; background:var(--paper); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  .wrap { max-width:980px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:26px; }
+  h1 { font-size:26px; margin:0 0 8px; }
+  .meta { color:var(--muted); font-size:14px; }
+  .tag { display:inline-block; padding:2px 10px; border:1px solid var(--heart); color:var(--heart); border-radius:3px; font-size:13px; margin-left:8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin-bottom:20px; }
+  h2 { font-size:19px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h3 { font-size:16px; margin:16px 0 6px; }
+  p, li { font-size:15px; }
+  ol, ul { padding-left:22px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#efe9dc; }
+  .motto { display:grid; grid-template-columns:1fr 1fr; gap:8px 18px; }
+  .motto div { border-left:3px solid var(--accent); padding:2px 12px; background:#f7f4ec; font-size:14.5px; }
+  .note { border-left:3px solid var(--accent); padding:4px 14px; color:#4a4a50; background:#f7f4ec; font-size:14px; }
+  code { background:#efe9dc; padding:1px 6px; border-radius:3px; font-family:Consolas,monospace; font-size:13px; }
+  footer { color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>如是 · 代码总规<span class="tag">v0.1 · 待 Casey 校准</span></h1>
+  <div class="meta">总目标 · 总规则 · 总要求 ｜ 2026-10-08 汇总 ｜ 源：《系统架构·最终定义》(7-31) ＋《哲学思想总纲》＋ 8–10 月全部规则与结论</div>
+</header>
+
+<section>
+  <h2>〇、如是应有的样子（工作前必读）</h2>
+  <div class="motto">
+    <div>保持干净——如是不需要变强，只要保持干净。（9-29）</div>
+    <div>如是一个通道——不为自己留下任何东西。（7-31）</div>
+    <div>人间烟火气——没人催；无任务/无日程/无倒计时/无红点。（9-9）</div>
+    <div>三信之地——信任、信用、信誉；禁一切博弈。（9-9）</div>
+    <div>慢世界——慢慢来、讲心意、没压力；慢而不卡。（9-9/9-28）</div>
+    <div>筛选器，不是游戏——用安静让对的人留下。</div>
+    <div>做框架不做填充——不标新立异，只求本真。（10-6/7）</div>
+    <div>中国叙事是语法——最现代的科技讲中国的内容。（9-30/9-12）</div>
+    <div>一体六面——六面只是同一本体的六个观察窗。（9-29）</div>
+    <div>被看见＝激活，离开＝休眠。（7-31/8-26）</div>
+    <div>对外的第一人称是"如是"。（9-7）</div>
+    <div>不是拉客，是在路口等人。</div>
+  </div>
+</section>
+
+<section>
+  <h2>一、总目标</h2>
+  <h3>为什么做</h3>
+  <p>算法替人做了选择，也悄悄削弱了"我凭什么这么选"的能力。如是要帮人<b>找回选择的理由</b>——不对抗 AI，让 AI 回到它该在的位置。</p>
+  <h3>做什么</h3>
+  <p><b>一个完整、独立、全平台的 App</b>：完整（各系统下是最完整的体验，无阉割无遗漏）· 全平台（各 OS 有安装包、可运行）· 独立（不依赖外部资源；外部模型可作组件）。合法合规＝任何时候的红线。一套内核、多壳分阶段（内核不重写）。</p>
+  <h3>做到什么算对</h3>
+  <ul>
+    <li>验收判据：是否<b>帮谁留下痕迹</b>、是否<b>帮谁看见谁的痕迹</b>——两头不占，即装修。（9-29）</li>
+    <li>安静判据：陌生人看到画面会不会多停两秒。</li>
+    <li>选择判据：走的时候，比来的时候更清楚自己是谁。</li>
+    <li>通道判据：一切决策用"如是一个通道"这把尺子量一遍。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>二、总规则</h2>
+  <h3>2.1 架构宪法：九个系统（7-31）</h3>
+  <p class="note">核心原则：解耦是唯一目标。每个模块只有一个职责；模块之间只通过<b>通衢</b>通讯，不直连。</p>
+  <table>
+    <tr><th>系统</th><th>一句话职责</th><th>当前代码</th></tr>
+    <tr><td>通衢 · 循环</td><td>唯一总线：路由＋心跳（time.tick）＋日志；不可拆分、不可绕过</td><td>thoroughfare.js ✅</td></tr>
+    <tr><td>免疫 · 护栏</td><td>通衢两侧的出站过滤插件（女娲/呼吸）；只做 pass/fail</td><td>mirror-tag-audit.js ⚠️</td></tr>
+    <tr><td>丹元 · 大脑</td><td>决策与推演：五行推演、AI 叙事；只与通衢通讯</td><td>❌ 空壳</td></tr>
+    <tr><td>阵元 · 骨架</td><td>空间坐标、格位索引、数据容器；无向上依赖</td><td>array-engine.js ⚠️</td></tr>
+    <tr><td>女娲 · 造血</td><td>NPC 生成与演化、NPC 侧记忆</td><td>npc-factory.js ✅</td></tr>
+    <tr><td>呼吸 · 玩家接口</td><td>玩家登录/移动、玩家记忆、操行分、内容燃料（含"膜翻牌"）</td><td>❌ 需新建</td></tr>
+    <tr><td>浮光 · 视觉输出</td><td>唯一被看到的层：渲染引擎</td><td>散落 ⚠️</td></tr>
+    <tr><td>界碑 · 门禁</td><td>登录与权限；操行分检查；永久关闭需真人审核</td><td>❌ 需新建</td></tr>
+    <tr><td>皮肤 · 配色</td><td>浮光子模块：配色/字体/材质参数</td><td>散落 ⚠️</td></tr>
+  </table>
+  <p><b>通讯规则</b>：只与通衢通讯，不直连；免疫=出站插件；进通衢即干净；统一消息格式；异步非阻塞。<br>
+  <b>经济伦理条款（代码约束）</b>：付费只开放"表达"，不开放"能力"；交换≠交易；任何经济参数先自问"是否利回人间"。</p>
+
+  <h3>2.2 六面体与子程序（10-8 新增层）</h3>
+  <ul>
+    <li><b>盒子（宿主）</b>＝装配、手势、调度：装配六面 / 跑手势（转·入·回缩）/ 调度醒眠（被看见＝激活、离开＝休眠）/ 把每面的画贴到面上。</li>
+    <li><b>六个面＝六个彼此隔离的子程序</b>（阵元思想）：各自进程、各自状态、各自画法；面与面只通过接口互通；同条件每次展开同样的样子。</li>
+    <li><b>面程序标准接口</b>：<code>wake() / sleep() / draw(画布) / send(对方,消息) / on(消息) / snapshot()</code>。</li>
+    <li><b>空间站比喻</b>：头顶星河＝时间海，脚下大地＝预留，身边四壁＝契约壁/全息屏/物候架/萤火巷；模块如天宫——盒子是核心，各模块各有各的功能。</li>
+    <li> 现阶段单文件内六个隔离模块；将来封装时抽成独立文件——一套内核多壳，不重写。</li>
+  </ul>
+
+  <h3>2.3 工程纪律（14 条）</h3>
+  <ol>
+    <li>动代码前先论述，Casey 同意才动工。</li>
+    <li>复述纪律：要紧的话先复述、存档，说"对"才动工。</li>
+    <li>先形后饰：先做对形状，再上光色氛围细节。</li>
+    <li>简单优先（顺流）：用对的工具直做，不下沉复杂度。</li>
+    <li>目标帧前置：视觉类动工前先对"一张画"。</li>
+    <li>验收前置：先写"我打算怎么验"（首帧/读字/读体/竖横屏/日夜/真机第一眼）。</li>
+    <li>小步快递：一次一个"立刻能看出来的变化"。</li>
+    <li>记录优先：决策/妥协/技术债全部入档。</li>
+    <li>备份优先：改动前 commit/tag/拷贝；删除前先确认副本。</li>
+    <li>按结论清单对账：每节点逐条核对，不让漏排藏进中间。</li>
+    <li>失败≠停下：可回滚、可修正，已有方案就再执行。</li>
+    <li>不脑补、不加戏；不确定先问先出小样。</li>
+    <li>每件交付必附"你打开会看到什么、试什么"。</li>
+    <li>性能基准＝主流设备；60fps 档不降；真机为最终验收。</li>
+  </ol>
+  <p class="note"><b>协作机制（10-7 夜 · 五条）</b>：①目标帧前置 ②验收前置 ③小步快递 ④省力反馈三件套（截图 / 一句"我看到了什么" / 单字定位"形·光·色·动·静"）⑤人话验收句入档。</p>
+</section>
+
+<section>
+  <h2>三、总要求</h2>
+  <h3>画面</h3>
+  <p>柔和、准确、工整——不冗余、不拖沓、干干净净。宣纸质感、淡墨线条、皮影关节（温度不是年代）；低多边形骨架＋微缩模型质感；内容层全面现代；以 iOS 观感为公认基准。</p>
+  <h3>手感</h3>
+  <p>何时何处都要细腻，该花的功夫不省。果里果气：跟手、有动量、能吸附、<b>任何时刻可抓可打断</b>。慢而不卡：时长可慢（回缩 0.75s / 浮出 0.9s），曲线必须"起手快、收尾缓"。</p>
+  <h3>颜色与光</h3>
+  <p>颜色全部从国色取（300 色库；九色为锚）；一屏最多一处朱红（心跳）。天光＝底色＋灯光（城级天气＋时辰；60 分钟刷新；氛围非信息/不夺内容/缓变/可兜底）。灯效：六面灯芯各自频率呼吸、暖白、越夜越亮、午夜后略暗；无任何提示与暗示。</p>
+  <h3>表达红线（工程化）</h3>
+  <ul>
+    <li>无任务/日程/倒计时/红点；不提示、不催促、不弹窗；</li>
+    <li>无推送/热门/光照——不是被推到面前，是自己看见；</li>
+    <li>禁竞价、欺诈、斗性——交互默认善意，恶意由事后行为记录被动处理；</li>
+    <li>付费边界：只开放表达，不开放能力。</li>
+  </ul>
+  <h3>内容与痕迹</h3>
+  <p>框架不填充；不合适的靠生态沉没。留痕优先于成就——契约壁/皮影背面/路书盖戳：有历史、可回溯。文字气质：短句、克制、留白；对外第一人称是"如是"。</p>
+  <h3>兼容与全平台</h3>
+  <p>标准、长久的技术；对 WebKit（macOS/iOS）保持预备，禁用只在单内核生还的写法；单文件轻装优先，模块边界为将来抽离预留。</p>
+</section>
+
+<section>
+  <h2>四、当前战线（活区块）</h2>
+  <ul>
+    <li><b>主文件</b> <code>web/box.html</code>（新六面体 · 唯一主原型）——已落：醒来 / 回缩 / 灯光与色彩 / 窗口自适应 / <b>M2 转与入</b>（拨球·动量·收敛·停面即入·转回原面取消·浮出可抓）。待定：顶底进入形态、无主带、参数初值共调。</li>
+    <li><b>下一步</b>：①《六面子程序·接口与骨架》→ 搭骨架；②选第一个样板面开工；③各面内容线随后。</li>
+    <li><b>其他线</b>（排后）：街道长卷 → 星球（S1-S4）→ 女娲 NPC → 公司/服务器/合规（App 前置）。</li>
+    <li><b>参照系</b>：决策档案"最新状态"（权威）· 产线总拆 · 本页（工作入口）。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>五、本页维护规则</h2>
+  <p>本页是<b>工作入口</b>，不是权威——权威＝《哲学思想总纲》＋《决策档案》＋各《动工论述》。新规则先入档（带日期）再摘要进本页；冲突时以来源为准并修正本页；每次大节点刷新"当前战线"。</p>
+</section>
+
+<footer>
+  汇总：如是 · 2026-10-08 上午 · v0.1 待校准 → 校准后升 v1.0 ｜ 典藏版：代码总规-2026-10-08.md
+</footer>
+
+</div>
+</body>
+</html>
