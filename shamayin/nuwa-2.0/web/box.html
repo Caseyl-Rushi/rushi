@@ -24,7 +24,7 @@
    盒子=宿主: 装配 / 导航手势 / 调度 / 贴画 / 环境
    六面=六个隔离子程序: 各自纸(画布) / 各自画法 / 各自手势 / 各自数据
    本步验收: 与 M2 逐屏同貌(看不出变化) + 测试程序全绿(生命周期 + 确定性)
-   钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1
+   钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻)
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
 addEventListener('error', e => __errs.push((e.message || '') + ' L' + (e.lineno || 0)));
@@ -32,6 +32,7 @@ addEventListener('error', e => __errs.push((e.message || '') + ' L' + (e.lineno 
 /* ── [0] 导引 ── */
 const qs = new URLSearchParams(location.search.slice(1) || location.hash.slice(1));
 const STILL = qs.has('still');
+const cwT = qs.has('cwT') ? (+qs.get('cwT') || 0) : null;   /* 契约壁取样时刻(调试钩子) */
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const hud = document.getElementById('hud');
 let W = 0, H = 0, DPR = 1;
@@ -312,7 +313,7 @@ function loop(now) {
   const dt = Math.min(50, now - lastT); lastT = now;
   /* 调度: 醒眠判定 + 醒着的面重绘(展开) */
   updateFaces();
-  const env = { t: now, ambient, focus: 1 };
+  const env = { t: cwT != null ? cwT : now, ambient, focus: 1 };
   for (const f of FACES_ORDER) if (f.__state === 'awake') f.draw(f.__g, env);
   if (mode === 'toCube') {
     const t = Math.min(1, (now - transT0) / 750);
@@ -456,7 +457,118 @@ function stubFace(id, name) {
     on(type, fn) { bus.on(type, fn); }
   };
 }
-const FaceContractWall = stubFace('contract-wall', '契约壁');
+/* face:contract-wall —— 契约壁 v1（麦田 · 潋滟）2026-10-08 落码
+   确定性: 场=种子化一次展开; 涟漪=从时间推导(同 t 同图) · 只依赖 env.t
+   本期无输入(只输出); 颗粒即涟漪的载体 */
+const FaceContractWall = (() => {
+  const id = 'contract-wall', name = '契约壁';
+  const PW = 1024, PH = 1024;
+  const paper = document.createElement('canvas'); paper.width = PW; paper.height = PH;
+  const g = paper.getContext('2d');
+  const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const rng = mul(0xC0FFEE);
+  const h01 = (k, s) => { let x = (k * 374761393 + s * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
+  /* 场: 一次展开(种子化), 恒定; brights=颗粒的光层(被环带裁切点亮) */
+  const field = document.createElement('canvas'); field.width = PW; field.height = PH;
+  const brights = document.createElement('canvas'); brights.width = PW; brights.height = PH;
+  (() => {
+    const fg = field.getContext('2d'), bg2 = brights.getContext('2d');
+    const bg = fg.createLinearGradient(0, 0, 0, PH);
+    bg.addColorStop(0, '#6f5723'); bg.addColorStop(.5, '#5a451b'); bg.addColorStop(1, '#3f3115');
+    fg.fillStyle = bg; fg.fillRect(0, 0, PW, PH);
+    for (let x = 10; x < PW; x += 13) { fg.fillStyle = 'rgba(255,226,152,' + (0.01 + rng() * 0.02).toFixed(3) + ')'; fg.fillRect(x, 0, 1.5, PH); }
+    const pitch = 5;
+    for (let y = 5; y < PH - 3; y += pitch) {
+      for (let x = 4; x < PW - 3; x += pitch) {
+        const jx = x + (rng() - .5) * 3, jy = y + (rng() - .5) * 2.4;
+        const len = 3 + rng() * 6, drift = (rng() - .5) * 1.4;
+        let a = 0.03 + rng() * 0.085; if (rng() < 0.04) a = 0.20;
+        fg.strokeStyle = 'rgba(233,196,122,' + a.toFixed(3) + ')'; fg.lineWidth = 1;
+        fg.beginPath(); fg.moveTo(jx, jy); fg.lineTo(jx + drift, jy - len); fg.stroke();
+        const ba = Math.min(0.85, 0.26 + a * 2.6);
+        bg2.strokeStyle = 'rgba(255,238,200,' + ba.toFixed(3) + ')'; bg2.lineWidth = 1.15;
+        bg2.beginPath(); bg2.moveTo(jx, jy); bg2.lineTo(jx + drift, jy - len); bg2.stroke();
+      }
+    }
+    const vg = fg.createRadialGradient(PW/2, PH/2, Math.min(PW,PH)*.18, PW/2, PH/2, Math.max(PW,PH)*.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(18,11,4,.38)');
+    fg.fillStyle = vg; fg.fillRect(0, 0, PW, PH);
+  })();
+  /* 涟漪表: start(k)=k*8s±3.8s; 参数全由 k 哈希 → 同 t 同图(无状态) */
+  const GAP = 8000;
+  const startOf = k => k * GAP + (h01(k, 1) * 7600 - 3800);
+  const paramOf = k => ({
+    x: 90 + h01(k, 2) * (PW - 180), y: 90 + h01(k, 3) * (PH - 180),
+    Rmax: 180 + h01(k, 4) * 380, life: 3000 + h01(k, 5) * 1600, peak: 0.5 + h01(k, 6) * 0.4
+  });
+  function drawRipple(g2, age, p) {
+    const L = '255,238,200';
+    if (age < 260) {                                  /* ① 点 */
+      const k2 = age / 260, I = p.peak * Math.min(1, k2 * 1.6);
+      const rr = 16 + 10 * k2;
+      const gg = g2.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+      gg.addColorStop(0, 'rgba(' + L + ',' + (0.85 * I).toFixed(3) + ')');
+      gg.addColorStop(.4, 'rgba(' + L + ',' + (0.3 * I).toFixed(3) + ')');
+      gg.addColorStop(1, 'rgba(' + L + ',0)');
+      g2.fillStyle = gg; g2.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
+      g2.strokeStyle = 'rgba(' + L + ',' + Math.min(1, .95 * I).toFixed(3) + ')'; g2.lineWidth = 2;
+      g2.beginPath(); g2.moveTo(p.x, p.y + 3); g2.lineTo(p.x, p.y - 7); g2.stroke();
+      return;
+    }
+    const u = (age - 260) / (p.life - 260);
+    if (u >= 1) return;
+    const R = 6 + p.Rmax * Math.pow(u, 1.25);
+    const I = p.peak * Math.pow(1 - u, 1.15);        /* ② 扩散 → ③ 消散 */
+    if (I < 0.02) return;
+    const band = 14 + R * 0.16;
+    const gg = g2.createRadialGradient(p.x, p.y, Math.max(0, R - 46), p.x, p.y, R + 58);
+    gg.addColorStop(0, 'rgba(' + L + ',0)');
+    gg.addColorStop(.75, 'rgba(' + L + ',' + (0.05 * I).toFixed(3) + ')');
+    gg.addColorStop(1, 'rgba(' + L + ',0)');
+    g2.fillStyle = gg; g2.fillRect(p.x - R - 66, p.y - R - 66, (R + 66) * 2, (R + 66) * 2);
+    g2.save(); g2.globalCompositeOperation = 'lighter';
+    for (const [bw, al] of [[band * .55, I * .8], [band, I * .5], [band * 1.7, I * .22]]) {
+      g2.save();
+      g2.beginPath();
+      g2.arc(p.x, p.y, R + bw, 0, Math.PI * 2);
+      g2.arc(p.x, p.y, Math.max(0, R - bw), 0, Math.PI * 2, true);
+      g2.closePath();
+      g2.clip();                                  /* 环域裁切(10-08 修复: 补 clip) */
+      g2.globalAlpha = Math.min(1, al);
+      g2.drawImage(brights, 0, 0);
+      g2.restore();
+    }
+    g2.restore();
+  }
+  return {
+    id: id, name: name,
+    paper: { w: PW, h: PH, base: '#4e3c18' },
+    paperCanvas: paper, __g: g,
+    __i: -1, __state: 'sleep', __drawn: false,
+    init(host, busRef) { busRef.emit({ type: 'face.ready', from: id, to: 'box' }); },
+    wake() {}, sleep() {},
+    draw(g2, env) {
+      const t = (env && env.t) || 0;
+      const act = [];
+      const k0 = Math.floor(t / GAP) - 2;
+      for (let k = Math.max(1, k0); k < k0 + 6; k++) {
+        const age = t - startOf(k);
+        if (age < 0) continue;
+        const p = paramOf(k);
+        if (age < p.life) act.push([age, p]);
+      }
+      if (!act.length && !this.__hadR && this.__drawn) return;   /* 静期跳过重绘(输出不变) */
+      g2.drawImage(field, 0, 0);
+      for (const [age, p] of act) drawRipple(g2, age, p);
+      this.__hadR = act.length > 0;
+      this.__drawn = true;
+    },
+    input(evt) {},
+    snapshot() { return null; },
+    send(to, msg) { bus.emit({ type: 'face.msg', from: id, to: to, payload: msg }); },
+    on(type, fn) { bus.on(type, fn); }
+  };
+})();
 const FaceHoloScreen   = stubFace('holo-screen',   '全息屏');
 const FaceAlmanacRack  = stubFace('almanac-rack',  '物候架');
 const FaceFireflyLane  = stubFace('firefly-lane',  '萤火巷');
@@ -486,6 +598,7 @@ resize();
 if (qs.has('test')) {
   /* 见 [6] 测试 */
 } else if (STILL) {
+  FACES_ORDER.forEach(f => f.draw(f.__g, { t: cwT != null ? cwT : 0, ambient, focus: 1 }));
   if (qs.has('cube')) {
     mode = 'cube';
     mD = Math.max(0, Math.min(D_ROOM, +qs.get('d') || 0));
