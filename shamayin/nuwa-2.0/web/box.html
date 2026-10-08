@@ -324,7 +324,7 @@ function onMove(x, y) {
   if (!woke) woke = true;                               /* 首次拨动 → 球醒(点按不算) */
   const now = performance.now(), dt = Math.max(1, now - lastT2);
   const dx = x - lastX, dy = y - lastY;
-  const dAz = -dx * (105 * DEG) / W;                    /* 拖动即滚: 105°/屏宽 */
+  const dAz =  dx * (105 * DEG) / W;                    /* 跟手(10-08 晨修): 往哪滑, 盒子往哪动 */
   const dEl =  dy * (75 * DEG) / H;                     /* 75°/屏高 */
   cyaw += dAz;
   cpitch = Math.max(-89 * DEG, Math.min(89 * DEG, cpitch + dEl));
