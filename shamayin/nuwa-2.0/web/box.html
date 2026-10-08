@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>六面体 · M2</title>
+<title>六面体 · 骨架</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; background: #2e2f33; }
@@ -18,28 +18,29 @@
 <div id="hud">…</div>
 <script>
 /* ══════════════════════════════════════════════════════════════
-   六面体 · M2(转与入) —— 2026-10-07 夜, 在 M1(纯几何+灯光色彩)上开 M2
-   依据: 六面体导航 v1.2 批复(9-29/9-30) + M2 动工论述(适配新盒)
-
-   转: 回缩态里 拖动即滚(两轴·无滚转) → 动量 → 摩擦停稳
-   入: 低速时向最近面轴收敛(微过冲) → 停稳即入 → 0.9s 浮出到该面 "房间"
-      转回原面 = 取消(同样零打扰浮出); 顶/底 = 可转可停, 暂不进入(批注位)
-   醒来: 打开即全局六面(面前 0 号面), 不自动进入; 首次拨动 → 球醒
-
-   M2 本夜已知简化(批注位):
-   · 浮出(0.9s)中途不可抓 · "无主带"未单列(统一向最近面收敛) · 顶/底不进入
-   · 参数: 拖动增益 105°/屏宽 · 75°/屏高; 摩擦 τ=.45s; 低速阈 15°/s;
-     对心弹簧 k=140 s⁻² · c=16.6 s⁻¹(ζ≈.7)  —— 全为初值, 真机共调
-
-   钩子: ?dbg=1 → __dbg();  ?still&cube=1&d=0&az=45&el=30;  ?still → 墙前
+   六面体 · 六面拆盒骨架 v1 —— 2026-10-08
+   依据:《六面子程序·接口与骨架》v0.3(10-8 12:34/12:56 Casey 修订并入) + M2(转与入) 行为原样保留
+   结构: [0]导引 [1]宿主核 [2]通衢 [3]六面(素纸占位) [4]装配 [5]启动 [6]测试
+   盒子=宿主: 装配 / 导航手势 / 调度 / 贴画 / 环境
+   六面=六个隔离子程序: 各自纸(画布) / 各自画法 / 各自手势 / 各自数据
+   本步验收: 与 M2 逐屏同貌(看不出变化) + 测试程序全绿(生命周期 + 确定性)
+   钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1
    ══════════════════════════════════════════════════════════════ */
+window.__errs = window.__errs || [];
+addEventListener('error', e => __errs.push((e.message || '') + ' L' + (e.lineno || 0)));
+
+/* ── [0] 导引 ── */
 const qs = new URLSearchParams(location.search.slice(1) || location.hash.slice(1));
 const STILL = qs.has('still');
-
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const hud = document.getElementById('hud');
 let W = 0, H = 0, DPR = 1;
+const DEG = Math.PI / 180;
+const wrapPi = a => { while (a > Math.PI) a -= Math.PI*2; while (a < -Math.PI) a += Math.PI*2; return a; };
+const PAPER_BASE = '#eceae2';          /* 素纸底色(与 M2 面底色一致) */
+const FACE_STRIPS = 32;                /* 贴画细分条数(实现细节, 可调) */
 
+/* ── [1] 宿主核 ── */
 /* 几何: 六面基(法线/右/上)。面 0..3 四壁(0=打开时正对面), 4 顶, 5 底 */
 const FACES = [
   { n: [1, 0, 0],  r: [0, 0, -1], u: [0, 1, 0] },
@@ -49,9 +50,8 @@ const FACES = [
   { n: [0, 1, 0],  r: [1, 0, 0],  u: [0, 0, -1] },
   { n: [0, -1, 0], r: [1, 0, 0],  u: [0, 0, -1] }
 ];
-/* 视角方向(方位 az: 0=面0, 90°=面1; 仰角 el) → 单位向量 */
 const dirFrom = (az, el) => [Math.cos(el)*Math.cos(az), Math.sin(el), Math.cos(el)*Math.sin(az)];
-/* 视野: 窗口自适应(M1 已验): 横屏按"纵向保底"加宽, 保证顶/底细条入画; V_GUAR=100°=B档 */
+/* 视野: 窗口自适应(M1 已验): 横屏按"纵向保底"加宽; V_GUAR=100°=B档 */
 const V_GUAR = 100 * Math.PI / 180;
 let FHC = 105 * Math.PI / 180;
 function computeFHC() {
@@ -59,19 +59,17 @@ function computeFHC() {
   const half = Math.max(52.5 * Math.PI / 180, Math.atan(Math.tan(V_GUAR / 2) * (W / H)));
   FHC = Math.min(2 * half, 136 * Math.PI / 180);
 }
-
 const D_ROOM = .92, D_CENTER = 0;
 var mode = 'cube';                 /* cube(醒来起点) | room | toCube | toRoom | catch */
 var mD = 0, mDfrom = 0, transT0 = 0;
-var cyaw = 0, cpitch = 0;          /* 内景姿态(方位/仰角) */
-var vyaw = 0, vpitch = 0;          /* 角速度(rad/ms) */
-var woke = false;                  /* 醒来后首次拨动 → 球醒 */
+var cyaw = 0, cpitch = 0;
+var vyaw = 0, vpitch = 0;
+var woke = false;
 var dragging = false;
-var viewFace = 0;                  /* 房间朝向的面 */
+var viewFace = 0;
 var enterFace = 0, p0az = 0, p0el = 0;
 var raf = 0, holdTimer = 0;
 var lastX = 0, lastY = 0, lastT2 = 0, downX = 0, downY = 0, moved = false;
-
 function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -81,7 +79,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-/* ── 时辰: ambient + 暖玄墨纱 + 灯环境系数(午夜后略暗) ── */
+/* 时辰: ambient + 暖玄墨纱 + 灯环境系数(午夜后略暗) */
 const TPHASES = [[0,.12],[4.5,.16],[7,.5],[12,1],[16.5,.88],[18.6,.55],[20.5,.24],[22,.15],[24,.12]];
 function ambientAt(h) {
   for (let i = 1; i < TPHASES.length; i++) if (h <= TPHASES[i][0]) {
@@ -103,31 +101,56 @@ let ambient = ambientAt(nowH());
 let lampDim = nightDim(nowH());
 if (!STILL) setInterval(() => { const h = nowH(); ambient = ambientAt(h); lampDim = nightDim(h); }, 60000);
 
-/* ── 灯光: 六面灯芯(呼吸, 越夜越亮); 暖玉色调(LAMP_RGB) ── */
+/* 灯光: 六面灯芯(呼吸, 越夜越亮); 暖玉色调 */
 const LAMP = qs.has('lamp') ? (+qs.get('lamp') || .11) : .11;
 const LAMP_RGB = '255,236,196';
 const BREATH = [[.0007,0],[.00113,2.1],[.00088,4.2],[.00131,1.2],[.00079,5.1],[.00101,3.3]];
 
-/* ── 细粒(全帧): 破渐变色带 + 纸感 ── */
+/* 细粒(全帧): 破渐变色带 + 纸感。种子化 → 同条件同图(阵元确定性) */
+let __rs = 0x9E3779B9;
+const frand = () => { __rs |= 0; __rs = __rs + 0x6D2B79F5 | 0; let t = Math.imul(__rs ^ __rs >>> 15, 1 | __rs); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const grainC = document.createElement('canvas'); grainC.width = grainC.height = 256;
 { const gg = grainC.getContext('2d');
   const id = gg.createImageData(256, 256);
   for (let j = 0; j < id.data.length; j += 4) {
-    const v = (Math.random()*255) | 0;
+    const v = (frand()*255) | 0;
     id.data[j] = id.data[j+1] = id.data[j+2] = v; id.data[j+3] = 3;
   }
   gg.putImageData(id, 0, 0);
   for (let j = 0; j < 60; j++) {
-    const x = Math.random()*256, y = Math.random()*256, ang = Math.random()*Math.PI, L = 5 + Math.random()*5;
-    gg.strokeStyle = 'rgba(120,110,94,' + (.016 + Math.random()*.016).toFixed(3) + ')'; gg.lineWidth = .8;
+    const x = frand()*256, y = frand()*256, ang = frand()*Math.PI, L = 5 + frand()*5;
+    gg.strokeStyle = 'rgba(120,110,94,' + (.016 + frand()*.016).toFixed(3) + ')'; gg.lineWidth = .8;
     gg.beginPath(); gg.moveTo(x, y); gg.lineTo(x + Math.cos(ang)*L, y + Math.sin(ang)*L); gg.stroke();
   }
 }
 const grainPat = ctx.createPattern(grainC, 'repeat');
 function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRect(0, 0, w, h); } }
 
-/* ── 六面体渲染: 素面平面 + 棱线 + 灯 + 墨纱 + 细粒 (d=相机距盒心, dir=视线方向) ── */
-const FACE_FILL = '#eceae2';
+/* 贴画: 把面的"纸"贴到投影后的四边形上(细分条带)。面永远只画自己的纸, 不知道 3D */
+function paintFacePaper(f, path, cs4) {
+  ctx.fillStyle = f.paper.base; ctx.fill(path);          /* 纸底(垫底: 同一底色, 消条带缝、保观感) */
+  const [TL, TR, BR, BL] = cs4;
+  const xs = [TL[0], TR[0], BR[0], BL[0]], ys = [TL[1], TR[1], BR[1], BL[1]];
+  const bw = Math.max.apply(null, xs) - Math.min.apply(null, xs);
+  const bh = Math.max.apply(null, ys) - Math.min.apply(null, ys);
+  if (bw * bh < 2500) return;                            /* 太小(几乎不可见): 不贴 */
+  const pw = f.paper.w, ph = f.paper.h, N = FACE_STRIPS, shp = ph / N, img = f.paperCanvas;
+  ctx.save(); ctx.clip(path);
+  for (let i = 0; i < N; i++) {
+    const v0 = i / N, v1 = (i + 1) / N;
+    const L0x = TL[0] + (BL[0]-TL[0])*v0, L0y = TL[1] + (BL[1]-TL[1])*v0;
+    const R0x = TR[0] + (BR[0]-TR[0])*v0, R0y = TR[1] + (BR[1]-TR[1])*v0;
+    const L1x = TL[0] + (BL[0]-TL[0])*v1, L1y = TL[1] + (BL[1]-TL[1])*v1;
+    const a = (R0x - L0x) / pw, b = (R0y - L0y) / pw;
+    const c = (L1x - L0x) / shp, d = (L1y - L0y) / shp;
+    ctx.setTransform(DPR*a, DPR*b, DPR*c, DPR*d, DPR*L0x, DPR*L0y);
+    ctx.drawImage(img, 0, v0*ph, pw, shp, 0, 0, pw, shp);
+  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.restore();
+}
+
+/* 六面体渲染: 六面的纸 + 棱线 + 灯 + 墨纱 + 细粒 (d=相机距盒心, dir=视线方向) */
 const EDGE_INK = '#55575c';
 const EDGE_W = 2, NEAR = .02;
 function renderBox(d, dir) {
@@ -141,8 +164,10 @@ function renderBox(d, dir) {
   const ux = gy*rz - gz*ry, uy = gz*rx - gx*rz, uz = gx*ry - gy*rx;   /* U = cross(G, R) */
   const cam = [gx*d, gy*d, gz*d];
   const f = (W / 2) / Math.tan(FHC / 2);
+  const p2s = (px, py, pz) => [W/2 + px/pz*f, H/2 - py/pz*f];
   const lamps = [];
-  for (const B of FACES) {
+  for (let bi = 0; bi < FACES.length; bi++) {
+    const B = FACES[bi];
     const cs = [];
     for (const [o1, o2] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
       const vx = B.n[0]+B.r[0]*o1+B.u[0]*o2 - cam[0];
@@ -163,19 +188,29 @@ function renderBox(d, dir) {
     if (poly.length < 3) continue;
     const path = new Path2D();
     poly.forEach((p, k) => {
-      const x = W/2 + p[0]/p[2]*f, y = H/2 - p[1]/p[2]*f;
-      k ? path.lineTo(x, y) : path.moveTo(x, y);
+      const s = p2s(p[0], p[1], p[2]);
+      k ? path.lineTo(s[0], s[1]) : path.moveTo(s[0], s[1]);
     });
     path.closePath();
-    ctx.fillStyle = FACE_FILL; ctx.fill(path);
+    /* 贴画: 四角(含相机后方的点, 深度夹到 NEAR) 映射纸面 */
+    const corners = [];
+    for (const [o1, o2] of [[-1,1],[1,1],[1,-1],[-1,-1]]) {   /* TL,TR,BR,BL(纸面方向) */
+      const vx = B.n[0]+B.r[0]*o1+B.u[0]*o2 - cam[0];
+      const vy = B.n[1]+B.r[1]*o1+B.u[1]*o2 - cam[1];
+      const vz = B.n[2]+B.r[2]*o1+B.u[2]*o2 - cam[2];
+      const dep = Math.max(NEAR, vx*gx+vy*gy+vz*gz);
+      corners.push([W/2 + (vx*rx+vy*ry+vz*rz)/dep*f, H/2 - (vx*ux+vy*uy+vz*uz)/dep*f]);
+    }
+    const f6 = FACES_ORDER[bi];
+    paintFacePaper(f6, path, corners);
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
-    if (LAMP > 0) lamps.push({ path, pts: poly.map(p => [W/2 + p[0]/p[2]*f, H/2 - p[1]/p[2]*f]), idx: FACES.indexOf(B) });
+    if (LAMP > 0) lamps.push({ path, pts: poly.map(p => { const s = p2s(p[0], p[1], p[2]); return s; }), idx: bi });
   }
   /* 时辰墨纱(暖玄·灯下): 夜 = 暖暗 */
   const va = (1 - ambient) * .46;
   if (va > .002) { ctx.fillStyle = 'rgba(40,31,20,' + va.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-  /* 灯: 六面灯芯(加法光; 墨纱之上; 呼吸加强/更暖/午夜后略暗) */
+  /* 灯: 六面灯芯(加法光; 墨纱之上; 呼吸/更暖/午夜后略暗) */
   if (lamps.length) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const { path, pts, idx } of lamps) {
@@ -201,7 +236,23 @@ function renderBox(d, dir) {
   paintGrain(ctx, W, H);
 }
 
-/* ── 缓动(宪法曲线): 收 0.75s 纸风 / 开 0.9s 浮出 ── */
+/* 调度: 被看见=激活, 离开=休眠 (过渡/旋转=全部挂起在最后一张) */
+function setFace(i, want) {
+  const f = FACES_ORDER[i]; if (!f) return;
+  if (want && f.__state !== 'awake') {
+    f.__state = 'awake'; f.wake(); bus.emit({ type: 'box.wake', from: 'box', to: f.id });
+  } else if (!want && f.__state === 'awake') {
+    f.__state = 'sleep'; f.sleep(); bus.emit({ type: 'box.sleep', from: 'box', to: f.id });
+  }
+}
+function updateFaces() {
+  if (mode === 'toCube' || mode === 'toRoom' || mode === 'catch') { for (let i = 0; i < 6; i++) setFace(i, false); return; }
+  if (mode === 'room') { for (let i = 0; i < 6; i++) setFace(i, i === viewFace); return; }
+  const rotating = dragging || Math.hypot(vyaw, vpitch) > SLOW_V;      /* cube: 旋转中全部挂起 */
+  for (let i = 0; i < 6; i++) setFace(i, !rotating);
+}
+
+/* 缓动(宪法曲线): 收 0.75s 纸风 / 开 0.9s 浮出 */
 function bezierY(x1, y1, x2, y2, t) {
   const xu = u => 3*x1*(1-u)*(1-u)*u + 3*x2*(1-u)*u*u + u*u*u;
   const yu = u => 3*y1*(1-u)*(1-u)*u + 3*y2*(1-u)*u*u + u*u*u;
@@ -213,18 +264,16 @@ function bezierY(x1, y1, x2, y2, t) {
 const EASE_RETRACT = t => bezierY(.22, .68, .32, 1, t);
 const EASE_RETURN  = t => bezierY(.25, .80, .35, 1, t);
 
-/* ── 共享姿态: 各模式统一从 (cyaw, cpitch, mD) 渲染 ── */
+/* 共享姿态: 各模式统一从 (cyaw, cpitch, mD) 渲染 */
 function draw() { renderBox(mD, dirFrom(cyaw, cpitch)); }
 function hudText() {
   const st = mode === 'room' ? '墙前' : mode === 'cube' ? '盒心' : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
-  return '六面体 M2 · ' + st + ' · ambient ' + ambient.toFixed(2);
+  return '六面体 骨架 · ' + st + ' · ambient ' + ambient.toFixed(2);
 }
 
-/* ── M2 物理(内景): 动量 / 摩擦 / 捕获 ── */
-const DEG = Math.PI / 180;
-const SLOW_V = 15 * DEG / 1000;          /* 低速阈 15°/s → rad/ms */
+/* ── M2 物理(内景): 动量 / 摩擦 / 捕获 —— 原样保留 ── */
+const SLOW_V = 15 * DEG / 1000;
 const SETTLE_V = 5 * DEG / 1000;
-const wrapPi = a => { while (a > Math.PI) a -= Math.PI*2; while (a < -Math.PI) a += Math.PI*2; return a; };
 function nearestFace() {
   const Gv = dirFrom(cyaw, cpitch);
   let best = 0, bd = -2;
@@ -234,7 +283,7 @@ function nearestFace() {
   }
   return { k: best, ang: Math.acos(Math.max(-1, Math.min(1, bd))) };
 }
-function axisOf(k) {                     /* 面轴(az, el) */
+function axisOf(k) {
   if (k < 4) return { az: k * Math.PI/2, el: 0 };
   return { az: cyaw, el: k === 4 ? 89 * DEG : -89 * DEG };
 }
@@ -243,7 +292,7 @@ function beginEnter(k) {
   enterFace = k; p0az = cyaw; p0el = cpitch;
   mode = 'toRoom'; transT0 = performance.now(); mDfrom = mD;
 }
-function beginCatch() {                /* 浮出中途: 按下即抓住 → 快速拉回盒心(10-08) */
+function beginCatch() {                /* 浮出中途: 按下即抓住 → 快速拉回盒心 */
   if (mode !== 'toRoom') return;
   mode = 'catch'; transT0 = performance.now(); mDfrom = mD;
 }
@@ -251,13 +300,20 @@ function beginRetract() {
   if (mode !== 'room') return;
   mode = 'toCube'; transT0 = performance.now();
   cyaw = viewFace * Math.PI/2; cpitch = 0; vyaw = vpitch = 0;
-  woke = true;                                          /* 回缩回来必有"结果": 松手 → 转回原面(取消=浮出回位) */
+  woke = true;
+  /* 回缩送达面: 让它知道"要收摊了"(收尾/定格/准备休眠) */
+  const f = FACES_ORDER[viewFace];
+  if (f) { bus.emit({ type: 'box.retract', from: 'box', to: f.id }); if (f.input) f.input({ type: 'retract', t: performance.now() }); }
 }
 
-let lastT = performance.now(), frames = 0, ft0 = performance.now();
+let lastT = performance.now(), frames = 0, ft0 = performance.now(), lastFps = 60;
 function loop(now) {
   frames++;
   const dt = Math.min(50, now - lastT); lastT = now;
+  /* 调度: 醒眠判定 + 醒着的面重绘(展开) */
+  updateFaces();
+  const env = { t: now, ambient, focus: 1 };
+  for (const f of FACES_ORDER) if (f.__state === 'awake') f.draw(f.__g, env);
   if (mode === 'toCube') {
     const t = Math.min(1, (now - transT0) / 750);
     mD = D_ROOM + (D_CENTER - D_ROOM) * EASE_RETRACT(t);
@@ -279,11 +335,11 @@ function loop(now) {
     if (t >= 1) { mode = 'cube'; mD = D_CENTER; }
   } else if (mode === 'cube') {
     if (!dragging) {
-      if (Math.hypot(vyaw, vpitch) > SLOW_V) {          /* 动量 + 摩擦 */
+      if (Math.hypot(vyaw, vpitch) > SLOW_V) {
         const fr = Math.exp(-dt / 450);
         vyaw *= fr; vpitch *= fr;
         cyaw += vyaw * dt; cpitch += vpitch * dt;
-      } else if (woke) {                                /* 低速: 向最近面轴收敛(弹簧, 微过冲) */
+      } else if (woke) {
         const near = nearestFace();
         const ax = axisOf(near.k);
         const dts = dt / 1000;
@@ -292,7 +348,6 @@ function loop(now) {
         const dEl = ax.el - cpitch;
         vpitch += (140 * dEl - 16.6 * vpitch * 1000) * dts / 1000;
         cyaw += vyaw * dt; cpitch += vpitch * dt;
-        /* 停稳判定 → 进入(四壁); 顶/底停在轴上(暂不进入) */
         if (Math.hypot(wrapPi(ax.az - cyaw), ax.el - cpitch) < .012 && Math.hypot(vyaw, vpitch) < SETTLE_V / 2) {
           if (near.k < 4) beginEnter(near.k);
         }
@@ -301,30 +356,36 @@ function loop(now) {
       if (cpitch < -89 * DEG) { cpitch = -89 * DEG; if (vpitch < 0) vpitch = 0; }
     } else { vyaw = vpitch = 0; }
     draw();
-  } else { /* room */
+  } else {
     draw();
   }
-  if (now - ft0 > 600) { hud.textContent = hudText() + ' · ' + Math.round(frames * 1000 / (now - ft0)) + ' fps'; frames = 0; ft0 = now; }
+  if (now - ft0 > 600) { lastFps = frames * 1000 / (now - ft0); hud.textContent = hudText() + ' · ' + Math.round(lastFps) + ' fps'; frames = 0; ft0 = now; }
   raf = requestAnimationFrame(loop);
 }
 
-/* ── 手势 ── */
+/* ── 手势: 导航手势归盒子; 指针事件原样转发给醒着的面(面自己的手势自己管) ── */
+function fwdInput(type, x, y) {
+  if (mode !== 'room') return;
+  const f = FACES_ORDER[viewFace];
+  if (f && f.__state === 'awake' && f.input) f.input({ type, x, y, t: performance.now() });
+}
 function onDown(x, y) {
   if (mode === 'room') {
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
     clearTimeout(holdTimer);
     holdTimer = setTimeout(() => { if (dragging && !moved) beginRetract(); }, 300);
     cv.classList.add('grabbing');
+    fwdInput('down', x, y);
     return;
   }
-  if (mode === 'toRoom') {                              /* 浮出中途: 按下即抓住(拉回, 停在指下) */
+  if (mode === 'toRoom') {
     beginCatch();
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
     vyaw = vpitch = 0;
     cv.classList.add('grabbing');
     return;
   }
-  if (mode === 'toCube' || mode === 'cube') {           /* 球醒: 抓住(可打断滚动/吸附) */
+  if (mode === 'toCube' || mode === 'cube') {
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
     vyaw = vpitch = 0;
     cv.classList.add('grabbing');
@@ -334,14 +395,15 @@ function onMove(x, y) {
   if (!dragging) return;
   if (mode === 'room') {
     if (Math.abs(x - downX) + Math.abs(y - downY) > 9) { moved = true; clearTimeout(holdTimer); }
+    fwdInput('move', x, y);
     return;
   }
   if (mode !== 'toCube' && mode !== 'cube' && mode !== 'catch') return;
-  if (!woke) woke = true;                               /* 首次拨动 → 球醒(点按不算) */
+  if (!woke) woke = true;
   const now = performance.now(), dt = Math.max(1, now - lastT2);
   const dx = x - lastX, dy = y - lastY;
-  const dAz =  dx * (105 * DEG) / W;                    /* 跟手(10-08 晨修): 往哪滑, 盒子往哪动 */
-  const dEl =  dy * (75 * DEG) / H;                     /* 75°/屏高 */
+  const dAz =  dx * (105 * DEG) / W;
+  const dEl =  dy * (75 * DEG) / H;
   cyaw += dAz;
   cpitch = Math.max(-89 * DEG, Math.min(89 * DEG, cpitch + dEl));
   vyaw = vyaw * .55 + (dAz / dt) * .45;
@@ -349,10 +411,10 @@ function onMove(x, y) {
   lastX = x; lastY = y; lastT2 = now;
 }
 function onUp() {
+  if (mode === 'room') fwdInput('up', lastX, lastY);
   if (!dragging) return;
   dragging = false; cv.classList.remove('grabbing');
   clearTimeout(holdTimer);
-  /* 内景松手 → 交给主循环: 动量滚 → 慢下来 → 收敛 → 停稳即入 */
 }
 cv.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
 addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
@@ -361,30 +423,119 @@ cv.addEventListener('touchstart', e => onDown(e.touches[0].clientX, e.touches[0]
 cv.addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 cv.addEventListener('touchend', onUp);
 
-/* ── 启动 / 静帧 / dbg ── */
+/* ── [2] 通衢(简版): 统一信封 { type, from, to, ts, payload } + 收发 + 调试日志 ── */
+const bus = {
+  handlers: new Map(),
+  log: [],
+  on(type, fn) { if (!this.handlers.has(type)) this.handlers.set(type, []); this.handlers.get(type).push(fn); },
+  emit(evt) {
+    evt.ts = evt.ts || performance.now();
+    this.log.push(evt); if (this.log.length > 200) this.log.shift();
+    (this.handlers.get(evt.type) || []).forEach(fn => fn(evt));
+  }
+};
+
+/* ── [3] 六面: 六个隔离子程序(素纸占位) ──
+   每个面自带: 纸(画布) / 画法 / 手势 / 数据; 只画自己的纸, 不知道 3D
+   接口(与《六面 v0.3》一致): init/wake/sleep/draw/input/snapshot/send/on */
+function stubFace(id, name) {
+  const paper = document.createElement('canvas'); paper.width = 512; paper.height = 512;
+  const g = paper.getContext('2d');
+  return {
+    id: id, name: name,
+    paper: { w: 512, h: 512, base: PAPER_BASE },
+    paperCanvas: paper, __g: g,
+    __i: -1, __state: 'sleep', __drawn: false,
+    init(host, busRef) { busRef.emit({ type: 'face.ready', from: id, to: 'box' }); },
+    wake() {},
+    sleep() {},
+    draw(g2, env) { g2.fillStyle = PAPER_BASE; g2.fillRect(0, 0, 512, 512); this.__drawn = true; },
+    input(evt) {},
+    snapshot() { return null; },
+    send(to, msg) { bus.emit({ type: 'face.msg', from: id, to: to, payload: msg }); },
+    on(type, fn) { bus.on(type, fn); }
+  };
+}
+const FaceContractWall = stubFace('contract-wall', '契约壁');
+const FaceHoloScreen   = stubFace('holo-screen',   '全息屏');
+const FaceAlmanacRack  = stubFace('almanac-rack',  '物候架');
+const FaceFireflyLane  = stubFace('firefly-lane',  '萤火巷');
+const FaceTimeSea      = stubFace('time-sea',      '时间海');
+const FaceBase         = stubFace('base',          '预留');
+
+/* ── [4] 装配: 唯一同时认识"宿主"和"六面"的地方(六行 register) ── */
+const FACES_ORDER = [FaceContractWall, FaceHoloScreen, FaceAlmanacRack, FaceFireflyLane, FaceTimeSea, FaceBase];
+const hostHandle = {
+  dpr: () => DPR,
+  now: () => performance.now(),
+  sky: () => ({ ambient: ambient, night: lampDim }),
+  papers: () => FACES_ORDER.map(f => f.paper)
+};
+function assemble() {
+  FACES_ORDER.forEach((f, i) => { f.__i = i; f.init(hostHandle, bus); });
+}
+function expandAll() {                                  /* 六面初始展开(各自画进自己的纸) */
+  const env = { t: 0, ambient: ambient, focus: 1 };
+  FACES_ORDER.forEach(f => f.draw(f.__g, env));
+}
+
+/* ── [5] 启动 ── */
+assemble();
+expandAll();
 resize();
-if (STILL) {
+if (qs.has('test')) {
+  /* 见 [6] 测试 */
+} else if (STILL) {
   if (qs.has('cube')) {
     mode = 'cube';
     mD = Math.max(0, Math.min(D_ROOM, +qs.get('d') || 0));
     cyaw = (+qs.get('az') || 0) * DEG;
     cpitch = (+qs.get('el') || 0) * DEG;
     draw();
-    hud.textContent = '六面体 M2 · 静帧 · az ' + (qs.get('az') || 0) + '° el ' + (qs.get('el') || 0) + '°';
+    hud.textContent = '六面体 骨架 · 静帧 · az ' + (qs.get('az') || 0) + '° el ' + (qs.get('el') || 0) + '°';
   } else {
     mode = 'room'; mD = D_ROOM; viewFace = 0; cyaw = 0; cpitch = 0;
     draw();
-    hud.textContent = '六面体 M2 · 静帧 · 墙前';
+    hud.textContent = '六面体 骨架 · 静帧 · 墙前';
   }
 } else {
-  /* 醒来: 从全局六面开始, 面前 0 号面; 不自动进入, 无提示 */
   mode = 'cube'; mD = D_CENTER; cyaw = 0; cpitch = 0;
   loop(performance.now());
 }
+
+/* ── [6] 测试: 独立测试程序(不属于六面; 生命周期 + 确定性两帧比对) ── */
+if (qs.has('test')) {
+  const TENV = { t: 123456, ambient: 0.5, focus: 1 };
+  const results = [];
+  for (const f of FACES_ORDER) {
+    const n0 = bus.log.length;
+    setFace(f.__i, true);
+    const w = bus.log.slice(n0).some(m => m.type === 'box.wake' && m.to === f.id);
+    setFace(f.__i, false);
+    const s = bus.log.slice(n0).some(m => m.type === 'box.sleep' && m.to === f.id);
+    f.draw(f.__g, TENV);
+    const a = f.__g.getImageData(0, 0, f.paper.w, f.paper.h).data;
+    f.draw(f.__g, TENV);
+    const b = f.__g.getImageData(0, 0, f.paper.w, f.paper.h).data;
+    let same = a.length === b.length;
+    if (same) for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) { same = false; break; }
+    results.push({ id: f.id, wake: w, sleep: s, deterministic: same });
+  }
+  for (let i = 0; i < 6; i++) setFace(i, true);
+  draw();
+  const total = results.length;
+  const passN = results.filter(r => r.wake && r.sleep && r.deterministic).length;
+  window.__test = () => ({ ok: passN === total, pass: passN + '/' + total, results: results, busN: bus.log.length });
+  hud.textContent = '测试程序: ' + passN + '/' + total + ' ' + (passN === total ? '全绿' : '!! 有失败') + '\n详见 window.__test()';
+}
+
+/* ── 调试钩子 ── */
 if (qs.has('dbg')) window.__dbg = () => ({
   mode, mD: +mD.toFixed(3), az: +(cyaw * 180/Math.PI).toFixed(1), el: +(cpitch * 180/Math.PI).toFixed(1),
-  woke, dragging, viewFace, enterFace
+  woke, dragging, viewFace, enterFace,
+  fps: Math.round(lastFps), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
 });
+window.__bus = () => bus.log.slice(-60).map(m => m.type + '→' + (m.to || ''));
 </script>
 </body>
 </html>

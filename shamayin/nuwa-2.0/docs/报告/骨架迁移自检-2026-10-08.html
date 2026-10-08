@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>如是 · 六面拆盒 · 骨架迁移自检 · 2026-10-08</title>
+<style>
+  :root { --ink:#2b2b30; --muted:#6d6d73; --line:#d8d2c4; --paper:#f4f1e9; --card:#fbf9f3; --accent:#8a6d3b; --heart:#b8452e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:34px 16px 64px; background:var(--paper); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.8; }
+  .wrap { max-width:980px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:26px; }
+  h1 { font-size:26px; margin:0 0 8px; }
+  .meta { color:var(--muted); font-size:14px; }
+  .tag { display:inline-block; padding:2px 10px; border:1px solid var(--heart); color:var(--heart); border-radius:3px; font-size:13px; margin-left:8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin-bottom:20px; }
+  h2 { font-size:19px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  p, li { font-size:15px; }
+  ul, ol { padding-left:22px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#efe9dc; }
+  .note { border-left:3px solid var(--accent); padding:4px 14px; color:#4a4a50; background:#f7f4ec; font-size:14px; }
+  code { background:#efe9dc; padding:1px 6px; border-radius:3px; font-family:Consolas,monospace; font-size:13px; }
+  figure { margin:0; }
+  figure img { width:100%; height:auto; border:1px solid var(--line); border-radius:6px; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+  footer { color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>六面拆盒 · 骨架迁移自检<span class="tag">2026-10-08 · 待真机验收</span></h1>
+  <div class="meta">本步验收＝"看不出变化" ｜ 结论：逐像素 8/8 PASS · 全链与 M2 一致 · 测试程序 6/6 · 0 报错</div>
+</header>
+
+<section>
+  <h2>这一步做了什么</h2>
+  <ul>
+    <li><b>box.html 重构为六区</b>：导引 / 宿主核 / 通衢 / 六面 / 装配 / 启动 ＋ 独立测试程序——单文件内物理分区，按"将来要分家"写（抽文件接口零改）。</li>
+    <li><b>六面＝六个隔离子程序</b>（素纸占位）：统一接口 <code>init / wake / sleep / draw / input / snapshot / send / on</code>；各自纸、各自画法、各自手势、各自数据。</li>
+    <li><b>盒子＝宿主</b>：导航手势原样 ＋ 新增"贴画"（把面的纸按投影细分条带贴到面上）＋ 醒眠调度（被看见=醒、离开=眠、旋转/过渡=全部挂起定格）＋ 指针事件原样转发给醒着的面 ＋ 回缩送达面（收尾）。</li>
+    <li><b>独立测试程序</b>：<code>?test=1</code> —— 生命周期（醒→眠）＋ 确定性（同条件两帧逐像素一致），六面全测。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>自检结果</h2>
+  <table>
+    <tr><th>项</th><th>方法</th><th>结果</th></tr>
+    <tr><td>逐像素同貌</td><td>8 组静帧（横 / 竖屏、日 / 夜、呼吸相位、多视角）M2 与骨架逐像素比对</td><td><b>8/8 PASS</b>——结构差异 0 像素（阈值 6）；残余均值 1.06/255 ＝细粒图案的随机相位差（统计同貌）</td></tr>
+    <tr><td>全链一致</td><td>同一脚本跑「醒来 → 拖 1100px → 停稳入面 → 回缩 → 回位 → 浮出中途抓住 → 再进」（新 / M2 参考版各一遍）</td><td><b>逐环节一致</b>（拖动 75.7° / 76.4° 为采样帧抖动）；0 报错</td></tr>
+    <tr><td>测试程序</td><td><code>?test=1</code>：每面 生命周期 ＋ 确定性</td><td><b>6/6 全绿</b></td></tr>
+    <tr><td>性能</td><td>headless 稳态读数</td><td>55 → 60fps 稳定（真机为最终验收）</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>对照图</h2>
+  <figure>
+    <img src="assets/骨架迁移-对照-2026-10-08.png" alt="骨架迁移对照：左 M2 原版 / 右 骨架新版">
+    <figcaption>左＝M2（原）· 右＝六面拆盒骨架——逐像素一致（含横竖屏、日夜、呼吸相位）。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>你打开会看到什么、试什么</h2>
+  <ul>
+    <li>打开 <code>web/box.html</code>：与上一版<b>一模一样</b>的盒子。</li>
+    <li>试：按住回缩 / 拨球 / 停面即入 / 浮出途中抓住——手感应与现在完全一致。</li>
+    <li>想看测试程序：地址后加 <code>?test=1</code>；想看内部状态：<code>?dbg=1</code>（现在多一行「每面醒 / 眠」，比如 <code>[1]</code>＝只有面 1 醒着）。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>下一步</h2>
+  <p>契约壁：先出「三点帧」目标帧（点 / 扩散中 / 消散中）给你过目 → 点头后动手。</p>
+</section>
+
+<footer>如是 · 2026-10-08 · 自检脚本：skel_caps / skel_diff / skel_chain / skel_montage（.openclaw/tmp/skel/）· 参考版：box_m2_ref.html</footer>
+</div>
+</body>
+</html>
