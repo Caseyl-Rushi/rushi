@@ -24,6 +24,7 @@
    盒子=宿主: 装配 / 导航手势 / 调度 / 贴画 / 环境
    六面=六个隔离子程序: 各自纸(画布) / 各自画法 / 各自手势 / 各自数据
    本步验收: 与 M2 逐屏同貌(看不出变化) + 测试程序全绿(生命周期 + 确定性)
+   10-08 下午: 契约壁落码(面0·麦田潋滟) · 进入面站距 .92→.53(整面满屏, Casey 定)
    钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻)
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
@@ -60,7 +61,7 @@ function computeFHC() {
   const half = Math.max(52.5 * Math.PI / 180, Math.atan(Math.tan(V_GUAR / 2) * (W / H)));
   FHC = Math.min(2 * half, 136 * Math.PI / 180);
 }
-const D_ROOM = .92, D_CENTER = 0;
+const D_ROOM = .53, D_CENTER = 0;   /* 进入面站距: .53=整面满屏(10-08 Casey 定; 旧 .92=贴脸退役) */
 var mode = 'cube';                 /* cube(醒来起点) | room | toCube | toRoom | catch */
 var mD = 0, mDfrom = 0, transT0 = 0;
 var cyaw = 0, cpitch = 0;
