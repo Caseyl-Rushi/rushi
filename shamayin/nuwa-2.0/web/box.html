@@ -25,6 +25,7 @@
    六面=六个隔离子程序: 各自纸(画布) / 各自画法 / 各自手势 / 各自数据
    本步验收: 与 M2 逐屏同貌(看不出变化) + 测试程序全绿(生命周期 + 确定性)
    10-08 下午: 契约壁落码(面0·麦田潋滟) · 进入面站距 .92→.53(整面满屏, Casey 定) · 贴画改三角扇(斜视撕裂修复)
+   10-09 修订: 盒子统一素面——盒态不再贴面内容(统一风格); 面内容只在"进入面"时浮现(进渐显/出渐隐); 盒态六面全眠
    钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻)
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
@@ -129,8 +130,12 @@ function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRec
 
 /* 贴画: 把面的"纸"贴到投影后的多边形上 —— 三角扇 + 三点仿射
    (10-08 修复: 原"细分条带"法在斜视/近面裁剪下会露缝撕裂; 三角扇与裁剪多边形同源, 顶点级精确、天然无缝) */
-function paintFacePaper(f, path, scr, poly) {
-  ctx.fillStyle = f.paper.base; ctx.fill(path);          /* 纸底(垫底防接缝) */
+function paintFacePaper(f, path, scr, poly, contentA) {   /* contentA: 面内容浮现度(0=盒态: 统一素面不贴内容 · 10-09 Casey 定) */
+  ctx.fillStyle = PAPER_BASE; ctx.fill(path);             /* 统一纸底(盒态即此色; 防接缝) */
+  if (!(contentA > .003)) return;                         /* 盒态: 到此为止(不贴面内容) */
+  ctx.globalAlpha = Math.min(1, contentA);
+  ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面自己的纸底(随内容一起浮现) */
+  ctx.globalAlpha = 1;
   const xs = scr.map(s => s[0]), ys = scr.map(s => s[1]);
   const bw = Math.max.apply(null, xs) - Math.min.apply(null, xs);
   const bh = Math.max.apply(null, ys) - Math.min.apply(null, ys);
@@ -159,12 +164,37 @@ function paintFacePaper(f, path, scr, poly) {
     ctx.save();
     ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.closePath();
     ctx.clip();
+    ctx.globalAlpha = Math.min(1, contentA);
     ctx.setTransform(DPR*a, DPR*b, DPR*c, DPR*d, DPR*e, DPR*fq);
     ctx.drawImage(img, 0, 0);
     ctx.restore();
   }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.restore();
+}
+
+/* 面内容浮现度(10-09 修订): 盒态=0(统一素面); 进入面途中渐显; 面内=1; 回缩/抓住途中渐隐 */
+function contentAOf(bi) {
+  if (mode === 'room') return bi === viewFace ? 1 : 0;
+  if (mode === 'toRoom') {
+    if (bi !== enterFace) return 0;
+    const t = Math.min(1, (performance.now() - transT0) / 900);
+    const u = Math.min(1, Math.max(0, (t - .35) / .5));
+    return u * u * (3 - 2 * u);
+  }
+  if (mode === 'toCube') {
+    if (bi !== viewFace) return 0;
+    const t = Math.min(1, (performance.now() - transT0) / 750);
+    const u = Math.min(1, Math.max(0, (t - .02) / .5));
+    return 1 - u * u * (3 - 2 * u);
+  }
+  if (mode === 'catch') {
+    if (bi !== enterFace) return 0;
+    const t = Math.min(1, (performance.now() - transT0) / 280);
+    const u = t;
+    return 1 - u * u * (3 - 2 * u);
+  }
+  return 0;
 }
 
 /* 六面体渲染: 六面的纸 + 棱线 + 灯 + 墨纱 + 细粒 (d=相机距盒心, dir=视线方向) */
@@ -209,7 +239,7 @@ function renderBox(d, dir) {
     const path = new Path2D();
     scr.forEach((s, k) => { k ? path.lineTo(s[0], s[1]) : path.moveTo(s[0], s[1]); });
     path.closePath();
-    paintFacePaper(f6, path, scr, poly);
+    paintFacePaper(f6, path, scr, poly, contentAOf(bi));
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
     if (LAMP > 0) lamps.push({ path, pts: scr, idx: bi });
@@ -253,10 +283,12 @@ function setFace(i, want) {
   }
 }
 function updateFaces() {
-  if (mode === 'toCube' || mode === 'toRoom' || mode === 'catch') { for (let i = 0; i < 6; i++) setFace(i, false); return; }
-  if (mode === 'room') { for (let i = 0; i < 6; i++) setFace(i, i === viewFace); return; }
-  const rotating = dragging || Math.hypot(vyaw, vpitch) > SLOW_V;      /* cube: 旋转中全部挂起 */
-  for (let i = 0; i < 6; i++) setFace(i, !rotating);
+  /* 10-09 修订: 盒态=统一素面(内容不渲染) —— 面内容仅在"进入面"期间与面内运行 */
+  if (mode === 'toRoom') { for (let i = 0; i < 6; i++) setFace(i, i === enterFace); return; }
+  if (mode === 'toCube') { for (let i = 0; i < 6; i++) setFace(i, i === viewFace); return; }
+  if (mode === 'catch')   { for (let i = 0; i < 6; i++) setFace(i, i === enterFace); return; }
+  if (mode === 'room')    { for (let i = 0; i < 6; i++) setFace(i, i === viewFace); return; }
+  for (let i = 0; i < 6; i++) setFace(i, false);                        /* cube: 全眠 */
 }
 
 /* 缓动(宪法曲线): 收 0.75s 纸风 / 开 0.9s 浮出 */
