@@ -181,6 +181,37 @@ function drawWeather(g, C) {
       g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.stroke();
     }
     g.restore();
+    /* 雨的落地(10-11「开工」): 雨滴穿过底面时, 落点绽一圈湿痕(multiply 微深, 像打湿了纸)——雨有了去处; 时间推导→确定性 */
+    g.save();
+    for (let i = 0; i < n; i++) {                 /* 每滴都算落地(存在感档·真机后再回稀) */
+      const d = WPREC.drops[i];
+      const s = d.v * t - (d.y + 1);              /* 已落过首落点的下落距离(世界单位) */
+      if (s < 0) continue;                          /* 尚未落地 */
+      const life2 = .9 + d.v * .4;
+      const age2 = (s % 2) / d.v;                  /* 距最近一次落地的时间(周期 2/d.v) */
+      if (age2 > life2) continue;
+      const tl = t - age2;
+      const sx = wWrap(d.x + wxd * tl), sz = wWrap(d.z + wzd * tl);
+      const p = proj(sx, -.992, sz); if (!p) continue;
+      const pr = .026 + .05 * (age2 / life2);
+      const q = proj(sx + pr, -.992, sz); if (!q) continue;
+      const sw = Math.max(2, Math.abs(q[0] - p[0]));
+      const fade2 = Math.max(.2, Math.min(1, 1.1 - p[2] / 2.6)) * edge(sx, sz);
+      const aa = .5 * ri * Math.pow(1 - age2 / life2, 1.4) * fade2;
+      if (aa < .02) continue;
+      g.strokeStyle = 'rgba(158,174,192,' + aa.toFixed(3) + ')';
+      g.lineWidth = 1.1;
+      g.beginPath(); g.ellipse(p[0], p[1], sw, sw * .3, 0, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+  if (ri > .01) {                                  /* 雨气: 视野外围一层薄雾(若有若无·雨天透视氛围) */
+    const fa = .16 * ri;
+    const fg2 = g.createRadialGradient(W/2, H/2, Math.min(W, H) * .18, W/2, H/2, Math.max(W, H) * .80);
+    fg2.addColorStop(0, 'rgba(176,190,200,0)');
+    fg2.addColorStop(.6, 'rgba(176,190,200,' + (fa * .35).toFixed(3) + ')');
+    fg2.addColorStop(1, 'rgba(176,190,200,' + fa.toFixed(3) + ')');
+    g.fillStyle = fg2; g.fillRect(0, 0, W, H);
   }
   if (si > .01) {                                  /* 雪: 空间慢落微摆; 大小带透视(近大远小) */
     const n2 = Math.max(10, Math.round(WPREC.flakes.length * si));
