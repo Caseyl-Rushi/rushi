@@ -291,6 +291,7 @@ function paintFacePaper(f, path, scr, poly, contentA) {   /* contentA: 面内容
     ctx.drawImage(img, 0, 0);
     ctx.restore();
   }
+  ctx.restore();   /* 外层配对(10-11 夜补: 清理轮误删致 save 栈泄漏——残留 clip 裁掉后续绘制, 换面即灰) */
 }
 
 /* 面内容浮现度(10-09 修订): 盒态=0(统一素面); 进入面途中渐显; 面内=1; 回缩/抓住途中渐隐 */
@@ -774,7 +775,7 @@ const FaceBase         = stubFace('base',          '预留');
 
 /* ── [4] 装配: 唯一同时认识"宿主"和"六面"的地方(六行 register) ── */
 const FACES_ORDER = [FaceContractWall, FaceHoloScreen, FaceAlmanacRack, FaceFireflyLane, FaceTimeSea, FaceBase];
-if (FACES.length !== FACES_ORDER.length) throw new Error('face count mismatch');   /* 装配断言(外审⑦): 几何面数必须与内容面数一致 */
+if (FACES.length !== FACES_ORDER.length) { const m = 'face count mismatch'; console.error(m); window.__errs.push(m); }   /* 断言不 throw(白屏难诊), 进错误台账 */
 const hostHandle = {
   dpr: () => DPR,
   now: () => performance.now(),
@@ -845,7 +846,7 @@ if (qs.has('test')) {
 if (qs.has('dbg')) window.__dbg = () => ({
   mode, mD: +mD.toFixed(3), az: +(cyaw * 180/Math.PI).toFixed(1), el: +(cpitch * 180/Math.PI).toFixed(1),
   woke, dragging, viewFace, enterFace,
-  fps: Math.round(lastFps), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
+  fps: Math.round(lastFps), errs: (window.__errs || []).slice(-5), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
 });
 window.__bus = () => bus.log.slice(-60).map(m => m.type + '→' + (m.to || ''));
 </script>
