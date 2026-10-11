@@ -480,7 +480,7 @@ function loop(now) {
     const t = Math.min(1, (now - transT0) / 750);
     mD = D_ROOM + (D_CENTER - D_ROOM) * EASE_RETRACT(t);
     draw();
-    if (t >= 1) { mode = 'cube'; mD = D_CENTER; vyaw = vpitch = 0; }
+    if (t >= 1) { mode = 'cube'; mD = D_CENTER; vyaw = vpitch = 0; woke = false; }   /* 回缩后停留盒态(10-11 修: 不再自动回位——松手留在盒态, 拨动后才进; 与醒来同律) */
   } else if (mode === 'toRoom') {
     const t = Math.min(1, (now - transT0) / 900);
     const tp = Math.min(1, t / .35), ep = tp*tp*(3-2*tp);
@@ -494,7 +494,7 @@ function loop(now) {
     const t = Math.min(1, (now - transT0) / 280);
     mD = mDfrom * (1 - t*t*(3-2*t));
     draw();
-    if (t >= 1) { mode = 'cube'; mD = D_CENTER; }
+    if (t >= 1) { mode = 'cube'; mD = D_CENTER; woke = false; }   /* 抓住拉回后同理: 停留盒态 */
   } else if (mode === 'cube') {
     if (!dragging) {
       if (Math.hypot(vyaw, vpitch) > SLOW_V) {
