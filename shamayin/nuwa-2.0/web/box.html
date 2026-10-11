@@ -27,7 +27,7 @@
    10-08 下午: 契约壁落码(面0·麦田潋滟) · 进入面站距 .92→.53(整面满屏, Casey 定) · 贴画改三角扇(斜视撕裂修复)
    10-09 修订: 盒子统一素面——盒态不再贴面内容(统一风格); 面内容只在"进入面"时浮现(进渐显/出渐隐); 盒态六面全眠
    10-11 天候 v2: 盒态雨/雪(环境层·置身感)——「他不是数字 app，他是活的」；?wdir=风向角度
-   10-11 夜 外审反馈轮(链接组件·Casey 转达): ①贴画底填充删除(元余) ②stub 面绘后不再重绘 ③restore 后 setTransform 元余删除 ④grainPat 在 resize 重建 ⑤toCube/catch 回缩中面全眠(屏上不可见, 免空转) ⑥契约壁风停强制重绘一帧(__windPrev) ⑦面数断言(装配时) ⑧总线用途注释(六面互通讯预留) ⑨头部注释补「六面语义跃迁」说明 ⑩拖动方向存证保留(非回归, 10-07 Casey 定「球随手指」)
+   10-11 深夜: 回缩停盒态(拨后才进·修满屏灰) + paintFacePaper save栈泄漏根修(换面灰屏真凶) + 雨雪顶生底灭(修传送乱跑感) + dbg带errs + 面数断言入台账
    命名断层说明(外审三): 早期「四房间」语义(契约壁/工作面/阳台面/留白角落)已跃迁为「六面=六个子系统」(契约壁/全息屏/物候架/萤火巷/时间海/预留)——从屋内四壁到世界入口。详见 docs/册/六面-一句话（在建）.md
    钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻) · ?wx=clear|overcast|rain|snow · ?wind=0..1 · ?wdir=度
    ══════════════════════════════════════════════════════════════ */
@@ -80,7 +80,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
   computeFHC();
-  grainPat = ctx.createPattern(grainC, 'repeat') || grainPat0;   /* canvas 尺寸重置会作废 pattern(外审④), resize 重建 */
+  grainPat = ctx.createPattern(grainC, 'repeat') || grainPat0;   /* 依赖: grainC/grainPat0 声明在 resize 定义之后、首次调用之前——勿把 resize 调用提前(外审🟡2) */
   draw();
 }
 addEventListener('resize', resize);
@@ -174,7 +174,8 @@ function drawWeather(g, C) {
       const x = wWrap(d.x + wxd * t), y = wWrap(d.y - d.v * t), z = wWrap(d.z + wzd * t);
       const p1 = proj(x, y, z); if (!p1) continue;
       const p2 = proj(x - vxn * d.L, y + vyn * d.L, z - vzn * d.L); if (!p2) continue;
-      const fade = Math.max(.25, Math.min(1, 1.15 - p1[2] / 2.6)) * edge(x, z);
+      const yF = Math.max(0, Math.min(1, (1 - Math.abs(y)) / .15));   /* 生灭淡入出(10-11 深夜): 顶生底灭——修传送乱跑感 */
+      const fade = Math.max(.25, Math.min(1, 1.15 - p1[2] / 2.6)) * edge(x, z) * yF;
       if (fade <= .05) continue;
       g.strokeStyle = 'rgba(205,218,228,' + (d.a * ri * fade).toFixed(3) + ')';
       g.lineWidth = d.w * Math.max(.5, Math.min(2, 1.5 / p1[2]));
@@ -220,7 +221,8 @@ function drawWeather(g, C) {
       const sway = Math.sin(t * d.sw * 1.5 + d.ph) * (.02 + w * .05);
       const x = wWrap(d.x + wxd * t * .6 + sway), y = wWrap(d.y - d.v * t), z = wWrap(d.z + wzd * t * .6 + sway * .6);
       const p = proj(x, y, z); if (!p) continue;
-      const fade = Math.max(.25, Math.min(1, 1.15 - p[2] / 2.6)) * edge(x, z);
+      const yF2 = Math.max(0, Math.min(1, (1 - Math.abs(y)) / .12));   /* 雪: 顶生底灭(同修) */
+      const fade = Math.max(.25, Math.min(1, 1.15 - p[2] / 2.6)) * edge(x, z) * yF2;
       if (fade <= .05) continue;
       const px = Math.max(1, d.s * C.f / p[2]);
       g.fillStyle = 'rgba(240,244,248,' + (d.a * si * fade).toFixed(3) + ')';
@@ -256,7 +258,7 @@ function paintFacePaper(f, path, scr, poly, contentA) {   /* contentA: 面内容
   ctx.fillStyle = PAPER_BASE; ctx.fill(path);             /* 统一纸底(盒态即此色; 防接缝) */
   if (!(contentA > .003)) return;                         /* 盒态: 到此为止(不贴面内容) */
   ctx.globalAlpha = Math.min(1, contentA);
-  ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面自己的纸底(随内容一起浮现) */
+  ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面纸底: 过渡期底色缓冲(contentA<1 显影时不突兀; 仅当 paperCanvas 有透明区才成最终视觉)——勿删(外审🟡1) */
   ctx.globalAlpha = 1;
   const xs = scr.map(s => s[0]), ys = scr.map(s => s[1]);
   const bw = Math.max.apply(null, xs) - Math.min.apply(null, xs);
