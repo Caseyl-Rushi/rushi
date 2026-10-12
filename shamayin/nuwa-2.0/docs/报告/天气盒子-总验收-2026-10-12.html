@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>天气盒子 · 总验收报告 · 2026-10-12</title>
+<style>
+  :root { --ink:#2b2b30; --muted:#6d6d73; --line:#d8d2c4; --paper:#f4f1e9; --card:#fbf9f3; --accent:#8a6d3b; --heart:#b8452e; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:34px 16px 64px; background:var(--paper); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.85; }
+  .wrap { max-width:980px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:16px; margin-bottom:26px; }
+  h1 { font-size:26px; margin:0 0 8px; }
+  .meta { color:var(--muted); font-size:14px; }
+  .tag { display:inline-block; padding:2px 10px; border:1px solid var(--heart); color:var(--heart); border-radius:3px; font-size:13px; margin-left:8px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px 24px; margin-bottom:20px; }
+  h2 { font-size:19px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  p, li { font-size:15px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#efe9dc; }
+  .ok { color:#3d7a4f; font-weight:600; }
+  figure { margin:12px 0 4px; }
+  figure img { width:100%; height:auto; border:1px solid var(--line); border-radius:6px; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:6px; }
+  .note { border-left:3px solid var(--accent); padding:4px 14px; color:#4a4a50; background:#f7f4ec; font-size:14px; }
+  footer { color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:12px; margin-top:24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>天气盒子 · 总验收报告<span class="tag">2026-10-12 · 机器侧全绿 · 待 Casey 真机终验</span></h1>
+  <div class="meta">范围：天候 v1（光影联动＋风）／v2（盒态雨雪）／v2.1（空间化）／v2.2（雨落地＋雨气）＋ 生灭修复 ＋ 两轮外审清理 ＋ 回缩语义修复</div>
+</header>
+
+<section>
+  <h2>〇 验收结论</h2>
+  <p><b>机器侧：全绿。</b>四天况 × 三时辰 × 盒态/面内 × 横竖屏 × 长跑切换 × 测试程序，全部通过。剩余唯一验收人：Casey 真机（十抽清单见文末）。</p>
+</section>
+
+<section>
+  <h2>一 机器侧检查单（今日实测）</h2>
+  <table>
+    <tr><th>组</th><th>内容</th><th>结果</th></tr>
+    <tr><td>A 竖屏</td><td>雨（日／夜）· 雪 · 900×1400</td><td class="ok">全绿（三帧取样，亮度梯度正确：雪亮＞雨＞夜雨）</td></tr>
+    <tr><td>B 天况×时辰</td><td>4 天况 × 3 时辰（08:00／15:00／21:00）盒态</td><td class="ok">12/12 组 · fps 58-60 · errs 0</td></tr>
+    <tr><td>C 面内</td><td>4 天况各自进面（面内天气已关——面内等「窗」）</td><td class="ok">mode=room · fps 57-60 · errs 0</td></tr>
+    <tr><td>D 长跑</td><td>rain→snow→rain 连续切换 30 秒</td><td class="ok">fps 60 · errs 0 · 缓变全程平滑</td></tr>
+    <tr><td>E 测试程序</td><td>?test=1 生命周期＋确定性</td><td class="ok">6/6 全绿</td></tr>
+  </table>
+  <p class="note">面内各天况 fps 不降——因为面内天气效果尚未接入（那是契约壁「窗」定案后的下一程）。此为设计决定，非缺陷。</p>
+</section>
+
+<section>
+  <h2>二 天气盒子 · 功能清单（三天建成）</h2>
+  <table>
+    <tr><th>层</th><th>内容</th><th>版本／日期</th></tr>
+    <tr><td>光影联动</td><td>晴暖透／阴柔灰／雨暗青／雪冷静——底色·墨纱·灯随行，τ8s 缓变</td><td>v1 · 10-10</td></tr>
+    <tr><td>风</td><td>麦浪起伏（预烘相位·不绑田）＋雨丝倾角＋雪摆幅</td><td>v1 · 10-10</td></tr>
+    <tr><td>盒态雨雪</td><td>笔触的雨（细斜淡线）·雪（慢落微摆）·缓起缓停</td><td>v2 · 10-11</td></tr>
+    <tr><td>空间化</td><td>雨雪住进盒子三维空间——同一套相机·拨盒随转·视差·雪透视</td><td>v2.1 · 10-11</td></tr>
+    <tr><td>雨落地</td><td>落点湿痕（时间推导·确定性）——雨有了去处</td><td>v2.2 · 10-11</td></tr>
+    <tr><td>雨气</td><td>外围薄雾（若有若无）——雨天空间纵深</td><td>v2.2 · 10-11</td></tr>
+    <tr><td>生灭</td><td>顶生底灭（15% 带渐隐）——修传送乱跑感</td><td>10-11 深夜</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>三 本轮同步修掉的问题（真机＋外审）</h2>
+  <ul>
+    <li><b>换面灰屏（真凶）</b>——paintFacePaper save 栈泄漏（清理轮误删配对 restore）→ 已根修；面间循环复测全绿；</li>
+    <li><b>回缩满屏灰（语义）</b>——旧「松手自动回位」×素纸面组合 → 回缩后停留盒态、拨动后才进；</li>
+    <li><b>雨雪传送感</b>——wrap 瞬移无生灭 → 顶生底灭；</li>
+    <li><b>外审 10 条</b>——回缩面全眠、风停强制重绘、冗余清理×4、面数断言、总线用途注、语义跃迁注；拖动方向存证保留（球随手指·非回归）。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>四 竖屏三帧</h2>
+  <figure>
+    <img src="assets/天气盒子-总验收-2026-10-12.png" alt="天气盒子总验收竖屏三帧">
+    <figcaption>竖屏 900×1400：雨（日）／雪／夜雨——非默认宽高比验收（纪律：几何验证含竖横屏）。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>五 Casey 真机十抽清单（两分钟）</h2>
+  <ol>
+    <li>打开（晴天白天）——暖透、灯柔；</li>
+    <li>控制台 <code>window.__wx("rain")</code>——8 秒缓变，不突兀；</li>
+    <li>雨中<b>按住拖动</b>转两圈——雨随空间转、近快远慢（场景非图层的分界线）；</li>
+    <li><b>抬头</b>（往上拨）——雨从头顶朝你来；</li>
+    <li><b>低头</b>——雨往深处去、底面湿痕生灭（湿痕存在感档的去留在此定）；</li>
+    <li>拨进契约壁——面内无雨（等窗）、麦浪有风；</li>
+    <li>回缩松手——停在盒态（不自动进面）；</li>
+    <li>拨到<b>别的面</b>再进——内容正常、不再灰屏；</li>
+    <li><code>window.__wx("snow")</code>——慢雪、摆动、近大远小；</li>
+    <li>竖屏拉一下窗口——布局自适应。</li>
+  </ol>
+  <p>有任何一条不对，直接报编号。</p>
+</section>
+
+<footer>
+  如是 · 天气盒子总验收 · 2026-10-12 ｜ 机器侧数据：accept_wx.js（A-E 五组）｜ 竖屏三帧：assets/天气盒子-总验收-2026-10-12.png<br>
+  下一步（按昨晚接续点）：② 契约壁的窗（等 Casey）③ liblib 麦田打样需求（随时可拟）④ 002 发声节奏（Casey 定）
+</footer>
+</div>
+</body>
+</html>
