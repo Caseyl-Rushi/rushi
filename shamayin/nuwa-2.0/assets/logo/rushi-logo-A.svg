@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <!-- 如是 Logo · 尺规构造 (0.618 黄金分割 / 外接圆六等分 / 三内棱 120°) · A 档 -->
+  <rect width="1000" height="1000" fill="#f4f1e9"/>
+  <!-- 上面 -->
+  <polygon points="500.00,520.00 191.00,341.60 500.00,163.20 809.00,341.60" fill="#34343a"/>
+  <!-- 左面(最暗) -->
+  <polygon points="500.00,520.00 191.00,341.60 191.00,698.40 500.00,876.80" fill="#26262b"/>
+  <!-- 右面 = 光窗 -->
+  <polygon points="500.00,520.00 809.00,341.60 809.00,698.40 500.00,876.80" fill="#eceae2"/>
+  <!-- 轮廓与内棱 -->
+  <polygon points="500.00,163.20 809.00,341.60 809.00,698.40 500.00,876.80 191.00,698.40 191.00,341.60" fill="none" stroke="#2b2b30" stroke-width="9" stroke-linejoin="round"/>
+  <line x1="500.00" y1="520.00" x2="809.00" y2="341.60" stroke="#2b2b30" stroke-width="9" stroke-linecap="round"/>
+  <line x1="500.00" y1="520.00" x2="191.00" y2="341.60" stroke="#2b2b30" stroke-width="9" stroke-linecap="round"/>
+  <line x1="500.00" y1="520.00" x2="500.00" y2="876.80" stroke="#2b2b30" stroke-width="9" stroke-linecap="round"/>
+</svg>
