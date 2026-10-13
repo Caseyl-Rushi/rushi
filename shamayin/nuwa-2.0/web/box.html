@@ -29,6 +29,7 @@
    10-11 天候 v2: 盒态雨/雪(环境层·置身感)——「他不是数字 app，他是活的」；?wdir=风向角度
    10-11 深夜: 回缩停盒态(拨后才进·修满屏灰) + paintFacePaper save栈泄漏根修(换面灰屏真凶) + 雨雪顶生底灭(修传送乱跑感) + dbg带errs + 面数断言入台账
    命名断层说明(外审三): 早期「四房间」语义(契约壁/工作面/阳台面/留白角落)已跃迁为「六面=六个子系统」(契约壁/全息屏/物候架/萤火巷/时间海/预留)——从屋内四壁到世界入口。详见 docs/册/六面-一句话（在建）.md
+   10-13 天体: 盒内日月——「盆景·乾坤在握」；太阳(一团纯光·随时辰运行·面受光·雨天漫射)＋月亮(冷凝·夜升·夜灯略增)；时辰用 ?time= 定 · ?moon=1 验月
    钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻) · ?wx=clear|overcast|rain|snow · ?wind=0..1 · ?wdir=度
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
@@ -139,6 +140,90 @@ window.__wx = wxSet;
 const TAU = Math.PI * 2;
 function gustAt(t) { return .62 + .28 * Math.sin(t * TAU / 37000) + .18 * Math.sin(t * TAU / 13100 + 1.7) * Math.sin(t * TAU / 53000); }
 function windNow(t) { const base = WX.windOverride != null ? WX.windOverride : WX.cur.wind; return Math.max(0, Math.min(1.15, base * gustAt(t))); }
+/* 天体 v1(10-13「动手」·盆景乾坤): 盒内日月——太阳(一团纯光·拓黄系·随时辰运行)＋月亮(月白·冷凝·夜升)
+   位置＝时辰纯函数(确定性); 面受光＝方向光(面法线·太阳方向); 晴天明·阴雨漫射淡 */
+const SUNRGB = '255,214,140';   /* 暖阳核(拓黄系) */
+const SUNHALO = '255,190,110';
+const MOONRGB = '222,230,240';  /* 冷月光白 */
+function sunState(h) {          /* h=时辰(0-24): 太阳高度角/方位(纯函数) */
+  const rise = 6.2, set = 18.8;                     /* 升 6:12 · 落 18:48(与天光曲线同族) */
+  if (h < rise || h > set) return null;             /* 夜: 无日 */
+  const u = (h - rise) / (set - rise);              /* 0..1 日程 */
+  const elevDeg = 8 + 35 * Math.sin(u * Math.PI);   /* 仰角: 地平 8° → 中天 43°(盆景尺度); 10-13 修: 原单位混乱致太阳在地平线下 */
+  const azimDeg = u * 160 - 80;                     /* 方位: 从一面走到对面 */
+  const r = .62 + .38 * Math.sin(u * Math.PI);      /* 中天更足 */
+  return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: r, u: u };
+}
+function moonState(h) {
+  if (h >= 19.8 || h < 4.6) {                       /* 夜间月升(19:48-4:36) */
+    const hh = h >= 19.8 ? h - 19.8 : h + 4.2;      /* 0..8.6 */
+    const u = hh / 8.6;
+    const elevDeg = 10 + 28 * Math.sin(u * Math.PI);
+    const azimDeg = u * 140 - 110;
+    return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: .55 + .3 * Math.sin(u * Math.PI), u: u };
+  }
+  return null;
+}
+/* 太阳/月亮世界坐标(盆景尺度·盒内): 中心=dir*半径 */
+function celestialPos(dir) {
+  const R = 1.02;                                   /* 略出盒沿——光球悬在盒内侧 */
+  return [dir[0] * R, dir[1] * R, dir[2] * R];
+}
+/* 面受光系数: 0.55(背光)..1.25(向光) —— 方向光(太阳优先·夜间用月亮) */
+function faceLightOf(n, sunD, moonD) {
+  let d = null, k = 0;
+  if (sunD) { d = sunD; k = 1; }
+  else if (moonD) { d = moonD; k = .38; }
+  if (!d) return 1;
+  const dot = n[0]*d[0] + n[1]*d[1] + n[2]*d[2];    /* -1..1 */
+  return 1 + k * .3 * dot;
+}
+/* 天体绘制: 一团纯光(亮核+双层晕)·空间投影(同雨雪管线); 遮挡无关(光球在面之前绘制) */
+function drawCelestial(g, C, h) {
+  const sun = qs.has('moon') ? null : sunState(h);
+  const moon = qs.has('moon') ? moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3), strength: .7 } : moonState(h);
+  const bodies = [];
+  const phT = STILL ? (qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2 : performance.now() * .0006;   /* 呼吸相位: still 钉住(确定性纪律) */
+  if (sun) bodies.push({ dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r0: .028, r1: .30, r2: .62, core: .9, breath: 1.0 + .06 * Math.sin(phT) });
+  if (moon) bodies.push({ dir: moon.dir, k: moon.strength, rgb: MOONRGB, halo: MOONRGB, r0: .016, r1: .18, r2: .40, core: .75, breath: 1 });
+  const proj = (px, py, pz) => {
+    const vx = px - C.cam[0], vy = py - C.cam[1], vz = pz - C.cam[2];
+    const cz = vx*C.gx + vy*C.gy + vz*C.gz;
+    if (cz < .05) return null;
+    return [W/2 + (vx*C.rx + vy*C.ry + vz*C.rz) / cz * C.f, H/2 - (vx*C.ux + vy*C.uy + vz*C.uz) / cz * C.f, cz];
+  };
+  for (const b of bodies) {
+    const p = celestialPos(b.dir);
+    const q = proj(p[0], p[1], p[2]);
+    if (!q) continue;
+    /* 半径: 世界尺寸→像素(r0 核)·透视 */
+    const pix = (r) => Math.max(2, r * C.f / q[2]);
+    const cloud = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 阴雨: 光球变漫射淡 */
+    const diff = 1 - cloud;                                        /* 漫射度(0=晴 · 1=雨) */
+    const vis = b.k * (sun ? (0.35 + 0.65 * cloud) : 1);
+    const spread = sun ? (1 + .85 * diff) : 1;                     /* 雨天: 晕圈放大·核变淡(漫射感) */
+    if (vis < .04) continue;
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    /* 外晕(若有若无) */
+    let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], pix(b.r2) * b.breath * spread);
+    gr.addColorStop(0, 'rgba(' + b.rgb + ',' + (.10 * vis).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(' + b.rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(q[0] - pix(b.r2) * b.breath * spread, q[1] - pix(b.r2) * b.breath * spread, pix(b.r2) * 2 * b.breath * spread, pix(b.r2) * 2 * b.breath * spread);
+    /* 中晕(柔纱) */
+    gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], pix(b.r1) * spread);
+    gr.addColorStop(0, 'rgba(' + b.halo + ',' + (.30 * vis).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(' + b.halo + ',0)');
+    g.fillStyle = gr; g.fillRect(q[0] - pix(b.r1) * spread, q[1] - pix(b.r1) * spread, pix(b.r1) * 2 * spread, pix(b.r1) * 2 * spread);
+    /* 亮核(小如豆) */
+    gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], pix(b.r0));
+    gr.addColorStop(0, 'rgba(' + b.rgb + ',' + (b.core * vis * (1 - .45 * diff)).toFixed(3) + ')');
+    gr.addColorStop(.55, 'rgba(' + b.rgb + ',' + (b.core * .5 * vis * (1 - .45 * diff)).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(' + b.rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(q[0] - pix(b.r0), q[1] - pix(b.r0), pix(b.r0) * 2, pix(b.r0) * 2);
+    g.restore();
+  }
+}
 /* 天候 v2.1(10-11「动手」·场景化): 雨/雪住进盒子三维空间——同一套相机投影、随拨动而转、远近有视差;
    体积限制在盒内[-1,1]³(相机恒在盒内→无遮挡问题); 纯时间函数→确定性 */
 const WPREC = (() => {
@@ -255,8 +340,14 @@ function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRec
 
 /* 贴画: 把面的"纸"贴到投影后的多边形上 —— 三角扇 + 三点仿射
    (10-08 修复: 原"细分条带"法在斜视/近面裁剪下会露缝撕裂; 三角扇与裁剪多边形同源, 顶点级精确、天然无缝) */
-function paintFacePaper(f, path, scr, poly, contentA) {   /* contentA: 面内容浮现度(0=盒态: 统一素面不贴内容 · 10-09 Casey 定) */
+function paintFacePaper(f, path, scr, poly, contentA, faceLight) {   /* contentA: 面内容浮现度(0=盒态: 统一素面不贴内容 · 10-09 Casey 定); faceLight: 面受光(天体方向光·10-13) */
   ctx.fillStyle = PAPER_BASE; ctx.fill(path);             /* 统一纸底(盒态即此色; 防接缝) */
+  if (faceLight && faceLight > 1.003) {                   /* 向光面: 微亮(一层轻光·不上纸色) */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const upA = Math.min(.13, (faceLight - 1) * .42);
+    ctx.fillStyle = 'rgba(255,222,170,' + upA.toFixed(3) + ')';
+    ctx.fill(path); ctx.restore();
+  }
   if (!(contentA > .003)) return;                         /* 盒态: 到此为止(不贴面内容) */
   ctx.globalAlpha = Math.min(1, contentA);
   ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面纸底: 过渡期底色缓冲(contentA<1 显影时不突兀; 仅当 paperCanvas 有透明区才成最终视觉)——勿删(外审🟡1) */
@@ -336,6 +427,9 @@ function renderBox(d, dir) {
   const cam = [gx*d, gy*d, gz*d];
   const f = (W / 2) / Math.tan(FHC / 2);
   const p2s = (px, py, pz) => [W/2 + px/pz*f, H/2 - py/pz*f];
+  const camB = { rx: rx, ry: ry, rz: rz, ux: ux, uy: uy, uz: uz, gx: gx, gy: gy, gz: gz, cam: cam, f: f };
+  const sunNow = qs.has('moon') ? null : sunState(nowH());
+  const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState(nowH());
   const lamps = [];
   for (let bi = 0; bi < FACES.length; bi++) {
     const B = FACES[bi], f6 = FACES_ORDER[bi];
@@ -363,7 +457,8 @@ function renderBox(d, dir) {
     const path = new Path2D();
     scr.forEach((s, k) => { k ? path.lineTo(s[0], s[1]) : path.moveTo(s[0], s[1]); });
     path.closePath();
-    paintFacePaper(f6, path, scr, poly, contentAOf(bi));
+    const faceLight = faceLightOf(B.n, sunNow ? sunNow.dir : null, moonNow ? moonNow.dir : null);   /* 天体: 面受光(方向光) */
+    paintFacePaper(f6, path, scr, poly, contentAOf(bi), faceLight);
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
     if (LAMP > 0) lamps.push({ path, pts: scr, idx: bi });
@@ -374,8 +469,7 @@ function renderBox(d, dir) {
   /* 灯: 六面灯芯(加法光; 墨纱之上; 呼吸/更暖/午夜后略暗) */
   if (lamps.length) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const { path, pts, idx } of lamps) {
-      let cx = 0, cy = 0, r2 = 0;
+    for (const { path, pts, idx } of lamps) {      let cx = 0, cy = 0, r2 = 0;
       pts.forEach(p => { cx += p[0]; cy += p[1]; });
       cx /= pts.length; cy /= pts.length;
       pts.forEach(p => { const dd = Math.hypot(p[0]-cx, p[1]-cy); if (dd > r2) r2 = dd; });
@@ -384,7 +478,7 @@ function renderBox(d, dir) {
       const bh = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2)
                        : Math.sin(performance.now()*br[0] + br[1]);
       const breath = .70 + .30 * bh;
-      const a = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * breath * lampDim;
+      const a = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * breath * lampDim * (moonNow ? 1.06 : 1);   /* 夜月时灯芯略增(冷暖两层夜) */
       const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r2);
       gr.addColorStop(0, 'rgba(' + LAMP_RGB + ',' + a.toFixed(3) + ')');
       gr.addColorStop(.45, 'rgba(' + LAMP_RGB + ',' + (a*.55).toFixed(3) + ')');
@@ -394,7 +488,8 @@ function renderBox(d, dir) {
     }
     ctx.restore();
   }
-  drawWeather(ctx, { rx: rx, ry: ry, rz: rz, ux: ux, uy: uy, uz: uz, gx: gx, gy: gy, gz: gz, cam: cam, f: f });   /* 天候 v2.1: 空间雨雪(同一套相机) */
+  drawCelestial(ctx, camB, nowH());                             /* 天体: 日月光球(盒内·盆景) */
+  drawWeather(ctx, camB);   /* 天候 v2.1: 空间雨雪(同一套相机) */
   paintGrain(ctx, W, H);
 }
 
