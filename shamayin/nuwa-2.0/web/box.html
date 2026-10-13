@@ -29,7 +29,7 @@
    10-11 天候 v2: 盒态雨/雪(环境层·置身感)——「他不是数字 app，他是活的」；?wdir=风向角度
    10-11 深夜: 回缩停盒态(拨后才进·修满屏灰) + paintFacePaper save栈泄漏根修(换面灰屏真凶) + 雨雪顶生底灭(修传送乱跑感) + dbg带errs + 面数断言入台账
    命名断层说明(外审三): 早期「四房间」语义(契约壁/工作面/阳台面/留白角落)已跃迁为「六面=六个子系统」(契约壁/全息屏/物候架/萤火巷/时间海/预留)——从屋内四壁到世界入口。详见 docs/册/六面-一句话（在建）.md
-   10-13 天体: 盒内日月——「盆景·乾坤在握」；方位定本(坐北朝南): 太阳东升西落(全息侧升·契约壁南中·萤火巷侧落)·面受光·雨天漫射；月亮冷凝夜升；时辰用 ?time= 定 · ?moon=1 验月
+   10-13 天体: 盒内日月——「盆景·乾坤在握」；方位定本(坐北朝南): 太阳东升西落(全息侧升·契约壁南中·萤火巷侧落)·面受光·雨天漫射；月亮冷凝夜升·月相(十五日呼吸·?moonD=日)；黄昏(日落之后色相弧)；贴壁光(低空角增益)；时辰用 ?time= 定 · ?moon=1 验月
    钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻) · ?wx=clear|overcast|rain|snow · ?wind=0..1 · ?wdir=度
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
@@ -206,7 +206,14 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
   const bodies = [];
   const phT = (cwT != null ? cwT : (STILL ? 0 : performance.now())) * .0006;   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
   if (sun) bodies.push({ dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r0: .028, r1: .30, r2: .62, core: .9, breath: 1.0 + .06 * Math.sin(phT) });
-  if (moon) bodies.push({ dir: moon.dir, k: moon.strength, rgb: MOONRGB, halo: MOONRGB, r0: .016, r1: .18, r2: .40, core: .75, breath: 1 });
+  if (moon) {
+    /* 月相(10-13 队列③): 十五日呼吸——亮度与晕半径随日期变化; 不算真月相, 只做一轮缓慢的呼吸
+       1-7 渐满 → 7-15 最亮 → 15-22 渐亏 → 22-30 最暗(仍可见·floor .35); ?moonD=日 可钉 */
+    const dMoon = qs.has('moonD') ? Math.max(1, Math.min(30, +qs.get('moonD') || 1)) : new Date().getDate();
+    const phU = (dMoon - 1) / 29;
+    const phB = .35 + .65 * (.5 + .5 * Math.cos((phU - .345) * Math.PI * 2));
+    bodies.push({ dir: moon.dir, k: moon.strength * phB, rgb: MOONRGB, halo: MOONRGB, r0: .016 * (.72 + .28 * phB), r1: .18 * (.75 + .25 * phB), r2: .40, core: .75, breath: 1 });
+  }
   const proj = (px, py, pz) => {
     const vx = px - C.cam[0], vy = py - C.cam[1], vz = pz - C.cam[2];
     const cz = vx*C.gx + vy*C.gy + vz*C.gz;
