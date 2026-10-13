@@ -173,7 +173,7 @@ function sunState(h) {          /* h=时辰(0-24): 太阳高度角/方位(纯函
   const elevDeg = 8 + 35 * Math.sin(u * Math.PI);   /* 仰角: 地平 8° → 中天 43°(盆景尺度); 10-13 修: 原单位混乱致太阳在地平线下 */
   const azimDeg = 80 - u * 160;                     /* 方位(10-13 定本·坐北朝南): 升于东(全息侧 +80°)→南中(契约壁 0°)→落于西(萤火巷侧 -80°) */
   const r = .62 + .38 * Math.sin(u * Math.PI);      /* 中天更足 */
-  return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: r, u: u };
+  return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: r, u: u, elev: elevDeg };
 }
 function moonState(h) {
   if (h >= 19.8 || h < 4.6) {                       /* 夜间月升(19:48-4:36) */
@@ -181,7 +181,7 @@ function moonState(h) {
     const u = hh / 8.6;
     const elevDeg = 10 + 28 * Math.sin(u * Math.PI);
     const azimDeg = 110 - u * 140;                  /* 10-13 定本: 同族翻向(东升西落) */
-    return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: .55 + .3 * Math.sin(u * Math.PI), u: u };
+    return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: .55 + .3 * Math.sin(u * Math.PI), u: u, elev: elevDeg };
   }
   return null;
 }
@@ -192,13 +192,14 @@ function celestialPos(dir) {
 }
 /* 面受光系数: 0.55(背光)..1.25(向光) —— 方向光(太阳优先·夜间用月亮)
    dirStrength: 1=晴天(强方向)·0=雨天(全漫射) —— 10-13 二轮 Casey: 雨天的阴应该软, 光散在空气里不打在哪一面墙上 */
-function faceLightOf(n, sunD, moonD, dirStrength = 1) {
+function faceLightOf(n, sunD, moonD, dirStrength = 1, elevDeg = 90) {
   let d = null, k = 0;
   if (sunD) { d = sunD; k = 1 * dirStrength; }
   else if (moonD) { d = moonD; k = .38 * dirStrength; }
   if (!d || k < .01) return 1;
   const dot = n[0]*d[0] + n[1]*d[1] + n[2]*d[2];    /* -1..1 */
-  return 1 + k * .3 * dot;
+  const near = Math.max(0, (25 - elevDeg) / 25);   /* 贴壁度: 低空角(日出日落/月升月落)→天体贴着墙面走·受光加重(10-13「贴壁光」) */
+  return 1 + k * .3 * (1 + .5 * near) * dot;
 }
 /* 天体绘制: 一团纯光(亮核+双层晕)·空间投影(同雨雪管线); 遮挡无关(光球在面之前绘制) */
 function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 单算传入(纯函数不重复调用) */
@@ -486,7 +487,8 @@ function renderBox(d, dir) {
     const path = new Path2D();
     scr.forEach((s, k) => { k ? path.lineTo(s[0], s[1]) : path.moveTo(s[0], s[1]); });
     path.closePath();
-    const faceLight = faceLightOf(B.n, sunNow ? sunNow.dir : null, moonNow ? moonNow.dir : null, dirStrength);   /* 天体: 面受光(方向光·随天况漫射化) */
+    const activeElev = sunNow ? sunNow.elev : (moonNow ? moonNow.elev : 90);   /* 贴壁光: 当前天体高度角 */
+    const faceLight = faceLightOf(B.n, sunNow ? sunNow.dir : null, moonNow ? moonNow.dir : null, dirStrength, activeElev);   /* 天体: 面受光(方向光·随天况漫射化·贴壁增益) */
     paintFacePaper(f6, path, scr, poly, contentAOf(bi), faceLight);
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
