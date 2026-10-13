@@ -87,13 +87,33 @@ function resize() {
 addEventListener('resize', resize);
 
 /* 时辰: ambient + 暖玄墨纱 + 灯环境系数(午夜后略暗) */
-const TPHASES = [[0,.12],[4.5,.16],[7,.5],[12,1],[16.5,.88],[18.6,.55],[20.5,.24],[22,.15],[24,.12]];
+const TPHASES = [[0,.12],[4.5,.16],[7,.5],[12,1],[16.5,.88],[17.6,.76],[18.6,.58],[19.4,.45],[20.2,.31],[21.2,.20],[22.5,.14],[24,.12]];   /* 10-13 黄昏拉长(Casey: 太阳沉下去之后天还有一阵子是亮的) */
 function ambientAt(h) {
   for (let i = 1; i < TPHASES.length; i++) if (h <= TPHASES[i][0]) {
     const [h0, a0] = TPHASES[i-1], [h1, a1] = TPHASES[i];
     return a0 + (a1 - a0) * (h - h0) / (h1 - h0);
   }
   return .12;
+}
+/* 黄昏色相弧(10-13 Casey「只做一件事: 太阳落下去之后的那段光」): 橙金→紫红→深蓝——不是变暗, 是变色 */
+const DUSK_STOPS = [
+  [17.6, [255,150, 60], .00],
+  [18.2, [255,145, 45], .06],
+  [18.8, [255,140, 35], .11],
+  [19.2, [240,115, 85], .11],
+  [19.6, [190, 92,150], .12],
+  [20.1, [ 95, 95,185], .12],
+  [20.6, [ 55, 82,160], .07],
+  [21.0, [ 30, 60,130], .00]
+];
+function duskOf(h) {
+  if (h <= DUSK_STOPS[0][0] || h >= DUSK_STOPS[DUSK_STOPS.length-1][0]) return null;
+  for (let i = 1; i < DUSK_STOPS.length; i++) if (h <= DUSK_STOPS[i][0]) {
+    const [h0, c0, a0] = DUSK_STOPS[i-1], [h1, c1, a1] = DUSK_STOPS[i];
+    const u = (h - h0) / (h1 - h0);
+    return [c0[0]+(c1[0]-c0[0])*u, c0[1]+(c1[1]-c0[1])*u, c0[2]+(c1[2]-c0[2])*u, a0+(a1-a0)*u];
+  }
+  return null;
 }
 function nowH() {
   if (qs.has('time')) { const t = qs.get('time').split(':'); return (+t[0]) + (+t[1] || 0) / 60; }
@@ -435,8 +455,9 @@ function renderBox(d, dir) {
   const f = (W / 2) / Math.tan(FHC / 2);
   const p2s = (px, py, pz) => [W/2 + px/pz*f, H/2 - py/pz*f];
   const camB = { rx: rx, ry: ry, rz: rz, ux: ux, uy: uy, uz: uz, gx: gx, gy: gy, gz: gz, cam: cam, f: f };
-  const sunNow = qs.has('moon') ? null : sunState(nowH());
-  const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState(nowH());
+  const hNow = nowH();
+  const sunNow = qs.has('moon') ? null : sunState(hNow);
+  const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState(hNow);
   const dirStrength = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 1=晴(强方向)·~0.29=雨(近漫射) —— 复用 cloud 公式(10-13 Casey 二轮) */
   const lamps = [];
   for (let bi = 0; bi < FACES.length; bi++) {
@@ -474,6 +495,9 @@ function renderBox(d, dir) {
   /* 时辰墨纱(暖玄·灯下): 夜 = 暖暗 */
   const va = Math.min(.62, (1 - ambient * WX.cur.amb) * .46 + WX.cur.veilAdd);
   if (va > .002) { const vc = WX.cur.veilC; ctx.fillStyle = 'rgba(' + (vc[0]|0) + ',' + (vc[1]|0) + ',' + (vc[2]|0) + ',' + va.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  /* 黄昏夕色(10-13 Casey): 橙金→紫红→深蓝; 墨纱之后·灯之前 */
+  const dusk = duskOf(hNow);
+  if (dusk && dusk[3] > .004) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(' + (dusk[0]|0) + ',' + (dusk[1]|0) + ',' + (dusk[2]|0) + ',' + dusk[3].toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   /* 灯: 六面灯芯(加法光; 墨纱之上; 呼吸/更暖/午夜后略暗) */
   if (lamps.length) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
