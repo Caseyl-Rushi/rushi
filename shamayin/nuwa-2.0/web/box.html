@@ -30,7 +30,7 @@
    10-11 深夜: 回缩停盒态(拨后才进·修满屏灰) + paintFacePaper save栈泄漏根修(换面灰屏真凶) + 雨雪顶生底灭(修传送乱跑感) + dbg带errs + 面数断言入台账
    命名断层说明(外审三): 早期「四房间」语义(契约壁/工作面/阳台面/留白角落)已跃迁为「六面=六个子系统」(契约壁/全息屏/物候架/萤火巷/时间海/预留)——从屋内四壁到世界入口。详见 docs/册/六面-一句话（在建）.md
    10-13 天体: 盒内日月——「盆景·乾坤在握」；方位定本(坐北朝南): 太阳东升西落(全息侧升·契约壁南中·萤火巷侧落)·面受光·雨天漫射；月亮冷凝夜升·月相(十五日呼吸·?moonD=日)；黄昏(日落之后色相弧)；贴壁光(低空角增益)；时辰用 ?time= 定 · ?moon=1 验月
-   钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻) · ?wx=clear|overcast|rain|snow · ?wind=0..1 · ?wdir=度
+   钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time=(钉天体位置) · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(钉呼吸相位/雨雪相位·与 time 各自独立——完全钉一帧需同时设) · ?wx=clear|overcast|rain|snow · ?wind=0..1 · ?wdir=度 · ?moonD=1..30
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
 addEventListener('error', e => __errs.push((e.message || '') + ' L' + (e.lineno || 0)));
@@ -196,7 +196,7 @@ function faceLightOf(n, sunD, moonD, dirStrength = 1, elevDeg = 90) {
   let d = null, k = 0;
   if (sunD) { d = sunD; k = 1 * dirStrength; }
   else if (moonD) { d = moonD; k = .38 * dirStrength; }
-  if (!d || k < .01) return 1;
+  if (!d || k < .005) return 1;   /* 阈值 .005(10-13): 最阴也留一丝方向感·原 .01 会整断 */
   const dot = n[0]*d[0] + n[1]*d[1] + n[2]*d[2];    /* -1..1 */
   const near = Math.max(0, (25 - elevDeg) / 25);   /* 贴壁度: 低空角(日出日落/月升月落)→天体贴着墙面走·受光加重(10-13「贴壁光」) */
   return 1 + k * .3 * (1 + .5 * near) * dot;
@@ -211,7 +211,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
        1-7 渐满 → 7-15 最亮 → 15-22 渐亏 → 22-30 最暗(仍可见·floor .35); ?moonD=日 可钉 */
     const dMoon = qs.has('moonD') ? Math.max(1, Math.min(30, +qs.get('moonD') || 1)) : new Date().getDate();
     const phU = (dMoon - 1) / 29;
-    const phB = .35 + .65 * (.5 + .5 * Math.cos((phU - .345) * Math.PI * 2));
+    const phB = .35 + .65 * (.5 + .5 * Math.cos((phU - .483) * Math.PI * 2));   /* .483×29≈14 → 农历式十五满月(10-13 Casey 修: 原 .345 峰在11日·与注释不一致) */
     bodies.push({ dir: moon.dir, k: moon.strength * phB, rgb: MOONRGB, halo: MOONRGB, r0: .016 * (.72 + .28 * phB), r1: .18 * (.75 + .25 * phB), r2: .40, core: .75, breath: 1 });
   }
   const proj = (px, py, pz) => {
