@@ -29,7 +29,7 @@
    10-11 天候 v2: 盒态雨/雪(环境层·置身感)——「他不是数字 app，他是活的」；?wdir=风向角度
    10-11 深夜: 回缩停盒态(拨后才进·修满屏灰) + paintFacePaper save栈泄漏根修(换面灰屏真凶) + 雨雪顶生底灭(修传送乱跑感) + dbg带errs + 面数断言入台账
    命名断层说明(外审三): 早期「四房间」语义(契约壁/工作面/阳台面/留白角落)已跃迁为「六面=六个子系统」(契约壁/全息屏/物候架/萤火巷/时间海/预留)——从屋内四壁到世界入口。详见 docs/册/六面-一句话（在建）.md
-   10-13 天体: 盒内日月——「盆景·乾坤在握」；太阳(一团纯光·随时辰运行·面受光·雨天漫射)＋月亮(冷凝·夜升·夜灯略增)；时辰用 ?time= 定 · ?moon=1 验月
+   10-13 天体: 盒内日月——「盆景·乾坤在握」；方位定本(坐北朝南): 太阳东升西落(全息侧升·契约壁南中·萤火巷侧落)·面受光·雨天漫射；月亮冷凝夜升；时辰用 ?time= 定 · ?moon=1 验月
    钩子: ?dbg=1 · ?still · ?still&cube=1&d=&az=&el= · ?time= · ?lamp= · ?phase= · ?fov= · ?test=1 · ?cwT=(契约壁取样时刻) · ?wx=clear|overcast|rain|snow · ?wind=0..1 · ?wdir=度
    ══════════════════════════════════════════════════════════════ */
 window.__errs = window.__errs || [];
@@ -140,8 +140,9 @@ window.__wx = wxSet;
 const TAU = Math.PI * 2;
 function gustAt(t) { return .62 + .28 * Math.sin(t * TAU / 37000) + .18 * Math.sin(t * TAU / 13100 + 1.7) * Math.sin(t * TAU / 53000); }
 function windNow(t) { const base = WX.windOverride != null ? WX.windOverride : WX.cur.wind; return Math.max(0, Math.min(1.15, base * gustAt(t))); }
-/* 天体 v1(10-13「动手」·盆景乾坤): 盒内日月——太阳(一团纯光·拓黄系·随时辰运行)＋月亮(月白·冷凝·夜升)
-   位置＝时辰纯函数(确定性); 面受光＝方向光(面法线·太阳方向); 晴天明·阴雨漫射淡 */
+/* 天体 v1(10-13「动手」·盆景乾坤): 盒内日月——太阳(一团纯光·拓黄系)＋月亮(月白·冷凝·夜升)
+   位置＝时辰纯函数(确定性; 10-13 Casey 方位定本·坐北朝南: 东升西落——全息侧升·契约壁南中·萤火巷侧落)
+   面受光＝方向光(面法线·太阳方向); 晴天明·阴雨漫射淡 */
 const SUNRGB = '255,214,140';   /* 暖阳核(拓黄系) */
 const SUNHALO = '255,190,110';
 const MOONRGB = '222,230,240';  /* 冷月光白 */
@@ -150,7 +151,7 @@ function sunState(h) {          /* h=时辰(0-24): 太阳高度角/方位(纯函
   if (h < rise || h > set) return null;             /* 夜: 无日 */
   const u = (h - rise) / (set - rise);              /* 0..1 日程 */
   const elevDeg = 8 + 35 * Math.sin(u * Math.PI);   /* 仰角: 地平 8° → 中天 43°(盆景尺度); 10-13 修: 原单位混乱致太阳在地平线下 */
-  const azimDeg = u * 160 - 80;                     /* 方位: 从一面走到对面 */
+  const azimDeg = 80 - u * 160;                     /* 方位(10-13 定本·坐北朝南): 升于东(全息侧 +80°)→南中(契约壁 0°)→落于西(萤火巷侧 -80°) */
   const r = .62 + .38 * Math.sin(u * Math.PI);      /* 中天更足 */
   return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: r, u: u };
 }
@@ -159,7 +160,7 @@ function moonState(h) {
     const hh = h >= 19.8 ? h - 19.8 : h + 4.2;      /* 0..8.6 */
     const u = hh / 8.6;
     const elevDeg = 10 + 28 * Math.sin(u * Math.PI);
-    const azimDeg = u * 140 - 110;
+    const azimDeg = 110 - u * 140;                  /* 10-13 定本: 同族翻向(东升西落) */
     return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: .55 + .3 * Math.sin(u * Math.PI), u: u };
   }
   return null;
