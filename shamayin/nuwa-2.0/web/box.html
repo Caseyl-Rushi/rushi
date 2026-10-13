@@ -148,7 +148,7 @@ const SUNHALO = '255,190,110';
 const MOONRGB = '222,230,240';  /* 冷月光白 */
 function sunState(h) {          /* h=时辰(0-24): 太阳高度角/方位(纯函数) */
   const rise = 6.2, set = 18.8;                     /* 升 6:12 · 落 18:48(与天光曲线同族) */
-  if (h < rise || h > set) return null;             /* 夜: 无日 */
+  if (h < rise || h >= set) return null;            /* 夜: 无日(10-13: 边界含 set——18:48 整已落) */
   const u = (h - rise) / (set - rise);              /* 0..1 日程 */
   const elevDeg = 8 + 35 * Math.sin(u * Math.PI);   /* 仰角: 地平 8° → 中天 43°(盆景尺度); 10-13 修: 原单位混乱致太阳在地平线下 */
   const azimDeg = 80 - u * 160;                     /* 方位(10-13 定本·坐北朝南): 升于东(全息侧 +80°)→南中(契约壁 0°)→落于西(萤火巷侧 -80°) */
@@ -170,19 +170,18 @@ function celestialPos(dir) {
   const R = 1.02;                                   /* 略出盒沿——光球悬在盒内侧 */
   return [dir[0] * R, dir[1] * R, dir[2] * R];
 }
-/* 面受光系数: 0.55(背光)..1.25(向光) —— 方向光(太阳优先·夜间用月亮) */
-function faceLightOf(n, sunD, moonD) {
+/* 面受光系数: 0.55(背光)..1.25(向光) —— 方向光(太阳优先·夜间用月亮)
+   dirStrength: 1=晴天(强方向)·0=雨天(全漫射) —— 10-13 二轮 Casey: 雨天的阴应该软, 光散在空气里不打在哪一面墙上 */
+function faceLightOf(n, sunD, moonD, dirStrength = 1) {
   let d = null, k = 0;
-  if (sunD) { d = sunD; k = 1; }
-  else if (moonD) { d = moonD; k = .38; }
-  if (!d) return 1;
+  if (sunD) { d = sunD; k = 1 * dirStrength; }
+  else if (moonD) { d = moonD; k = .38 * dirStrength; }
+  if (!d || k < .01) return 1;
   const dot = n[0]*d[0] + n[1]*d[1] + n[2]*d[2];    /* -1..1 */
   return 1 + k * .3 * dot;
 }
 /* 天体绘制: 一团纯光(亮核+双层晕)·空间投影(同雨雪管线); 遮挡无关(光球在面之前绘制) */
-function drawCelestial(g, C, h) {
-  const sun = qs.has('moon') ? null : sunState(h);
-  const moon = qs.has('moon') ? moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3), strength: .7 } : moonState(h);
+function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 单算传入(纯函数不重复调用) */
   const bodies = [];
   const phT = (cwT != null ? cwT : (STILL ? 0 : performance.now())) * .0006;   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
   if (sun) bodies.push({ dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r0: .028, r1: .30, r2: .62, core: .9, breath: 1.0 + .06 * Math.sin(phT) });
@@ -239,8 +238,9 @@ function drawWeather(g, C) {
   if (mode === 'room' || !C) return;              /* 面内不动——那是「窗」的领地 */
   const ri = WX.cur.rain, si = WX.cur.snow;
   if (ri < .01 && si < .01) return;
-  const t = (cwT != null ? cwT : performance.now()) / 1000;
-  const w = windNow(t * 1000);
+  const tMs = cwT != null ? cwT : performance.now();   /* 统一时间源(毫秒) —— 10-13 Casey: 秒/毫秒不再来回换 */
+  const t = tMs / 1000;
+  const w = windNow(tMs);
   const wdir = (+qs.get('wdir') || 0) * DEG;
   const wS = .035 + w * .055;                     /* 风漂移强度(10-12 压档: 横向约占下落 8-12%→倾角约 6-8°, 原来是 30% 像横飘) */
   const wxd = Math.cos(wdir) * wS, wzd = Math.sin(wdir) * wS;
@@ -437,6 +437,7 @@ function renderBox(d, dir) {
   const camB = { rx: rx, ry: ry, rz: rz, ux: ux, uy: uy, uz: uz, gx: gx, gy: gy, gz: gz, cam: cam, f: f };
   const sunNow = qs.has('moon') ? null : sunState(nowH());
   const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState(nowH());
+  const dirStrength = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 1=晴(强方向)·~0.29=雨(近漫射) —— 复用 cloud 公式(10-13 Casey 二轮) */
   const lamps = [];
   for (let bi = 0; bi < FACES.length; bi++) {
     const B = FACES[bi], f6 = FACES_ORDER[bi];
@@ -464,7 +465,7 @@ function renderBox(d, dir) {
     const path = new Path2D();
     scr.forEach((s, k) => { k ? path.lineTo(s[0], s[1]) : path.moveTo(s[0], s[1]); });
     path.closePath();
-    const faceLight = faceLightOf(B.n, sunNow ? sunNow.dir : null, moonNow ? moonNow.dir : null);   /* 天体: 面受光(方向光) */
+    const faceLight = faceLightOf(B.n, sunNow ? sunNow.dir : null, moonNow ? moonNow.dir : null, dirStrength);   /* 天体: 面受光(方向光·随天况漫射化) */
     paintFacePaper(f6, path, scr, poly, contentAOf(bi), faceLight);
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
@@ -495,7 +496,7 @@ function renderBox(d, dir) {
     }
     ctx.restore();
   }
-  drawCelestial(ctx, camB, nowH());                             /* 天体: 日月光球(盒内·盆景) */
+  drawCelestial(ctx, camB, sunNow, moonNow);   /* 天体: 日月光球(单算传入) */
   drawWeather(ctx, camB);   /* 天候 v2.1: 空间雨雪(同一套相机) */
   paintGrain(ctx, W, H);
 }
