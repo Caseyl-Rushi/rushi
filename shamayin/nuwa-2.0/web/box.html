@@ -184,7 +184,7 @@ function drawCelestial(g, C, h) {
   const sun = qs.has('moon') ? null : sunState(h);
   const moon = qs.has('moon') ? moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3), strength: .7 } : moonState(h);
   const bodies = [];
-  const phT = STILL ? (qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2 : performance.now() * .0006;   /* 呼吸相位: still 钉住(确定性纪律) */
+  const phT = (cwT != null ? cwT : (STILL ? 0 : performance.now())) * .0006;   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
   if (sun) bodies.push({ dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r0: .028, r1: .30, r2: .62, core: .9, breath: 1.0 + .06 * Math.sin(phT) });
   if (moon) bodies.push({ dir: moon.dir, k: moon.strength, rgb: MOONRGB, halo: MOONRGB, r0: .016, r1: .18, r2: .40, core: .75, breath: 1 });
   const proj = (px, py, pz) => {
@@ -201,7 +201,7 @@ function drawCelestial(g, C, h) {
     const pix = (r) => Math.max(2, r * C.f / q[2]);
     const cloud = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 阴雨: 光球变漫射淡 */
     const diff = 1 - cloud;                                        /* 漫射度(0=晴 · 1=雨) */
-    const vis = b.k * (sun ? (0.35 + 0.65 * cloud) : 1);
+    const vis = b.k * (sun ? (0.15 + 0.85 * cloud) : 1);   /* 10-13 Casey: 雨天应近消失(0.39)——原 0.536 还亮着 */
     const spread = sun ? (1 + .85 * diff) : 1;                     /* 雨天: 晕圈放大·核变淡(漫射感) */
     if (vis < .04) continue;
     g.save();
@@ -349,6 +349,12 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight) {   /* contentA
     ctx.fillStyle = 'rgba(255,222,170,' + upA.toFixed(3) + ')';
     ctx.fill(path); ctx.restore();
   }
+  if (faceLight && faceLight < 0.997) {                   /* 背光面: 暗部——光与影的对话(10-13 Casey 反馈: 盆景的灵魂不在光·在光影) */
+    ctx.save();
+    const darkA = Math.min(.09, (1 - faceLight) * .30);   /* 从轻: 上限 .09 · 强度 .30(不破月白纸底) */
+    ctx.fillStyle = 'rgba(40,36,32,' + darkA.toFixed(3) + ')';
+    ctx.fill(path); ctx.restore();
+  }
   if (!(contentA > .003)) return;                         /* 盒态: 到此为止(不贴面内容) */
   ctx.globalAlpha = Math.min(1, contentA);
   ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面纸底: 过渡期底色缓冲(contentA<1 显影时不突兀; 仅当 paperCanvas 有透明区才成最终视觉)——勿删(外审🟡1) */
@@ -477,7 +483,7 @@ function renderBox(d, dir) {
       r2 = Math.max(r2, 40);
       const br = BREATH[idx % BREATH.length];
       const bh = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2)
-                       : Math.sin(performance.now()*br[0] + br[1]);
+                       : Math.sin((cwT != null ? cwT : performance.now())*br[0] + br[1]);   /* 10-13: 同族统一时间源 */
       const breath = .70 + .30 * bh;
       const a = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * breath * lampDim * (moonNow ? 1.06 : 1);   /* 夜月时灯芯略增(冷暖两层夜) */
       const gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, r2);
