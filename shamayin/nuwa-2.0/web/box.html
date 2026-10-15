@@ -254,6 +254,16 @@ var viewFace = 0;
 var enterFace = 0, p0az = 0, p0el = 0;
 var raf = 0, holdTimer = 0;
 var lastX = 0, lastY = 0, lastT2 = 0, downX = 0, downY = 0, moved = false;
+var settledFace = -1;                                 /* 10-15: 落面锁定(停在那·双击才进) */
+var lastTapT = -1e9, lastTapX = 0, lastTapY = 0;       /* 10-15: 双击检测(两击<320ms·位移<12px) */
+function tapCheck(x, y) {                             /* 双击 → 进入当前正对面(30°锥·9-29 判据); 顶/底暂不进(与旧同律) */
+  const now = performance.now();
+  const isDouble = (now - lastTapT < 320) && Math.hypot(x - lastTapX, y - lastTapY) < 12;
+  lastTapT = now; lastTapX = x; lastTapY = y;
+  if (!isDouble) return;
+  const near = nearestFace();
+  if (near.k < 4 && near.ang < 30 * DEG) { lastTapT = -1e9; beginEnter(near.k); }
+}
 function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
@@ -770,7 +780,7 @@ const EASE_RETURN  = t => bezierY(.25, .80, .35, 1, t);
 /* 共享姿态: 各模式统一从 (cyaw, cpitch, mD) 渲染 */
 function draw() { renderBox(mD, dirFrom(cyaw, cpitch)); }
 function hudText() {
-  const st = mode === 'room' ? '墙前' : mode === 'cube' ? '盒心' : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
+  const st = mode === 'room' ? '墙前' : mode === 'cube' ? (settledFace >= 0 ? '停面' : '盒心') : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
   return '六面体 骨架 · ' + st + ' · ambient ' + ambient.toFixed(2);
 }
 
@@ -854,7 +864,8 @@ function loop(now) {
         vpitch += (140 * dEl - 16.6 * vpitch * 1000) * dts / 1000;
         cyaw += vyaw * dt; cpitch += vpitch * dt;
         if (Math.hypot(wrapPi(ax.az - cyaw), ax.el - cpitch) < .012 && Math.hypot(vyaw, vpitch) < SETTLE_V / 2) {
-          if (near.k < 4) beginEnter(near.k);
+          cyaw = ax.az; cpitch = ax.el; vyaw = vpitch = 0;   /* 10-15 Casey: 落面即停——不再自动进入; 盒子停在面轴上, 双击才进(用户决定何时进) */
+          settledFace = near.k;
         }
       }
       if (cpitch >  89 * DEG) { cpitch =  89 * DEG; if (vpitch > 0) vpitch = 0; }
@@ -891,6 +902,8 @@ function onDown(x, y) {
     return;
   }
   if (mode === 'toCube' || mode === 'cube') {
+    if (mode === 'cube') tapCheck(x, y);                /* 10-15: 双击进面(盒态)——落下停着, 用户决定何时进 */
+    settledFace = -1;
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
     vyaw = vpitch = 0;
     cv.classList.add('grabbing');
