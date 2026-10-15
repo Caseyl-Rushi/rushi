@@ -136,6 +136,27 @@ function tdBuildBottom(dose) { /* 底面: 土 · 微起伏(面空间) */
 }
 const TD_TEX = [tdBuildWall(TD_DOSE), tdBuildWall(TD_DOSE), tdBuildWall(TD_DOSE), tdBuildWall(TD_DOSE), tdBuildTop(TD_DOSE), tdBuildBottom(TD_DOSE)];
 const TD_STARS_TEX = tdBuildStars();
+/* 四壁星层 v2(10-15 Casey: 星不只顶面·顶 1/3 渐消): 不走纹理——纹理经两次缩会后亚像素化(实测教训);
+   改为面空间点云 + 精确投影直接画屏幕净点, 尺寸屏幕级·清脆 */
+const TD_WALL_STARS = [0, 1, 2, 3].map(k => {
+  const rnd = tdRnd(20261020 + k), arr = [];
+  for (let i = 0; i < 130; i++) arr.push({ o1: rnd() * 2 - 1, o2: 2 / 3 + (1 / 3) * rnd(), r: .8 + rnd() * 1.2, a: .55 + rnd() * .43 });
+  return arr;
+});
+function tdWallStarsDraw(sp) {   /* 四壁星: 顶 1/3 可见·向下线性渐消(密度均匀·亮度消散) */
+  const pts = [];
+  for (const st of TD_WALL_STARS[sp.bi]) {
+    const p = sp.proj(st.o1, st.o2);
+    if (!p) continue;
+    const fade = Math.max(0, (st.o2 - 2 / 3) / (1 / 3));
+    const a = st.a * Math.pow(fade, .9) * sp.a;
+    if (a < .05) continue;
+    if (pts.length < 10) pts.push([p.x | 0, p.y | 0, +a.toFixed(2)]);
+    ctx.fillStyle = tdCss(TD_C.mist, a.toFixed(3));
+    ctx.beginPath(); ctx.arc(p.x, p.y, st.r, 0, 6.2832); ctx.fill();
+  }
+  if (sp.bi === 0) window.__wspts = pts;   /* 诊断: 首壁星点落位(供成图采样) */
+}
 function tdStarA() {          /* 星光淡入: 夜(ambient低)亮 · 雨/雪(veil)淡 */
   if (!TD_ON) return 0;
   return Math.max(0, Math.min(1, (.42 - ambient) / .30)) * (1 - Math.min(.85, Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85));
@@ -710,7 +731,8 @@ function renderBox(d, dir) {
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
     if (LAMP > 0) lamps.push({ path, pts: scr, idx: bi });
-    if (bi === 4 && starA0 > .003) starPass.push({ proj: proj, path: path, f: f6, a: starA0 });   /* 星层收集: 夜幕之上重画 */
+    if (bi === 4 && starA0 > .003) starPass.push({ proj: proj, path: path, f: f6, a: starA0, bi: bi });   /* 顶面星层 */
+    if (bi < 4 && starA0 > .003) starPass.push({ proj: proj, path: path, f: f6, a: starA0, bi: bi });   /* 四壁星层: 顶 1/3 渐消(亮度消散·非密度) */
   }
   /* 夜幕(10-15 Casey): 夜＝深蓝黑——乘法压色把青黄统一压入蓝黑, 再加一层蓝黑罩色; 天体/灯/星在其上不压 */
   if (tdN > .003) {
@@ -730,7 +752,10 @@ function renderBox(d, dir) {
     ctx.fillStyle = 'rgba(' + (vc[0]|0) + ',' + (vc[1]|0) + ',' + (vc[2]|0) + ',' + va.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
   }
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
-  for (const sp of starPass) tdWarpGrid(TD_STARS_TEX, sp.proj, sp.path, sp.f, sp.a);
+  for (const sp of starPass) {
+    if (sp.bi === 4) tdWarpGrid(TD_STARS_TEX, sp.proj, sp.path, sp.f, sp.a);
+    else { ctx.save(); ctx.clip(sp.path); tdWallStarsDraw(sp); ctx.restore(); }
+  }
   /* 黄昏夕色(10-13 Casey): 橙金→紫红→深蓝; 墨纱之后·灯之前 */
   const dusk = duskOf(hNow);
   if (dusk && dusk[3] > .004) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(' + (dusk[0]|0) + ',' + (dusk[1]|0) + ',' + (dusk[2]|0) + ',' + dusk[3].toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
@@ -761,7 +786,7 @@ function renderBox(d, dir) {
   paintGrain(ctx, W, H);
 }
 
-window.__tdinfo = function () {                 /* 天地水草稿: 帧诊断(区域均色) */
+window.__tdinfo = function () {                 /* 天地水: 帧诊断(区域均色·?dbg 场景用) */
   const avg = (x, y, w, h) => { const d = ctx.getImageData(Math.round(x*DPR), Math.round(y*DPR), Math.round(w*DPR), Math.round(h*DPR)).data; let r=0, g=0, b=0, n=0; for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k+1]; b += d[k+2]; n++; } return [Math.round(r/n), Math.round(g/n), Math.round(b/n)]; };
   return { dose: TD_DOSE, ambient: +ambient.toFixed(3), starA: +tdStarA().toFixed(3),
            sky: avg(W*.5-50, 16, 100, 70), wallL: avg(W*.22, H*.42, 160, 130), wallR: avg(W*.70, H*.42, 160, 130), floor: avg(W*.5-60, H-120, 120, 90) };
