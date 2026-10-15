@@ -106,10 +106,9 @@ function tdBuildStars() {     /* 顶面星层: 疏星(面空间坐标·夜问淡
   const g = c.getContext('2d');
   const rnd = tdRnd(20261015);
   for (let i = 0; i < 96; i++) {
-    const x = rnd() * TD_TS, y = rnd() * TD_TS, r = 1.0 + rnd() * 2.0, a = .34 + rnd() * .56;   /* 10-15 Casey: 星点提亮 */
+    const x = rnd() * TD_TS, y = rnd() * TD_TS, r = .8 + rnd() * 1.3, a = .34 + rnd() * .56;   /* 10-15 Casey: 星星点点——无光晕的净点 */
     g.fillStyle = tdCss(TD_C.mist, a.toFixed(3));
     g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
-    if (r > 2.2) { g.fillStyle = tdCss(TD_C.mist, (a * .42).toFixed(3)); g.beginPath(); g.arc(x, y, r * 2.6, 0, 6.2832); g.fill(); }
   }
   return c;
 }
