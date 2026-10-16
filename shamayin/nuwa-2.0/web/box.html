@@ -161,77 +161,63 @@ function tdStarA() {          /* 星光淡入: 夜(ambient低)亮 · 雨/雪(vei
   if (!TD_ON) return 0;
   return Math.max(0, Math.min(1, (.42 - ambient) / .30)) * (1 - Math.min(.85, Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85));
 }
-function tdWarpGrid(img, proj3, path, f, alpha) {   /* v4 透视正确: 面空间先裁剪(cz线性→精确)·再条带细分; 全部绘制点在相机前(Casey 09:42 根修) */
+function tdWarpGrid(img, proj3, path, f, alpha) {   /* v5(外审①②修): 面空间逐三角形 NEAR 裁剪(部分在前→裁剪不弃·修死代码); 色场坐标 TD_TS 与面纸尺寸解耦 */
   if (!(alpha > .003) || !img || !proj3) return;
-  const NX = 10, NY = 10;                     /* 统一细分: 顶/底二维场需要; 墙条带也统一(简单优于精简) */
-  const frac = (a, b, t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
-  const flat2 = (p) => {                       /* 面空间点(o1,o2)→屏幕(u,v·真实透视) */
-    const c = proj3(p[0], p[1]);
-    if (!c) return null;
-    return { x: c.x, y: c.y, u: (p[0]+1)/2*f.paper.w, v: (1-p[1])/2*f.paper.h };
+  const NX = 10, NY = 10;
+  const czOf = (p) => proj3.nDot + p[0]*proj3.rDot + p[1]*proj3.uDot - proj3.camOff;   /* cz 在面上线性 */
+  if (czOf([-1,1]) < NEAR && czOf([1,1]) < NEAR && czOf([1,-1]) < NEAR && czOf([-1,-1]) < NEAR) return;   /* 整面在相机后: 底色兜底 */
+  const project = (p) => {                     /* 裁剪后点必在相机前: 裸投影 + 色场自有坐标(1024) */
+    const xy = proj3.raw(p[0], p[1]);
+    return { x: xy.x, y: xy.y, u: (p[0]+1)/2*TD_TS, v: (1-p[1])/2*TD_TS };
   };
-  /* 1) 面空间可见域裁剪: cz 在面上线性 → Sutherland-Hodgman 精确 */
-  let polyF = [[-1,1],[1,1],[1,-1],[-1,-1]];
-  const visClip = (polyF2) => {                /* Sutherland-Hodgman: 保留 cz>=NEAR; cz(o1,o2)=nDot+o1*rDot+o2*uDot-camOff(线性→精确) */
+  const clipTri = (pts) => {                   /* Sutherland-Hodgman · cz>=NEAR(面空间线性→精确) */
     const out = [];
-    for (let i = 0; i < polyF2.length; i++) {
-      const a = polyF2[i], b = polyF2[(i+1)%polyF2.length];
-      const za = proj3.nDot + a[0]*proj3.rDot + a[1]*proj3.uDot - proj3.camOff;
-      const zb = proj3.nDot + b[0]*proj3.rDot + b[1]*proj3.uDot - proj3.camOff;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i+1)%pts.length];
+      const za = czOf(a), zb = czOf(b);
       const ain = za >= NEAR, bin = zb >= NEAR;
       if (ain) out.push(a);
-      if (ain !== bin) { const t = (NEAR - za) / (zb - za); out.push(frac(a, b, t)); }
+      if (ain !== bin) { const t = (NEAR - za) / (zb - za); out.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]); }
     }
     return out;
   };
-  polyF = visClip(polyF);
-  if (polyF.length < 3) return;                          /* 全部在相机后: 底色兜底 */
-  /* 2) 条带细分: 沿可见多边形横边分层·每层双三边形(顶点真实透视) */
   ctx.save(); ctx.clip(path);
-  const rows = [];
-  for (let j = 0; j <= NY; j++) {
-    const o2 = 1 - 2 * j / NY;
-    const row = [];
-    for (let i = 0; i <= NX; i++) {
-      const o1 = -1 + 2 * i / NX;
-      if (polyF.length >= 3) {
-        /* 用可见域内插: 把网格点限制进 polyF 的 o1 范围(近似·条纹带中仅取可见段) */
-        row.push(flat2([o1, o2]));
-      } else row.push(null);
-    }
-    rows.push(row);
-  }
   for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const A = rows[j][i], B2 = rows[j][i+1], C2 = rows[j+1][i+1], D2 = rows[j+1][i];
-    if (!A || !B2 || !C2 || !D2) continue;              /* 裁剪后格子跳过(底色兜底) */
-    const tris = [[A, B2, C2], [A, C2, D2]];
-    for (const [p1, p2, p3] of tris) {
-      const area = (p2.x-p1.x)*(p3.y-p1.y) - (p3.x-p1.x)*(p2.y-p1.y);
-      if (Math.abs(area) < 1) continue;
-      const ax = p2.u - p1.u, ay = p2.v - p1.v, bx = p3.u - p1.u, by = p3.v - p1.v;
-      const det = ax * by - bx * ay;
-      if (Math.abs(det) < 1e-6) continue;
-      const d1x = p2.x-p1.x, d1y = p2.y-p1.y, d2x = p3.x-p1.x, d2y = p3.y-p1.y;
-      const a = (d1x * by - d2x * ay) / det;
-      const c = (d2x * ax - d1x * bx) / det;
-      const b = (d1y * by - d2y * ay) / det;
-      const d = (d2y * ax - d1y * bx) / det;
-      const e = p1.x - a * p1.u - c * p1.v;
-      const fq = p1.y - b * p1.u - d * p1.v;
-      if (!isFinite(a + b + c + d + e + fq)) continue;
-      const mx = (p1.x+p2.x+p3.x)/3, my = (p1.y+p2.y+p3.y)/3;
-      const exd = (x, y) => { const dx = x - mx, dy = y - my, L = Math.hypot(dx, dy) || 1; return [x + dx / L * 0.6, y + dy / L * 0.6]; };
-      const q1 = exd(p1.x, p1.y), q2 = exd(p2.x, p2.y), q3 = exd(p3.x, p3.y);
-      ctx.save();
-      ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.closePath();
-      ctx.clip();
-      ctx.globalAlpha = Math.min(1, alpha);
-      ctx.setTransform(DPR*a, DPR*b, DPR*c, DPR*d, DPR*e, DPR*fq);
-      ctx.drawImage(img, 0, 0, f.paper.w, f.paper.h);
-      ctx.restore();
+    const A = [-1 + 2*i/NX, 1 - 2*j/NY], B2 = [-1 + 2*(i+1)/NX, 1 - 2*j/NY], C2 = [-1 + 2*(i+1)/NX, 1 - 2*(j+1)/NY], D2 = [-1 + 2*i/NX, 1 - 2*(j+1)/NY];
+    if (czOf(A) < NEAR && czOf(B2) < NEAR && czOf(C2) < NEAR && czOf(D2) < NEAR) continue;   /* 整格在相机后 */
+    for (const tri of [[A, B2, C2], [A, C2, D2]]) {
+      const cl = clipTri(tri);
+      if (cl.length > 3) window.__tdClipN = (window.__tdClipN || 0) + 1;   /* 诊断: 被真实裁剪的三角形计数(修复工作证据) */
+      for (let k = 1; k + 1 < cl.length; k++) drawTexTri(project(cl[0]), project(cl[k]), project(cl[k+1]), img, alpha);
     }
   }
   ctx.restore();
+}
+function drawTexTri(p1, p2, p3, img, alpha) {   /* 三角仿射贴画(全顶点在相机前·v5 自 tdWarpGrid 拆出) */
+  const area = (p2.x-p1.x)*(p3.y-p1.y) - (p3.x-p1.x)*(p2.y-p1.y);
+  if (Math.abs(area) < .7) return;
+  const ax = p2.u - p1.u, ay = p2.v - p1.v, bx = p3.u - p1.u, by = p3.v - p1.v;
+  const det = ax * by - bx * ay;
+  if (Math.abs(det) < 1e-6) return;
+  const d1x = p2.x-p1.x, d1y = p2.y-p1.y, d2x = p3.x-p1.x, d2y = p3.y-p1.y;
+  const a = (d1x * by - d2x * ay) / det;
+  const c = (d2x * ax - d1x * bx) / det;
+  const b = (d1y * by - d2y * ay) / det;
+  const d = (d2y * ax - d1y * bx) / det;
+  const e = p1.x - a * p1.u - c * p1.v;
+  const fq = p1.y - b * p1.u - d * p1.v;
+  if (!isFinite(a + b + c + d + e + fq)) return;
+  const mx = (p1.x+p2.x+p3.x)/3, my = (p1.y+p2.y+p3.y)/3;
+  const exd = (x, y) => { const dx = x - mx, dy = y - my, L = Math.hypot(dx, dy) || 1; return [x + dx / L * 0.6, y + dy / L * 0.6]; };
+  const q1 = exd(p1.x, p1.y), q2 = exd(p2.x, p2.y), q3 = exd(p3.x, p3.y);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.closePath();
+  ctx.clip();
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.setTransform(DPR*a, DPR*b, DPR*c, DPR*d, DPR*e, DPR*fq);
+  ctx.drawImage(img, 0, 0, TD_TS, TD_TS);   /* 外审②: 色场按自有分辨率 1:1 贴(不再缩到面纸 512) */
+  ctx.restore();
+  window.__tdPerfN = (window.__tdPerfN || 0) + 1;   /* 外审④: 每帧贴图计数(?dbg → tdImgs) */
 }
 function tdPaintFace(f, path, scr, poly, bi, proj, contentA) {   /* 色场纸底 v3: 透视正确网格·院真实投影走 */
   if (!TD_ON) { ctx.fillStyle = PAPER_BASE; ctx.fill(path); return; }
@@ -275,8 +261,9 @@ var enterFace = 0, p0az = 0, p0el = 0;
 var raf = 0, holdTimer = 0;
 var lastX = 0, lastY = 0, lastT2 = 0, downX = 0, downY = 0, moved = false;
 var settledFace = -1;                                 /* 10-15: 落面锁定(停在那·双击才进) */
-var lastTapT = -1e9, lastTapX = 0, lastTapY = 0;       /* 10-15: 双击检测(两击<320ms·位移<12px) */
-function tapCheck(x, y) {                             /* 双击 → 进入当前正对面(30°锥·9-29 判据); 顶/底暂不进(与旧同律) */
+var lastTapT = -1e9, lastTapX = 0, lastTapY = 0;       /* 10-15: 双击 = 两记完整 tap(外审③: up 语义·单记<300ms·间隔<320ms·位移<12px) */
+var downT2 = 0;
+function tapDone(x, y) {                              /* 一记 tap 完成(onUp): 双击则进入正对面(30°锥·9-29 判据); 顶/底暂不进 */
   const now = performance.now();
   const isDouble = (now - lastTapT < 320) && Math.hypot(x - lastTapX, y - lastTapY) < 12;
   lastTapT = now; lastTapX = x; lastTapY = y;
@@ -661,6 +648,8 @@ const EDGE_INK = '#55575c';
 const EDGE_W = 2, NEAR = .02;
 function renderBox(d, dir) {
   if (!W || !H) return;
+  window.__tdPerfN = 0;   /* 外审④: 每帧贴图计数重置 */
+  window.__tdClipN = 0;   /* 诊断: 每帧真实裁剪计数重置 */
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = 'rgb(' + (WX.cur.bg[0]|0) + ',' + (WX.cur.bg[1]|0) + ',' + (WX.cur.bg[2]|0) + ')'; ctx.fillRect(0, 0, W, H);
   const gL = Math.hypot(dir[0], dir[1], dir[2]) || 1;
@@ -725,6 +714,13 @@ function renderBox(d, dir) {
       fn.nDot = B.n[0]*gx + B.n[1]*gy + B.n[2]*gz;   /* 面法线的方向分量: cz(o1,o2) = nDot + o1*(r·dir) + o2*(u·dir) - camOff */
       fn.rDot = B.r[0]*gx + B.r[1]*gy + B.r[2]*gz;
       fn.uDot = B.u[0]*gx + B.u[1]*gy + B.u[2]*gz;
+      fn.raw = (o1, o2) => {                           /* 裸投影(无近裁剪·v5 面空间裁剪后调用: 点必在相机前) */
+        const vx3 = B.n[0]+B.r[0]*o1+B.u[0]*o2 - cam[0];
+        const vy3 = B.n[1]+B.r[1]*o1+B.u[1]*o2 - cam[1];
+        const vz3 = B.n[2]+B.r[2]*o1+B.u[2]*o2 - cam[2];
+        const cz3 = vx3*gx+vy3*gy+vz3*gz;
+        return { x: W/2 + (vx3*rx+vy3*ry+vz3*rz)/cz3*f, y: H/2 - (vx3*ux+vy3*uy+vz3*uz)/cz3*f };
+      };
       return fn;
     })();
     paintFacePaper(f6, path, scr, poly, cA2, faceLight, bi, proj);
@@ -946,7 +942,7 @@ function onDown(x, y) {
     return;
   }
   if (mode === 'toCube' || mode === 'cube') {
-    if (mode === 'cube') tapCheck(x, y);                /* 10-15: 双击进面(盒态)——落下停着, 用户决定何时进 */
+    if (mode === 'cube') downT2 = performance.now();   /* 10-15: 记按下时刻(双击在 onUp 判定·外审③) */
     settledFace = -1;
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
     vyaw = vpitch = 0;
@@ -962,6 +958,7 @@ function onMove(x, y) {
   }
   if (mode !== 'toCube' && mode !== 'cube' && mode !== 'catch') return;
   if (!woke) woke = true;
+  if (mode === 'cube' && Math.abs(x - downX) + Math.abs(y - downY) > 12) moved = true;   /* tap 位移阈值(外审③) */
   const now = performance.now(), dt = Math.max(1, now - lastT2);
   const dx = x - lastX, dy = y - lastY;
   const dAz =  dx * (105 * DEG) / W;
@@ -975,6 +972,7 @@ function onMove(x, y) {
 function onUp() {
   if (mode === 'room') fwdInput('up', lastX, lastY);
   if (!dragging) return;
+  if (mode === 'cube' && !moved && downT2 && performance.now() - downT2 < 300) tapDone(lastX, lastY);   /* 外审③: 完整一记 tap 才计数 */
   dragging = false; cv.classList.remove('grabbing');
   clearTimeout(holdTimer);
 }
@@ -1245,7 +1243,7 @@ if (qs.has('test')) {
 if (qs.has('dbg')) window.__dbg = () => ({
   mode, mD: +mD.toFixed(3), az: +(cyaw * 180/Math.PI).toFixed(1), el: +(cpitch * 180/Math.PI).toFixed(1),
   woke, dragging, viewFace, enterFace,
-  fps: Math.round(lastFps), errs: (window.__errs || []).slice(-5), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
+  fps: Math.round(lastFps), tdImgs: window.__tdPerfN || 0, tdClips: window.__tdClipN || 0, errs: (window.__errs || []).slice(-5), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
 });
 window.__bus = () => bus.log.slice(-60).map(m => m.type + '→' + (m.to || ''));
 </script>
