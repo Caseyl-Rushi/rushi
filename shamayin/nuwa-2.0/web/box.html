@@ -998,7 +998,7 @@ function onDown(x, y) {
 function onMove(x, y) {
   if (!dragging) return;
   if (mode === 'room') {
-    if (Math.abs(x - downX) + Math.abs(y - downY) > 9) { moved = true; clearTimeout(holdTimer); }
+    if (Math.hypot(x - downX, y - downY) > 24) { moved = true; clearTimeout(holdTimer); }   /* 10-17 修: 9px(曼哈顿)太严——真手/触屏/指点杆按住时微抖即取消计时器→退不出去; 改为 24px 欧氏容差, 真拖动(通常>90px/300ms)仍能打断 */
     fwdInput('move', x, y);
     return;
   }
@@ -1028,6 +1028,12 @@ addEventListener('mouseup', onUp);
 cv.addEventListener('touchstart', e => onDown(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 cv.addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 cv.addEventListener('touchend', onUp);
+/* 10-17: ESC 退出(桌面便利 + 「按不住」的兜底; 面内手势仍归各面) */
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (mode === 'room') beginRetract();
+  else if (mode === 'toRoom') beginCatch();
+});
 
 /* ── [2] 通衢(简版): 统一信封 { type, from, to, ts, payload } + 收发 + 调试日志
    用途注(外审⑧): 目前仅发不收——为六面将来相互通讯预留(如「窗定了, 天候从窗进」);
