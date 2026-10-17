@@ -653,6 +653,7 @@ function renderBox(d, dir) {
   if (!W || !H) return;
   window.__tdPerfN = 0;   /* 外审④: 每帧贴图计数重置 */
   window.__tdClipN = 0;   /* 诊断: 每帧真实裁剪计数重置 */
+  lastCW.vis = false;     /* 10-17 修(幽灵灯): 每帧重置——面 0 被背面剔除时不再拿上一帧旧坐标重贴 */
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = 'rgb(' + (WX.cur.bg[0]|0) + ',' + (WX.cur.bg[1]|0) + ',' + (WX.cur.bg[2]|0) + ')'; ctx.fillRect(0, 0, W, H);
   const gL = Math.hypot(dir[0], dir[1], dir[2]) || 1;
@@ -1296,11 +1297,24 @@ const FaceContractWall = (() => {
     });
     return { k: k, t0: t0, pts: pts2, tPass: tPass, tFound: t0 + tLast, tEnd: t0 + tLast + HOLD + FADE2, n: G.pts.length };
   }
-  let cur = null;
+  let cur = null, nextRound = null, nextBusy = false;
   function advance(t) {
-    if (!cur || t < cur.t0) cur = buildRound(0, 0);
+    if (!cur || t < cur.t0) { cur = buildRound(0, 0); nextRound = null; }
     let guard = 0;
-    while (t >= cur.tEnd && guard++ < 400) cur = buildRound(cur.k + 1, cur.tEnd);
+    while (t >= cur.tEnd && guard++ < 400) {
+      if (nextRound && nextRound.k === cur.k + 1) { cur = nextRound; nextRound = null; }
+      else cur = buildRound(cur.k + 1, cur.tEnd);
+    }
+    /* 10-17 修(回合交界卡顿): 下一轮空闲时预算——buildRound 是时间的纯函数, 预算结果与同步算一致;
+       不支持 requestIdleCallback 或静帧追赶时自然回落同步算(原行为) */
+    if (!nextRound && !nextBusy && typeof requestIdleCallback === 'function') {
+      nextBusy = true;
+      const wantK = cur.k + 1, wantT = cur.tEnd;
+      requestIdleCallback(() => {
+        nextBusy = false;
+        if (cur && !nextRound && cur.k + 1 === wantK && cur.tEnd === wantT) nextRound = buildRound(wantK, wantT);
+      }, { timeout: 1500 });
+    }
   }
 
   function draw(g2, env) {
