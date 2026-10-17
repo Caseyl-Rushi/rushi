@@ -564,7 +564,10 @@ function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRec
 
 /* 贴画: 把面的"纸"贴到投影后的多边形上 —— 三角扇 + 三点仿射
    (10-08 修复: 原"细分条带"法在斜视/近面裁剪下会露缝撕裂; 三角扇与裁剪多边形同源, 顶点级精确、天然无缝) */
+/* 贴面时记录面 0(契约壁)的投影数据——供夜灯重贴(22:09)使用 */
+const lastCW = { path: null, scr: [], poly: [], hi: false };
 function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj) {   /* contentA: 面内容浮现度(0=盒态: 统一素面不贴内容 · 10-09 Casey 定); faceLight: 面受光(天体方向光·10-13); bi: 面序; proj: 面空间→屏幕精确投影(v3) */
+  if (bi === 0) { lastCW.path = path; lastCW.scr = scr; lastCW.poly = poly; lastCW.hi = !!(f.__hiExtract); }
   tdPaintFace(f, path, scr, poly, bi, proj, contentA);    /* 天地水: 透视正确网格(v4) */
 
   if (faceLight && faceLight > 1.003) {                   /* 向光面: 微亮(一层轻光·不上纸色) */
@@ -724,6 +727,11 @@ function renderBox(d, dir) {
       return fn;
     })();
     paintFacePaper(f6, path, scr, poly, cA2, faceLight, bi, proj);
+    if (bi === 0) {
+      const s1 = scr[0], s2 = scr[1], s3 = scr[2];
+      const ar = (s2[0]-s1[0])*(s3[1]-s1[1]) - (s3[0]-s1[0])*(s2[1]-s1[1]);
+      lastCW.vis = ar < 0;   /* 面0屏幕多边形绕向(正面=ar<0·canvas y 向下)才重贴(几何判定·不猜法线符号) */
+    }
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
     if (LAMP > 0) lamps.push({ path, pts: scr, idx: bi });
@@ -751,6 +759,44 @@ function renderBox(d, dir) {
   for (const sp of starPass) {
     if (sp.bi === 4) tdWarpGrid(TD_STARS_TEX, sp.proj, sp.path, sp.f, sp.a);
     else { ctx.save(); ctx.clip(sp.path); tdWallStarsDraw(sp); ctx.restore(); }
+  }
+  /* 22:09 夜灯修复: 契约壁的自发光(点/火炬)在夜幕之上重贴一遍(照星层先例——不被乘法压)
+     仅夜(tdN>0)·仅契约壁·随面浮现度·加法叠加(灯更突出·背景仍暗);
+     重贴用面 0 主贴面同源的三角扇与仿射(视觉位置严格一致) */
+  if (tdN > .003 && lastCW.hi && lastCW.vis) {
+    const pf = FACES_ORDER[0];
+    if (pf && pf.__hiExtract) {
+      const imgHi = pf.__hiExtract();      /* 同步绘制版: 零取样成本 */
+      const cA0 = contentAOf(0);
+      if (imgHi && cA0 > .003 && lastCW.scr.length >= 3 && lastCW.poly.length >= 3) {
+        ctx.save();
+        ctx.clip(lastCW.path);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(1, cA0 * (.62 + .38 * tdN));
+        for (let k = 1; k + 1 < lastCW.scr.length; k++) {
+          const s1 = lastCW.scr[0], s2 = lastCW.scr[k], s3 = lastCW.scr[k + 1];
+          const p1 = lastCW.poly[0], p2 = lastCW.poly[k], p3 = lastCW.poly[k + 1];
+          const area = (s2[0]-s1[0])*(s3[1]-s1[1]) - (s3[0]-s1[0])*(s2[1]-s1[1]);
+          if (Math.abs(area) < 1) continue;
+          const ax = p2.u - p1.u, ay = p2.v - p1.v, bx = p3.u - p1.u, by = p3.v - p1.v;
+          const det = ax * by - bx * ay;
+          if (Math.abs(det) < 1e-6) continue;
+          const d1x = s2[0]-s1[0], d1y = s2[1]-s1[1], d2x = s3[0]-s1[0], d2y = s3[1]-s1[1];
+          const a2 = (d1x * by - d2x * ay) / det;
+          const c2 = (d2x * ax - d1x * bx) / det;
+          const b2 = (d1y * by - d2y * ay) / det;
+          const d2 = (d2y * ax - d1y * bx) / det;
+          const e2 = s1[0] - a2 * p1.u - c2 * p1.v;
+          const fq2 = s1[1] - b2 * p1.u - d2 * p1.v;
+          if (!isFinite(a2 + b2 + c2 + d2 + e2 + fq2)) continue;
+          ctx.save();
+          ctx.setTransform(DPR * a2, DPR * b2, DPR * c2, DPR * d2, DPR * e2, DPR * fq2);
+          ctx.drawImage(imgHi, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
   }
   /* 黄昏夕色(10-13 Casey): 橙金→紫红→深蓝; 墨纱之后·灯之前 */
   const dusk = duskOf(hNow);
@@ -1018,150 +1064,367 @@ function stubFace(id, name) {
     on(type, fn) { bus.on(type, fn); }
   };
 }
-/* face:contract-wall —— 契约壁 v1（麦田 · 潋滟）2026-10-08 落码
-   确定性: 场=种子化一次展开; 涟漪=从时间推导(同 t 同图) · 只依赖 env.t
-   本期无输入(只输出); 颗粒即涟漪的载体 */
+/* face:contract-wall —— 契约壁 v7-search（三星寻点 · 稠密星图 · 夜灯突出）2026-10-16
+   机理(16:59 定稿): 三个火炬在黑暗中找散落的点; 找到就点亮;
+   全部找到后自然暗下去消失; 再下一轮找新的点。
+   22:09 修正: ①点=沿字骨架均匀撒点(64-120/字·自适应)——点的集合即星图, 全亮可辨;
+   ②夜里灯提亮(点×1.8·痕×1.5·火炬加亮), 背景保持暗。 */
 const FaceContractWall = (() => {
   const id = 'contract-wall', name = '契约壁';
   const PW = 1024, PH = 1024;
   const paper = document.createElement('canvas'); paper.width = PW; paper.height = PH;
   const g = paper.getContext('2d');
   const mul = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const rng = mul(0xC0FFEE);
-  let windLayer = null;
-  const h01 = (k, s) => { let x = (k * 374761393 + s * 668265263) | 0; x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
-  /* 场: 一次展开(种子化), 恒定; brights=颗粒的光层(被环带裁切点亮) */
-  const field = document.createElement('canvas'); field.width = PW; field.height = PH;
-  const brights = document.createElement('canvas'); brights.width = PW; brights.height = PH;
-  (() => {
-    const fg = field.getContext('2d'), bg2 = brights.getContext('2d');
-    const bg = fg.createLinearGradient(0, 0, 0, PH);
-    bg.addColorStop(0, '#6f5723'); bg.addColorStop(.5, '#5a451b'); bg.addColorStop(1, '#3f3115');
-    fg.fillStyle = bg; fg.fillRect(0, 0, PW, PH);
-    for (let x = 10; x < PW; x += 13) { fg.fillStyle = 'rgba(255,226,152,' + (0.01 + rng() * 0.02).toFixed(3) + ')'; fg.fillRect(x, 0, 1.5, PH); }
-    const pitch = 5;
-    for (let y = 5; y < PH - 3; y += pitch) {
-      for (let x = 4; x < PW - 3; x += pitch) {
-        const jx = x + (rng() - .5) * 3, jy = y + (rng() - .5) * 2.4;
-        const len = 3 + rng() * 6, drift = (rng() - .5) * 1.4;
-        let a = 0.03 + rng() * 0.085; if (rng() < 0.04) a = 0.20;
-        fg.strokeStyle = 'rgba(233,196,122,' + a.toFixed(3) + ')'; fg.lineWidth = 1;
-        fg.beginPath(); fg.moveTo(jx, jy); fg.lineTo(jx + drift, jy - len); fg.stroke();
-        const ba = Math.min(0.85, 0.26 + a * 2.6);
-        bg2.strokeStyle = 'rgba(255,238,200,' + ba.toFixed(3) + ')'; bg2.lineWidth = 1.15;
-        bg2.beginPath(); bg2.moveTo(jx, jy); bg2.lineTo(jx + drift, jy - len); bg2.stroke();
+  const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const FONT2 = '210px "KaiTi", "楷体", STKaiti, SimSun, serif';
+
+  /* ── 三颗星(火炬): 各自轨迹·各自步速 ── */
+  function genOrbit(seed) {
+    const rng = mul(seed | 0);
+    const fx = [], fy = [];
+    const nx = 2 + Math.floor(rng() * 2), ny = 2 + Math.floor(rng() * 2);
+    for (let k = 0; k < nx; k++) fx.push({ f: (1 + k * (0.95 + rng() * .5)) * (1 + (rng() - .5) * .04), a: 1 / (1 + k * (.9 + rng() * .2)), p: rng() * 6.28 });
+    for (let k = 0; k < ny; k++) fy.push({ f: (1 + k * (1.0 + rng() * .45)) * (1 + (rng() - .5) * .04), a: 1 / (1 + k * (.95 + rng() * .2)), p: rng() * 6.28 });
+    const span = .66 + rng() * .2;
+    const toPx = (u) => {
+      let x = 0, y = 0;
+      for (const c of fx) x += Math.sin(u * c.f * Math.PI * 2 + c.p) * c.a;
+      for (const c of fy) y += Math.sin(u * c.f * Math.PI * 2 + c.p) * c.a;
+      return [PW / 2 + x / (nx * .8) * PW / 2 * span, PH / 2 + y / (ny * .8) * PH / 2 * span * .92];
+    };
+    return { toPx: toPx };
+  }
+  const STARS = [
+    { o: genOrbit(20261101), tp: 17000 },
+    { o: genOrbit(20261207), tp: 20000 },
+    { o: genOrbit(20261313), tp: 23000 },
+  ];
+  const DS = .03;
+  function smoothAt(o, u) {
+    const a = o.toPx(u - DS), b = o.toPx(u), c = o.toPx(u + DS);
+    return [a[0] * .25 + b[0] * .5 + c[0] * .25, a[1] * .25 + b[1] * .5 + c[1] * .25];
+  }
+
+  /* ── 字的星图: 楷体→Zhang-Suen 骨架→最远点采样(均匀·64-120点) ──
+     22:09: 点的集合本身就是字(全亮可辨); 不再用"端点/交点≤16"稀疏取样 */
+  function skeletonOf(ch) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const c2 = cv.getContext('2d');
+    c2.fillStyle = '#000'; c2.fillRect(0, 0, 256, 256);
+    c2.fillStyle = '#fff';
+    c2.font = FONT2;
+    c2.textAlign = 'center'; c2.textBaseline = 'middle';
+    c2.fillText(ch, 128, 136);
+    const im = c2.getImageData(0, 0, 256, 256).data;
+    const S = new Uint8Array(256 * 256);
+    let ink = 0;
+    for (let i = 0; i < 256 * 256; i++) if (im[i * 4] > 80) { S[i] = 1; ink++; }
+    if (ink < 30) return null;
+    const at = (x, y) => (x < 0 || y < 0 || x > 255 || y > 255) ? 0 : S[y * 256 + x];
+    let changed = true, guard = 0;
+    while (changed && guard++ < 24) {
+      changed = false;
+      for (let step = 0; step < 2; step++) {
+        const rm = [];
+        for (let y = 1; y < 255; y++) for (let x = 1; x < 255; x++) {
+          const i = y * 256 + x; if (!S[i]) continue;
+          const p2 = at(x, y - 1), p3 = at(x + 1, y - 1), p4 = at(x + 1, y), p5 = at(x + 1, y + 1),
+                p6 = at(x, y + 1), p7 = at(x - 1, y + 1), p8 = at(x - 1, y), p9 = at(x - 1, y - 1);
+          const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+          if (B < 2 || B > 6) continue;
+          let A = 0;
+          if (p2 === 0 && p3 === 1) A++; if (p3 === 0 && p4 === 1) A++; if (p4 === 0 && p5 === 1) A++; if (p5 === 0 && p6 === 1) A++;
+          if (p6 === 0 && p7 === 1) A++; if (p7 === 0 && p8 === 1) A++; if (p8 === 0 && p9 === 1) A++; if (p9 === 0 && p2 === 1) A++;
+          if (A !== 1) continue;
+          if (step === 0) { if ((p2 * p4 * p6) !== 0 || (p4 * p6 * p8) !== 0) continue; }
+          else { if ((p2 * p4 * p8) !== 0 || (p2 * p6 * p8) !== 0) continue; }
+          rm.push(i);
+        }
+        if (rm.length) { changed = true; for (const i of rm) S[i] = 0; }
       }
     }
-    const vg = fg.createRadialGradient(PW/2, PH/2, Math.min(PW,PH)*.18, PW/2, PH/2, Math.max(PW,PH)*.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(18,11,4,.38)');
+    /* 骨架像素集 */
+    const skel = [];
+    for (let y = 1; y < 255; y++) for (let x = 1; x < 255; x++) if (S[y * 256 + x]) skel.push([x, y]);
+    if (!skel.length) return null;
+    /* 最远点采样(FPS·确定性): N 随字繁简自适应 */
+    const N = Math.max(64, Math.min(120, Math.round(skel.length / 14)));
+    const dist = new Float64Array(skel.length).fill(1e18);
+    const sel = [skel[skel.length >> 1]];
+    for (let r = 1; r < N; r++) {
+      const last = sel[sel.length - 1];
+      let bi = -1, bd = -1;
+      for (let q = 0; q < skel.length; q++) {
+        if (skel[q] === last) { dist[q] = 0; continue; }
+        const dx = skel[q][0] - last[0], dy = skel[q][1] - last[1];
+        const d = dx * dx + dy * dy;
+        if (d < dist[q]) dist[q] = d;
+        if (dist[q] > bd) { bd = dist[q]; bi = q; }
+      }
+      sel.push(skel[bi]);
+    }
+    /* 质心化(bbox) */
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of sel) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    return { pts: sel.map(p => [p[0] - cx, p[1] - cy]), cx: cx, cy: cy, n: N };
+  }
+  const glyphs = {};
+  function getGlyph(ch) {
+    if (ch in glyphs) return glyphs[ch];
+    let r = null;
+    try { r = skeletonOf(ch); } catch (e) { r = null; }
+    glyphs[ch] = r;
+    return r;
+  }
+  const CHARS = ['裂', '钟', '光', '净', '陪', '慢'];
+
+  /* ── 契约壁 v8 升级口子一览(2026-10-17 落正本; 只列口子·不改行为) ──
+     ① 天候真源: setWeather(k)  (k ∈ clear/overcast/rain/snow; 宿主天候系统接进来)
+     ② 字库:     CHARS 数组(六字循环) + FONT2 字体名(楷体); 换字/换体只动这两处
+     ③ 回合节奏: W_WINDOW(拟合窗) / HOLD(定格) / FADE2(淡出) / AGE_MAX(痕寿)
+     ④ 点位与精度: szSet(字号) / offSet(摆位) / R_SNAP+NUDGE(贴轨) / NSMP(采样)
+     ⑤ 亮度与火候: CW_LINE/DOT/TORCH 四况四色 + 各透明度系数(dot .8 / torch .98 / trail .40)
+     ⑥ 夜灯通道: __hiExtract() + 宿主 renderBox「夜灯重贴」段(alpha .62+.38*tdN)
+     ⑦ 调试钩子: ?cwT= ?wx= ?still= 与 __cwDebug.state() ── */
+  /* ── 底+灯色: 时间(时辰)×天气(四况)×坚毅果敢(22:56 定色) ── */
+  const CW_WALL = { clear: ['#14161c', '#181b22', '#121419'], overcast: ['#1b1f2a', '#1a1e28', '#161a24'], rain: ['#151a26', '#141925', '#111521'], snow: ['#1a1d26', '#191c25', '#15181f'] };
+  const CW_LINE = { clear: [255, 221, 153], overcast: [232, 205, 140], rain: [228, 225, 205], snow: [238, 244, 240] };
+  const CW_DOT = { clear: [255, 244, 214], overcast: [245, 240, 210], rain: [201, 215, 227], snow: [251, 249, 245] };
+  const CW_TORCH = { clear: [255, 248, 225], overcast: [248, 240, 214], rain: [226, 238, 246], snow: [255, 253, 248] };
+  let CW_KEY = (typeof qs !== 'undefined' && qs.get('wx') in CW_WALL) ? qs.get('wx') : 'clear';
+  function cwTimeK(h) {
+    if (h == null) h = nowH();
+    if (h >= 5 && h < 8) return 1 - (h - 5) / 3;
+    if (h >= 8 && h < 16) return 0;
+    if (h >= 16 && h < 19) return -(h - 16) / 3;
+    if (h >= 19 && h < 22) return -1 + (h - 19) / 3;
+    return .35;
+  }
+  const fieldCv = document.createElement('canvas'); fieldCv.width = PW; fieldCv.height = PH;
+  function paintField() {
+    const fg = fieldCv.getContext('2d');
+    const tk = cwTimeK(nowH());
+    const wall3 = CW_WALL[CW_KEY].map(c => {
+      const r = parseInt(c.slice(1, 3), 16), gv = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16);
+      const w = -tk * 6, wb = tk * 5;
+      return [Math.max(0, Math.min(255, r + w)), Math.max(0, Math.min(255, gv + w * .3)), Math.max(0, Math.min(255, b + wb))];
+    });
+    const bgd = fg.createLinearGradient(0, 0, 0, PH);
+    bgd.addColorStop(0, 'rgb(' + wall3[0].join(',') + ')');
+    bgd.addColorStop(.55, 'rgb(' + wall3[1].join(',') + ')');
+    bgd.addColorStop(1, 'rgb(' + wall3[2].join(',') + ')');
+    fg.fillStyle = bgd; fg.fillRect(0, 0, PW, PH);
+    const rng = mul(20261102);
+    for (let i = 0; i < 2200; i++) {
+      const x = rng() * PW, y = rng() * PH;
+      fg.fillStyle = rng() < .55 ? 'rgba(200,214,222,' + (0.008 + rng() * 0.02).toFixed(3) + ')' : 'rgba(6,9,12,' + (0.02 + rng() * 0.04).toFixed(3) + ')';
+      fg.fillRect(x, y, 1.3, 1.3);
+    }
+    const vg = fg.createRadialGradient(PW/2, PH/2, Math.min(PW,PH)*.24, PW/2, PH/2, Math.max(PW,PH)*.72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,7,10,.5)');
     fg.fillStyle = vg; fg.fillRect(0, 0, PW, PH);
-    /* 风向层(10-10 天候): 预烘"风底"——风起时整片亮度的流动起伏(麦浪的光影); 纯函数→确定性 */
-    windLayer = document.createElement('canvas'); windLayer.width = PW; windLayer.height = PH;
-    { const wg2 = windLayer.getContext('2d');
-      wg2.fillStyle = '#000'; wg2.fillRect(0, 0, PW, PH);
-      wg2.globalCompositeOperation = 'lighter';
-      for (let y = 0; y < PH; y += 2) {
-        const wy = y / PH;
-        for (let x = 0; x < PW; x += 2) {
-          const s = (x / PW) + wy * .18;
-          const wv = Math.sin(s * Math.PI * 2 * 3 + wy * 2.1) * .5 + Math.sin(s * Math.PI * 2 * 5 + 1.3 + wy * 3.7) * .3 + Math.sin(s * Math.PI * 2 * 8 + 4.1) * .2;
-          const vv = Math.max(0, wv) * Math.max(0, Math.sin(wy * Math.PI));
-          if (vv > .02) { wg2.fillStyle = 'rgba(255,240,200,' + (vv * .16).toFixed(3) + ')'; wg2.fillRect(x, y, 2, 2); }
+  }
+  paintField();
+
+  /* ── 升级口子(2026-10-17 Casey「留好接口」): 天候真源接入只需一行 —— FACES[0].setWeather('rain') ──
+     四况: clear / overcast / rain / snow; 现在仍由 ?wx= 驱动(CW_KEY 初值), 真源接好后改调这里 */
+  function setWeather(k) { if (k in CW_WALL) { CW_KEY = k; paintField(); } }
+
+
+  /* ── 轮: 找点 → 全亮 → 暗去 → 下一轮 ── */
+  const AGE_MAX = 80;
+  const W_WINDOW = 90000;
+  const HOLD = 4500, FADE2 = 6000;
+  const R_SNAP = 12, NUDGE = 34;
+  const szSet = [480, 520, 560, 620], offSet = [-84, -63, -42, -21, 0, 21, 42, 63, 84];
+  const NSMP = 121;
+
+  function buildRound(k, t0) {
+    const G = getGlyph(CHARS[((k % CHARS.length) + CHARS.length) % CHARS.length]);
+    if (!G || !G.pts || !G.pts.length) return { k: k, t0: t0, pts: null, tPass: null, tFound: t0 + 12000, tEnd: t0 + 12000 };
+    const lanes = STARS.map(s => {
+      const u0 = t0 / s.tp, u1 = u0 + W_WINDOW / s.tp;
+      const arr = [];
+      for (let j = 0; j <= NSMP; j++) arr.push(smoothAt(s.o, u0 + (u1 - u0) * j / NSMP));
+      return arr;
+    });
+    /* 位姿搜索: 极小化点集到轨道幕(近未来窗)的距离和 */
+    let best = null;
+    for (let zz = 0; zz < szSet.length; zz++)
+    for (let ox = 0; ox < offSet.length; ox++) for (let oy = 0; oy < offSet.length; oy++) {
+      const sc = szSet[zz] / 256, cxo = 512 + offSet[ox], cyo = 486 + offSet[oy];
+      let sum = 0;
+      for (const p of G.pts) {
+        const x = cxo + p[0] * sc, y = cyo + p[1] * sc;
+        let m = 1e18;
+        for (const lane of lanes) for (let j = 0; j <= NSMP; j++) { const dx = x - lane[j][0], dy = y - lane[j][1]; const d = dx * dx + dy * dy; if (d < m) m = d; }
+        sum += Math.min(Math.sqrt(m), 80);
+      }
+      if (!best || sum < best.sum) best = { sum: sum, sc: sc, cxo: cxo, cyo: cyo, th: 0, cx: G.cx, cy: G.cy };
+    }
+    /* 贴轨: 每点向最近轨点轻移(≤NUDGE·保星图形状); 个别太远的完全贴上(保轮次必完成) */
+    const pts2 = G.pts.map(p => {
+      const x = best.cxo + p[0] * best.sc, y = best.cyo + p[1] * best.sc;
+      let m = 1e18, qx = 0, qy = 0;
+      for (const lane of lanes) for (let j = 0; j <= NSMP; j++) {
+        const dx = x - lane[j][0], dy = y - lane[j][1]; const d = dx * dx + dy * dy;
+        if (d < m) { m = d; qx = lane[j][0]; qy = lane[j][1]; }
+      }
+      const dm = Math.sqrt(m);
+      if (dm <= R_SNAP) return [x, y];
+      const kk = dm <= R_SNAP + NUDGE ? (dm - R_SNAP) / dm : 1;
+      return [x + (qx - x) * kk, y + (qy - y) * kk];
+    });
+    /* 寻获时刻: 每点 = 三条轨中最早踩到者 */
+    let tLast = 0;
+    const tPass = pts2.map(p => {
+      let m = 1e18, jB = 0, liB = 0;
+      for (let li = 0; li < lanes.length; li++) {
+        const lane = lanes[li];
+        for (let j = 0; j <= NSMP; j++) { const dx = p[0] - lane[j][0], dy = p[1] - lane[j][1]; const d = dx * dx + dy * dy; if (d < m) { m = d; jB = j; liB = li; } }
+      }
+      const tt = t0 + (jB / NSMP) * W_WINDOW;
+      if (tt - t0 > tLast) tLast = tt - t0;
+      return tt;
+    });
+    return { k: k, t0: t0, pts: pts2, tPass: tPass, tFound: t0 + tLast, tEnd: t0 + tLast + HOLD + FADE2, n: G.pts.length };
+  }
+  let cur = null;
+  function advance(t) {
+    if (!cur || t < cur.t0) cur = buildRound(0, 0);
+    let guard = 0;
+    while (t >= cur.tEnd && guard++ < 400) cur = buildRound(cur.k + 1, cur.tEnd);
+  }
+
+  function draw(g2, env) {
+    const t = (env && env.t) || 0;
+    g2.drawImage(fieldCv, 0, 0);
+    advance(t);
+    /* 夜色: 灯更突出(22:09) */
+    const ambient2 = (env && env.ambient) || .5;
+    const nightK = Math.max(0, Math.min(1, (.55 - ambient2) / .40));
+    const nDot = 1 + nightK * .8, nLine = 1 + nightK * .5, nTorch = 1 + nightK * .3;
+    const nightA = nightK * .10;
+    const NIGHT_WARM = nightK * 18;
+    const warmRGB = c0 => [Math.round(Math.max(0, Math.min(255, c0[0] + NIGHT_WARM))), Math.round(Math.max(0, Math.min(255, c0[1] + NIGHT_WARM * .4))), Math.round(Math.max(0, Math.min(255, c0[2] - NIGHT_WARM * .2)))];
+    const lcW = warmRGB(CW_LINE[CW_KEY]), dcW = warmRGB(CW_DOT[CW_KEY]), tcW = warmRGB(CW_TORCH[CW_KEY]);
+    const rgba = (c, a2) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a2.toFixed(3) + ')';
+    g2.save(); g2.globalCompositeOperation = 'lighter';
+    /* 轨迹(痕·按龄渐隐·夜提亮) */
+    const NSEG = 56, STEPS = 28;
+    for (const s of STARS) {
+      const uT = t / s.tp;
+      const win = AGE_MAX * 1000 / s.tp;
+      const u0 = Math.max(0, uT - win);
+      for (let c2 = 0; c2 < NSEG; c2++) {
+        const a0 = u0 + (uT - u0) * c2 / NSEG;
+        const a1 = u0 + (uT - u0) * (c2 + 1) / NSEG;
+        const age = (uT - a1) * s.tp / 1000;
+        let a = (.40 * Math.pow(Math.max(0, 1 - age / AGE_MAX), 1.45) + nightA) * nLine;
+        if (a < .012) continue;
+        g2.strokeStyle = rgba(lcW, Math.min(1, a));
+        g2.lineWidth = 1.15; g2.lineCap = 'round'; g2.lineJoin = 'round';
+        g2.beginPath();
+        for (let s2 = 0; s2 <= STEPS; s2++) {
+          const p = smoothAt(s.o, a0 + (a1 - a0) * s2 / STEPS);
+          if (s2 === 0) g2.moveTo(p[0], p[1]); else g2.lineTo(p[0], p[1]);
+        }
+        g2.stroke();
+      }
+    }
+    /* 点: 被火炬踩到→点亮(留亮候齐) → 全齐后自然暗去消失(夜提亮) */
+    if (cur.pts && cur.pts.length) {
+      const fadeK = t <= cur.tFound + HOLD ? 1 : (1 - smooth01((t - cur.tFound - HOLD) / FADE2));
+      if (fadeK > .02) {
+        for (let i = 0; i < cur.pts.length; i++) {
+          const tp = cur.tPass[i];
+          if (t < tp) continue;
+          const a = Math.min(1, (t - tp) / .4) * .8 * fadeK * nDot;
+          if (a <= .02) continue;
+          const p = cur.pts[i];
+          const rr = 3.1 + nightK * .7;
+          const gg = g2.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr * 2.2);
+          gg.addColorStop(0, rgba(dcW, Math.min(1, a * .95)));
+          gg.addColorStop(.38, rgba(dcW.map(v => Math.round(v * .86)), Math.min(1, a * .28)));
+          gg.addColorStop(1, rgba(dcW, 0));
+          g2.fillStyle = gg;
+          g2.fillRect(p[0] - rr * 2.2, p[1] - rr * 2.2, rr * 4.4, rr * 4.4);
         }
       }
     }
-  })();
-  /* 涟漪表: start(k)=k*8s±3.8s; 参数全由 k 哈希 → 同 t 同图(无状态) */
-  const GAP = 8000;
-  const startOf = k => k * GAP + (h01(k, 1) * 7600 - 3800);
-  const paramOf = k => ({
-    x: 90 + h01(k, 2) * (PW - 180), y: 90 + h01(k, 3) * (PH - 180),
-    Rmax: 180 + h01(k, 4) * 380, life: 3000 + h01(k, 5) * 1600, peak: 0.5 + h01(k, 6) * 0.4
-  });
-  function drawRipple(g2, age, p) {
-    const L = '255,238,200';
-    if (age < 260) {                                  /* ① 点 */
-      const k2 = age / 260, I = p.peak * Math.min(1, k2 * 1.6);
-      const rr = 16 + 10 * k2;
-      const gg = g2.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
-      gg.addColorStop(0, 'rgba(' + L + ',' + (0.85 * I).toFixed(3) + ')');
-      gg.addColorStop(.4, 'rgba(' + L + ',' + (0.3 * I).toFixed(3) + ')');
-      gg.addColorStop(1, 'rgba(' + L + ',0)');
-      g2.fillStyle = gg; g2.fillRect(p.x - rr, p.y - rr, rr * 2, rr * 2);
-      g2.strokeStyle = 'rgba(' + L + ',' + Math.min(1, .95 * I).toFixed(3) + ')'; g2.lineWidth = 2;
-      g2.beginPath(); g2.moveTo(p.x, p.y + 3); g2.lineTo(p.x, p.y - 7); g2.stroke();
-      return;
-    }
-    const u = (age - 260) / (p.life - 260);
-    if (u >= 1) return;
-    const R = 6 + p.Rmax * Math.pow(u, 1.25);
-    const I = p.peak * Math.pow(1 - u, 1.15);        /* ② 扩散 → ③ 消散 */
-    if (I < 0.02) return;
-    const band = 14 + R * 0.16;
-    const gg = g2.createRadialGradient(p.x, p.y, Math.max(0, R - 46), p.x, p.y, R + 58);
-    gg.addColorStop(0, 'rgba(' + L + ',0)');
-    gg.addColorStop(.75, 'rgba(' + L + ',' + (0.05 * I).toFixed(3) + ')');
-    gg.addColorStop(1, 'rgba(' + L + ',0)');
-    g2.fillStyle = gg; g2.fillRect(p.x - R - 66, p.y - R - 66, (R + 66) * 2, (R + 66) * 2);
-    g2.save(); g2.globalCompositeOperation = 'lighter';
-    for (const [bw, al] of [[band * .55, I * .8], [band, I * .5], [band * 1.7, I * .22]]) {
-      g2.save();
-      g2.beginPath();
-      g2.arc(p.x, p.y, R + bw, 0, Math.PI * 2);
-      g2.arc(p.x, p.y, Math.max(0, R - bw), 0, Math.PI * 2, true);
-      g2.closePath();
-      g2.clip();                                  /* 环域裁切(10-08 修复: 补 clip) */
-      g2.globalAlpha = Math.min(1, al);
-      g2.drawImage(brights, 0, 0);
-      g2.restore();
+    /* 火炬的头(夜加亮) */
+    for (const s of STARS) {
+      const hp = smoothAt(s.o, t / s.tp);
+      const R = 14 * nTorch;
+      const gg = g2.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], R);
+      gg.addColorStop(0, rgba(tcW, Math.min(1, .98 * nTorch)));
+      gg.addColorStop(.32, rgba(tcW.map(v => Math.round(v * .87)), Math.min(1, .45 * nTorch)));
+      gg.addColorStop(1, rgba(tcW, 0));
+      g2.fillStyle = gg;
+      g2.fillRect(hp[0] - R, hp[1] - R, R * 2, R * 2);
     }
     g2.restore();
+
+    /* 22:09 hi 层: 点+火炬同步画到 hiCv(夜幕之上重贴用·不带夜增益——重贴时自带) */
+    hiG.clearRect(0, 0, PW, PH);
+    if (cur.pts && cur.pts.length) {
+      const fadeK = t <= cur.tFound + HOLD ? 1 : (1 - smooth01((t - cur.tFound - HOLD) / FADE2));
+      if (fadeK > .02) {
+        for (let i = 0; i < cur.pts.length; i++) {
+          const tp = cur.tPass[i];
+          if (t < tp) continue;
+          const a = Math.min(1, (t - tp) / .4) * fadeK;
+          if (a <= .02) continue;
+          const p = cur.pts[i];
+          const rr = 3.1;
+          const gg = hiG.createRadialGradient(p[0], p[1], 0, p[0], p[1], rr * 2.2);
+          gg.addColorStop(0, rgba(dcW, Math.min(1, a * .95)));
+          gg.addColorStop(.38, rgba(dcW.map(v => Math.round(v * .86)), Math.min(1, a * .28)));
+          gg.addColorStop(1, rgba(dcW, 0));
+          hiG.fillStyle = gg;
+          hiG.fillRect(p[0] - rr * 2.2, p[1] - rr * 2.2, rr * 4.4, rr * 4.4);
+        }
+      }
+    }
+    for (const s of STARS) {
+      const hp = smoothAt(s.o, t / s.tp);
+      const R = 14;
+      const gg = hiG.createRadialGradient(hp[0], hp[1], 0, hp[0], hp[1], R);
+      gg.addColorStop(0, rgba(tcW, .98));
+      gg.addColorStop(.32, rgba(tcW.map(v => Math.round(v * .87)), .45));
+      gg.addColorStop(1, rgba(tcW, 0));
+      hiG.fillStyle = gg;
+      hiG.fillRect(hp[0] - R, hp[1] - R, R * 2, R * 2);
+    }
+    this.__drawn = true;
   }
-  /* 风绘制(10-10 天候): 风底层的相位推进(把预烘层按相位平移贴回; env.wind∈[0,1.15]) */
-  function drawWind(g2, env) {
-    const w = Math.max(0, Math.min(1.15, (env && env.wind) || 0));
-    if (w < .04 || !windLayer) return;
-    const a = Math.min(.5, w * .5);
-    const off = ((env.t * .00022) % 1) * PW;
-    g2.save();
-    g2.globalCompositeOperation = 'lighter';
-    g2.globalAlpha = a;
-    g2.drawImage(windLayer, off - PW, 0);
-    g2.drawImage(windLayer, off, 0);
-    g2.restore();
-  }
+
+  /* 调试钩子 */
+  window.__cwDebug = {
+    state: () => cur ? ({ k: cur.k, t0: cur.t0, n: cur.n || 0, tFound: cur.tFound, tEnd: cur.tEnd }) : null
+  };
+
+  /* 22:09 夜灯通道: 把亮于阈值的自发光提出来, 供宿主在夜幕之上重贴(照星层先例)
+     宿主每帧调 hiExtract(); 重贴时用 proj 三角扇与主贴面同源(视觉位置严格一致) */
+  const hiCv = document.createElement('canvas'); hiCv.width = PW; hiCv.height = PH;
+  const hiG = hiCv.getContext('2d');
+  function hiExtract() { return hiCv; }   /* 22:09 hi 层: draw() 内同步绘制(免 getImageData·保 60fps) */
+
   return {
     id: id, name: name,
-    paper: { w: PW, h: PH, base: '#4e3c18' },
+    paper: { w: PW, h: PH, base: '#1d242a' },
     paperCanvas: paper, __g: g,
+    setWeather: setWeather,   /* 契约壁口子: 天候真源(clear/overcast/rain/snow) */
     __i: -1, __state: 'sleep', __drawn: false,
     init(host, busRef) { busRef.emit({ type: 'face.ready', from: id, to: 'box' }); },
     wake() {}, sleep() {},
-    draw(g2, env) {
-      const t = (env && env.t) || 0;
-      const act = [];
-      const k0 = Math.floor(t / GAP) - 2;
-      for (let k = Math.max(1, k0); k < k0 + 6; k++) {
-        const age = t - startOf(k);
-        if (age < 0) continue;
-        const p = paramOf(k);
-        if (age < p.life) act.push([age, p]);
-      }
-      if (!act.length && !this.__hadR && this.__drawn) {
-        const wNow2 = (env && env.wind) || 0;
-        if (wNow2 < .04 && (this.__windPrev == null || this.__windPrev < .04)) return;   /* 静期跳过重绘; 风由强转弱时强制重绘一帧(外审⑥: 风停画面不能残留动态) */
-        this.__windPrev = wNow2;
-      }
-      g2.drawImage(field, 0, 0);
-      drawWind(g2, env);
-      for (const [age, p] of act) drawRipple(g2, age, p);
-      this.__hadR = act.length > 0;
-      this.__drawn = true;
-    },
+    draw: draw,
     input(evt) {},
     snapshot() { return null; },
-    send(to, msg) { bus.emit({ type: 'face.msg', from: id, to: to, payload: msg }); },
-    on(type, fn) { bus.on(type, fn); }
+    send(to, msg) { bus.emit({ type: 'face.msg', from: id, to: 'box', payload: msg }); },
+    on(type, fn) { bus.on(type, fn); },
+    __hiExtract: () => hiExtract()
   };
 })();
 const FaceHoloScreen   = stubFace('holo-screen',   '全息屏');
