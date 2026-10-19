@@ -564,10 +564,13 @@ function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRec
 
 /* 贴画: 把面的"纸"贴到投影后的多边形上 —— 三角扇 + 三点仿射
    (10-08 修复: 原"细分条带"法在斜视/近面裁剪下会露缝撕裂; 三角扇与裁剪多边形同源, 顶点级精确、天然无缝) */
-/* 贴面时记录面 0(契约壁)的投影数据——供夜灯重贴(22:09)使用 */
-const lastCW = { path: null, scr: [], poly: [], hi: false };
+/* 贴面时记录各面的投影数据——供光层重贴使用 (22:09 契约壁夜灯通道 · 10-19 泛化为六面自发光层)
+   每帧 renderBox 开头整组 vis 重置; 只有当帧实际贴到的面才重贴(几何绕向判定) */
+const lastHi = [];
+for (let hi0 = 0; hi0 < 6; hi0++) lastHi.push({ path: null, scr: [], poly: [], hi: false, vis: false });
+const lastCW = lastHi[0];   /* 历史名: 契约壁专用时期的称呼(等价引用) */
 function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj) {   /* contentA: 面内容浮现度(0=盒态: 统一素面不贴内容 · 10-09 Casey 定); faceLight: 面受光(天体方向光·10-13); bi: 面序; proj: 面空间→屏幕精确投影(v3) */
-  if (bi === 0) { lastCW.path = path; lastCW.scr = scr; lastCW.poly = poly; lastCW.hi = !!(f.__hiExtract); }
+  if (lastHi[bi]) { lastHi[bi].path = path; lastHi[bi].scr = scr; lastHi[bi].poly = poly; lastHi[bi].hi = !!(f.__hiExtract); }
   tdPaintFace(f, path, scr, poly, bi, proj, contentA);    /* 天地水: 透视正确网格(v4) */
 
   if (faceLight && faceLight > 1.003) {                   /* 向光面: 微亮(一层轻光·不上纸色) */
@@ -653,7 +656,7 @@ function renderBox(d, dir) {
   if (!W || !H) return;
   window.__tdPerfN = 0;   /* 外审④: 每帧贴图计数重置 */
   window.__tdClipN = 0;   /* 诊断: 每帧真实裁剪计数重置 */
-  lastCW.vis = false;     /* 10-17 修(幽灵灯): 每帧重置——面 0 被背面剔除时不再拿上一帧旧坐标重贴 */
+  for (let hi1 = 0; hi1 < 6; hi1++) lastHi[hi1].vis = false;   /* 10-17 修(幽灵灯): 每帧重置——被背面剔除的面不再拿旧坐标重贴(10-19 泛化六面) */
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = 'rgb(' + (WX.cur.bg[0]|0) + ',' + (WX.cur.bg[1]|0) + ',' + (WX.cur.bg[2]|0) + ')'; ctx.fillRect(0, 0, W, H);
   const gL = Math.hypot(dir[0], dir[1], dir[2]) || 1;
@@ -728,10 +731,10 @@ function renderBox(d, dir) {
       return fn;
     })();
     paintFacePaper(f6, path, scr, poly, cA2, faceLight, bi, proj);
-    if (bi === 0) {
+    if (lastHi[bi]) {
       const s1 = scr[0], s2 = scr[1], s3 = scr[2];
       const ar = (s2[0]-s1[0])*(s3[1]-s1[1]) - (s3[0]-s1[0])*(s2[1]-s1[1]);
-      lastCW.vis = ar < 0;   /* 面0屏幕多边形绕向(正面=ar<0·canvas y 向下)才重贴(几何判定·不猜法线符号) */
+      lastHi[bi].vis = ar < 0;   /* 屏幕多边形绕向(正面=ar<0·canvas y 向下)才重贴(几何判定·不猜法线符号; 10-19 六面化) */
     }
     ctx.strokeStyle = EDGE_INK; ctx.lineWidth = EDGE_W; ctx.lineJoin = 'round';
     ctx.stroke(path);
@@ -761,22 +764,26 @@ function renderBox(d, dir) {
     if (sp.bi === 4) tdWarpGrid(TD_STARS_TEX, sp.proj, sp.path, sp.f, sp.a);
     else { ctx.save(); ctx.clip(sp.path); tdWallStarsDraw(sp); ctx.restore(); }
   }
-  /* 22:09 夜灯修复: 契约壁的自发光(点/火炬)在夜幕之上重贴一遍(照星层先例——不被乘法压)
-     仅夜(tdN>0)·仅契约壁·随面浮现度·加法叠加(灯更突出·背景仍暗);
-     重贴用面 0 主贴面同源的三角扇与仿射(视觉位置严格一致) */
-  if (tdN > .003 && lastCW.hi && lastCW.vis) {
-    const pf = FACES_ORDER[0];
-    if (pf && pf.__hiExtract) {
-      const imgHi = pf.__hiExtract();      /* 同步绘制版: 零取样成本 */
-      const cA0 = contentAOf(0);
-      if (imgHi && cA0 > .003 && lastCW.scr.length >= 3 && lastCW.poly.length >= 3) {
+  /* 六面自发光层 (22:09 契约壁夜灯通道 · 10-19 泛化六面——「发光的墙」提案落地)
+     每面的自发光(墨层之上的光)在夜幕之上重贴一遍(照星层先例——不被乘法压);
+     仅夜(tdN>0)·仅提供 __hiExtract 的面·随各面浮现度·加法叠加;
+     重贴用各面主贴面同源的三角扇与仿射(视觉位置严格一致·零取样) */
+  if (tdN > .003) {
+    for (let hbi = 0; hbi < FACES_ORDER.length; hbi++) {
+      const lh = lastHi[hbi];
+      if (!lh || !lh.hi || !lh.vis) continue;
+      const pf = FACES_ORDER[hbi];
+      if (!pf || !pf.__hiExtract) continue;
+      const imgHi = pf.__hiExtract();
+      const cA0 = contentAOf(hbi);
+      if (imgHi && cA0 > .003 && lh.scr.length >= 3 && lh.poly.length >= 3) {
         ctx.save();
-        ctx.clip(lastCW.path);
+        ctx.clip(lh.path);
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = Math.min(1, cA0 * (.62 + .38 * tdN));
-        for (let k = 1; k + 1 < lastCW.scr.length; k++) {
-          const s1 = lastCW.scr[0], s2 = lastCW.scr[k], s3 = lastCW.scr[k + 1];
-          const p1 = lastCW.poly[0], p2 = lastCW.poly[k], p3 = lastCW.poly[k + 1];
+        for (let k = 1; k + 1 < lh.scr.length; k++) {
+          const s1 = lh.scr[0], s2 = lh.scr[k], s3 = lh.scr[k + 1];
+          const p1 = lh.poly[0], p2 = lh.poly[k], p3 = lh.poly[k + 1];
           const area = (s2[0]-s1[0])*(s3[1]-s1[1]) - (s3[0]-s1[0])*(s2[1]-s1[1]);
           if (Math.abs(area) < 1) continue;
           const ax = p2.u - p1.u, ay = p2.v - p1.v, bx = p3.u - p1.u, by = p3.v - p1.v;
@@ -1053,6 +1060,49 @@ const bus = {
 /* ── [3] 六面: 六个隔离子程序(素纸占位) ──
    每个面自带: 纸(画布) / 画法 / 手势 / 数据; 只画自己的纸, 不知道 3D
    接口(与《六面 v0.3》一致): init/wake/sleep/draw/input/snapshot/send/on */
+/* 10-19 六面自发光层·测试光纹 (?emis=1 才画——验收「发光的墙」地基用, 不出现在日常)
+   做法与契约壁夜灯通道同构: 面内 draw() 把光画到自己的 hi 层; 宿主在夜幕之上重贴 */
+function emisTestFace(id, name, hue) {
+  const f = stubFace(id, name);
+  const hiCv = document.createElement('canvas'); hiCv.width = f.paper.w; hiCv.height = f.paper.h;
+  const hiG = hiCv.getContext('2d');
+  const col = hue;   /* [r,g,b] */
+  const drawOrig = f.draw;
+  f.draw = function (g2, env) {
+    drawOrig.call(this, g2, env);
+    const t = (env && env.t) || 0;
+    const w = f.paper.w, h = f.paper.h;
+    hiG.clearRect(0, 0, w, h);
+    if (!EMIS_TEST) { this.__drawn = true; return; }
+    /* 呼吸光带: 三条横带·慢相位·互错——「墙里透出来的光」 */
+    const rgba = (a2) => 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + a2.toFixed(3) + ')';
+    for (let b = 0; b < 3; b++) {
+      const ph = t / 1000 * (.13 + b * .05) + b * 2.1;
+      const y0 = h * (.24 + b * .26) + Math.sin(ph) * h * .02;
+      const a2 = .16 + .10 * Math.sin(ph * .8 + 1);
+      const gg = hiG.createLinearGradient(0, y0 - 26, 0, y0 + 26);
+      gg.addColorStop(0, rgba(0));
+      gg.addColorStop(.5, rgba(Math.max(.03, a2)));
+      gg.addColorStop(1, rgba(0));
+      hiG.fillStyle = gg;
+      hiG.fillRect(w * .12, y0 - 26, w * .76, 52);
+      /* 带上几粒灯点(光层的「内容」示意) */
+      for (let d2 = 0; d2 < 5; d2++) {
+        const px = w * (.16 + d2 * .17), py = y0 + Math.sin(ph + d2 * 1.7) * 6;
+        const rr = 4.5;
+        const rg = hiG.createRadialGradient(px, py, 0, px, py, rr * 2.2);
+        rg.addColorStop(0, rgba(.55));
+        rg.addColorStop(.4, rgba(.16));
+        rg.addColorStop(1, rgba(0));
+        hiG.fillStyle = rg;
+        hiG.fillRect(px - rr * 2.2, py - rr * 2.2, rr * 4.4, rr * 4.4);
+      }
+    }
+    this.__drawn = true;
+  };
+  f.__hiExtract = () => hiCv;
+  return f;
+}
 function stubFace(id, name) {
   const paper = document.createElement('canvas'); paper.width = 512; paper.height = 512;
   const g = paper.getContext('2d');
@@ -1469,9 +1519,10 @@ const FaceContractWall = (() => {
     __hiExtract: () => hiExtract()
   };
 })();
-const FaceHoloScreen   = stubFace('holo-screen',   '全息屏');
+const EMIS_TEST = qs.has('emis');   /* 10-19 测试光纹开关(?emis=1): 只影响测试面 */
+const FaceHoloScreen   = EMIS_TEST ? emisTestFace('holo-screen', '灯语壁', [230, 192, 123]) : stubFace('holo-screen', '全息屏');
 const FaceAlmanacRack  = stubFace('almanac-rack',  '物候架');
-const FaceFireflyLane  = stubFace('firefly-lane',  '萤火巷');
+const FaceFireflyLane  = EMIS_TEST ? emisTestFace('firefly-lane', '萤火巷', [176, 205, 185]) : stubFace('firefly-lane', '萤火巷');
 const FaceTimeSea      = stubFace('time-sea',      '时间海');
 const FaceBase         = stubFace('base',          '预留');
 
