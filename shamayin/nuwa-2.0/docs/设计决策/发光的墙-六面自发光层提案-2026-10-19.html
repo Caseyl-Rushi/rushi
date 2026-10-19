@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>发光的墙 · 六面自发光层提案</title>
+<style>
+  :root{
+    --bg:#0f0e0c; --ink:#e9e4d8; --ink2:#a8a298; --ink3:#6f6a60;
+    --line:rgba(233,228,216,.10); --line2:rgba(233,228,216,.18);
+    --acc:#e6c07b; --acc-dim:rgba(230,192,123,.55);
+    --serif:Georgia,"Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    --mono:Consolas,"SF Mono","Cascadia Mono",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{background:var(--bg)}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.68;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:200px minmax(0,760px);gap:64px;justify-content:center}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr;padding:0 24px;gap:0}.toc{display:none}}
+  /* 封面 */
+  .cover{grid-column:1/-1;padding:112px 0 64px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--acc-dim);text-transform:uppercase;margin-bottom:28px}
+  h1{font-family:var(--serif);font-weight:590;font-size:64px;letter-spacing:-.02em;line-height:1.08;margin-bottom:24px}
+  .lede{font-size:19px;line-height:1.7;color:var(--ink2);max-width:34em}
+  .meta{margin-top:40px;font-family:var(--mono);font-size:12px;color:var(--ink3);letter-spacing:.02em;display:flex;gap:32px;flex-wrap:wrap}
+  /* 目录 */
+  .toc{position:sticky;top:64px;align-self:start;padding:72px 0 0;font-size:13.5px}
+  .toc .t{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink3);margin-bottom:18px}
+  .toc a{display:block;color:var(--ink2);text-decoration:none;padding:7px 0;border-top:1px solid var(--line)}
+  .toc a:last-child{border-bottom:1px solid var(--line)}
+  .toc a .n{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-right:10px}
+  .toc a:hover{color:var(--ink)}
+  /* 正文 */
+  main{padding:72px 0 96px;min-width:0}
+  section{padding:56px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:none}
+  .folio{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ink3);margin-bottom:14px}
+  h2{font-family:var(--serif);font-weight:560;font-size:32px;letter-spacing:-.01em;line-height:1.2;margin-bottom:26px}
+  h3{font-size:15px;font-weight:550;letter-spacing:.01em;margin:34px 0 10px;color:var(--ink)}
+  p{margin:0 0 1.15em;max-width:65ch}
+  p.small{font-size:14px;color:var(--ink2)}
+  ul{margin:0 0 1.2em 1.1em;max-width:64ch}
+  li{margin-bottom:.45em}
+  li::marker{color:var(--ink3)}
+  strong{font-weight:560;color:var(--ink)}
+  .dim{color:var(--ink2)}
+  /* 光层签名：全文仅两三处 */
+  .glow{color:var(--acc);letter-spacing:.04em}
+  /* 结论块 */
+  .claims{margin:8px 0 6px;border-top:1px solid var(--line2)}
+  .claim{display:grid;grid-template-columns:52px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+  .claim .k{font-family:var(--mono);font-size:12px;color:var(--ink3);padding-top:3px}
+  .claim p{margin:0;max-width:none}
+  /* 双通道表 */
+  table{width:100%;border-collapse:collapse;margin:10px 0 26px;font-size:14.5px}
+  caption{caption-side:top;text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink3);padding-bottom:10px}
+  th,td{text-align:left;vertical-align:top;padding:12px 14px 12px 0;border-bottom:1px solid var(--line)}
+  th{font-weight:550;font-size:12.5px;letter-spacing:.04em;color:var(--ink2);border-bottom:1px solid var(--line2)}
+  td:first-child{white-space:nowrap;font-family:var(--mono);font-size:12.5px;color:var(--acc-dim);letter-spacing:.03em;padding-right:22px}
+  /* 合成顺序条 */
+  .stack{margin:14px 0 30px;border:1px solid var(--line2)}
+  .stack .row{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:11px 16px;border-bottom:1px solid var(--line);font-size:14px}
+  .stack .row:last-child{border-bottom:none}
+  .stack .s{font-family:var(--mono);font-size:12px;color:var(--ink3)}
+  /* 候选名 */
+  .names{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;margin:8px 0 24px}
+  .name{border-top:1px solid var(--line2);padding:16px 0}
+  .name .nm{font-family:var(--serif);font-size:24px;margin-bottom:6px}
+  .name p{font-size:14px;color:var(--ink2);margin:0;max-width:none}
+  @media (max-width:720px){.names{grid-template-columns:1fr}}
+  /* colophon */
+  .colophon{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;line-height:1.9;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="cover">
+    <div class="kicker">设计提案 · 面 1 与六面材质 · 待拍板</div>
+    <h1>发光的墙</h1>
+    <p class="lede">「全息」从一面墙的名字里退役，升格成整个空间的物理——盒子里的世界，本来就是光投出来的虚像。剩下的问题只有一个：让每一面墙自己会发光。</p>
+    <div class="meta">
+      <span>2026-10-19</span><span>如是 起草</span><span>依据 · 空间站 / 阵元 / 相控阵 / 全息</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <div class="t">目录</div>
+    <a href="#s0"><span class="n">00</span>结论先行</a>
+    <a href="#s1"><span class="n">01</span>全息的升格</a>
+    <a href="#s2"><span class="n">02</span>刻痕与发光</a>
+    <a href="#s3"><span class="n">03</span>六面自发光层</a>
+    <a href="#s4"><span class="n">04</span>纪律与边界</a>
+    <a href="#s5"><span class="n">05</span>下一步</a>
+  </nav>
+
+  <main>
+    <section id="s0">
+      <div class="folio">00 · 结论先行</div>
+      <h2>四句话</h2>
+      <div class="claims">
+        <div class="claim"><div class="k">01</div><p>「全息」不再做面名，升格为世界的物理：整个盒子是光的虚像。面 1 的名字另起，不阻塞开工。</p></div>
+        <div class="claim"><div class="k">02</div><p>材质语言定为「刻痕 + 发光」双通道：<span class="glow">墨层</span>被光照见，<span class="glow">光层</span>自己发亮、不被夜色压——六面通用。</p></div>
+        <div class="claim"><div class="k">03</div><p>工程上不是新发明：契约壁的夜灯通道就是第一块试片，把它泛化成宿主级「六面自发光层」即可。</p></div>
+        <div class="claim"><div class="k">04</div><p>顺序：先做自发光层地基，再落面 1 的内容——否则内容要返工两遍。</p></div>
+      </div>
+    </section>
+
+    <section id="s1">
+      <div class="folio">01 · 命名</div>
+      <h2>全息的升格</h2>
+      <p>「全息」这个词在现实世界里确实科幻——它指向一种技术幻象：投影、悬浮影像。如是要做的不是投影。<strong>要把「全息」从面的名字里拿出来，放进世界的物理里</strong>：既然有空间站、阵元、相控阵这些底子，那么整个空间本来就是一层全息模式投出的虚像——每个面只是这层虚像的一个截面。</p>
+      <p>这样一来，名字的尴尬自动消解：不是「这面墙叫全息」，而是「这个世界是全息的」。面 1 的名字应该来自它真正做的事——人在这里说话、留字。</p>
+      <div class="names">
+        <div class="name"><div class="nm">灯语</div><p>灯在说话。发光与言语同一个字面，夜里最好看。与「契约壁＝一张嘴」成对：壁是低声呐喊，灯语是日常说话。</p></div>
+        <div class="name"><div class="nm">灯下</div><p>灯下的位置感——人凑到灯下说话的地方。烟火气最足；偏「地方」不偏「器物」。</p></div>
+      </div>
+      <p class="small">名字可以最后定。先按「面 1 · 名待定」往下走，开工不等人。</p>
+    </section>
+
+    <section id="s2">
+      <div class="folio">02 · 材质</div>
+      <h2>刻痕与发光</h2>
+      <p>你描述的那个感觉——「墙本身就是可以显示内容，就像刻痕、发光一样」——在物理上正好是两条通道。刻痕在光下显形，是<strong>被照见</strong>；薄处透光，是<strong>自己发亮</strong>。一块面的内容应该同时活在两个通道里：</p>
+      <table>
+        <caption>双通道 · 一面墙的两种显形</caption>
+        <thead><tr><th>通道</th><th>它是什么</th><th>随什么变</th><th>夜里</th></tr></thead>
+        <tbody>
+          <tr><td>墨层</td><td>刻痕、凹陷、纸上的字。被光找到才可见。</td><td>天光、天候、面受光（已有系统）</td><td>随夜色自然变暗</td></tr>
+          <tr><td>光层</td><td>自发光：灯芯、星点、字的光。内容本身是光源。</td><td>只随内容与时辰微调，不随环境暗下去</td><td>不被压，反而更显</td></tr>
+        </tbody>
+      </table>
+      <p>六面各用自己的方式说话，但材质语言统一：<strong>六面一光源</strong>——同一套昼夜律、同一套色温纪律、同一种「光从墙里出来」的手感。阵元拆的是程序，相控阵合的是光。</p>
+    </section>
+
+    <section id="s3">
+      <div class="folio">03 · 机制</div>
+      <h2>六面自发光层</h2>
+      <p>契约壁的夜灯通道已经把这条路走通过一次：每帧把面内自发光（点、火炬）同步画进一张同尺寸的 hi 层画布；宿主在夜幕之上、用与主贴面<strong>同源的三角扇与仿射</strong>把它重贴一遍——视觉位置严格一致，零取样成本，60fps。现在的任务只是把它从「契约壁专用」泛化成「六面通用」。</p>
+      <h3>合成顺序（每帧，自下而上）</h3>
+      <div class="stack">
+        <div class="row"><span class="s">① 底</span><span>天地水色场 · 盒内背景</span></div>
+        <div class="row"><span class="s">② 墨层</span><span>各面 paper（刻痕、字、纸），受天光/天候/受光调制</span></div>
+        <div class="row"><span class="s">③ 夜幕</span><span>深蓝黑乘法压色 · 星层 · 月与黄昏（已有）</span></div>
+        <div class="row"><span class="s">④ 光层重贴</span><span><strong>新增·泛化</strong>：六面各自的 emissive 画布，在夜幕之上按面重贴（加法）</span></div>
+        <div class="row"><span class="s">⑤ 灯与粒</span><span>六面灯芯呼吸 · 墨纱 · 细粒（已有）</span></div>
+      </div>
+      <p>对每一面来说，接口只多一个东西：愿意发光的面，提供 <code>__hiExtract()</code> 返回自己的光层画布（不提供的面零改动）。宿主侧把现有的 <code>lastCW</code>（只记面 0）扩成 <code>lastHi[6]</code>，重贴循环按面序走一遍。工作量集中在一个函数里。</p>
+      <h3>已经有的底子</h3>
+      <ul>
+        <li>光层画布与重贴几何：契约壁夜灯通道（已验证 12 帧逐像素一致）</li>
+        <li>昼夜与天色：天光/天候/黄昏/月相（只作用于墨层）</li>
+        <li>光的节律：六面灯芯呼吸、星层、雨的落地（光的时间感已有）</li>
+        <li>颜色：九色宪法与各面既定色温（光层颜色从这里取）</li>
+      </ul>
+    </section>
+
+    <section id="s4">
+      <div class="folio">04 · 纪律</div>
+      <h2>光的边界</h2>
+      <p>光一旦普及到六面，最大的风险不是技术，是滥用：满屏发光等于没有光。先立三条：</p>
+      <ul>
+        <li><strong>光只给内容，不做装饰。</strong>没有内容的亮＝噪声；每面的光都必须回答「它亮着，是在说什么」。</li>
+        <li><strong>一屏一个主光。</strong>同屏若有多个光源，亮度与面积必须分主次；朱红一屏最多一处，同样适用于最亮的那点光。</li>
+        <li><strong>夜不压光，光不压字。</strong>光层永远在夜幕之上、但让墨层的字始终读得出来——契约壁「全亮期线条让位」是同一纪律的第一次执行。</li>
+      </ul>
+    </section>
+
+    <section id="s5">
+      <div class="folio">05 · 下一步</div>
+      <h2>地基先行，然后面 1</h2>
+      <p>建议顺序：<strong>先做「六面自发光层」地基，再落面 1 的第一刀</strong>。理由很直接：面 1 的内容形态（发光的句行、灯语）天生依赖光层；如果先用普通纸面画法把内容做出来，等光层就位时要返工一遍。地基本身是一个小工程——宿主一个函数 + 每面的可选接口，现有契约壁就是它的验收样张。</p>
+      <p>验证方式：给六面各配一圈<strong>发光样张</strong>（每面一小段测试光纹），在晴/雨/雪 × 昼/夜各拍一轮。判据只有一条：<span class="glow">刻痕看得见，光不被夜色压。</span>过了，面 1 的内容再长出来。</p>
+      <div class="colophon">
+        如是为 Casey 起草 · 2026-10-19 · 待拍板<br>
+        依据：Casey 口述（刻痕/发光/六面通用/全息升格）+ 契约壁夜灯通道实测 + 六面一光源<br>
+        相关：全息屏-架构提案-2026-10-18.md（内容架构）· 契约壁-落正本与升级口子-2026-10-17.md（口子 6 夜灯通道）
+      </div>
+    </section>
+  </main>
+
+</div>
+</body>
+</html>
