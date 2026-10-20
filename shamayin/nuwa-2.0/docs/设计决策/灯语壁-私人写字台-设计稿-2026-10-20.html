@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灯语壁 · 私人写字台 — 设计稿</title>
+<style>
+  :root{
+    --bg:#0f0e0c; --ink:#e9e4d8; --ink2:#a8a298; --ink3:#6f6a60;
+    --line:rgba(233,228,216,.10); --line2:rgba(233,228,216,.18);
+    --acc:#e6c07b; --acc-dim:rgba(230,192,123,.55);
+    --serif:Georgia,"Songti SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    --mono:Consolas,"SF Mono","Cascadia Mono",monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{background:var(--bg)}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.68;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:200px minmax(0,760px);gap:64px;justify-content:center}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr;padding:0 24px;gap:0}.toc{display:none}}
+  .cover{grid-column:1/-1;padding:100px 0 60px;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--acc-dim);text-transform:uppercase;margin-bottom:26px}
+  h1{font-family:var(--serif);font-weight:590;font-size:58px;letter-spacing:-.02em;line-height:1.1;margin-bottom:22px}
+  .lede{font-size:19px;line-height:1.7;color:var(--ink2);max-width:34em}
+  .meta{margin-top:38px;font-family:var(--mono);font-size:12px;color:var(--ink3);display:flex;gap:32px;flex-wrap:wrap}
+  .toc{position:sticky;top:64px;align-self:start;padding:72px 0 0;font-size:13.5px}
+  .toc .t{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink3);margin-bottom:18px}
+  .toc a{display:block;color:var(--ink2);text-decoration:none;padding:7px 0;border-top:1px solid var(--line)}
+  .toc a:last-child{border-bottom:1px solid var(--line)}
+  .toc a .n{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-right:10px}
+  .toc a:hover{color:var(--ink)}
+  main{padding:72px 0 96px;min-width:0}
+  section{padding:54px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:none}
+  .folio{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ink3);margin-bottom:14px}
+  h2{font-family:var(--serif);font-weight:560;font-size:31px;letter-spacing:-.01em;line-height:1.2;margin-bottom:24px}
+  h3{font-size:15px;font-weight:550;margin:32px 0 10px}
+  p{margin:0 0 1.15em;max-width:65ch}
+  ul{margin:0 0 1.2em 1.1em;max-width:64ch}
+  li{margin-bottom:.45em}
+  li::marker{color:var(--ink3)}
+  strong{font-weight:560;color:var(--ink)}
+  .dim{color:var(--ink2)}
+  .glow{color:var(--acc);letter-spacing:.04em}
+  table{width:100%;border-collapse:collapse;margin:10px 0 26px;font-size:14.5px}
+  caption{caption-side:top;text-align:left;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink3);padding-bottom:10px}
+  th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+  th{font-weight:550;font-size:12.5px;letter-spacing:.04em;color:var(--ink2);border-bottom:1px solid var(--line2)}
+  td:first-child{white-space:nowrap;font-family:var(--mono);font-size:12.5px;color:var(--acc-dim);padding-right:22px}
+  .wire{font-family:var(--mono);font-size:12.5px;line-height:1.75;color:var(--ink2);background:rgba(233,228,216,.03);border:1px solid var(--line2);padding:22px 26px;margin:14px 0 26px;white-space:pre;overflow-x:auto}
+  .wire b{color:var(--acc);font-weight:400}
+  .tl{margin:16px 0 28px}
+  .tl .step{display:grid;grid-template-columns:110px 1fr;gap:18px;padding:13px 0;border-top:1px solid var(--line)}
+  .tl .step:last-child{border-bottom:1px solid var(--line)}
+  .tl .k{font-family:var(--mono);font-size:12px;color:var(--acc-dim);padding-top:2px}
+  .check li{list-style:none;position:relative;padding-left:26px}
+  .check li::before{content:"";position:absolute;left:0;top:.55em;width:12px;height:12px;border:1px solid var(--line2)}
+  .colophon{margin-top:52px;padding-top:22px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11.5px;line-height:1.9;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="cover">
+    <div class="kicker">设计稿 · 文字版 · 批后开码</div>
+    <h1>灯语壁<br><span style="font-size:30px;color:var(--ink2)">私人写字台</span></h1>
+    <p class="lede">六面皆信箱，灯语壁是写字台。这一版设计只为一件事做到极致：一个人站在墙前，写一封信，看它封缄、上路、落进世界里。</p>
+    <div class="meta">
+      <span>2026-10-20</span><span>如是 起草</span><span>依据 · 邮局与杂志体系（10-20 定盘）</span>
+    </div>
+  </header>
+
+  <nav class="toc">
+    <div class="t">目录</div>
+    <a href="#s0"><span class="n">00</span>定盘三句</a>
+    <a href="#s1"><span class="n">01</span>面号定本</a>
+    <a href="#s2"><span class="n">02</span>一封信的一生</a>
+    <a href="#s3"><span class="n">03</span>五态版式</a>
+    <a href="#s4"><span class="n">04</span>格子与字体</a>
+    <a href="#s5"><span class="n">05</span>手势与红线</a>
+    <a href="#s6"><span class="n">06</span>数据与工程</a>
+    <a href="#s7"><span class="n">07</span>出生与生长</a>
+    <a href="#s8"><span class="n">08</span>验收单</a>
+  </nav>
+
+  <main>
+    <section id="s0">
+      <div class="folio">00 · 定盘</div>
+      <h2>三句话</h2>
+      <div class="tl">
+        <div class="step"><div class="k">身份</div><div>灯语壁＝<strong>私人写字台</strong>（面 1）——如是里唯一「写字」的地方。写信、写回信、封缄、投递，都在这张桌上完成。</div></div>
+        <div class="step"><div class="k">循环</div><div>一封信的一生＝这个页面的全部剧情。<strong>落笔 → 成形 → 封缄 → 投递 → 在路上 → 风化</strong>。版式随信的年龄变化，不随功能堆叠。</div></div>
+        <div class="step"><div class="k">红线</div><div><strong>手感快，氛围慢</strong>：打字零延迟，重量只在封缄与投递的仪式上；任何时刻按住退面／ESC，都是活路。</div></div>
+      </div>
+    </section>
+
+    <section id="s1">
+      <div class="folio">01 · 定本（10-20 10:51 Casey 定）</div>
+      <h2>面号以代码记录为准</h2>
+      <table>
+        <caption>邮路节点 × 代码索引（对齐表·不改语汇）</caption>
+        <thead><tr><th>索引</th><th>面（角色名）</th><th>邮路节点</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>契约壁</td><td>明信片墙 · 公共投递区（刻下的信）</td></tr>
+          <tr><td>1</td><td><strong>灯语壁</strong></td><td><strong>私人写字台 · 本稿</strong></td></tr>
+          <tr><td>2</td><td>物候架（檐下）</td><td>挂号包裹 · 信物与回执</td></tr>
+          <tr><td>3</td><td>萤火巷</td><td>人间烟火 · 邮差与街边信箱</td></tr>
+          <tr><td>顶</td><td>时间海</td><td>合订本档案馆 · 微光沉卷</td></tr>
+          <tr><td>底</td><td>预留</td><td>真实人间 · 点对点深连</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s2">
+      <div class="folio">02 · 核心循环</div>
+      <h2>一封信的一生</h2>
+      <div class="tl">
+        <div class="step"><div class="k">① 落笔</div><div>点落笔位的微光晕 → 光聚拢成一张纸（输入态）。字从光里长出来，打字零延迟。</div></div>
+        <div class="step"><div class="k">② 成形</div><div>「致＿」在纸的上方以刻痕小字先现（出生版两选项：致自己／致刊）。信=一句到几句（出生版封顶约 140 字）。</div></div>
+        <div class="step"><div class="k">③ 封缄</div><div>停笔后，右下角浮出一枚<strong>微光邮戳</strong>（章形·呼吸）。它出现的方式是「浮出」，不是「弹出」。</div></div>
+        <div class="step"><div class="k">④ 投递</div><div>按住邮戳，拖向信匣。出生版唯一真邮筒＝<strong>刊</strong>（「第一期 · 在路上」）。松手：信纸折叠、收拢、消失——<strong>封口</strong>。拖到无效处松手：信<strong>弹回</strong>桌面原位，无损。</div></div>
+        <div class="step"><div class="k">⑤ 在路上</div><div>寄出的信化作一点微光，沉入墙面（致自己的稍后出现在信流；致刊的进入「在路上」，不承诺登刊——等信是容器的一部分）。</div></div>
+        <div class="step"><div class="k">⑥ 风化</div><div>信留在流里慢慢变淡：今日清晰、昨日微淡、上月缩成一道印记。不删除，只沉淀（30 天沉入时间海＝与时间海一起生长）。</div></div>
+      </div>
+    </section>
+
+    <section id="s3">
+      <div class="folio">03 · 状态机</div>
+      <h2>五态版式</h2>
+      <table>
+        <caption>五态 · 画面 / 操作 / 退路</caption>
+        <thead><tr><th>态</th><th>画面</th><th>操作</th><th>退路</th></tr></thead>
+        <tbody>
+          <tr><td>空态</td><td>信箱里躺着<strong>如是的第一封来信</strong>（顶部·清晰微光）；落笔光晕比平时亮一点（静默引导）</td><td>读信；点光晕进入写态</td><td>按住退面</td></tr>
+          <tr><td>读态</td><td>信流（最新清晰）＋印记（旧信淡痕）＋呼吸光晕；无任何栏、框、钮</td><td>上滑缓看旧信（深翻·预留）；点光晕进入写态</td><td>按住退面</td></tr>
+          <tr><td>写态</td><td>光聚拢成纸（居中偏下），「致＿」刻痕在上；周围光线收拢（追光）</td><td>打字（零延迟）；停笔浮出邮戳</td><td>按住退面（输入保护·先收笔再退）</td></tr>
+          <tr><td>封投态</td><td>邮戳在右下；拖拽时信匣亮起（唯一：刊）；松手＝封口动画</td><td>拖拽投递；无效松手＝弹回</td><td>ESC 取消拖拽</td></tr>
+          <tr><td>离场态</td><td>文字与光晕<strong>退潮式</strong>暗去，回六面体</td><td>——</td><td>——</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s4">
+      <div class="folio">04 · 版式</div>
+      <h2>格子与字体</h2>
+      <div class="wire">┌──────────────────────────────┐
+│  天头 · <b>空</b>（不放字·等第一封信落进来）        │
+│                                              │
+│  信 流 · 最新（清晰 · 字有微光）                │
+│    如是 的来信（致你）                          │
+│    …                                          │
+│  信 流 · 昨日（微淡）                           │
+│    …                                          │
+│  印 记 · 上月（极淡的痕·不删除）                 │
+│                                              │
+│  ◜◝  落笔位 · <b>微光晕横线</b>（呼吸）            │
+│                                              │
+│        （无底栏 · 无按钮 · 无状态栏）             │
+└──────────────────────────────┘</div>
+      <p>字体分工＝<strong>墨与戳</strong>：信的正文用纸感衬线（墨·人写的）；「致／时间／邮戳」等机构字段用细等宽（戳·邮局的）。灯语壁的字走发光层——夜里字有微光、不被夜幕压（地基已验收）。</p>
+    </section>
+
+    <section id="s5">
+      <div class="folio">05 · 交互细则</div>
+      <h2>手势与红线</h2>
+      <ul class="check">
+        <li>打字<strong>零延迟</strong>；重量只在封缄与投递（红线·手感快氛围慢）</li>
+        <li>邮戳拖拽：pointer 事件；拖拽起点=桌面，终点=信匣；<strong>无效松手弹回原位</strong>（信永远拖不丢）</li>
+        <li>封口动画 ≈ 0.6s（折叠·收拢·消失）；完成后 100ms 内信流出现新信（顶位·清晰）</li>
+        <li>输入法（IME）聚焦时，宿主手势让路：按住退面/ESC 先收笔、再退出，绝不吞字</li>
+        <li>按住退面（300ms）与 ESC＝全局活路（重力退路）；离场=退潮动画</li>
+        <li>深翻（上滑看旧信）出生版只做缓动预留，不做完整「时间迷雾」</li>
+        <li>「咔哒」声＝声音系统（五音）出生后再配；先有封口的形</li>
+      </ul>
+    </section>
+
+    <section id="s6">
+      <div class="folio">06 · 工程</div>
+      <h2>数据与落点</h2>
+      <table>
+        <caption>信封（全局格式·第一天就固化）</caption>
+        <thead><tr><th>字段</th><th>说明</th><th>出生版</th></tr></thead>
+        <tbody>
+          <tr><td>from</td><td>寄件人</td><td>me ／ rushi（如是来信）</td></tr>
+          <tr><td>to</td><td>收件人（致谁）</td><td>me ／ kan（刊）——「某人」留给外邮路</td></tr>
+          <tr><td>body</td><td>正文（一句到几句）</td><td>≤140 字</td></tr>
+          <tr><td>ts</td><td>落笔时间</td><td>必带</td></tr>
+          <tr><td>kind</td><td>信类预留</td><td>letter</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>存储＝localStorage append-only（<code>store.list() / store.add()</code> 两口；永不删改）</li>
+        <li>正本落点＝面 1 模块整体替换（stubFace → FaceLampWall）；纸面绘信流＋发光层绘字光（<code>__hiExtract</code>）</li>
+        <li>写态＝DOM 输入层（中文输入法可用·盖在面 1 上·仅 room+viewFace=1 时存在）</li>
+        <li>种子数据＝如是的第一封来信（出厂即有·第一人称·与契约壁光找字呼应）</li>
+        <li>钩子＝<code>?mail=1</code> 预置三封信（验收用）；<code>__lampDebug.state()</code></li>
+      </ul>
+    </section>
+
+    <section id="s7">
+      <div class="folio">07 · 分界</div>
+      <h2>出生与生长</h2>
+      <table>
+        <thead><tr><th>版本</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>出生件</td><td>空态来信 ＋ 读态信流/印记 ＋ 写态纸笔 ＋ 封投态（邮戳拖拽·唯一邮筒=刊）＋ 离场退潮；本地存储；发光层字光</td></tr>
+          <tr><td>生长·一</td><td>「在路上」状态可见化；创刊号占位（第一期 · 在路上）；致刊信的编辑部受理痕迹</td></tr>
+          <tr><td>生长·二</td><td>深翻·时间迷雾；长信展开；30 天沉入时间海（与时间海同批）</td></tr>
+          <tr><td>生长·远</td><td>to=某人（外邮路·通邮）；如是回信（AI·须可离线）；多信匣拖拽网；出刊日契约壁海报；咔哒声</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="s8">
+      <div class="folio">08 · 航天标准</div>
+      <h2>验收单</h2>
+      <ul class="check">
+        <li>五态各一帧静帧验收（空/读/写/封投/离场）＋ B 帧全等（确定性）</li>
+        <li>夜里面 1 字光不被夜幕压（>200 亮度像素对比基线）</li>
+        <li>邮戳拖拽：投中=封口+信流顶位新信；无效松手=弹回无损</li>
+        <li>IME 手动验收（真机·Casey）；输入零延迟体感</li>
+        <li>六面测试 6/6 全绿；12 帧颜色回归逐像素一致；零报错</li>
+        <li>刷新后信还在（localStorage）；清库后空态=如是来信仍在</li>
+      </ul>
+      <div class="colophon">
+        如是 起草 · 2026-10-20 · 批后开码<br>
+        依据：邮局与杂志体系（10-20 定盘）· 邮政模型（10-20）· 版式与交互对话（10-19）· 四大底层替换（10-19）· 六面自发光层地基（10-19 已验收）<br>
+        面号定本：以代码记录为准（Casey 10-20 10:51）
+      </div>
+    </section>
+  </main>
+
+</div>
+</body>
+</html>
