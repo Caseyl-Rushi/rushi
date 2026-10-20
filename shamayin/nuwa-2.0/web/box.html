@@ -1709,6 +1709,8 @@ const FaceLampWall = (function () {
   function closeWrite() {
     wrap.classList.remove('on', 'posting');
     envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
+    boxEl.classList.remove('hot');
+    dragging = false;   /* 10-20 外审②修复: 强制清拖拽态——否则 ESC/退面后残留, pointerup 可能重复投递 */
     clearTimeout(sealTimer); seal.classList.remove('on');
     state = 'read';
   }
@@ -1716,6 +1718,8 @@ const FaceLampWall = (function () {
     draft.body = ''; ta.value = '';
     wrap.classList.remove('on', 'posting');
     envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
+    boxEl.classList.remove('hot');
+    dragging = false;   /* 10-20 外审②修复: 同上 */
     seal.classList.remove('on');
     state = 'read';
   }
