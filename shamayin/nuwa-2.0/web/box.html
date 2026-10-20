@@ -1520,7 +1520,353 @@ const FaceContractWall = (() => {
   };
 })();
 const EMIS_TEST = qs.has('emis');   /* 10-19 测试光纹开关(?emis=1): 只影响测试面 */
-const FaceHoloScreen   = EMIS_TEST ? emisTestFace('holo-screen', '灯语壁', [230, 192, 123]) : stubFace('holo-screen', '全息屏');
+
+/* face:lamp-wall —— 灯语壁 v1（私人写字台）2026-10-20
+   机理: 一封信的一生——落笔→成形→封缄→投递→在路上→风化（邮局与杂志体系·面1=写字台）
+   层: 墨层(纸面信流·风化变淡) + 光层(hi·字光夜不压) + DOM写态层(输入零延迟·IME)
+   红线: 手感快氛围慢——打字零延迟; 重量只在封缄与投递 */
+const FaceLampWall = (function () {
+  const id = 'lamp-wall', name = '灯语壁';
+  const PW = 512, PH = 512;
+  const paper = document.createElement('canvas'); paper.width = PW; paper.height = PH;
+  const g = paper.getContext('2d');
+  const hiCv = document.createElement('canvas'); hiCv.width = PW; hiCv.height = PH;
+  const hiG = hiCv.getContext('2d');
+
+  /* ── 存储层: append-only 信箱（永不删改·本地） ── */
+  const LS_KEY = 'rushi.lamp.mail.v1';
+  /* 如是的第一封来信（出厂种子·空库固化; 与契约壁光找字呼应——如是先说话的第二个开口） */
+  const SEED = [{ from: 'rushi', to: 'me', body: '你来啦。\n这面墙是你的写字台。想说什么，写下它，盖上印，寄出去——剩下的，交给路上。', ts: 1760918400000, kind: 'letter' }];
+  function loadAll() {
+    if (typeof qs !== 'undefined' && qs.has('mail')) return [
+      SEED[0],
+      { from: 'me', to: 'kan', body: '灯亮的时候，字就在墙里走着。', ts: 1760918500000, kind: 'letter' },
+      { from: 'me', to: 'me', body: '今天的风比昨天软。', ts: 1760832000000, kind: 'letter' },
+      { from: 'me', to: 'me', body: '把一件事做完，比想十件事安稳。', ts: 1760572800000, kind: 'letter' }
+    ];
+    try { const a = JSON.parse(localStorage.getItem(LS_KEY)); if (Array.isArray(a) && a.length) return a; } catch (e) {}
+    return SEED.slice();
+  }
+  let mail;
+  if (typeof qs !== 'undefined' && qs.has('lampFresh')) { try { localStorage.removeItem(LS_KEY); } catch (e) {} }
+  mail = loadAll();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(mail)); } catch (e) {}
+  const store = {
+    list() { return mail; },
+    add(letter) { mail.push(letter); try { localStorage.setItem(LS_KEY, JSON.stringify(mail)); } catch (e) {} }
+  };
+
+  /* ── 状态机: read(读态) / write(写态) / post(封投态) ── */
+  let state = 'read';
+  const draft = { to: 'me', body: '' };      /* 草稿常驻内存——收笔不丢字 */
+  let postedAt = -1e18;                       /* 「信在路上」刻痕时刻(env.t) */
+  let sinkAt = -1e18, sinkTo = '';            /* 沉入动画(致自己的信) */
+
+  /* ── DOM 写态层(样式+骨架一次注入) ── */
+  const css = document.createElement('style');
+  css.textContent = [
+    '#lampWrite{position:fixed;inset:0;display:none;z-index:8;font-family:Georgia,\'Songti SC\',\'STSong\',\'SimSun\',serif}',
+    '#lampWrite.on{display:block}',
+    '.lamp-dim{position:absolute;inset:0;background:rgba(12,11,9,.30);opacity:0;transition:opacity .5s}',
+    '#lampWrite.on .lamp-dim{opacity:1}',
+    '.lamp-paper{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,88vw);max-height:72vh;overflow:hidden;background:rgba(252,249,240,.97);border-radius:3px;padding:32px 38px 34px;box-shadow:0 0 0 1px rgba(60,50,40,.10),0 22px 70px rgba(18,14,8,.26);transition:transform .55s cubic-bezier(.22,.68,.32,1),opacity .45s}',
+    '.lamp-to{font:11px/1 Consolas,monospace;letter-spacing:.32em;color:#8a8378;margin-bottom:15px;user-select:none}',
+    '.lamp-to b{font-weight:400;color:#555046;cursor:pointer;border-bottom:1px solid rgba(90,80,70,.4);padding-bottom:2px;margin-left:2px}',
+    '.lamp-ta{width:100%;min-height:132px;background:none;border:none;outline:none;resize:none;font:19px/1.92 inherit;color:#2c2822;caret-color:#a03c2e;display:block}',
+    '.lamp-ta::placeholder{color:#bcb5a6}',
+    '.lamp-hint{font:10px/1 Consolas,monospace;letter-spacing:.28em;color:#b3ac9e;margin-top:16px;user-select:none}',
+    '.lamp-seal{position:absolute;right:28px;bottom:-12px;width:26px;height:26px;border-radius:50%;background:#a03c2e;border:none;box-shadow:0 0 0 1px rgba(160,60,46,.4),0 0 16px rgba(160,60,46,.38);opacity:0;pointer-events:none;transition:opacity .6s;cursor:grab;padding:0}',
+    '.lamp-seal.on{opacity:1;pointer-events:auto}',
+    '.lamp-seal:active{cursor:grabbing}',
+    '#lampWrite.sealed .lamp-paper{transform:translate(-50%,-50%) scale(.9);opacity:0}',
+    '.lamp-env{position:fixed;width:46px;height:31px;background:rgba(250,246,236,.96);box-shadow:0 0 0 1px rgba(60,50,40,.20),0 5px 22px rgba(18,14,8,.32);display:none;z-index:9;border-radius:2px;pointer-events:none}',
+    '.lamp-env.on{display:block}',
+    '.lamp-env::after{content:\'\';position:absolute;left:50%;top:50%;width:30px;height:20px;transform:translate(-50%,-50%);border:1px solid rgba(120,60,46,.4);border-radius:1px}',
+    '.lamp-box{position:fixed;left:50%;top:24px;transform:translateX(-50%);width:200px;height:46px;display:flex;align-items:center;justify-content:center;font:11px/1 Consolas,monospace;letter-spacing:.3em;color:#8a8378;border:1px solid rgba(140,130,115,0);border-radius:3px;opacity:0;transition:opacity .4s,border-color .25s,background .25s,color .25s;pointer-events:none;z-index:8}',
+    '#lampWrite.posting .lamp-box{opacity:.92;border-color:rgba(140,130,115,.35);background:rgba(250,246,236,.05)}',
+    '#lampWrite.posting .lamp-box.hot{border-color:rgba(160,60,46,.6);color:#a03c2e;background:rgba(160,60,46,.06)}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  const wrap = document.createElement('div');
+  wrap.id = 'lampWrite';
+  wrap.innerHTML = '<div class="lamp-dim"></div>' +
+    '<div class="lamp-paper">' +
+    '<div class="lamp-to">致 <b>自己</b></div>' +
+    '<textarea class="lamp-ta" placeholder="" spellcheck="false"></textarea>' +
+    '<div class="lamp-hint">写完 · 按住印章投递</div>' +
+    '<button class="lamp-seal" aria-label="封缄投递"></button>' +
+    '</div>' +
+    '<div class="lamp-box">刊 · 第一期 在路上</div>';
+  const envEl = document.createElement('div');
+  envEl.className = 'lamp-env';
+  document.body.appendChild(wrap);
+  document.body.appendChild(envEl);
+  const ta = wrap.querySelector('.lamp-ta');
+  const toB = wrap.querySelector('.lamp-to b');
+  const seal = wrap.querySelector('.lamp-seal');
+  const boxEl = wrap.querySelector('.lamp-box');
+  const dimEl = wrap.querySelector('.lamp-dim');
+
+  function toName(t) { return t === 'kan' ? '刊' : t === 'rushi' ? '如是' : '自己'; }
+  function refreshTo() { toB.textContent = toName(draft.to); }
+  toB.addEventListener('click', () => { draft.to = draft.to === 'me' ? 'kan' : 'me'; refreshTo(); });   /* 致＿两选项·「某人」留给外邮路 */
+  refreshTo();
+
+  /* 停笔 1.2s → 邮戳浮现（重量只在封缄·不在输入） */
+  let sealTimer = null;
+  ta.addEventListener('input', () => {
+    draft.body = ta.value;
+    seal.classList.remove('on');
+    clearTimeout(sealTimer);
+    if (draft.body.trim()) sealTimer = setTimeout(() => seal.classList.add('on'), 1200);
+  });
+  ta.addEventListener('blur', () => { if (draft.body.trim()) seal.classList.add('on'); });
+
+  /* 点纸外=收笔回读态（草稿保留·不丢字） */
+  dimEl.addEventListener('pointerdown', e => { e.stopPropagation(); closeWrite(); });
+
+  /* 印章: 按住 320ms 下按 → 封缄 */
+  let pressT = 0, pressTimer = null;
+  seal.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault();
+    pressT = performance.now();
+    seal.setPointerCapture && seal.setPointerCapture(e.pointerId);
+    pressTimer = setTimeout(() => sealLetter(), 320);
+  });
+  seal.addEventListener('pointerup', () => { clearTimeout(pressTimer); });
+
+  function sealLetter() {
+    if (!draft.body.trim()) return;
+    if (draft.to === 'me') {
+      /* 致自己: 直接封口沉入信流（无拖拽） */
+      wrap.classList.add('sealed');
+      setTimeout(() => {
+        store.add({ from: 'me', to: 'me', body: draft.body, ts: Date.now(), kind: 'letter' });
+        sinkAt = performance.now(); sinkTo = 'me';
+        resetWrite();
+      }, 520);
+    } else {
+      /* 致刊: 折信成封 → 拖拽投递（唯一真邮筒=刊） */
+      wrap.classList.add('sealed');
+      setTimeout(() => { wrap.classList.remove('sealed'); wrap.classList.add('posting'); state = 'post'; startEnvDrag(); }, 520);
+    }
+  }
+
+  /* 信封拖拽（拖拽起点=纸·终点=刊匣·无效松手弹回——信永远拖不丢） */
+  let dragging = false, ex = 0, ey = 0;
+  function startEnvDrag() {
+    const r = wrap.querySelector('.lamp-paper').getBoundingClientRect();
+    ex = r.left + r.width / 2; ey = r.top + r.height / 2;
+    envEl.style.left = (ex - 23) + 'px'; envEl.style.top = (ey - 15) + 'px';
+    envEl.classList.add('on');
+    dragging = true;
+  }
+  function envMove(x, y) {
+    if (!dragging) return;
+    ex = x; ey = y;
+    envEl.style.left = (x - 23) + 'px'; envEl.style.top = (y - 15) + 'px';
+    const b = boxEl.getBoundingClientRect();
+    const hot = x > b.left - 14 && x < b.right + 14 && y > b.top - 14 && y < b.bottom + 14;
+    boxEl.classList.toggle('hot', hot);
+  }
+  function envDrop() {
+    if (!dragging) return;
+    dragging = false;
+    const b = boxEl.getBoundingClientRect();
+    const hit = ex > b.left - 14 && ex < b.right + 14 && ey > b.top - 14 && ey < b.bottom + 14;
+    if (hit) {
+      envEl.style.transition = 'left .28s cubic-bezier(.3,.7,.4,1), top .28s cubic-bezier(.3,.7,.4,1), opacity .3s .18s';
+      envEl.style.left = (b.left + b.width / 2 - 23) + 'px'; envEl.style.top = (b.top + b.height / 2 - 15) + 'px';
+      envEl.style.opacity = '0';
+      setTimeout(() => {
+        store.add({ from: 'me', to: 'kan', body: draft.body, ts: Date.now(), kind: 'letter' });
+        sinkAt = performance.now(); sinkTo = 'kan';
+        postedAt = performance.now();
+        resetWrite();
+      }, 320);
+    } else {
+      /* 弹回: 信封飞回纸位·重新展开继续写 */
+      envEl.style.transition = 'left .38s cubic-bezier(.2,.8,.3,1), top .38s cubic-bezier(.2,.8,.3,1)';
+      const r = wrap.querySelector('.lamp-paper').getBoundingClientRect();
+      envEl.style.left = (r.left + r.width / 2 - 23) + 'px'; envEl.style.top = (r.top + r.height / 2 - 15) + 'px';
+      setTimeout(() => {
+        envEl.style.transition = ''; envEl.classList.remove('on');
+        wrap.classList.remove('posting'); state = 'write';
+      }, 400);
+    }
+  }
+  addEventListener('pointermove', e => envMove(e.clientX, e.clientY), { passive: true });
+  addEventListener('pointerup', envDrop);
+
+  function openWrite() {
+    state = 'write';
+    wrap.classList.add('on');
+    refreshTo();
+    setTimeout(() => ta.focus(), 60);
+  }
+  function closeWrite() {
+    wrap.classList.remove('on', 'posting');
+    envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
+    clearTimeout(sealTimer); seal.classList.remove('on');
+    state = 'read';
+  }
+  function resetWrite() {
+    draft.body = ''; ta.value = '';
+    wrap.classList.remove('on', 'posting');
+    envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
+    seal.classList.remove('on');
+    state = 'read';
+  }
+
+  /* ── 墨层+光层绘制 ── */
+  const INK = [44, 40, 34], INK2 = [92, 86, 76];
+  const SERIF = (px) => px + 'px Georgia,"Songti SC","STSong","SimSun",serif';
+  const MONO = (px) => px + 'px Consolas,"SF Mono",monospace';
+  function wrapText(c2, text, max) { const out = []; let line = ''; for (const ch of text) { if (ch === '\n') { out.push(line); line = ''; continue; } if ((line + ch).length > max) { out.push(line); line = ch; } else line += ch; } out.push(line); return out; }
+
+  function draw(g2, env) {
+    const t = (env && env.t) || 0;
+    const now = Date.now();
+    /* 底: 素纸微光案台（中央比四周亮一线·无框） */
+    g2.fillStyle = '#eceae2'; g2.fillRect(0, 0, PW, PH);
+    const cg = g2.createRadialGradient(PW / 2, PH * .42, 40, PW / 2, PH * .42, PW * .78);
+    cg.addColorStop(0, 'rgba(255,252,242,.5)'); cg.addColorStop(.6, 'rgba(255,252,242,.14)'); cg.addColorStop(1, 'rgba(236,234,226,0)');
+    g2.fillStyle = cg; g2.fillRect(0, 0, PW, PH);
+
+    /* 写态: 世界退潮（其余元素降下去·只剩你与纸——DOM 纸在上层） */
+    const tide = state === 'write' || state === 'post' ? .22 : 1;
+
+    /* 天头: 刊占位（第一期·在路上——极淡机构字） */
+    g2.globalAlpha = .5 * tide;
+    g2.font = MONO(9); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.fillStyle = 'rgba(138,131,120,.9)';
+    g2.fillText('刊 · 第 一 期 · 在 路 上', PW / 2, 30);
+    g2.globalAlpha = 1;
+
+    /* 信流: 最新在前·按时间风化（清晰→微淡→印记·不删除） */
+    const letters = mail.slice().reverse();
+    let y = 86;
+    const shown = [];
+    for (let i = 0; i < letters.length && shown.length < 6; i++) {
+      const L = letters[i];
+      const days = (now - L.ts) / 86400000;
+      const a = days < 3 ? 1 : days < 14 ? .58 : .3;
+      shown.push({ L: L, a: a, y: y });
+      y += 58;
+    }
+    /* 印记: 更旧的信缩成底部几道极淡横痕 */
+    const rest = letters.length - shown.length;
+    if (rest > 0) {
+      g2.globalAlpha = .16 * tide;
+      g2.strokeStyle = 'rgba(92,86,76,1)'; g2.lineWidth = 1;
+      for (let k = 0; k < Math.min(3, Math.ceil(rest / 3)); k++) {
+        g2.beginPath(); g2.moveTo(120, 396 + k * 9); g2.lineTo(392, 396 + k * 9); g2.stroke();
+      }
+      g2.globalAlpha = 1;
+    }
+    for (const s of shown) {
+      const L = s.L;
+      const isRushi = L.from === 'rushi';
+      const toTxt = isRushi ? '致你' : (L.to === 'kan' ? '致刊' : '致自己');
+      /* 致行（机构字·等宽极淡） */
+      g2.globalAlpha = .62 * s.a * tide;
+      g2.font = MONO(8.5); g2.textAlign = 'left';
+      g2.fillStyle = 'rgba(138,131,120,1)';
+      g2.fillText(toTxt, 86, s.y - 14);
+      g2.textAlign = 'right';
+      g2.fillText(new Date(L.ts).getMonth() + 1 + '月' + new Date(L.ts).getDate() + '日', 426, s.y - 14);
+      g2.globalAlpha = 1;
+      /* 正文（墨·衬线·首行缩进式排版·截断两行） */
+      const lines = wrapText(null, L.body, 17);
+      g2.globalAlpha = (isRushi ? .95 : .88) * s.a * tide;
+      g2.font = SERIF(14.5); g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
+      g2.fillStyle = 'rgba(' + INK.join(',') + ',1)';
+      let ly = s.y + 4;
+      for (let li = 0; li < Math.min(2, lines.length); li++) { g2.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 86, ly); ly += 21; }
+      g2.globalAlpha = 1;
+    }
+
+    /* 沉入动画: 刚寄出的信化作微光沉入墙内（「信在路上」） */
+    const sinkAge = performance.now() - sinkAt;
+    if (sinkTo && sinkAge < 2600) {
+      const k = sinkAge / 2600;
+      g2.globalAlpha = (1 - k) * .8;
+      g2.strokeStyle = 'rgba(200,176,130,1)'; g2.lineWidth = 1.2;
+      g2.beginPath(); g2.moveTo(PW / 2, 120 + k * 60); g2.lineTo(PW / 2 + 18 * Math.sin(k * 6.28), 300 + k * 120); g2.stroke();
+      g2.globalAlpha = 1;
+    }
+    /* 「信在路上」刻痕（投递反馈·慢慢隐去） */
+    const pAge = performance.now() - postedAt;
+    if (pAge < 3000) {
+      const k = Math.min(1, pAge / 400) * (1 - Math.max(0, (pAge - 1800) / 1200));
+      g2.globalAlpha = Math.max(0, k) * .75;
+      g2.font = MONO(9); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.fillStyle = 'rgba(138,131,120,1)';
+      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, 348);
+      g2.globalAlpha = 1;
+    }
+
+    /* ── 光层: 字光+落笔光晕（夜里不被夜幕压·地基已验收） ── */
+    hiG.clearRect(0, 0, PW, PH);
+    hiG.textAlign = 'left'; hiG.textBaseline = 'alphabetic';
+    for (const s of shown) {
+      const L = s.L;
+      const lines = wrapText(null, L.body, 17);
+      hiG.globalAlpha = .3 * s.a * tide;
+      hiG.font = SERIF(14.5);
+      hiG.fillStyle = 'rgba(238,230,208,1)';
+      let ly = s.y + 4;
+      for (let li = 0; li < Math.min(2, lines.length); li++) { hiG.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 86, ly); ly += 21; }
+      hiG.globalAlpha = 1;
+    }
+    /* 落笔位: 呼吸的微光晕横线（读态才有·写态让给 DOM 纸） */
+    if (state === 'read') {
+      const br = .5 + .5 * Math.sin(t / 1000 * 1.5);
+      const lx = PW / 2, ly = 436;
+      const lg = hiG.createLinearGradient(lx - 84, ly, lx + 84, ly);
+      const aC = (.16 + .14 * br);
+      lg.addColorStop(0, 'rgba(214,186,140,0)');
+      lg.addColorStop(.5, 'rgba(214,186,140,' + aC.toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(214,186,140,0)');
+      hiG.strokeStyle = lg; hiG.lineWidth = 1.4;
+      hiG.beginPath(); hiG.moveTo(lx - 84, ly); hiG.lineTo(lx + 84, ly); hiG.stroke();
+      const rg = hiG.createRadialGradient(lx, ly, 0, lx, ly, 46);
+      rg.addColorStop(0, 'rgba(230,192,123,' + (.07 + .05 * br).toFixed(3) + ')');
+      rg.addColorStop(1, 'rgba(230,192,123,0)');
+      hiG.fillStyle = rg;
+      hiG.fillRect(lx - 46, ly - 46, 92, 92);
+    }
+    this.__drawn = true;
+  }
+
+  /* 调试钩子 */
+  window.__lampDebug = {
+    state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to })
+  };
+
+  return {
+    id: id, name: name,
+    paper: { w: PW, h: PH, base: '#eceae2' },
+    paperCanvas: paper, __g: g,
+    store: store,                       /* 灯语壁口子: 信箱（list/add·append-only） */
+    __i: -1, __state: 'sleep', __drawn: false,
+    init(host, busRef) { busRef.emit({ type: 'face.ready', from: id, to: 'box' }); },
+    wake() {},
+    sleep() { closeWrite(); },          /* 转面/回缩: 收笔·草稿保留 */
+    draw: draw,
+    input(evt) {
+      if (!evt) return;
+      if (evt.type === 'retract') { closeWrite(); return; }   /* 宿主回缩通知: 先收笔 */
+      if (evt.type === 'down' && state === 'read') openWrite(); /* 读态触纸=落笔（趋光·点哪都可写） */
+    },
+    snapshot() { return null; },
+    send(to, msg) { bus.emit({ type: 'face.msg', from: id, to: to, payload: msg }); },
+    on(type, fn) { bus.on(type, fn); },
+    __hiExtract: () => hiCv
+  };
+})();
+const FaceHoloScreen   = EMIS_TEST ? emisTestFace('holo-screen', '灯语壁', [230, 192, 123]) : FaceLampWall;
 const FaceAlmanacRack  = stubFace('almanac-rack',  '物候架');
 const FaceFireflyLane  = EMIS_TEST ? emisTestFace('firefly-lane', '萤火巷', [176, 205, 185]) : stubFace('firefly-lane', '萤火巷');
 const FaceTimeSea      = stubFace('time-sea',      '时间海');
