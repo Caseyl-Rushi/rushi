@@ -1716,6 +1716,7 @@ const FaceLampWall = (function () {
     envEl.style.left = (ex - 23) + 'px'; envEl.style.top = (ey - 15) + 'px';
     envEl.classList.add('on');
     dragging = true;
+    attachDrag();   /* 10-20: 拖拽期才监听 */
   }
   function envMove(x, y) {
     if (!dragging) return;
@@ -1725,11 +1726,12 @@ const FaceLampWall = (function () {
     const hot = x > b.left - 14 && x < b.right + 14 && y > b.top - 14 && y < b.bottom + 14;
     boxEl.classList.toggle('hot', hot);
   }
-  function envDrop() {
+  function envDrop(force) {
     if (!dragging) return;
     dragging = false;
+    detachDrag();   /* 10-20: 拖拽结束立刻卸载 */
     const b = boxEl.getBoundingClientRect();
-    const hit = ex > b.left - 14 && ex < b.right + 14 && ey > b.top - 14 && ey < b.bottom + 14;
+    const hit = !force && ex > b.left - 14 && ex < b.right + 14 && ey > b.top - 14 && ey < b.bottom + 14;
     if (hit) {
       envEl.style.transition = 'left .28s cubic-bezier(.3,.7,.4,1), top .28s cubic-bezier(.3,.7,.4,1), opacity .3s .18s';
       envEl.style.left = (b.left + b.width / 2 - 23) + 'px'; envEl.style.top = (b.top + b.height / 2 - 15) + 'px';
@@ -1753,8 +1755,20 @@ const FaceLampWall = (function () {
       }, 400);
     }
   }
-  addEventListener('pointermove', e => envMove(e.clientX, e.clientY), { passive: true });
-  addEventListener('pointerup', envDrop);
+  /* 10-20 外审: 拖拽监听按需挂载/卸载——指针移出窗口丢 pointerup 时不再残留(配合 pointercancel 自动弹回) */
+  function onDragMove(e) { envMove(e.clientX, e.clientY); }
+  function onDragUp() { envDrop(); }
+  function onDragCancel() { envDrop(true); }
+  function attachDrag() {
+    window.addEventListener('pointermove', onDragMove, { passive: true });
+    window.addEventListener('pointerup', onDragUp);
+    window.addEventListener('pointercancel', onDragCancel);
+  }
+  function detachDrag() {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragUp);
+    window.removeEventListener('pointercancel', onDragCancel);
+  }
 
   function openWrite() {
     state = 'write';
@@ -1766,6 +1780,7 @@ const FaceLampWall = (function () {
     wrap.classList.remove('on', 'posting');
     envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
     boxEl.classList.remove('hot');
+    if (dragging) detachDrag();
     dragging = false;   /* 10-20 外审②修复: 强制清拖拽态——否则 ESC/退面后残留, pointerup 可能重复投递 */
     clearTimeout(sealTimer); seal.classList.remove('on');
     state = 'read';
