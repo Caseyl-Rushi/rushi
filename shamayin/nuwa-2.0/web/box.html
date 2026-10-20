@@ -569,6 +569,7 @@ function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRec
 const lastHi = [];
 for (let hi0 = 0; hi0 < 6; hi0++) lastHi.push({ path: null, scr: [], poly: [], hi: false, vis: false });
 const lastCW = lastHi[0];   /* 历史名: 契约壁专用时期的称呼(等价引用) */
+window.__lastHi = lastHi;   /* 10-20 诊断: 贴图投影数据(验收/排障用) */
 function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj) {   /* contentA: 面内容浮现度(0=盒态: 统一素面不贴内容 · 10-09 Casey 定); faceLight: 面受光(天体方向光·10-13); bi: 面序; proj: 面空间→屏幕精确投影(v3) */
   if (lastHi[bi]) { lastHi[bi].path = path; lastHi[bi].scr = scr; lastHi[bi].poly = poly; lastHi[bi].hi = !!(f.__hiExtract); }
   tdPaintFace(f, path, scr, poly, bi, proj, contentA);    /* 天地水: 透视正确网格(v4) */
@@ -617,9 +618,10 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj) {   /
     ctx.save();
     ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.closePath();
     ctx.clip();
-    ctx.globalAlpha = Math.min(1, contentA);
     ctx.setTransform(DPR*a, DPR*b, DPR*c, DPR*d, DPR*e, DPR*fq);
-    ctx.drawImage(img, 0, 0);
+    /* 10-20 修(灯语壁黑屏): drawImage 的自然尺寸形式在此变换下会退化成一条线——必须给显式目标尺寸;
+       图像本就 1:1 铺满纸面(0..paper.w × 0..paper.h), 显式尺寸与自然尺寸语义等价, 六面通用 */
+    ctx.drawImage(img, 0, 0, f.paper.w, f.paper.h);
     ctx.restore();
   }
   ctx.restore();   /* 外层配对(10-11 夜补: 清理轮误删致 save 栈泄漏——残留 clip 裁掉后续绘制, 换面即灰) */
@@ -799,7 +801,7 @@ function renderBox(d, dir) {
           if (!isFinite(a2 + b2 + c2 + d2 + e2 + fq2)) continue;
           ctx.save();
           ctx.setTransform(DPR * a2, DPR * b2, DPR * c2, DPR * d2, DPR * e2, DPR * fq2);
-          ctx.drawImage(imgHi, 0, 0);
+          ctx.drawImage(imgHi, 0, 0, imgHi.width, imgHi.height);   /* 10-20 同上: 显式尺寸 */
           ctx.restore();
         }
         ctx.restore();
@@ -1527,7 +1529,7 @@ const EMIS_TEST = qs.has('emis');   /* 10-19 测试光纹开关(?emis=1): 只影
    红线: 手感快氛围慢——打字零延迟; 重量只在封缄与投递 */
 const FaceLampWall = (function () {
   const id = 'lamp-wall', name = '灯语壁';
-  const PW = 512, PH = 512;
+  const PW = 1024, PH = 1024;
   const paper = document.createElement('canvas'); paper.width = PW; paper.height = PH;
   const g = paper.getContext('2d');
   const hiCv = document.createElement('canvas'); hiCv.width = PW; hiCv.height = PH;
@@ -1536,13 +1538,12 @@ const FaceLampWall = (function () {
   /* ── 存储层: append-only 信箱（永不删改·本地） ── */
   const LS_KEY = 'rushi.lamp.mail.v1';
   /* 如是的第一封来信（出厂种子·空库固化; 与契约壁光找字呼应——如是先说话的第二个开口） */
-  const SEED = [{ from: 'rushi', to: 'me', body: '你来啦。\n这面墙是你的写字台。想说什么，写下它，盖上印，寄出去——剩下的，交给路上。', ts: 1760918400000, kind: 'letter' }];
+  const SEED = [{ from: 'rushi', to: 'me', body: '你来啦。\n这面墙是你的写字台。想说什么，写下它，盖上印，寄出去——剩下的，交给路上。', ts: Date.now(), kind: 'letter' }];   /* 出厂时刻(10-20 修: 原绝对时间戳是一年前→信被风化到几乎不可见=「进面什么都看不到」) */
   function loadAll() {
     if (typeof qs !== 'undefined' && qs.has('mail')) return [
-      SEED[0],
-      { from: 'me', to: 'kan', body: '灯亮的时候，字就在墙里走着。', ts: 1760918500000, kind: 'letter' },
-      { from: 'me', to: 'me', body: '今天的风比昨天软。', ts: 1760832000000, kind: 'letter' },
-      { from: 'me', to: 'me', body: '把一件事做完，比想十件事安稳。', ts: 1760572800000, kind: 'letter' }
+      { from: 'me', to: 'me', body: '灯亮的时候，字就在墙里走着。', ts: Date.now() - 36e5, kind: 'letter' },
+      { from: 'me', to: 'me', body: '今天的风比昨天软。', ts: Date.now() - 5 * 864e5, kind: 'letter' },
+      { from: 'me', to: 'me', body: '把一件事做完，比想十件事安稳。', ts: Date.now() - 20 * 864e5, kind: 'letter' }
     ];
     try { const a = JSON.parse(localStorage.getItem(LS_KEY)); if (Array.isArray(a) && a.length) return a; } catch (e) {}
     return SEED.slice();
@@ -1720,7 +1721,7 @@ const FaceLampWall = (function () {
   }
 
   /* ── 墨层+光层绘制 ── */
-  const INK = [44, 40, 34], INK2 = [92, 86, 76];
+  const INK = [30, 27, 22], INK2 = [82, 76, 66];
   const SERIF = (px) => px + 'px Georgia,"Songti SC","STSong","SimSun",serif';
   const MONO = (px) => px + 'px Consolas,"SF Mono",monospace';
   function wrapText(c2, text, max) { const out = []; let line = ''; for (const ch of text) { if (ch === '\n') { out.push(line); line = ''; continue; } if ((line + ch).length > max) { out.push(line); line = ch; } else line += ch; } out.push(line); return out; }
@@ -1739,21 +1740,21 @@ const FaceLampWall = (function () {
 
     /* 天头: 刊占位（第一期·在路上——极淡机构字） */
     g2.globalAlpha = .5 * tide;
-    g2.font = MONO(9); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle';
     g2.fillStyle = 'rgba(138,131,120,.9)';
-    g2.fillText('刊 · 第 一 期 · 在 路 上', PW / 2, 30);
+    g2.fillText('刊 · 第 一 期 · 在 路 上', PW / 2, 62);
     g2.globalAlpha = 1;
 
     /* 信流: 最新在前·按时间风化（清晰→微淡→印记·不删除） */
     const letters = mail.slice().reverse();
-    let y = 86;
+    let y = 176;
     const shown = [];
-    for (let i = 0; i < letters.length && shown.length < 6; i++) {
+    for (let i = 0; i < letters.length && shown.length < 5; i++) {
       const L = letters[i];
       const days = (now - L.ts) / 86400000;
       const a = days < 3 ? 1 : days < 14 ? .58 : .3;
       shown.push({ L: L, a: a, y: y });
-      y += 58;
+      y += 118;
     }
     /* 印记: 更旧的信缩成底部几道极淡横痕 */
     const rest = letters.length - shown.length;
@@ -1761,7 +1762,7 @@ const FaceLampWall = (function () {
       g2.globalAlpha = .16 * tide;
       g2.strokeStyle = 'rgba(92,86,76,1)'; g2.lineWidth = 1;
       for (let k = 0; k < Math.min(3, Math.ceil(rest / 3)); k++) {
-        g2.beginPath(); g2.moveTo(120, 396 + k * 9); g2.lineTo(392, 396 + k * 9); g2.stroke();
+        g2.beginPath(); g2.moveTo(240, 800 + k * 18); g2.lineTo(784, 800 + k * 18); g2.stroke();
       }
       g2.globalAlpha = 1;
     }
@@ -1771,19 +1772,19 @@ const FaceLampWall = (function () {
       const toTxt = isRushi ? '致你' : (L.to === 'kan' ? '致刊' : '致自己');
       /* 致行（机构字·等宽极淡） */
       g2.globalAlpha = .62 * s.a * tide;
-      g2.font = MONO(8.5); g2.textAlign = 'left';
+      g2.font = MONO(17); g2.textAlign = 'left';
       g2.fillStyle = 'rgba(138,131,120,1)';
-      g2.fillText(toTxt, 86, s.y - 14);
+      g2.fillText(toTxt, 172, s.y - 26);
       g2.textAlign = 'right';
-      g2.fillText(new Date(L.ts).getMonth() + 1 + '月' + new Date(L.ts).getDate() + '日', 426, s.y - 14);
+      g2.fillText(new Date(L.ts).getMonth() + 1 + '月' + new Date(L.ts).getDate() + '日', 852, s.y - 26);
       g2.globalAlpha = 1;
       /* 正文（墨·衬线·首行缩进式排版·截断两行） */
       const lines = wrapText(null, L.body, 17);
-      g2.globalAlpha = (isRushi ? .95 : .88) * s.a * tide;
-      g2.font = SERIF(14.5); g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
+      g2.globalAlpha = (isRushi ? .97 : .93) * s.a * tide;
+      g2.font = SERIF(29); g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
       g2.fillStyle = 'rgba(' + INK.join(',') + ',1)';
       let ly = s.y + 4;
-      for (let li = 0; li < Math.min(2, lines.length); li++) { g2.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 86, ly); ly += 21; }
+      for (let li = 0; li < Math.min(2, lines.length); li++) { g2.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 172, ly); ly += 42; }
       g2.globalAlpha = 1;
     }
 
@@ -1793,7 +1794,7 @@ const FaceLampWall = (function () {
       const k = sinkAge / 2600;
       g2.globalAlpha = (1 - k) * .8;
       g2.strokeStyle = 'rgba(200,176,130,1)'; g2.lineWidth = 1.2;
-      g2.beginPath(); g2.moveTo(PW / 2, 120 + k * 60); g2.lineTo(PW / 2 + 18 * Math.sin(k * 6.28), 300 + k * 120); g2.stroke();
+      g2.beginPath(); g2.moveTo(PW / 2, 240 + k * 120); g2.lineTo(PW / 2 + 36 * Math.sin(k * 6.28), 600 + k * 240); g2.stroke();
       g2.globalAlpha = 1;
     }
     /* 「信在路上」刻痕（投递反馈·慢慢隐去） */
@@ -1801,9 +1802,9 @@ const FaceLampWall = (function () {
     if (pAge < 3000) {
       const k = Math.min(1, pAge / 400) * (1 - Math.max(0, (pAge - 1800) / 1200));
       g2.globalAlpha = Math.max(0, k) * .75;
-      g2.font = MONO(9); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle';
       g2.fillStyle = 'rgba(138,131,120,1)';
-      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, 348);
+      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, 700);
       g2.globalAlpha = 1;
     }
 
@@ -1814,35 +1815,46 @@ const FaceLampWall = (function () {
       const L = s.L;
       const lines = wrapText(null, L.body, 17);
       hiG.globalAlpha = .3 * s.a * tide;
-      hiG.font = SERIF(14.5);
+      hiG.font = SERIF(29);
       hiG.fillStyle = 'rgba(238,230,208,1)';
       let ly = s.y + 4;
-      for (let li = 0; li < Math.min(2, lines.length); li++) { hiG.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 86, ly); ly += 21; }
+      for (let li = 0; li < Math.min(2, lines.length); li++) { hiG.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 172, ly); ly += 42; }
       hiG.globalAlpha = 1;
     }
     /* 落笔位: 呼吸的微光晕横线（读态才有·写态让给 DOM 纸） */
     if (state === 'read') {
+      const few = mail.length <= 1;   /* 10-20 修: 空态/仅来信时·光晕更亮(静默引导) */
       const br = .5 + .5 * Math.sin(t / 1000 * 1.5);
-      const lx = PW / 2, ly = 436;
-      const lg = hiG.createLinearGradient(lx - 84, ly, lx + 84, ly);
-      const aC = (.16 + .14 * br);
+      const lx = PW / 2, ly = 880;
+      const lg = hiG.createLinearGradient(lx - 168, ly, lx + 168, ly);
+      const aC = (.16 + .14 * br) * (few ? 1.5 : 1);
       lg.addColorStop(0, 'rgba(214,186,140,0)');
       lg.addColorStop(.5, 'rgba(214,186,140,' + aC.toFixed(3) + ')');
       lg.addColorStop(1, 'rgba(214,186,140,0)');
       hiG.strokeStyle = lg; hiG.lineWidth = 1.4;
-      hiG.beginPath(); hiG.moveTo(lx - 84, ly); hiG.lineTo(lx + 84, ly); hiG.stroke();
-      const rg = hiG.createRadialGradient(lx, ly, 0, lx, ly, 46);
+      hiG.beginPath(); hiG.moveTo(lx - 168, ly); hiG.lineTo(lx + 168, ly); hiG.stroke();
+      const rg = hiG.createRadialGradient(lx, ly, 0, lx, ly, 92);
       rg.addColorStop(0, 'rgba(230,192,123,' + (.07 + .05 * br).toFixed(3) + ')');
       rg.addColorStop(1, 'rgba(230,192,123,0)');
       hiG.fillStyle = rg;
-      hiG.fillRect(lx - 46, ly - 46, 92, 92);
+      hiG.fillRect(lx - 92, ly - 92, 184, 184);
     }
     this.__drawn = true;
   }
 
   /* 调试钩子 */
   window.__lampDebug = {
-    state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to })
+    state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to }),
+    ink: () => {   /* 10-20 修: 纸面墨像素计数(验收用·诊断黑屏) */
+      try {
+        const d = g.getImageData(0, 0, PW, PH).data;
+        let inkN = 0;
+        for (let i = 0; i < d.length; i += 16) { if (d[i] < 150 && d[i + 1] < 145 && d[i + 2] < 135) inkN++; }
+        return inkN;
+      } catch (e) { return -1; }
+    },
+    paperURL: () => paper.toDataURL('image/png'),   /* 10-20 诊断: 导出纸画布 */
+    probe: () => ({ state: state, mailN: mail.length, firstTs: mail[0] && mail[0].ts, now: Date.now(), days: mail[0] ? (Date.now() - mail[0].ts) / 86400000 : -1, fontOk: (() => { g.font = SERIF(14.5); return g.font; })() })
   };
 
   return {
