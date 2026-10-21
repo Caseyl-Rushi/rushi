@@ -249,7 +249,21 @@ function computeFHC() {
   const half = Math.max(52.5 * Math.PI / 180, Math.atan(Math.tan(V_GUAR / 2) * (W / H)));
   FHC = Math.min(2 * half, 136 * Math.PI / 180);
 }
-const D_ROOM = .53, D_CENTER = 0;   /* 进入面站距: .53=整面满屏(10-08 Casey 定; 旧 .92=贴脸退役) */
+const D_CENTER = 0;
+/* 10-21 自适应(Casey: 缩放窗口显示不完整): 面内站距不再写死 .53——
+   按当前窗口比例求「整面完整入画」的距离(含 2° 余量), 横窗按高、竖窗按宽。
+   旧 .53 在竖窗会裁掉两侧、横窗裁掉上下, 且窗口一缩内容就出画。 */
+const ROOM_MARGIN = 2 * Math.PI / 180;
+const ROOM_OVER = 1.08;   /* 过扫: 面比视口大 8%(每边裁 4%·只裁纸边不裁内容——版式内容边距≥11%) */
+function roomD() {
+  if (!W || !H) return .1;
+  const hHalf = FHC / 2;
+  const vHalf = Math.atan((H / W) * Math.tan(hHalf));
+  const minHalf = Math.min(hHalf, vHalf) - ROOM_MARGIN;
+  /* 面到相机的距离 dFace(世界单位) = 1/tan(半视角); 盒子半边长=1 → 相机到盒心 mD = 1 - dFace */
+  const dFace = 1 / Math.tan(Math.max(.08, minHalf)) / ROOM_OVER;
+  return Math.max(.02, Math.min(.62, 1 - dFace));
+}
 var mode = 'cube';                 /* cube(醒来起点) | room | toCube | toRoom | catch */
 var mD = 0, mDfrom = 0, transT0 = 0;
 var cyaw = 0, cpitch = 0;
@@ -276,6 +290,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
   computeFHC();
+  if (mode === 'room') mD = roomD();   /* 10-21: 窗口变了, 面内站距跟着变(整面仍完整入画) */
   grainPat = ctx.createPattern(grainC, 'repeat') || grainPat0;   /* 依赖: grainC/grainPat0 声明在 resize 定义之后、首次调用之前——勿把 resize 调用提前(外审🟡2) */
   draw();
 }
@@ -907,7 +922,7 @@ function beginCatch() {                /* 浮出中途: 按下即抓住 → 快�
 }
 function beginRetract() {
   if (mode !== 'room') return;
-  mode = 'toCube'; transT0 = performance.now();
+  mode = 'toCube'; transT0 = performance.now(); mDfrom = mD;
   cyaw = viewFace * Math.PI/2; cpitch = 0; vyaw = vpitch = 0;
   woke = true;
   /* 回缩送达面: 让它知道"要收摊了"(收尾/定格/准备休眠) */
@@ -927,7 +942,7 @@ function loop(now) {
   for (const f of FACES_ORDER) if (f.__state === 'awake') f.draw(f.__g, env);
   if (mode === 'toCube') {
     const t = Math.min(1, (now - transT0) / 750);
-    mD = D_ROOM + (D_CENTER - D_ROOM) * EASE_RETRACT(t);
+    mD = mDfrom * (1 - EASE_RETRACT(t));
     draw();
     if (t >= 1) { mode = 'cube'; mD = D_CENTER; vyaw = vpitch = 0; woke = false; }   /* 回缩后停留盒态(10-11 修: 不再自动回位——松手留在盒态, 拨动后才进; 与醒来同律) */
   } else if (mode === 'toRoom') {
@@ -936,9 +951,9 @@ function loop(now) {
     const ax = axisOf(enterFace);
     cyaw = p0az + wrapPi(ax.az - p0az) * ep;
     cpitch = p0el + (ax.el - p0el) * ep;
-    mD = D_ROOM * EASE_RETURN(t);
+    mD = roomD() * EASE_RETURN(t);
     draw();
-    if (t >= 1) { mode = 'room'; mD = D_ROOM; viewFace = enterFace; cyaw = ax.az; cpitch = 0; }
+    if (t >= 1) { mode = 'room'; mD = roomD(); viewFace = enterFace; cyaw = ax.az; cpitch = 0; }
   } else if (mode === 'catch') {
     const t = Math.min(1, (now - transT0) / 280);
     mD = mDfrom * (1 - t*t*(3-2*t));
@@ -1817,19 +1832,19 @@ const FaceLampWall = (function () {
     g2.globalAlpha = .5 * tide;
     g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle';
     g2.fillStyle = 'rgba(138,131,120,.9)';
-    g2.fillText('刊 · 第 一 期 · 在 路 上', PW / 2, 258);
+    g2.fillText('刊 · 第 一 期 · 在 路 上', PW / 2, 112);
     g2.globalAlpha = 1;
 
     /* 信流: 最新在前·按时间风化（清晰→微淡→印记·不删除） */
     const letters = mail.slice().reverse();
-    let y = 300;
+    let y = 212;
     const shown = [];
     for (let i = 0; i < letters.length && shown.length < 5; i++) {
       const L = letters[i];
       const days = (now - L.ts) / 86400000;
       const a = days < 3 ? 1 : days < 14 ? .58 : .3;
       shown.push({ L: L, a: a, y: y });
-      y += 92;
+      y += 126;
     }
     /* 印记: 更旧的信缩成底部几道极淡横痕 */
     const rest = letters.length - shown.length;
@@ -1837,7 +1852,7 @@ const FaceLampWall = (function () {
       g2.globalAlpha = .16 * tide;
       g2.strokeStyle = 'rgba(92,86,76,1)'; g2.lineWidth = 1;
       for (let k = 0; k < Math.min(3, Math.ceil(rest / 3)); k++) {
-        g2.beginPath(); g2.moveTo(240, 748 + k * 14); g2.lineTo(784, 748 + k * 14); g2.stroke();
+        g2.beginPath(); g2.moveTo(240, 862 + k * 16); g2.lineTo(784, 862 + k * 16); g2.stroke();
       }
       g2.globalAlpha = 1;
     }
@@ -1869,7 +1884,7 @@ const FaceLampWall = (function () {
       const k = sinkAge / 2600;
       g2.globalAlpha = (1 - k) * .8;
       g2.strokeStyle = 'rgba(200,176,130,1)'; g2.lineWidth = 1.2;
-      g2.beginPath(); g2.moveTo(PW / 2, 300 + k * 90); g2.lineTo(PW / 2 + 36 * Math.sin(k * 6.28), 480 + k * 180); g2.stroke();
+      g2.beginPath(); g2.moveTo(PW / 2, 260 + k * 100); g2.lineTo(PW / 2 + 36 * Math.sin(k * 6.28), 460 + k * 200); g2.stroke();
       g2.globalAlpha = 1;
     }
     /* 「信在路上」刻痕（投递反馈·慢慢隐去） */
@@ -1879,7 +1894,7 @@ const FaceLampWall = (function () {
       g2.globalAlpha = Math.max(0, k) * .75;
       g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle';
       g2.fillStyle = 'rgba(138,131,120,1)';
-      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, 726);
+      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, 838);
       g2.globalAlpha = 1;
     }
 
@@ -1900,7 +1915,7 @@ const FaceLampWall = (function () {
     if (state === 'read') {
       const few = mail.length <= 1;   /* 10-20 修: 空态/仅来信时·光晕更亮(静默引导) */
       const br = .5 + .5 * Math.sin(t / 1000 * 1.5);
-      const lx = PW / 2, ly = 770;
+      const lx = PW / 2, ly = 912;
       const lg = hiG.createLinearGradient(lx - 168, ly, lx + 168, ly);
       const aC = (.16 + .14 * br) * (few ? 1.5 : 1);
       lg.addColorStop(0, 'rgba(214,186,140,0)');
@@ -1987,13 +2002,13 @@ if (qs.has('test')) {
   FACES_ORDER.forEach(f => f.draw(f.__g, { t: stillT, ambient: ambient * WX.cur.amb, focus: 1, wind: windNow(stillT) }));
   if (qs.has('cube')) {
     mode = 'cube';
-    mD = Math.max(0, Math.min(D_ROOM, +qs.get('d') || 0));
+    mD = Math.max(0, Math.min(roomD(), +qs.get('d') || 0));
     cyaw = (+qs.get('az') || 0) * DEG;
     cpitch = (+qs.get('el') || 0) * DEG;
     draw();
     hud.textContent = '六面体 骨架 · 静帧 · az ' + (qs.get('az') || 0) + '° el ' + (qs.get('el') || 0) + '°';
   } else {
-    mode = 'room'; mD = D_ROOM; viewFace = 0; cyaw = 0; cpitch = 0;
+    mode = 'room'; mD = roomD(); viewFace = 0; cyaw = 0; cpitch = 0;
     draw();
     hud.textContent = '六面体 骨架 · 静帧 · 墙前';
   }
