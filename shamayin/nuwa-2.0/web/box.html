@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 
 <html lang="zh-CN">
 
@@ -652,23 +652,7 @@ const ROOM_MARGIN = 2 * Math.PI / 180;
 
 const ROOM_OVER = 1.08;   /* 过扫: 面比视口大 8%(每边裁 4%·只裁纸边不裁内容——版式内容边距≥11%) */
 
-function roomD() {
-
-  if (!W || !H) return .1;
-
-  const hHalf = FHC / 2;
-
-  const vHalf = Math.atan((H / W) * Math.tan(hHalf));
-
-  const minHalf = Math.min(hHalf, vHalf) - ROOM_MARGIN;
-
-  /* 面到相机的距离 dFace(世界单位) = 1/tan(半视角); 盒子半边长=1 → 相机到盒心 mD = 1 - dFace */
-
-  const dFace = 1 / Math.tan(Math.max(.08, minHalf)) / ROOM_OVER;
-
-  return Math.max(.02, Math.min(.62, 1 - dFace));
-
-}
+/* 10-30 外审四轮: roomD() 死函数删(全程盒外视角后无调用) */
 
 /* 10-28 盆景①: 统一插值坐标 viewF∈[0,1]——0=盆景(盒外)·1=面内(贴墙);
 
@@ -1011,7 +995,7 @@ const SUNRISE_H = +(window.__RS_SUNRISE || 6.2);    /* 真源接口: window.__RS
 
 const SUNSET_H  = +(window.__RS_SUNSET  || 18.8);
 
-function hourIndex(h) { return Math.floor(h) % 24; }   /* 整点档位: 时针走格 */
+/* 10-30 外审四轮: hourIndex() 死函数删(天体 v2 整点档位残留·sunState 内联) */   /* 整点档位: 时针走格 */
 
 function sunState(h) {          /* h=时辰(0-24): 光球位置(纯函数·整点步进) */
 
@@ -1709,25 +1693,8 @@ const BG_MILKY = (() => {
 
   }
 
-  /* 墨雾段心(银道面 l=30°/150°/270°→赤道·运行时同转): 极淡一线(10-30 修: 首版椭圆晕=「光球」——降为段心尘引导) */
-
-  const veil = [];
-
-  for (const ldeg of [30, 150, 270]) {
-
-    const l = ldeg * D, gx = Math.cos(l), gy = 0, gz = 0;
-
-    const ex = A[0][0] * gx + A[1][0] * gy + A[2][0] * gz;
-
-    const ey = A[0][1] * gx + A[1][1] * gy + A[2][1] * gz;
-
-    const ez = A[0][2] * gx + A[1][2] * gy + A[2][2] * gz;
-
-    veil.push({ ex, ey, ez });
-
-  }
-
-  return { dust, veil };
+  /* 10-30 外审四轮: 墨雾段心(veil)删——首版椭圆晕已降级, dust 即全部 */
+return { dust };
 
 })();
 
@@ -2047,7 +2014,6 @@ const lastHi = [];
 
 for (let hi0 = 0; hi0 < 6; hi0++) lastHi.push({ path: null, scr: [], poly: [], hi: false, vis: false });
 
-const lastCW = lastHi[0];   /* 历史名: 契约壁专用时期的称呼(等价引用) */
 
 window.__lastHi = lastHi;   /* 10-20 诊断: 贴图投影数据(验收/排障用) */
 
@@ -5260,7 +5226,8 @@ if (qs.has('test')) {
 
     const faceQ = Math.max(0, Math.min(5, +(qs.get('face') || 0)));   /* 静帧钩子: ?still&face=0..5 (10-26 扩到六面) */
 
-    mode = 'room'; viewF = 1; mD = viewFToM(1); viewFace = faceQ; cyaw = faceQ * Math.PI / 2 + Math.PI; cpitch = 0;   /* 10-28 修正: 贴面=面外侧看 */
+    mode = 'room'; viewF = 1; mD = viewFToM(1); viewFace = faceQ;
+    { const axQ = axisOf(faceQ); cyaw = axQ.az; cpitch = axQ.el; }   /* 10-30 外审四轮①: 顶/底面 axisOf 派生(首版写死平视拍不到时间海) */;   /* 10-28 修正: 贴面=面外侧看 */
 
     draw();
 
