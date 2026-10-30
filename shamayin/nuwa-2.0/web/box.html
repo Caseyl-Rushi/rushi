@@ -769,7 +769,7 @@ function bgSkyPaint(g, hY, zen, hor) {   /* ① 天光渐染: 竖向三档(天�
   const grd = g.createLinearGradient(0, 0, 0, H);
   grd.addColorStop(0, bgCss(zen));
   grd.addColorStop(Math.max(.02, Math.min(.9, hy / H)), bgCss(hor));
-  grd.addColorStop(1, bgCss([hor[0] * .94, hor[1] * .94, hor[2] * .965]));
+  grd.addColorStop(1, bgCss([hor[0] * .97, hor[1] * .97, hor[2] * .985]));   /* 10-30 弱化: 际下微沉幅度减半(0.94→0.97·际下与际几乎同色) */
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
 }
 function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线·方向投影(旋转随转·缩放不动); 山色=地平线色压深(水墨不分色相); 山脚入雾
@@ -797,10 +797,12 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
     g.fillStyle = bgCss(mc); g.fill();
     /* 雾带: 山脚向天空色渐隐(遮罩实体底部·山从雾里长出来) */
     g.clip();
-    const fog = g.createLinearGradient(0, hY - 60, 0, hY + 12);   /* 10-30 修: 雾带贴脚(首版 -90 起雾把矮山整座盖了) */
+    /* 10-30 弱化(Casey「天地界限太显眼」): 雾带双向渐隐(底边硬截 α.92=一条亮带)·峰值 .5——山脚润进天际即止 */
+    const fog = g.createLinearGradient(0, hY - 50, 0, hY + 26);
     fog.addColorStop(0, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',0)');
-    fog.addColorStop(1, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',.92)');
-    g.fillStyle = fog; g.fillRect(0, hY - 60, W, 80);
+    fog.addColorStop(.55, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',.5)');
+    fog.addColorStop(1, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',0)');
+    g.fillStyle = fog; g.fillRect(0, hY - 50, W, 76);
     g.restore();
   }
 }
