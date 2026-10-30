@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -183,13 +183,14 @@ function tdWarpGrid(img, proj3, path, f, alpha, flipU, nX, nY) {   /* v5(外审�
   const NX = nX || 10, NY = nY || 10;
   const czOf = (p) => proj3.nDot + p[0]*proj3.rDot + p[1]*proj3.uDot - proj3.camOff;   /* cz 在面上线性 */
   if (czOf([-1,1]) < NEAR && czOf([1,1]) < NEAR && czOf([1,-1]) < NEAR && czOf([-1,-1]) < NEAR) return;   /* 整面在相机后: 底色兜底 */
+  /* 10-30 外审五: ts 上移到 project 之前(首版声明在用点后——执行安全但读感像 TDZ) */
+  const ts = img.width;
   const project = (p) => {                     /* 裁剪后点必在相机前: 裸投影 + 色场自有坐标(1024) */
     const xy = proj3.raw(p[0], p[1]);
     return { x: xy.x, y: xy.y, u: (flipU ? (1 - p[0]) : (p[0] + 1)) / 2 * ts, v: (1-p[1])/2*ts };
   };
-  /* 10-29 三轮: mip 离散选档已废——单一 512 档(盆景态纯放大) / 阅读态 1024 原图, 由 tdPaintFace 按 mode 选好传入; ts=传入图实际尺寸(无选档无换档跳变) */
-  const ts = img.width;
   const clipTri = (pts) => {                   /* Sutherland-Hodgman · cz>=NEAR(面空间线性→精确) */
+  /* 10-29 三轮: mip 离散选档已废——单一 512 档(盆景态纯放大) / 阅读态 1024 原图, 由 tdPaintFace 按 mode 选好传入; ts=传入图实际尺寸(无选档无换档跳变) */
     const out = [];
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[(i+1)%pts.length];
@@ -248,9 +249,12 @@ function tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU) {   /* 色�
   if (bi === 4 || bi === 5) { ctx.fillStyle = tdCss(tdLerp(TD_C.paper, flat, TD_DOSE)); ctx.fill(path); }
   else {
     const qT = proj.raw(0, 1), qB2 = proj.raw(0, -1);
+    /* 10-30 外审四修: raw 无近裁剪——掠射角 cz→0 时坐标爆炸(±1e5)渐变方向全错, 幅度校验退素纸 */
+    if (!isFinite(qT.x) || !isFinite(qB2.x) || Math.abs(qT.y - qB2.y) > H * 8) { ctx.fillStyle = tdCss(tdLerp(TD_C.paper, TD_C.paper, TD_DOSE)); ctx.fill(path); } else {
     const grdF = ctx.createLinearGradient(qT.x, qT.y, qB2.x, qB2.y);
     for (let k = 0; k <= 16; k++) { const t = k / 16; grdF.addColorStop(t, tdCss(tdLerp(TD_C.paper, tdField(1 - 2 * t), TD_DOSE))); }
     ctx.fillStyle = grdF; ctx.fill(path);
+    }
   }
   if (contentA > .997) return;                          /* 面内容全显时被盖住·省一层贴图 */
   /* 10-29(Casey 三图: 侧面菱形网+底面放射线) 二轮治本:
@@ -610,7 +614,7 @@ function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认
   /* 当地时辰 nowH() 已含时区/调试钉; JD 用 12h 制儒略定义再偏 nowH */
   const jd0 = Date.UTC(y, mo - 1, da) / 86400000 + 2440587.5;
   const tz = -d.getTimezoneOffset() / 60;   /* 当地时区(太原 +8) */
-  return jd0 - tz / 24 + nowH() / 24;   /* 当地当天 0h(JD) + 时辰 */
+  return jd0 - tz / 24 + nowHfine() / 24;   /* 当地当天 0h(JD) + 时辰(秒级连续·外审六) */
 }
 function gmstDeg(jd) { const d = jd - 2451545.0; return (280.46061837 + 360.98564736629 * d) % 360; }
 /* 世界系映射(标定对齐 sunState: +x=南·+z=东·+y=上):
@@ -776,8 +780,8 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
    10-30 修: 首版 75° 扇形边缘投影爆炸(x±2800px)山被拉成屏外长条——收窄 ±30°(55° 扇), 采样点全部有效 */
   const az0 = Math.atan2(C.gz, C.gx);
   const LAYERS = [
-    { p: BG_RIDGE[0], depth: .30, aMax: .19 },
-    { p: BG_RIDGE[1], depth: .48, aMax: .27 }
+    { p: BG_RIDGE[0], depth: .30 },
+    { p: BG_RIDGE[1], depth: .48 }   /* 10-30 外审: aMax 死参数删 */
   ];
   for (const L of LAYERS) {
     const pts = [];
@@ -810,9 +814,9 @@ function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横
   if (amb < .25 || WX.name === 'rain' || WX.name === 'snow') return;
   const az0 = Math.atan2(C.gz, C.gx);
   const veil = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14) * .8;
-  const drift = tMs * .0000018;
+  const drift = tMs * .0000018;   /* 10-30 外审一修: 下方偏移系数 60→.005(首版 1h 转 61.9 圈——漂移变旋转) */
   for (const cw of BG_CLOUDS) {
-    const th = cw.az + drift * 60 * cw.dir;
+    const th = cw.az + drift * .005 * cw.dir;   /* 1h 漂 ~1.9°(外审一: 量级修正) */
     const e = cw.el * DEG;
     const q = bgDirProj(C, Math.cos(e) * Math.cos(th), Math.sin(e), Math.cos(e) * Math.sin(th));
     if (!q) continue;
@@ -865,7 +869,6 @@ function bgStarsDraw(g, C, sA, tMs, hY) {   /* 星墙(10-30 真实星图): RUSHI
   if (sA <= .01 || !C || !RUSHI_SKY.length) return;
   const jd = starJD(Date.now());
   const m = starWorldMat(jd);
-  const veilK = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85;   /* 雨天星淡出(与 tdStarA 同向再压) */
   const w = [0, 0, 0];
   window.__skyDrawn = 0;   /* 调试口: 本帧绘制数 */
   /* 银河: 尘流(先垫底) */
@@ -875,7 +878,7 @@ function bgStarsDraw(g, C, sA, tMs, hY) {   /* 星墙(10-30 真实星图): RUSHI
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;   /* 视场粗剔 */
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
     const tw = .78 + .22 * Math.sin(tMs * .0003 + d.ph);
-    g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * veilK * tw).toFixed(3) + ')';
+    g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * tw).toFixed(3) + ')';
     g.fillRect(p[0], p[1], Math.max(1, d.s), Math.max(1, d.s));
   }
   /* 真星(8920·星等→亮度尺寸·色指数→色温) */
@@ -885,7 +888,7 @@ function bgStarsDraw(g, C, sA, tMs, hY) {   /* 星墙(10-30 真实星图): RUSHI
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
     const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
-    g.fillStyle = 'rgba(' + s.r + ',' + s.g + ',' + s.b + ',' + (s.a * sA * veilK * tw).toFixed(3) + ')';
+    g.fillStyle = 'rgba(' + s.r + ',' + s.g + ',' + s.b + ',' + (s.a * sA * tw).toFixed(3) + ')';
     g.fillRect(p[0], p[1], s.s, s.s); window.__skyDrawn++;
   }
 }function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→星墙→天体→天候(全在盒后·面内是窗的领地不画)
@@ -1024,9 +1027,13 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj, flipU
   if (TD_ON && bi !== 4 && bi !== 5) {   /* 10-29 六轮(Casey 图三: 左边缘锐利竖亮线): 侧面边缘内侧 2px 同渐变封边——盖住相邻面 AA 缝隙渗出的背景色(path 内 clip 不出面外; 顶/底面近均匀色不需要) */
     ctx.save(); ctx.clip(path); ctx.lineWidth = 2;
     const qT = proj.raw(0, 1), qB2 = proj.raw(0, -1);
+    /* 10-30 外审四: 掠射角 cz→0 时 raw 坐标爆炸(±1e5)——幅度校验不过则整体跳过封边 */
+    const edgeOk = isFinite(qT.x) && isFinite(qB2.x) && Math.abs(qT.y - qB2.y) <= H * 8;
+    if (edgeOk) {
     const g2 = ctx.createLinearGradient(qT.x, qT.y, qB2.x, qB2.y);
     for (let k = 0; k <= 16; k++) { const t = k / 16; g2.addColorStop(t, tdCss(tdLerp(TD_C.paper, tdField(1 - 2 * t), TD_DOSE))); }
     ctx.strokeStyle = g2; ctx.stroke(path); ctx.restore();
+    }   /* edgeOk */
   }
 
   if (faceLight && faceLight > 1.003) {                   /* 向光面: 微亮(一层轻光·不上纸色) */
@@ -1248,7 +1255,7 @@ function renderBox(d, dir) {
     ctx.fillStyle = 'rgba(' + (vc[0]|0) + ',' + (vc[1]|0) + ',' + (vc[2]|0) + ',' + va.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
   }
   /* 10-30 修(Casey 实看「只一颗星」): 星墙移到墨纱之后——氛围纱是空气透视, 不该减星(发光体)的光 */
-  if (mD < 0) bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now());
+  if (mode !== 'room') bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now());   /* 10-30 外审三修: 与 paintBackdrop 同条件(首版 mD<0——过渡中段星会突然熄灭) */
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
   for (const sp of starPass) {
     if (sp.bi === 4) tdWarpGrid(TD_STARS_TEX, sp.proj, sp.path, sp.f, sp.a, sp.flip);
