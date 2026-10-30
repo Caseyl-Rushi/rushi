@@ -779,9 +779,65 @@ function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横
     g.save(); g.translate(q[0], q[1]); g.scale(1, py / px); g.translate(-q[0], -q[1]);
     g.fillStyle = gr; g.fillRect(q[0] - px, q[1] - px, px * 2, px * 2); g.restore();
   }
-}function bgStarsDraw(g, C, sA, tMs) {   /* 星墙(10-30 抽出): 发光体——画在时辰墨纱之后不被减光; 夜现昼隐·微呼吸(时间在墙上) */
+}/* 银河(10-30 Casey 提议「加一条银河怎么样」): 天球上的一条大圆弧带·墨色微光带(不是照片级星云——中国画的「银河」是一条淡墨流);
+   世界固定朝向·随视角流转; 密集暗星沿带撒一层(碎星成河) + 带本体极淡雾光(留白之反·墨之聚) */
+const BG_MILKY = (() => {
+  const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const r = mk(0x4E7AC7);
+  /* 带平面法向(世界系·与赤道斜交 ~60°): 银河弧在哪由它定 */
+  /* 法向 y 分量压低——带面立起来斜跨天球(首版 ny=.81 带面近乎水平, 碎星全贴地平线被剔光) */
+  /* 法向由「带弧穿过常见视线」反算(10-30 二修: 首两版 n·G=.72/.5 带整体在视场外零入画——法向枚举最优 n·G≈.45 带横穿视场) */
+  const nx = -.408, ny = .435, nz = .803;
+  const dust = [];   /* 带内碎星(只沿带±9°·更暗更密) */
+  for (let i = 0; i < 210; i++) {
+    const th = r() * Math.PI * 2;
+    /* 带平面内取单位圆方向, 再沿法向摆 ±9° */
+    const u1 = Math.cos(th), u2 = Math.sin(th);
+    let dx = u1, dy = u2, dz = 0;
+    /* 正交基 (a,b) 于带面 */
+    const ax = -ny, ay = nx, az = 0;
+    const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
+    const off = (r() * 2 - 1) * 9 * DEG;
+    dx = u1 * ax + u2 * bx; dy = u1 * ay + u2 * by; dz = u1 * az + u2 * bz;
+    const co = Math.cos(off), so = Math.sin(off);
+    let vx = dx * co + nx * so, vy = dy * co + ny * so, vz = dz * co + nz * so;
+    const L2 = Math.hypot(vx, vy, vz); vx /= L2; vy /= L2; vz /= L2;
+    dust.push({ dx: vx, dy: vy, dz: vz, a: .10 + r() * .22, s: .6 + r() * .8, ph: r() * Math.PI * 2 });
+  }
+  return { n: [nx, ny, nz], dust: dust };
+})();
+function bgStarsDraw(g, C, sA, tMs, hY) {   /* 星墙(10-30 抽出): 发光体——画在时辰墨纱之后不被减光; 夜现昼隐·微呼吸(时间在墙上)
+   10-30 修(Casey「地平线下应该没有星」): dy<地平仰角(-0.5° 允许山后微露)的星不画——星在天上 */
   if (sA <= .01 || !C) return;
+  /* 银河先画(墨带垫底·碎星叠上): 只夜画·雨天淡出(tdStarA 已含) */
+  const veilK = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85;
+  for (const d of BG_MILKY.dust) {
+    if (d.dy < -.009) continue;   /* 地平线下不画(-0.5°) */
+    const p = bgDirProj(C, d.dx, d.dy, d.dz); if (!p) continue;
+    const tw = .78 + .22 * Math.sin(tMs * .0003 + d.ph);
+    g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * veilK * tw).toFixed(3) + ')';
+    g.fillRect(p[0], p[1], Math.max(1, d.s), Math.max(1, d.s));
+  }
+  /* 带本体: 沿带走向的淡墨晕(粗段笔意·三段大晕·α≤.05) */
+  for (let seg = 0; seg < 3; seg++) {
+    const th = seg / 3 * Math.PI * 2 + .7;
+    const u1 = Math.cos(th), u2 = Math.sin(th);
+    const ax = -BG_MILKY.n[1], ay = BG_MILKY.n[0];
+    const bx = BG_MILKY.n[1] * 0 - BG_MILKY.n[2] * ay, by = BG_MILKY.n[2] * ax - BG_MILKY.n[0] * 0, bz = BG_MILKY.n[0] * ay - BG_MILKY.n[1] * ax;
+    let vx = u1 * ax + u2 * bx, vy = u1 * ay + u2 * by, vz = u2 * bz;
+    const L2 = Math.hypot(vx, vy, vz); vx /= L2; vy /= L2; vz /= L2;
+    if (vy < -.05) continue;   /* 段心在地平线下不画 */
+    const p = bgDirProj(C, vx, vy, vz); if (!p) continue;
+    const R = Math.min(W, H) * .34;
+    const gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R);
+    gr.addColorStop(0, 'rgba(196,210,228,' + (.085 * sA * veilK).toFixed(3) + ')');   /* 10-30 调: 首版 .045 淡到不可辨(差7灰阶)——淡墨也要被看见 */
+    gr.addColorStop(.55, 'rgba(196,210,228,' + (.038 * sA * veilK).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(196,210,228,0)');
+    g.save(); g.translate(p[0], p[1]); g.scale(1, .32); g.translate(-p[0], -p[1]);   /* 压扁成带 */
+    g.fillStyle = gr; g.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); g.restore();
+  }
   for (const s of BG_STARS) {
+    if (s.dy < -.009) continue;   /* 地平线下不画 */
     const p = bgDirProj(C, s.dx, s.dy, s.dz); if (!p) continue;
     const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
     g.fillStyle = 'rgba(224,232,242,' + (s.a * sA * tw).toFixed(3) + ')';
@@ -797,15 +853,7 @@ function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横
   bgSkyPaint(g, hY, sky.zen, sky.hor);
   bgMountains(g, C, hY, sky.hor);
   bgClouds(g, C, tMs, sky.amb);
-  const sA = tdStarA();
-  if (sA > .01) {   /* 星墙: 夜现昼隐·阴雨淡出(tdStarA 同语义); 微呼吸(时间在墙上) */
-    for (const s of BG_STARS) {
-      const p = bgDirProj(C, s.dx, s.dy, s.dz); if (!p) continue;
-      const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
-      g.fillStyle = 'rgba(224,232,242,' + (s.a * sA * tw).toFixed(3) + ')';
-      g.fillRect(p[0], p[1], s.s, s.s);
-    }
-  }
+  const sA = tdStarA();   /* 星墙已抽出(bgStarsDraw)·墨纱后画 */
   bgCelestial(g, C, sun, moon);
   bgWeather(g, tMs);
 }
