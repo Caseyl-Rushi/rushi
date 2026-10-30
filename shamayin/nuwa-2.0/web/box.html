@@ -690,7 +690,7 @@ var mode = 'cube';                 /* cube(醒来起点) | room | toCube | toRoo
 
 var viewF = 0;                     /* 10-28 盆景①: 插值坐标 0=盆景 · 1=面内 */
 
-var mD = -2.2, mDfrom = 0, transT0 = 0;   /* 10-28 盆景①: 初始=盆景距(resize 时重算) */
+var mD = -2.2, transT0 = 0;   /* 10-30 外审五轮: mDfrom 删(viewF/vFrom 接管后只写不读) */   /* 10-28 盆景①: 初始=盆景距(resize 时重算) */
 
 var vFrom = 0;                     /* 10-28 盆景①: 转场起点的 viewF */
 
@@ -1201,7 +1201,8 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
 
 const OBS_LAT = 37.87 * DEG, OBS_LON = 112.55;   /* 山西太原(10-30 Casey 定) */
 
-function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期; 时辰用 nowH 体系(与太阳同源) */
+let __skyJD = null;   /* 10-30 外审五轮④: 星图儒略日缓存(启动锁定——跨午夜不跳·?date 变化时失效重算) */
+function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期(启动锁); 时辰用 nowH 体系(与太阳同源) */
 
   const d = new Date(nowMs);
 
@@ -1715,7 +1716,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
     g.save(); g.clip(clipBox, 'evenodd');
   }
-  const jd = starJD(Date.now());
+  const jd = (__skyJD != null ? __skyJD : (__skyJD = starJD(Date.now())));   /* 10-30 外审五轮④: JD 启动锁定——跨午夜日期分量跳变会让恒星时突移 ~1°(星图横移几度); 锁住=明确可预期(?date= 仍可钉) */
 
   const m = starWorldMat(jd);
 
@@ -5227,7 +5228,7 @@ if (qs.has('test')) {
     const faceQ = Math.max(0, Math.min(5, +(qs.get('face') || 0)));   /* 静帧钩子: ?still&face=0..5 (10-26 扩到六面) */
 
     mode = 'room'; viewF = 1; mD = viewFToM(1); viewFace = faceQ;
-    { const axQ = axisOf(faceQ); cyaw = axQ.az; cpitch = axQ.el; }   /* 10-30 外审四轮①: 顶/底面 axisOf 派生(首版写死平视拍不到时间海) */;   /* 10-28 修正: 贴面=面外侧看 */
+    { const axQ = axisOf(faceQ); cyaw = axQ.az; cpitch = axQ.el; }   /* 10-30 外审四轮①: 顶/底面 axisOf 派生(首版写死平视拍不到时间海); 顶/底 az 取当前 cyaw(STILL 加载=0·圆周对称)——与 live 进顶面方位语义一致(外审五轮三) */   /* 10-28 修正: 贴面=面外侧看 */
 
     draw();
 
