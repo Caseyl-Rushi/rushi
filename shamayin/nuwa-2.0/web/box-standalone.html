@@ -2263,11 +2263,11 @@ function starVisual(s) {
 
   let a = Math.pow(10, -0.4 * mag) * 2.5;      /* 星等流明比(压缩前) */
 
-  a = Math.min(1, Math.pow(a, .62) * .055 + .028);  /* 视觉压缩: 6.5 等~.03 淡痕·天狼~1 */
+  a = Math.min(1, .88 * Math.pow(a, .5));   /* 10-30 真机校准(Casey「亮点很不明显」): 闭式 .88×10^(-0.2·mag)——天狼 1·织女 .88·牛郎 .62·6.5 等 .044 淡痕; 亮星 5-7 倍敢亮, 暗星淡痕基本不动 */
 
   s.a = a;
 
-  s.s = Math.max(1.25, Math.min(3.1, 2.55 - mag * .24));   /* 尺寸随星等递减·下限 1.25(亚像素 AA 教训) */
+  s.s = Math.max(1.25, Math.min(3.4, 2.7 - mag * .26));   /* 10-30 同轮: 亮星微放大(天狼 3.1·织女 2.7·暗星下限 1.25 不变) */
 
   const ci = Math.max(-.3, Math.min(2, s.ci));
 
@@ -3690,7 +3690,16 @@ function hudText() {
 
   const st = mode === 'room' ? '墙前' : mode === 'cube' ? (settledFace >= 0 ? '停面' : '盒心') : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
 
-  return '六面体 骨架 · ' + st + ' · ambient ' + ambient.toFixed(2);
+  let t = '六面体 骨架 · ' + st + ' · ambient ' + ambient.toFixed(2);
+  if (qs.has('skydbg')) {
+    let sA = -1; try { sA = tdStarA(); } catch (e) { sA = 'ERR:' + e.message; }
+    t += '\n[skydbg] stars=' + (typeof RUSHI_SKY !== 'undefined' ? RUSHI_SKY.length : 'undef') +
+      ' sA=' + sA +
+      ' drawn=' + (window.__skyDrawn || 0) +
+      ' jd=' + (typeof __skyJD !== 'undefined' && __skyJD != null ? (+__skyJD).toFixed(2) : 'null') +
+      ' errs=' + JSON.stringify((window.__errs || []).slice(-2));
+  }
+  return t;
 
 }
 
@@ -6196,7 +6205,7 @@ if (qs.has('test')) {
 
     draw();
 
-    hud.textContent = '六面体 骨架 · 静帧 · az ' + (qs.get('az') || 0) + '° el ' + (qs.get('el') || 0) + '°';
+    hud.textContent = (qs.has('skydbg') && typeof RUSHI_SKY !== 'undefined' ? '[skydbg] stars=' + RUSHI_SKY.length + ' sA=' + (+tdStarA()).toFixed(2) + ' drawn=' + (window.__skyDrawn || 0) + '\n' : '') + '六面体 骨架 · 静帧 · az ' + (qs.get('az') || 0) + '° el ' + (qs.get('el') || 0) + '°';
 
   } else {
 
