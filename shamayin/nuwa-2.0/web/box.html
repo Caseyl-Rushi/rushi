@@ -844,6 +844,7 @@ function nowHfine() {   /* 10-30 外审二轮红一: nowH 的秒级连续版(星
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3600000;
 }
 function nightDim(h) {
+  if (h >= 5 && h < 6) return .78 + .22 * (h - 5);   /* 10-30 外审三轮: 5-6 渐升档恢复(上轮修 nightDim 定义时被覆盖——6:00 整会跳) */
   if (h >= 6 || h < 0) return 1;
 
   return h <= 1 ? (1 - .22 * h) : .78;
@@ -1526,7 +1527,7 @@ function bgSkyNow() {   /* 天光状态: 昼夜混合 + 雪夜微亮/雨夜沉 +
 
   }
 
-  if (h > 17.5 && h < 19) { const k2 = Math.sin((h - 17.5) / 1.5 * Math.PI) * .30; hor = mx(hor, ENV_COL.dusk, k2); }   /* 10-30 外审二轮: 首版插值反向(边缘全紫峰不紫——k2 本身含 .30 缩放) */
+  if (h > 17.5 && h < 19) { const k2 = Math.sin((h - 17.5) / 1.5 * Math.PI) * .30; hor = mx(ENV_COL.dusk, hor, k2);   /* 10-30 外审三轮(上轮外审自纠): mx(p,q,t)=p·t+q·(1-t)——p=dusk·t=k2 才是峰 30% 紫 */ }   /* 10-30 外审二轮: 首版插值反向(边缘全紫峰不紫——k2 本身含 .30 缩放) */
 
   return { zen: zen, hor: hor, amb: a };
 
@@ -1744,7 +1745,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
   if (mD < 0 && lastHi && !qs.has('noclip')) {   /* ?noclip=1 调试: 关盒区排除(对照用) */
     clipBox = new Path2D();
     clipBox.rect(0, 0, W, H);
-    for (let bi2 = 0; bi2 < 6; bi2++) { const fp = lastHi[bi2] && lastHi[bi2].path; if (fp) clipBox.addPath(fp); }
+    for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
     g.save(); g.clip(clipBox, 'evenodd');
   }
   const jd = starJD(Date.now());
@@ -1792,11 +1793,10 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     g.fillStyle = 'rgba(' + s.r + ',' + s.g + ',' + s.b + ',' + (s.a * sA * tw).toFixed(3) + ')';
 
     g.fillRect(p[0], p[1], s.s, s.s); window.__skyDrawn++;
-
-    if (clipBox) g.restore();
+  }
+  if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
 }
-
-}function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→星墙→天体→天候(全在盒后·面内是窗的领地不画)
+function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→星墙→天体→天候(全在盒后·面内是窗的领地不画)
 
      10-30 Casey「星同步归背景」: 盒内视角(mD>=0)也画——夜转时盒内看, 星/天体/山透过面在背景层流转(盒面星层已退役) */
 
@@ -1816,7 +1816,6 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
 
   bgClouds(g, C, tMs, sky.amb);
 
-  const sA = tdStarA();   /* 星墙已抽出(bgStarsDraw)·墨纱后画 */
 
   bgCelestial(g, C, sun, moon);
 
@@ -2247,7 +2246,7 @@ function renderBox(d, dir) {
 
   window.__tdClipN = 0;   /* 诊断: 每帧真实裁剪计数重置 */
 
-  for (let hi1 = 0; hi1 < 6; hi1++) lastHi[hi1].vis = false;   /* 10-17 修(幽灵灯): 每帧重置——被背面剔除的面不再拿旧坐标重贴(10-19 泛化六面) */
+  for (let hi1 = 0; hi1 < 6; hi1++) { lastHi[hi1].vis = false; lastHi[hi1].path = null; }   /* 10-30 外审三轮: path 同清(未 paint 的面残留旧 path→clipBox 用旧区域) */   /* 10-17 修(幽灵灯): 每帧重置——被背面剔除的面不再拿旧坐标重贴(10-19 泛化六面) */
 
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
