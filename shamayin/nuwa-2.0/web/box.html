@@ -23,6 +23,7 @@
 <script src="js/spring.js"></script>
 <script src="js/faces-rack.js"></script>
 <script src="js/faces-lane.js"></script>
+<script src="js/stars-catalog.js"></script>   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
 <script>
 /* ══════════════════════════════════════════════════════════════
    六面体 · 六面拆盒骨架 v1 —— 2026-10-08
@@ -596,18 +597,63 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
    环境因素(星/天体/天候)全部上墙——盒子是摆在画境前的器物, 只被动受光(faceLight 不变);
    时间不归墙: 时辰驱动天光色变/星月出没/面呼吸夜灯——时间留在每个角落(Casey 补充);
    天气语言=中国画写实(写神): 笔触雨/慢墨雪/纸雾, 与 iOS 实景拟真分道(Casey: 天青水墨·烟雨蒙蒙·和风·滂沱·水云); ?bg=0 可关(AB 用) */
-const BG_STARS = (() => {   /* 世界固定星向(天球): 随视角旋转平移·缩放不动(无穷远投影) */
-  const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const r = mk(0xB6C11); const arr = [];
-  for (let i = 0; i < 720; i++) {   /* 10-30 修: 110 颗×40°长焦视场(≈全天球3%)同屏只剩 3-4 颗, Casey 实看「一颗星」——密度提到 720(同屏 ~20 颗, 盒挡后余 8-12) */
-    const ax = r() * Math.PI * 2, el2 = Math.asin(r() * 2 - 1);   /* 均匀球向 */
-    /* v2(10-30): 亮度双峰——少数亮星(主星)多数暗星(碎星), 尺寸随之; 均匀亮度=机械感 */
-    const bright = r() < .14;
-    arr.push({ dx: Math.cos(ax) * Math.cos(el2), dy: Math.sin(el2), dz: Math.sin(ax) * Math.cos(el2), a: bright ? .5 + r() * .38 : .13 + r() * .27, s: .7 + r() * (bright ? 1.7 : .9), ph: r() * Math.PI * 2 });
+/* ══ 真实星图运行时(10-30 Casey 定: 太原 37.87N 112.55E·真数据+画语言·全程本地计算) ══
+   - 赤道系(RA/Dec) → 恒星时旋转 → 地平系 → 世界系(北=-x·上=y·东=+z·与方位定本/太阳轨迹同标定)
+   - LST: GMST=280.46061837+360.98564736629×d (d=J2000 起儒略日); 每帧一次
+   - 每星 3×3 常量乘(~10 mul): 8920 颗 <0.2ms/帧 */
+const OBS_LAT = 37.87 * DEG, OBS_LON = 112.55;   /* 山西太原(10-30 Casey 定) */
+function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期; 时辰用 nowH 体系(与太阳同源) */
+  const d = new Date(nowMs);
+  let y = d.getFullYear(), mo = d.getMonth() + 1, da = d.getDate();
+  const qd = qs && qs.get('date');
+  if (qd) { const p = qd.split('-'); y = +p[0]; mo = +p[1]; da = +p[2]; }
+  /* 当地时辰 nowH() 已含时区/调试钉; JD 用 12h 制儒略定义再偏 nowH */
+  const jd0 = Date.UTC(y, mo - 1, da) / 86400000 + 2440587.5;
+  const tz = -d.getTimezoneOffset() / 60;   /* 当地时区(太原 +8) */
+  return jd0 - tz / 24 + nowH() / 24;   /* 当地当天 0h(JD) + 时辰 */
+}
+function gmstDeg(jd) { const d = jd - 2451545.0; return (280.46061837 + 360.98564736629 * d) % 360; }
+/* 世界系映射(标定对齐 sunState: +x=南·+z=东·+y=上):
+   N(北分量)=cφ·ey − sφ·(cL·ex + sL·ez); E(东)=cL·ez − sL·ex; U(上)=sφ·ey + cφ·(cL·ex + sL·ez)
+   world = [-N, U, E] */
+function starWorldMat(jd) {   /* 返回每星用的常量组 */
+  const LST = (gmstDeg(jd) + OBS_LON) * DEG;
+  const cL = Math.cos(LST), sL = Math.sin(LST);
+  const sP = Math.sin(OBS_LAT), cP = Math.cos(OBS_LAT);
+  return { cL, sL, sP, cP };
+}
+function starWorld(m, ex, ey, ez, out) {   /* 赤道→地平→世界: N=cφ·sinδ−sφ·cosδcosH·U=sφ·sinδ+cφ·cosδcosH(标准式·10-30 修: 首版 N/U 纬度因子互换) */
+  const cl = m.cL * ex + m.sL * ez;
+  const N = m.cP * ey - m.sP * cl;
+  const E = m.cL * ez - m.sL * ex;
+  const U = m.sP * ey + m.cP * cl;
+  out[0] = -N; out[1] = U; out[2] = E;
+}
+/* 星表展平(一次性): ra,dec(度)→赤道单位向量 + mag/ci 预映射(亮度 alpha·尺寸·色温 RGB) */
+const RUSHI_SKY = (() => {
+  if (!window.RUSHI_STARS) return [];
+  const D = Math.PI / 180;
+  const arr = [];
+  for (const s of window.RUSHI_STARS) {
+    const ra = s[0] * D, dec = s[1] * D, mag = s[2], ci = s[3], ni = s[4];
+    arr.push({ ex: Math.cos(dec) * Math.cos(ra), ey: Math.sin(dec), ez: Math.cos(dec) * Math.sin(ra),
+      mag: mag, ci: ci, a: 0, s: 0, r: 224, g: 232, b: 242, ph: (arr.length * 2.39996) % 6.2832, named: ni >= 0, name: ni >= 0 ? window.RUSHI_STARNAMES[ni] : '' });   /* ph: 黄金角确定性呼吸相位 */
   }
+  for (const s of arr) { starVisual(s); if (s.named) { s.s += .4; s.a = Math.min(1, s.a * 1.25); } }   /* 著名星(中国星官名·10-30 Casey): 提亮一档+大一号 */
   return arr;
 })();
-function bgDirProj(C, dx, dy, dz) {   /* 方向投影(无穷远·无视差·不受缩放): 星墙/天体用 */
+/* 亮度/尺寸映射(星等→笔墨): m6.5 淡痕→m-1.5 亮星; 色指数 B-V(-0.3 蓝白~2.0 红)→RGB(九色骨架内微调) */
+function starVisual(s) {
+  const mag = s.mag;
+  let a = Math.pow(10, -0.4 * mag) * 2.5;      /* 星等流明比(压缩前) */
+  a = Math.min(1, Math.pow(a, .62) * .055 + .028);  /* 视觉压缩: 6.5 等~.03 淡痕·天狼~1 */
+  s.a = a;
+  s.s = Math.max(1.25, Math.min(3.1, 2.55 - mag * .24));   /* 尺寸随星等递减·下限 1.25(亚像素 AA 教训) */
+  const ci = Math.max(-.3, Math.min(2, s.ci));
+  /* 色温: 蓝白(160,190,255)~白(224,232,242)~暖红(255,214,180) */
+  const t = (ci + .3) / 2.3;
+  s.r = Math.round(160 + 95 * t); s.g = Math.round(190 + 42 * t); s.b = Math.round(255 - 73 * t);
+}function bgDirProj(C, dx, dy, dz) {   /* 方向投影(无穷远·无视差·不受缩放): 星墙/天体用 */
   const cz = dx*C.gx + dy*C.gy + dz*C.gz;
   if (cz < .10) return null;
   return [W/2 + (dx*C.rx + dy*C.ry + dz*C.rz)/cz*C.f, H/2 - (dx*C.ux + dy*C.uy + dz*C.uz)/cz*C.f];
@@ -779,69 +825,66 @@ function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横
     g.save(); g.translate(q[0], q[1]); g.scale(1, py / px); g.translate(-q[0], -q[1]);
     g.fillStyle = gr; g.fillRect(q[0] - px, q[1] - px, px * 2, px * 2); g.restore();
   }
-}/* 银河(10-30 Casey 提议「加一条银河怎么样」): 天球上的一条大圆弧带·墨色微光带(不是照片级星云——中国画的「银河」是一条淡墨流);
-   世界固定朝向·随视角流转; 密集暗星沿带撒一层(碎星成河) + 带本体极淡雾光(留白之反·墨之聚) */
+}/* 银河(10-30 v2·真实银道面): 暗星尘沿银道面(b 高斯±8°·l 均匀)——银河=银道面星密集·方向由天文常量定不再手搓;
+   银道→赤道(J2000 标准矩阵 Aᵀ); 尘粒走与真星同一恒星时管线(同转同隐现) */
 const BG_MILKY = (() => {
   const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const r = mk(0x4E7AC7);
-  /* 带平面法向(世界系·与赤道斜交 ~60°): 银河弧在哪由它定 */
-  /* 法向 y 分量压低——带面立起来斜跨天球(首版 ny=.81 带面近乎水平, 碎星全贴地平线被剔光) */
-  /* 法向由「带弧穿过常见视线」反算(10-30 二修: 首两版 n·G=.72/.5 带整体在视场外零入画——法向枚举最优 n·G≈.45 带横穿视场) */
-  const nx = -.408, ny = .435, nz = .803;
-  const dust = [];   /* 带内碎星(只沿带±9°·更暗更密) */
-  for (let i = 0; i < 210; i++) {
-    const th = r() * Math.PI * 2;
-    /* 带平面内取单位圆方向, 再沿法向摆 ±9° */
-    const u1 = Math.cos(th), u2 = Math.sin(th);
-    let dx = u1, dy = u2, dz = 0;
-    /* 正交基 (a,b) 于带面 */
-    const ax = -ny, ay = nx, az = 0;
-    const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;
-    const off = (r() * 2 - 1) * 9 * DEG;
-    dx = u1 * ax + u2 * bx; dy = u1 * ay + u2 * by; dz = u1 * az + u2 * bz;
-    const co = Math.cos(off), so = Math.sin(off);
-    let vx = dx * co + nx * so, vy = dy * co + ny * so, vz = dz * co + nz * so;
-    const L2 = Math.hypot(vx, vy, vz); vx /= L2; vy /= L2; vz /= L2;
-    dust.push({ dx: vx, dy: vy, dz: vz, a: .10 + r() * .22, s: .6 + r() * .8, ph: r() * Math.PI * 2 });
+  const r = mk(0x4E7AC7); const D = Math.PI / 180;
+  const A = [[-.054876, -.873437, -.483835], [.494109, -.444830, .746982], [-.867666, -.198076, .455984]];   /* equ→gal 行; 转置即 gal→equ */
+  const dust = [];
+  for (let i = 0; i < 2600; i++) {
+    const l = r() * Math.PI * 2;
+    const b = (r() + r() + r() + r() - 2) / 2 * 8 * D;   /* 近高斯 ±8° */
+    /* 银道单位向量 */
+    const gx = Math.cos(b) * Math.cos(l), gy = Math.cos(b) * Math.sin(l), gz = Math.sin(b);
+    /* gal→equ = Aᵀ */
+    const ex = A[0][0] * gx + A[1][0] * gy + A[2][0] * gz;
+    const ey = A[0][1] * gx + A[1][1] * gy + A[2][1] * gz;
+    const ez = A[0][2] * gx + A[1][2] * gy + A[2][2] * gz;
+    /* 人马座方向(l≈0)稍密: 拒绝采样弱化 */
+    const dens = .55 + .45 * Math.cos(l);
+    if (r() > dens) continue;
+    dust.push({ ex, ey, ez, a: .09 + r() * .2, s: .6 + r() * .8, ph: (i * 2.39996) % 6.2832 });
   }
-  return { n: [nx, ny, nz], dust: dust };
+  /* 墨雾段心(银道面 l=30°/150°/270°→赤道·运行时同转): 极淡一线(10-30 修: 首版椭圆晕=「光球」——降为段心尘引导) */
+  const veil = [];
+  for (const ldeg of [30, 150, 270]) {
+    const l = ldeg * D, gx = Math.cos(l), gy = 0, gz = 0;
+    const ex = A[0][0] * gx + A[1][0] * gy + A[2][0] * gz;
+    const ey = A[0][1] * gx + A[1][1] * gy + A[2][1] * gz;
+    const ez = A[0][2] * gx + A[1][2] * gy + A[2][2] * gz;
+    veil.push({ ex, ey, ez });
+  }
+  return { dust, veil };
 })();
-function bgStarsDraw(g, C, sA, tMs, hY) {   /* 星墙(10-30 抽出): 发光体——画在时辰墨纱之后不被减光; 夜现昼隐·微呼吸(时间在墙上)
-   10-30 修(Casey「地平线下应该没有星」): dy<地平仰角(-0.5° 允许山后微露)的星不画——星在天上 */
-  if (sA <= .01 || !C) return;
-  /* 银河先画(墨带垫底·碎星叠上): 只夜画·雨天淡出(tdStarA 已含) */
-  const veilK = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85;
+function bgStarsDraw(g, C, sA, tMs, hY) {   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
+   发光体——画在时辰墨纱之后不被减光; 地平线下不画(dy<-0.5°); 微呼吸(时间在墙上) */
+  window.__skyFrame = (window.__skyFrame || 0) + 1;
+  if (sA <= .01 || !C || !RUSHI_SKY.length) return;
+  const jd = starJD(Date.now());
+  const m = starWorldMat(jd);
+  const veilK = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85;   /* 雨天星淡出(与 tdStarA 同向再压) */
+  const w = [0, 0, 0];
+  window.__skyDrawn = 0;   /* 调试口: 本帧绘制数 */
+  /* 银河: 尘流(先垫底) */
   for (const d of BG_MILKY.dust) {
-    if (d.dy < -.009) continue;   /* 地平线下不画(-0.5°) */
-    const p = bgDirProj(C, d.dx, d.dy, d.dz); if (!p) continue;
+    starWorld(m, d.ex, d.ey, d.ez, w);
+    if (w[1] < -.009) continue;   /* 地平线下不画 */
+    const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;   /* 视场粗剔 */
+    const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
     const tw = .78 + .22 * Math.sin(tMs * .0003 + d.ph);
     g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * veilK * tw).toFixed(3) + ')';
     g.fillRect(p[0], p[1], Math.max(1, d.s), Math.max(1, d.s));
   }
-  /* 带本体: 沿带走向的淡墨晕(粗段笔意·三段大晕·α≤.05) */
-  for (let seg = 0; seg < 3; seg++) {
-    const th = seg / 3 * Math.PI * 2 + .7;
-    const u1 = Math.cos(th), u2 = Math.sin(th);
-    const ax = -BG_MILKY.n[1], ay = BG_MILKY.n[0];
-    const bx = BG_MILKY.n[1] * 0 - BG_MILKY.n[2] * ay, by = BG_MILKY.n[2] * ax - BG_MILKY.n[0] * 0, bz = BG_MILKY.n[0] * ay - BG_MILKY.n[1] * ax;
-    let vx = u1 * ax + u2 * bx, vy = u1 * ay + u2 * by, vz = u2 * bz;
-    const L2 = Math.hypot(vx, vy, vz); vx /= L2; vy /= L2; vz /= L2;
-    if (vy < -.05) continue;   /* 段心在地平线下不画 */
-    const p = bgDirProj(C, vx, vy, vz); if (!p) continue;
-    const R = Math.min(W, H) * .34;
-    const gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], R);
-    gr.addColorStop(0, 'rgba(196,210,228,' + (.085 * sA * veilK).toFixed(3) + ')');   /* 10-30 调: 首版 .045 淡到不可辨(差7灰阶)——淡墨也要被看见 */
-    gr.addColorStop(.55, 'rgba(196,210,228,' + (.038 * sA * veilK).toFixed(3) + ')');
-    gr.addColorStop(1, 'rgba(196,210,228,0)');
-    g.save(); g.translate(p[0], p[1]); g.scale(1, .32); g.translate(-p[0], -p[1]);   /* 压扁成带 */
-    g.fillStyle = gr; g.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); g.restore();
-  }
-  for (const s of BG_STARS) {
-    if (s.dy < -.009) continue;   /* 地平线下不画 */
-    const p = bgDirProj(C, s.dx, s.dy, s.dz); if (!p) continue;
+  /* 真星(8920·星等→亮度尺寸·色指数→色温) */
+  for (const s of RUSHI_SKY) {
+    starWorld(m, s.ex, s.ey, s.ez, w);
+    if (w[1] < -.009) continue;
+    const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;
+    const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
     const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
-    g.fillStyle = 'rgba(224,232,242,' + (s.a * sA * tw).toFixed(3) + ')';
-    g.fillRect(p[0], p[1], Math.max(1.25, s.s), Math.max(1.25, s.s));   /* 10-30 修: 亚像素星被 AA 摊薄(实测 .8px 星亮度腰斩)——尺寸下限 1.25px */
+    g.fillStyle = 'rgba(' + s.r + ',' + s.g + ',' + s.b + ',' + (s.a * sA * veilK * tw).toFixed(3) + ')';
+    g.fillRect(p[0], p[1], s.s, s.s); window.__skyDrawn++;
   }
 }function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→星墙→天体→天候(全在盒后·面内是窗的领地不画)
      10-30 Casey「星同步归背景」: 盒内视角(mD>=0)也画——夜转时盒内看, 星/天体/山透过面在背景层流转(盒面星层已退役) */
