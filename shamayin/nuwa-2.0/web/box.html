@@ -599,7 +599,7 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
 const BG_STARS = (() => {   /* 世界固定星向(天球): 随视角旋转平移·缩放不动(无穷远投影) */
   const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const r = mk(0xB6C11); const arr = [];
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 720; i++) {   /* 10-30 修: 110 颗×40°长焦视场(≈全天球3%)同屏只剩 3-4 颗, Casey 实看「一颗星」——密度提到 720(同屏 ~20 颗, 盒挡后余 8-12) */
     const ax = r() * Math.PI * 2, el2 = Math.asin(r() * 2 - 1);   /* 均匀球向 */
     /* v2(10-30): 亮度双峰——少数亮星(主星)多数暗星(碎星), 尺寸随之; 均匀亮度=机械感 */
     const bright = r() < .14;
@@ -778,6 +778,14 @@ function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横
     gr.addColorStop(1, 'rgba(230,238,238,0)');
     g.save(); g.translate(q[0], q[1]); g.scale(1, py / px); g.translate(-q[0], -q[1]);
     g.fillStyle = gr; g.fillRect(q[0] - px, q[1] - px, px * 2, px * 2); g.restore();
+  }
+}function bgStarsDraw(g, C, sA, tMs) {   /* 星墙(10-30 抽出): 发光体——画在时辰墨纱之后不被减光; 夜现昼隐·微呼吸(时间在墙上) */
+  if (sA <= .01 || !C) return;
+  for (const s of BG_STARS) {
+    const p = bgDirProj(C, s.dx, s.dy, s.dz); if (!p) continue;
+    const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
+    g.fillStyle = 'rgba(224,232,242,' + (s.a * sA * tw).toFixed(3) + ')';
+    g.fillRect(p[0], p[1], Math.max(1.25, s.s), Math.max(1.25, s.s));   /* 10-30 修: 亚像素星被 AA 摊薄(实测 .8px 星亮度腰斩)——尺寸下限 1.25px */
   }
 }function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→星墙→天体→天候(全在盒后·面内是窗的领地不画)
      10-30 Casey「星同步归背景」: 盒内视角(mD>=0)也画——夜转时盒内看, 星/天体/山透过面在背景层流转(盒面星层已退役) */
@@ -1146,6 +1154,8 @@ function renderBox(d, dir) {
     const vc = [vc0[0] + (vcN[0] - vc0[0]) * tdN, vc0[1] + (vcN[1] - vc0[1]) * tdN, vc0[2] + (vcN[2] - vc0[2]) * tdN];
     ctx.fillStyle = 'rgba(' + (vc[0]|0) + ',' + (vc[1]|0) + ',' + (vc[2]|0) + ',' + va.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
   }
+  /* 10-30 修(Casey 实看「只一颗星」): 星墙移到墨纱之后——氛围纱是空气透视, 不该减星(发光体)的光 */
+  if (mD < 0) bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now());
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
   for (const sp of starPass) {
     if (sp.bi === 4) tdWarpGrid(TD_STARS_TEX, sp.proj, sp.path, sp.f, sp.a, sp.flip);
