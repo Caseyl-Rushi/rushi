@@ -1711,6 +1711,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
 
   cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';   /* 10-30 华为真机修: canvas 替换元素不设 CSS 尺寸则显示=属性物理尺寸——DPR3 手机画布 3 倍大钉左上(画面集中左上角根因) */
 
   computeFHC();
 
