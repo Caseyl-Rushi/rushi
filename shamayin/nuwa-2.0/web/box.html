@@ -1479,6 +1479,11 @@ const BG_RIDGE = (() => {   /* 世界山脊: 整数谐波自动周期闭合(方�
 
 })();
 
+function bgRidgeEl(th) {   /* 山脊仰角(方位角函数·与 bgMountains 同参数): 两层取 max——星/尘低于此线即被山体挡住 */
+  let e = -1;
+  for (const L of BG_RIDGE) e = Math.max(e, (L.base + L.a1 * Math.sin(3 * th + L.f1) + L.a2 * Math.sin(7 * th + L.f2) + L.a3 * Math.sin(13 * th + L.f3)) * DEG);
+  return Math.max(.3 * DEG, e);
+}
 const BG_CLOUDS = (() => {   /* 水云: 世界方位固定·极缓漂(时间函数); 白昼无雨雪时现身 */
 
   const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1700,6 +1705,21 @@ return { dust };
 
 })();
 
+const STAR_SPRITES = (() => {   /* 10-30 真机修(Casey「星星放大后是方的」): 预渲染圆形光斑——中心实·边缘晕(墨点), 4 档尺寸; 画 sprite≈fillRect 性能 */
+  const mk = (px) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = px * 2 + 2;
+    const x = c.getContext('2d');
+    const r = px + .5;
+    const gr = x.createRadialGradient(r, r, 0, r, r, r);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(.55, 'rgba(255,255,255,.85)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(r, r, r, 0, 6.2832); x.fill();
+    return c;
+  };
+  return [mk(1.2), mk(2), mk(3), mk(4.4), mk(6.4)];   /* 半径档: 1.2/2/3/4.4/6.4 → 直径 2.4~12.8 */
+})();
 function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
 
    发光体——画在时辰墨纱之后不被减光; 地平线下不画(dy<-0.5°); 微呼吸(时间在墙上) */
@@ -1736,7 +1756,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;   /* 视场粗剔 */
 
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-
+    if (w[1] < bgRidgeEl(Math.atan2(w[2], -w[0]))) continue;   /* 山脊遮挡(同星) */
     const tw = .78 + .22 * Math.sin(tMs * .0003 + d.ph);
 
     g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * tw).toFixed(3) + ')';
@@ -1756,12 +1776,12 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;
 
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-
+    if (w[1] < bgRidgeEl(Math.atan2(w[2], -w[0]))) continue;   /* 10-30 真机修(Casey「有山的地方不应该有星」): 数学遮挡——低于山脊仰角即山后·不画 */
     const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
-
-    g.fillStyle = 'rgba(' + s.r + ',' + s.g + ',' + s.b + ',' + (s.a * sA * tw).toFixed(3) + ')';
-
-    g.fillRect(p[0], p[1], s.s, s.s); window.__skyDrawn++;
+    g.globalAlpha = s.a * sA * tw;
+    const sp = STAR_SPRITES[s.s <= 2.6 ? 0 : s.s <= 3.6 ? 1 : s.s <= 4.6 ? 2 : s.s <= 5.6 ? 3 : 4];   /* 10-30 真机修(Casey「星星是方的」): 圆形光斑 sprite */
+    g.drawImage(sp, p[0] - sp.width / 2, p[1] - sp.height / 2);
+    g.globalAlpha = 1; window.__skyDrawn++;
   }
   if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
 }
