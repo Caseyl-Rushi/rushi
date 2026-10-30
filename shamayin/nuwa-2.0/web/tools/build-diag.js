@@ -1,47 +1,66 @@
-/* build-diag.js — 真机诊断版: 在 standalone 基础上加「错误上屏」——黑屏也能看见崩在哪
-   策略: ①最早注入 window.onerror + unhandledrejection 收集, 把错误渲染成页面顶部红条
-        ②canvas 初始化失败单独报(2d context / DPR / resize)
-        ③渲染循环若 3 秒内 0 帧, 上屏「渲染未启动」
+/* build-diag.js — 真机诊断版 v2: 错误上屏 + 常驻状态条(消除「没问题时不显示」盲区)
+   v2 设计(Casey 22:54 反馈「是不是没问题就不显示」=盲区):
+   ①最早注入 error/unhandledrejection → 红条(同 v1)
+   ②DOMContentLoaded 后常驻深色状态条, 每秒刷新: rAF 心跳/星表/星绘制/mode/errs —— 打开必可见
+   ③rAF 心跳 3s==0 → 状态条变红「渲染未启动」
+   ④诊断条带「关闭」不可用(保持最简), 点击三下可隐藏(防挡画面)
    输出: box-diag.html */
 const fs = require('fs');
 const path = require('path');
 const root = __dirname + '/..';
 let html = fs.readFileSync(path.join(root, 'box-standalone.html'), 'utf8');
 const probe = `<script>
-/* ══ 真机诊断层(最早注入·build-diag) ══ */
+/* ══ 真机诊断层 v2(最早注入·build-diag) ══ */
 (function () {
-  var box = document.createElement('div');
-  box.id = '__diagBox';
-  box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;font:12px/1.5 monospace;color:#fff;background:rgba(180,30,30,.94);padding:8px 10px;white-space:pre-wrap;word-break:break-all;display:none;max-height:45%;overflow:auto';
-  function show(t) { try { box.textContent = t; box.style.display = 'block'; } catch (e) {} }
-  function fmt(tag, a, b, c) {
-    var s = '[' + tag + '] ' + (a || '');
-    if (b) s += '\\n  at ' + b + ':' + (c || 0);
-    return s;
-  }
-  window.addEventListener('error', function (e) {
-    show(fmt('ERROR', e.message, e.filename, e.lineno) + (e.error && e.error.stack ? '\\n' + String(e.error.stack).slice(0, 600) : ''));
-  }, true);
-  window.addEventListener('unhandledrejection', function (e) {
-    show('[REJECT] ' + (e.reason && (e.reason.message || e.reason) || 'unknown'));
-  });
-  document.addEventListener('DOMContentLoaded', function () {
+  try { window.__DIAG_PROBE_RAN = 1; window.__DIAG_PROBE_T = Date.now(); } catch (e) {}
+  var box, bar, t0 = Date.now(), beats = 0, taps = 0, hidden = false;
+  function mk(tag, css) { var d = document.createElement(tag); d.style.cssText = css; return d; }
+  function boot() {
+    try { window.__DIAG_BOOT_CALLED = 1; } catch (e) {}
+    if (hidden) return;
+    box = mk('div', 'position:fixed;left:0;right:0;top:0;z-index:99999;font:12px/1.5 monospace;color:#fff;background:rgba(20,22,26,.92);padding:8px 10px;white-space:pre-wrap;word-break:break-all;max-height:60%;overflow:auto;border-bottom:2px solid rgba(255,255,255,.15)');
+    bar = mk('div', '');
+    box.id = '__diagBox';   /* v2 补: 曾漏 id 致检测与手动隐藏都失效 */
+    box.appendChild(bar);
     document.body.appendChild(box);
+    try { window.__DIAG_BOX_MOUNTED = 1; } catch (e) {}
+    box.addEventListener('click', function () { if (++taps >= 3) box.style.display = 'none'; });
     try {
       var cv = document.getElementById('cv');
-      if (!cv) return show('[FATAL] #cv 不存在');
+      if (!cv) return fatal('#cv 不存在');
       var g = cv.getContext && cv.getContext('2d');
-      if (!g) return show('[FATAL] canvas 2d context 不可用');
-      /* 帧心跳: 3s 无帧上屏 */
-      var beats = 0;
-      var oldFill = g.fillRect;
-      var hooked = false;
-      try { g.fillRect = function () { beats++; return oldFill.apply(this, arguments); }; hooked = true; } catch (e) {}
-      setTimeout(function () { if (beats === 0) show('[WARN] 3s 内 0 帧绘制(hook=' + hooked + ')——渲染循环未启动'); }, 3000);
-    } catch (e) { show('[FATAL] ' + e.message); }
-    /* UA 上屏小字(帮助确认内核) */
-    try { console.log('[diag] UA=' + navigator.userAgent); } catch (e) {}
+      if (!g) return fatal('canvas 2d context 不可用');
+    } catch (e) { fatal(e.message); }
+    (function tick() { beats++; requestAnimationFrame(tick); })();
+    setInterval(paint, 1000);
+    paint();
+  }
+  function fatal(m) { show('[' + tag('FATAL') + '] ' + m); }
+  function tag(k) { return k + ' ' + new Date().toTimeString().slice(0, 8); }
+  function show(t) { if (!box) { try { boot(); } catch (e) {} } if (box) { box.style.background = 'rgba(180,30,30,.95)'; bar.textContent = t; } }
+  function paint() {
+    if (!box || hidden) return;
+    var rows = ['[诊断] 已加载 ' + ((Date.now() - t0) / 1000 | 0) + 's · 点按三次可隐藏'];
+    rows.push('rAF 心跳: ' + beats + ' 帧' + (beats === 0 ? '  ←←← 渲染循环未启动!' : ''));
+    try {
+      rows.push('星表: ' + (typeof RUSHI_SKY !== 'undefined' ? RUSHI_SKY.length + ' 颗' : (typeof RUSHI_STARS !== 'undefined' ? '原始 ' + RUSHI_STARS.length : '未加载!!')));
+    } catch (e) { rows.push('星表读取失败: ' + e.message); }
+    try { rows.push('sA 星光: ' + (typeof tdStarA === 'function' ? (+tdStarA()).toFixed(2) : '函数缺失')); } catch (e) { rows.push('sA 异常: ' + e.message); }
+    try { rows.push('星绘制/帧: ' + (window.__skyDrawn || 0) + ' · mode: ' + (typeof mode !== 'undefined' ? mode : '?') + ' · ambient: ' + (typeof ambient !== 'undefined' ? (+ambient).toFixed(2) : '?')); } catch (e) {}
+    try { var E = window.__errs || []; rows.push('业务错误: ' + E.length + (E.length ? ' · 末条: ' + String(E[E.length - 1]).slice(0, 200) : '')); } catch (e) {}
+    try { rows.push('canvas: ' + (document.getElementById('cv') ? document.getElementById('cv').width + 'x' + document.getElementById('cv').height : '缺') + ' · innerW/H: ' + innerWidth + 'x' + innerHeight + ' · DPR: ' + (window.devicePixelRatio || 1)); } catch (e) {}
+    rows.push('UA: ' + (navigator.userAgent || '').slice(0, 110));
+    var bad = beats === 0;
+    box.style.background = bad ? 'rgba(180,30,30,.95)' : 'rgba(20,22,26,.92)';
+    bar.textContent = rows.join('\\n');
+  }
+  window.addEventListener('error', function (e) {
+    show(tag('ERROR') + ' ' + (e.message || '') + '\\n  at ' + (e.filename || '').split('/').pop() + ':' + (e.lineno || 0) + (e.error && e.error.stack ? '\\n' + String(e.error.stack).slice(0, 600) : ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    show(tag('REJECT') + ' ' + (e.reason && (e.reason.message || e.reason) || 'unknown'));
   });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 })();
 </script>
 `;
