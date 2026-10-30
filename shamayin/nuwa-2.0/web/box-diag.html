@@ -4103,17 +4103,19 @@ function onUp() {
 
 }
 
-cv.addEventListener('mousedown', e => onDown(e.clientX, e.clientY));
+let lastTouchT = -1e9;   /* 10-30 华为真机修(Casey「面显一下就消失」): 触屏浏览器在 touchend 后会补发合成 mousedown/mouseup——合成按下落在 toRoom 分支触发 beginCatch 拉回盒心; 触摸后 600ms 内吞掉合成鼠标对 */
+
+cv.addEventListener('mousedown', e => { if (performance.now() - lastTouchT < 600) return; onDown(e.clientX, e.clientY); });
 
 addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
 
-addEventListener('mouseup', onUp);
+addEventListener('mouseup', () => { if (performance.now() - lastTouchT < 600) return; onUp(); });
 
-cv.addEventListener('touchstart', e => onDown(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+cv.addEventListener('touchstart', e => { lastTouchT = performance.now(); onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
 
 cv.addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 
-cv.addEventListener('touchend', onUp);
+cv.addEventListener('touchend', () => { lastTouchT = performance.now(); onUp(); });
 
 /* 10-28 修(Casey 12:31): 盆景缩放——滚轮(桌面/触控板捏合) + 双指捏合(触屏); 只在盆景态生效 */
 
