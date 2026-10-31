@@ -47,7 +47,7 @@ const probe = `<script>
     } catch (e) { rows.push('星表读取失败: ' + e.message); }
     try { rows.push('sA 星光: ' + (typeof tdStarA === 'function' ? (+tdStarA()).toFixed(2) : '函数缺失')); } catch (e) { rows.push('sA 异常: ' + e.message); }
     try { rows.push('[wx] ' + (window.__RS_WX ?
-        (window.__RS_WX.manual ? '手动 ' + WX.name : '真源 ' + WX.name + (window.__RS_WX.last ? ' ' + window.__RS_WX.last.temp + '°C' : ' (未拉到·回落本地)'))
+        (window.__RS_WX.manual ? '手动 ' + WX.name : '真源 ' + WX.name + (window.__RS_WX.last ? '(码' + (window.__RS_WX.last.code != null ? window.__RS_WX.last.code : '?') + ') ' + window.__RS_WX.last.temp + '°C' : ' (未拉到·回落本地)'))
       : '真源模块未载') +
       ' · star=' + (WX.cur && WX.cur.star != null ? WX.cur.star.toFixed(2) : '?') +
       ' · rise/set=' + (typeof SUNRISE_H !== 'undefined' ? SUNRISE_H.toFixed(1) + '/' + SUNSET_H.toFixed(1) : '?'));
