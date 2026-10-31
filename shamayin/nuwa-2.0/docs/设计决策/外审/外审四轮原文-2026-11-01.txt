@@ -1,0 +1,76 @@
+现在的状态
+✅ 上轮 P0 修完了
+moonState 改成 skyJD0() + Math.floor(h)/24，日月跨午夜一致。
+
+__skyJD 死变量删了，全链走 skyJD0()。
+
+plistMap 按 name 匹配，与 planetsAt 返回顺序解耦。
+
+上轮 P1 #1-#3 都落实了。
+
+⚠️ 但 skyJD0() 的 60s 缓存引入了一个新的跨午夜 bug
+js
+if (__skyJD0At < 0 || nNow - __skyJD0At > 60000) {
+  __skyJD0At = nNow;
+  const d = new Date();
+  const key = ...;
+  if (__skyJD0Key !== key) { ...重算... }
+}
+return __skyJD0;
+跨午夜时如果恰好落在 60s 缓存窗口内，__skyJD0 还是昨天 0h，而 sunState / moonState 用 Math.floor(h)——h 从 23.99 跳回 0.01 的瞬间，jdH 从「昨天 23h」跳到「昨天 0h」，日月倒退 23 小时；60s 后重算，再前进 24 小时。60s 内日月跳两次。
+
+修法：缓存 key 判断提到缓存分支外，日期变了立即重算：
+
+js
+function skyJD0() {
+  const d = new Date();
+  const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  if (__skyJD0Key !== key) {                 // 跨午夜必重算，不等 60s
+    __skyJD0Key = key;
+    __skyJD0 = starJD(Date.now()) - nowHfine() / 24;
+    __skyJD0At = performance.now();
+  }
+  return __skyJD0;
+}
+去掉 60s 缓存后每帧 3 次 new Date()（sunState / moonState / bgStarsDraw 各一次），V8 下可忽略。如果想要 0 次，把日期字符串也缓存进 nowH._d（nowH 已有 500ms 缓存），skyJD0 读 nowH._key，跨午夜最多延迟 500ms——但 500ms 内日月跳 23 小时同样可见，所以不如直接去掉缓存。
+
+❌ App 封装 10 条一条没动
+#	项	状态
+1	resize 写态不防抖	没动
+2	ta.focus() 同步	还是 setTimeout(..., 60)
+3	.lamp-paper 用 dvh	还是 72vh
+4	openWrite 与 300ms 长按冲突	没动
+5	localStorage 配额满状态不一致	还是 push 后 try
+6	requestIdleCallback 兜底	还是裸 typeof
+7	visibilitychange 转场重置	完全没加
+8	安全区 env(safe-area-inset-*)	完全没加
+9	返回手势 popstate	完全没加
+10	haptic 原生桥	没加
+这 10 条是「封 App 后会不会崩/手感崩」的硬门槛。如果 Casey 还没壳，可以不动；如果准备封，这 10 条是封之前必须过的。
+
+❌ 与 App 无关的旧 bug 也没动
+FaceContractWall.wake() {} 还是空——第一次进契约壁字是 t=0 布的。
+
+盒外 mD < 0 时 lamps.push(...) 仍无条件，if (lamps.length) 仍画灯，注释说「不画装饰层」但没守卫。
+
+FaceLampWall.draw 的 sinkAge / pAge、FaceContractWall.draw 的 mailGlowAt / mailGlowSeen 还是 performance.now()，?test=1 投递后两帧比对会失败。
+
+❌ P2 小问题也没动
+isDouble 死代码、emisTestFace.__hiExtract 返回空 canvas、FaceHoloScreen 的 id 随 ?emis 变、?still 双 draw()、new Date(L.ts) 每帧两次——都在。
+
+结论
+核心天文管线（星图、日月、行星）现在是对的，唯一的遗留是 skyJD0() 跨午夜 60s 闪烁——改 4 行。
+
+剩下的全是 App 封装和旧债。按重要性：
+
+skyJD0() 跨午夜（4 行，P0）
+
+App 封装 10 条（分水岭，Casey 拍是否现在封）
+
+wake() 清 layout + 盒外 lamp 守卫（各一行）
+
+performance.now() 泄漏（走 env.t 或 1s 缓存）
+
+P2 小问题
+
+如果 Casey 下一步是「封 App」，2 必须做；如果是「继续磨视觉」，2 可以缓，先做 1、3。
