@@ -1089,11 +1089,11 @@ const WX_SRC = (() => {
 
 /* 10-30 外审四轮: hourIndex() 死函数删(天体 v2 整点档位残留·sunState 内联) */   /* 整点档位: 时针走格 */
 
-function sunState(h) {          /* 11-1 升格: 真位置·整点步进——开普勒→赤道→世界(与星图同管线); 真地平线下=无日; 天然与真源日出日落对表 */
+function sunState() {           /* 11-1 升格+外审五轮: 真位置·整点步进; 时辰取 skyClock(与 jd0 同一 Date——跨午夜不错位) */
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = skyJD0() + Math.floor(h) / 24;   /* 当天 0h + 整点(时针走格定本保留·跨午夜随 skyJD0 重算) */
+  const ck = skyClock(); const jdH = ck.jd0 + Math.floor(ck.h) / 24;   /* 时针走格定本保留 */
 
   const s = E.sunAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -1101,17 +1101,17 @@ function sunState(h) {          /* 11-1 升格: 真位置·整点步进——开
 
   if (w[1] <= .015) return null;                       /* 真地平线下(含轻蒙气差垫) */
 
-  const u = Math.max(0, Math.min(1, (h - SUNRISE_H) / (SUNSET_H - SUNRISE_H)));   /* 兼容档位消费方 */
+  const u = Math.max(0, Math.min(1, (ck.h - SUNRISE_H) / (SUNSET_H - SUNRISE_H)));   /* 兼容档位消费方 */
 
   return { dir: [w[0], w[1], w[2]], strength: .45 + .55 * Math.min(1, w[1] * 2.4), u: u, elev: Math.asin(Math.min(1, w[1])) / DEG };
 
 }
 
-function moonState(h) {         /* 11-1 升格: 真位置(截断月理)+真月相——新月几乎无光·白昼也可在天(实相); 整点步进保留 */
+function moonState(h) {         /* 11-1 升格+外审五轮: 真位置(截断月理)+真月相; h 可选(?moon 调试钉)·缺省 skyClock 时辰 */
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = skyJD0() + Math.floor(h) / 24;   /* 11-1 外审三轮P0: 上轮漏改——跨午夜月亮落后 24h, 与日/星统一 skyJD0 */
+  const ck = skyClock(); const hh = (h != null) ? h : ck.h; const jdH = ck.jd0 + Math.floor(hh) / 24;   /* 11-1 外审三轮P0+五轮: 缺省与 jd0 同一 Date; 显式 h=?moon 调试钉 */
 
   const s = E.moonAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -1286,11 +1286,21 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
 const OBS_LAT = 37.87 * DEG, OBS_LON = 112.55;   /* 山西太原(10-30 Casey 定) */
 
 let __skyJD0 = null, __skyJD0Key = '';   /* 11-1 外审三轮: __skyJD 死变量删(全链走 skyJD0) */
-function skyJD0() {   /* 11-1 外审四轮订正: 只锁「日 0h」·时刻连续; 日期键判断在缓存之外——跨午夜立即重算(60s 缓存窗口曾引「日月倒退再前进」双重跳·已弃); 每帧 3 次 new Date 在 V8 下可忽略 */
+function skyClock() {   /* 11-1 外审五轮: 一个 Date 贯穿 jd0/h/hf——sunState/moonState/bgStarsDraw 同源, 跨午夜窗口不错位(上轮 skyJD0 与 500ms 缓存的 nowH 各说各话=日月瞬移 24h 根因); ?date/?time 钉语义不变 */
   const d = new Date();
   const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-  if (__skyJD0Key !== key) { __skyJD0Key = key; __skyJD0 = starJD(Date.now()) - nowHfine() / 24; }
-  return __skyJD0;
+  if (__skyJD0Key !== key) {
+    __skyJD0Key = key;
+    let y = d.getFullYear(), mo = d.getMonth() + 1, da = d.getDate();
+    const qd = qs && qs.get('date');
+    if (qd) { const pp = qd.split('-'); y = +pp[0]; mo = +pp[1]; da = +pp[2]; }
+    const tz = -d.getTimezoneOffset() / 60;
+    __skyJD0 = Date.UTC(y, mo - 1, da) / 86400000 + 2440587.5 - tz / 24;   /* 当地 0h JD(单 Date 直算·与 starJD 公式同源) */
+  }
+  let hf;
+  if (qs.has('time')) { const t = qs.get('time').split(':'); hf = (+t[0]) + (+t[1] || 0) / 60 + (+t[2] || 0) / 3600; }
+  else hf = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3600000;
+  return { jd0: __skyJD0, h: Math.floor(hf * 60) / 60, hf: hf };   /* h=分粒度(nowH 同语义)·hf=秒级连续(nowHfine 同语义) */
 }
 function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期(启动锁); 时辰用 nowH 体系(与太阳同源) */
 
@@ -1886,7 +1896,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
     g.save(); g.clip(clipBox, 'evenodd');
   }
-  const jd = skyJD0() + nowHfine() / 24;   /* 11-1 外审二轮P0(星图解锁): 只锁「日 0h」·时刻连续——星随真实时间旋转(「时间在星上」); 跨午夜无缝; ?date/?time 仍可钉 */
+  const ck = skyClock(); const jd = ck.jd0 + ck.hf / 24;   /* 11-1 外审二轮P0(星图解锁)+五轮(单 Date): 星随真实时间旋转·跨午夜无缝·?date/?time 仍可钉 */
 
   const m = starWorldMat(jd);
 
@@ -2428,9 +2438,9 @@ function renderBox(d, dir) {
 
   const hNow = nowH();
 
-  const sunNow = qs.has('moon') ? null : sunState(hNow);
+  const sunNow = qs.has('moon') ? null : sunState();
 
-  const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState(hNow);
+  const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState();
 
   const dirStrength = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 1=晴(强方向)·~0.29=雨(近漫射) —— 复用 cloud 公式(10-13 Casey 二轮) */
 
@@ -2909,7 +2919,7 @@ function hudText() {
       ' sA=' + sA +
       ' drawn=' + (window.__skyDrawn || 0) +
       ' planets=' + (typeof RUSHI_PLANETS !== 'undefined' ? RUSHI_PLANETS.length : 0) +
-      ' jd=' + (typeof skyJD0 === 'function' ? (skyJD0() + nowHfine() / 24).toFixed(5) : 'null') +
+      ' jd=' + (typeof skyClock === 'function' ? (function () { var c = skyClock(); return (c.jd0 + c.hf / 24).toFixed(5); })() : 'null') +
       ' errs=' + JSON.stringify((window.__errs || []).slice(-2)) +
       '\n[wx] ' + (window.__RS_WX ?
         (window.__RS_WX.manual ? '手动 ' + WX.name : '真源 ' + WX.name + (window.__RS_WX.last ? ' ' + window.__RS_WX.last.temp + '°C' : '(未拉到)')) +
