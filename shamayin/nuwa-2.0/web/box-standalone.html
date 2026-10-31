@@ -1322,11 +1322,13 @@ function tdWallStarsDraw(sp) {   /* 四壁星: 顶 1/3 可见·向下线性渐�
 
 }
 
-function tdStarA() {          /* 星光淡入: 夜(ambient低)亮 · 雨/雪(veil)淡 */
+function tdStarA() {          /* 星光淡入: 夜(ambient低)亮 × 天况遮星(11-1 定本: 晴1/阴.1/雨雪0——厚云蔽星·系数在 WX_PRESETS.star·τ8s 缓变) */
 
   if (!TD_ON) return 0;
 
-  return Math.max(0, Math.min(1, (.50 - ambient) / .30))   /* 10-30 真机校准(Casey 19:42 看不到星): 起点 .42→.50——现实 19:30+ 肉眼已见亮星(织女), 曲线偏保守; 现在 19:42 sA≈0.34 织女可辨 */ * (1 - Math.min(.85, Math.max(0, (WX.cur.veilAdd - .02) / .14) * .85));
+  const tw = Math.max(0, Math.min(1, (.50 - ambient) / .30));
+
+  return tw * (WX.cur.star != null ? WX.cur.star : 1);
 
 }
 
@@ -1731,15 +1733,25 @@ addEventListener('resize', resize);
 
 /* 时辰: ambient + 暖玄墨纱 + 灯环境系数(午夜后略暗) */
 
-const TPHASES = [[0,.12],[4.5,.16],[7,.5],[12,1],[16.5,.88],[17.6,.76],[18.6,.58],[19.4,.45],[20.2,.31],[21.2,.20],[22.5,.14],[24,.12]];   /* 10-13 黄昏拉长(Casey: 太阳沉下去之后天还有一阵子是亮的) */
+/* 时辰亮度: 原 TPHASES 绝对钟点表(10-13 黄昏拉长定本)已于 11-1 重锚到真日出日落(ambientAt 内·各档值全保留)——时辰与天象一致(Casey 定本) */
 
-function ambientAt(h) {
+let SUNRISE_H = +(window.__RS_SUNRISE || 6.2);      /* 真源接口(11-1 起真源活值·wxSource 写入) */
 
-  for (let i = 1; i < TPHASES.length; i++) if (h <= TPHASES[i][0]) {
+let SUNSET_H  = +(window.__RS_SUNSET  || 18.8);
 
-    const [h0, a0] = TPHASES[i-1], [h1, a1] = TPHASES[i];
 
-    return a0 + (a1 - a0) * (h - h0) / (h1 - h0);
+
+function ambientAt(h) {   /* 时辰亮度·11-1 重锚真日出日落(Casey 定本: 时辰与天象一致): 曲线沿 10-13 黄昏拉长定本, 锚点=SUNRISE/SUNSET 相对偏移(原表各档值全保留) */
+
+  const rise = SUNRISE_H, set = SUNSET_H;
+
+  const P = [[0, .12], [rise - 1.7, .16], [rise + .8, .5], [12, 1], [set - 2.3, .88], [set - 1.2, .76], [set - .2, .58], [set + .6, .45], [set + 1.4, .31], [set + 2.4, .20], [set + 3.7, .14], [24, .12]];
+
+  for (let i = 1; i < P.length; i++) if (h <= P[i][0]) {
+
+    const p0 = P[i - 1], p1 = P[i];
+
+    return p0[1] + (p1[1] - p0[1]) * (h - p0[0]) / (p1[0] - p0[0]);
 
   }
 
@@ -1749,37 +1761,41 @@ function ambientAt(h) {
 
 /* 黄昏色相弧(10-13 Casey「只做一件事: 太阳落下去之后的那段光」): 橙金→紫红→深蓝——不是变暗, 是变色 */
 
-const DUSK_STOPS = [
+const DUSK_STOPS = [   /* 锚=SUNSET_H 相对偏移(11-1 活值化·原绝对钟点按 set=18.8 折算): 日落前 1.2h 起弧 */
 
-  [17.6, [255,150, 60], .00],
+  [-1.2, [255,150, 60], .00],
 
-  [18.2, [255,145, 45], .06],
+  [-0.6, [255,145, 45], .06],
 
-  [18.8, [255,140, 35], .11],
+  [ 0.0, [255,140, 35], .11],
 
-  [19.2, [240,115, 85], .11],
+  [ 0.4, [240,115, 85], .11],
 
-  [19.6, [190, 92,150], .12],
+  [ 0.8, [190, 92,150], .12],
 
-  [20.1, [ 95, 95,185], .12],
+  [ 1.3, [ 95, 95,185], .12],
 
-  [20.6, [ 55, 82,160], .07],
+  [ 1.8, [ 55, 82,160], .07],
 
-  [21.0, [ 30, 60,130], .00]
+  [ 2.2, [ 30, 60,130], .00]
 
 ];
 
-function duskOf(h) {
+function duskOf(h) {   /* 黄昏色相弧·11-1 锚定真日落: 偏移=DUSK_STOPS(相对 SUNSET_H) */
 
-  if (h <= DUSK_STOPS[0][0] || h >= DUSK_STOPS[DUSK_STOPS.length-1][0]) return null;
+  const t0 = SUNSET_H + DUSK_STOPS[0][0], t1 = SUNSET_H + DUSK_STOPS[DUSK_STOPS.length - 1][0];
 
-  for (let i = 1; i < DUSK_STOPS.length; i++) if (h <= DUSK_STOPS[i][0]) {
+  if (h <= t0 || h >= t1) return null;
 
-    const [h0, c0, a0] = DUSK_STOPS[i-1], [h1, c1, a1] = DUSK_STOPS[i];
+  for (let i = 1; i < DUSK_STOPS.length; i++) if (h <= SUNSET_H + DUSK_STOPS[i][0]) {
+
+    const s0 = DUSK_STOPS[i - 1], s1 = DUSK_STOPS[i];
+
+    const h0 = SUNSET_H + s0[0], h1 = SUNSET_H + s1[0];
 
     const u = (h - h0) / (h1 - h0);
 
-    return [c0[0]+(c1[0]-c0[0])*u, c0[1]+(c1[1]-c0[1])*u, c0[2]+(c1[2]-c0[2])*u, a0+(a1-a0)*u];
+    return [s0[1][0]+(s1[1][0]-s0[1][0])*u, s0[1][1]+(s1[1][1]-s0[1][1])*u, s0[1][2]+(s1[1][2]-s0[1][2])*u, s0[2]+(s1[2]-s0[2])*u];
 
   }
 
@@ -1834,13 +1850,13 @@ const BREATH = [[.0007,0],[.00113,2.1],[.00088,4.2],[.00131,1.2],[.00079,5.1],[.
 
 const WX_PRESETS = {
 
-  clear:    { amb: 1.00, veilAdd: .00, veilC: [40,31,20], bg: [46,47,51], lamp: 1.00, wind: .34, rain: 0, snow: 0 },
+  clear:    { amb: 1.00, veilAdd: .00, veilC: [40,31,20], bg: [46,47,51], lamp: 1.00, wind: .34, rain: 0, snow: 0, star: 1,  cloud: 0 },
 
-  overcast: { amb: .82,  veilAdd: .06, veilC: [38,36,34], bg: [43,44,48], lamp: 1.10, wind: .42, rain: 0, snow: 0 },
+  overcast: { amb: .82,  veilAdd: .06, veilC: [38,36,34], bg: [43,44,48], lamp: 1.10, wind: .42, rain: 0, snow: 0, star: .1, cloud: 1 },
 
-  rain:     { amb: .70,  veilAdd: .12, veilC: [30,34,38], bg: [40,42,46], lamp: 1.25, wind: .58, rain: 1, snow: 0 },
+  rain:     { amb: .70,  veilAdd: .12, veilC: [30,34,38], bg: [40,42,46], lamp: 1.25, wind: .58, rain: 1, snow: 0, star: 0,  cloud: 1 },
 
-  snow:     { amb: .88,  veilAdd: .04, veilC: [36,38,42], bg: [48,50,55], lamp: 1.15, wind: .30, rain: 0, snow: 1 }
+  snow:     { amb: .88,  veilAdd: .04, veilC: [36,38,42], bg: [48,50,55], lamp: 1.15, wind: .30, rain: 0, snow: 1, star: 0,  cloud: .85 }
 
 };
 
@@ -1849,6 +1865,7 @@ const WX = {
   name: (qs.get('wx') in WX_PRESETS) ? qs.get('wx') : 'clear',
 
   target: null, cur: null,
+  _palFrom: null, _palK: 1,   /* 天况色板换板缓变(11-1) */
 
   windOverride: qs.has('wind') ? Math.max(0, Math.min(1, +qs.get('wind') || 0)) : null
 
@@ -1914,7 +1931,7 @@ function envBgNow() {
 
   /* 黄昏点缀: 17:30-19:00 向暮山紫偏一点 */
 
-  if (h > 17.5 && h < 19) { const k2 = Math.sin((h - 17.5) / 1.5 * Math.PI) * .22; bg2 = [bg2[0] + (ENV_COL.dusk[0]-bg2[0])*k2, bg2[1] + (ENV_COL.dusk[1]-bg2[1])*k2, bg2[2] + (ENV_COL.dusk[2]-bg2[2])*k2]; }
+  if (h > SUNSET_H - 1.3 && h < SUNSET_H + 0.2) { const k2 = Math.sin((h - (SUNSET_H - 1.3)) / 1.5 * Math.PI) * .22; bg2 = [bg2[0] + (ENV_COL.dusk[0]-bg2[0])*k2, bg2[1] + (ENV_COL.dusk[1]-bg2[1])*k2, bg2[2] + (ENV_COL.dusk[2]-bg2[2])*k2]; }   /* 黄昏窗·11-1 锚真日落(原 17.5-19 按 set=18.8 折算) */
 
   return bg2;
 
@@ -1924,13 +1941,14 @@ function wxTick(dt) {                 /* 缓变(纪律③): 逐参数向 target 
 
   const k = 1 - Math.exp(-dt / 8000);
 
-  for (const key of ['amb', 'veilAdd', 'lamp', 'wind', 'rain', 'snow']) WX.cur[key] += (WX.target[key] - WX.cur[key]) * k;
+  for (const key of ['amb', 'veilAdd', 'lamp', 'wind', 'rain', 'snow', 'star', 'cloud']) WX.cur[key] += (WX.target[key] - WX.cur[key]) * k;
+  if (WX._palK != null && WX._palK < 1) WX._palK = Math.min(1, WX._palK + (1 - WX._palK) * k);
 
   for (let i = 0; i < 3; i++) { WX.cur.bg[i] += (WX.target.bg[i] - WX.cur.bg[i]) * k; WX.cur.veilC[i] += (WX.target.veilC[i] - WX.cur.veilC[i]) * k; }
 
 }
 
-function wxSet(name) { if (WX_PRESETS[name]) { WX.name = name; WX.target = WX_PRESETS[name]; } }
+function wxSet(name) { if (WX_PRESETS[name]) { if (name !== WX.name) { WX._palFrom = WX.name; WX._palK = 0; } WX.name = name; WX.target = WX_PRESETS[name]; } }   /* 换板: 色板随 τ8s 缓变(11-1 与盒同律) */
 
 window.__wx = wxSet;
 
@@ -1964,9 +1982,7 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
 
    - 光感无边界: 绘制侧已有三层渐变, v2 再弱化亮核(更模糊) */
 
-let SUNRISE_H = +(window.__RS_SUNRISE || 6.2);      /* 真源接口(11-1 起真源活值·wxSource 写入) */
 
-let SUNSET_H  = +(window.__RS_SUNSET  || 18.8);
 
 /* ═══ 真源天气 wxSource(2026-11-01 Casey 开工·节律=每半小时): Open-Meteo 驱动四况+真日出日落
    信安四问: 不收用户数据(固定太原观测点·与星图同源)/本地一条缓存/只读拉取·超时3s静默/零输入面;
@@ -2119,7 +2135,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
   /* v2 光球时针(八答③): 弱化亮核——只有光感, 没有明确边界, 保持模糊状 */
 
-  if (sun) bodies.push({ dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r0: .012, r1: .34, r2: .72, core: .55, breath: 1.0 + .06 * Math.sin(phT) });
+  if (sun) bodies.push({ dir: sun.dir, k: sun.strength * (.15 + .85 * (1 - (WX.cur.cloud != null ? WX.cur.cloud : 0))), rgb: SUNRGB, halo: SUNHALO, r0: .012, r1: .34, r2: .72, core: .55, breath: 1.0 + .06 * Math.sin(phT) });
 
   if (moon) {
 
@@ -2133,7 +2149,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
     const phB = .35 + .65 * (.5 + .5 * Math.cos((phU - .483) * Math.PI * 2));   /* .483×29≈14 → 农历式十五满月(10-13 Casey 修: 原 .345 峰在11日·与注释不一致) */
 
-    bodies.push({ dir: moon.dir, k: moon.strength * phB, rgb: MOONRGB, halo: MOONRGB, r0: .008 * (.72 + .28 * phB), r1: .22 * (.75 + .25 * phB), r2: .50, core: .45, breath: 1 });
+    bodies.push({ dir: moon.dir, k: moon.strength * phB * (WX.cur.star != null ? WX.cur.star : 1), rgb: MOONRGB, halo: MOONRGB, r0: .008 * (.72 + .28 * phB), r1: .22 * (.75 + .25 * phB), r2: .50, core: .45, breath: 1 });
 
   }
 
@@ -2364,15 +2380,15 @@ function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 与盒内光球同参
 
   if (moon) bodies.push({ isSun: false, dir: moon.dir, k: moon.strength, rgb: MOONRGB, halo: MOONRGB, r1: mS*.105, r2: mS*.19 });
 
-  const cloud = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);
+  const cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;   /* 云量(11-1: 直取天况缓变值·阴/雨=1) */
 
-  const diff = 1 - cloud;
+  const diff = cloudK;
 
   for (const b of bodies) {
 
     const q = bgDirProj(C, b.dir[0], b.dir[1], b.dir[2]); if (!q) continue;
 
-    const vis = b.k * (b.isSun ? (.15 + .85 * cloud) : 1) * .92;   /* 阴雨: 日近消失·月稍淡(漫射) */
+    const vis = b.k * (b.isSun ? (.15 + .85 * (1 - cloudK)) : (WX.cur.star != null ? WX.cur.star : 1)) * .92;   /* 11-1 定本: 云遮日(雨日近消失)·月随星系数(阴夜月隐·雨雪夜无月) */
 
     const spread = b.isSun ? (1 + .85 * diff) : 1;
 
@@ -2500,7 +2516,17 @@ const BG_SKY = {   /* 天光定档: [天顶 zd, 地平线 hd] × 天况(昼)—�
 
 };
 
-const BG_SKY_N = { zn: [16, 20, 44], hn: [33, 41, 71] };   /* 夜: 黛青系(顶深际微亮·继承现有夜色量级) */
+const BG_SKY_N = {   /* 夜: 分况(11-1 定本——阴夜≠晴夜; 雪夜微亮由原 +7/+8 并入) */
+
+  clear:    { zn: [16, 20, 44], hn: [33, 41, 71] },   /* 晴夜: 黛青(定本) */
+
+  overcast: { zn: [21, 23, 33], hn: [39, 43, 54] },   /* 阴夜: 压灰少蓝·际微亮(云顶映城光) */
+
+  rain:     { zn: [10, 13, 27], hn: [22, 26, 43] },   /* 雨夜: 沉 */
+
+  snow:     { zn: [26, 30, 52], hn: [48, 54, 80] }    /* 雪夜: 微亮反照 */
+
+};
 
 const BG_RIDGE = (() => {   /* 世界山脊: 整数谐波自动周期闭合(方位函数·确定性)——两层, 远低近高 */
 
@@ -2539,25 +2565,25 @@ const BG_CLOUDS = (() => {   /* 水云: 世界方位固定·极缓漂(时间函�
 
 const bgCss = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
 
-function bgSkyNow() {   /* 天光状态: 昼夜混合 + 雪夜微亮/雨夜沉 + 黄昏地平线向暮山紫 */
+function bgSkyNow() {   /* 天光状态: 昼夜混合×四况(昼板 BG_SKY·夜板 BG_SKY_N 分况——11-1: 阴夜≠晴夜) + 换板缓变(τ8s 与盒同律) + 黄昏向暮山紫(锚真日落) */
 
   const h = nowH(), a = Math.max(0, Math.min(1, ambientAt(h)));
 
-  const set = BG_SKY[WX.name] || BG_SKY.clear;
+  const K = WX._palK != null ? Math.max(0, Math.min(1, WX._palK)) : 1;
 
   const mx = (p, q, t) => [q[0] + (p[0]-q[0])*t, q[1] + (p[1]-q[1])*t, q[2] + (p[2]-q[2])*t];
 
-  let zen = mx(set.zd, BG_SKY_N.zn, a), hor = mx(set.hd, BG_SKY_N.hn, a);
+  const pal = (n2) => { const d2 = BG_SKY[n2] || BG_SKY.clear, n3 = BG_SKY_N[n2] || BG_SKY_N.clear; return { zd: d2.zd, hd: d2.hd, zn: n3.zn, hn: n3.hn }; };
 
-  if (a < .5) {
+  const A2 = pal(WX._palFrom || WX.name), B2 = pal(WX.name);
 
-    if (WX.name === 'snow') { zen = zen.map(v => v + 7); hor = hor.map(v => v + 8); }
+  const zd = mx(A2.zd, B2.zd, K), hd = mx(A2.hd, B2.hd, K), zn = mx(A2.zn, B2.zn, K), hn = mx(A2.hn, B2.hn, K);
 
-    else if (WX.name === 'rain') { zen = zen.map(v => v - 3); }
+  let zen = mx(zd, zn, a), hor = mx(hd, hn, a);
 
-  }
+  const d0 = SUNSET_H - 1.3, d1 = SUNSET_H + 0.2;   /* 黄昏窗·11-1 锚真日落(原 17.5-19 按 set=18.8 折算) */
 
-  if (h > 17.5 && h < 19) { const k2 = Math.sin((h - 17.5) / 1.5 * Math.PI) * .30; hor = mx(ENV_COL.dusk, hor, k2);   /* 10-30 外审三轮(上轮外审自纠): mx(p,q,t)=p·t+q·(1-t)——p=dusk·t=k2 才是峰 30% 紫 */ }   /* 10-30 外审二轮: 首版插值反向(边缘全紫峰不紫——k2 本身含 .30 缩放) */
+  if (h > d0 && h < d1) { const k2 = Math.sin((h - d0) / (d1 - d0) * Math.PI) * .30; hor = mx(ENV_COL.dusk, hor, k2); }
 
   return { zen: zen, hor: hor, amb: a };
 
@@ -2643,7 +2669,7 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
     fog.addColorStop(0, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',0)');
 
-    fog.addColorStop(.55, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',.5)');
+    fog.addColorStop(.55, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',' + Math.min(.68, .5 + .15 * (WX.cur.cloud != null ? WX.cur.cloud : 0)).toFixed(2) + ')');   /* 11-1: 阴天雾重一成半 */
 
     fog.addColorStop(1, 'rgba(' + (hor[0]|0) + ',' + (hor[1]|0) + ',' + (hor[2]|0) + ',0)');
 
@@ -2657,11 +2683,13 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
 function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横带·极缓漂; 夜不画 */
 
-  if (amb < .25 || WX.name === 'rain' || WX.name === 'snow') return;
+  if (amb < .25) return;
+
+  const pw = Math.max(WX.cur.rain, WX.cur.snow);   /* 雨雪起→水云缓让位给粒子(同 τ8s) */
 
   const az0 = Math.atan2(C.gz, C.gx);
 
-  const veil = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14) * .8;
+  const veil = (1 + .35 * (WX.cur.cloud != null ? WX.cur.cloud : 0)) * (1 - pw);   /* 11-1: 阴天云带加厚 */
 
   const drift = tMs * .0000018;   /* 10-30 外审一修: 下方偏移系数 60→.005(首版 1h 转 61.9 圈——漂移变旋转) */
 
@@ -2681,7 +2709,7 @@ function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横
 
     const px = Math.tan(cw.w * DEG / 2) * C.f, py = Math.max(6, px * .15);
 
-    const a = cw.a * (.4 + .6 * amb) * veil;
+    const a = Math.min(.8, cw.a * (.4 + .6 * amb) * veil);
 
     const gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], px);
 
