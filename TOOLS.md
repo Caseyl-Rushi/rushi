@@ -71,3 +71,8 @@ Skills are shared. Your setup is yours. Keeping them apart means you can update 
 Add whatever helps you do your job. This is your cheat sheet.
 Do not store passwords, API keys, tokens, or secrets here in plain text.
 For sensitive items, use aliases and safe context only.
+
+### 画面偏移排查顺序（2026-10-25 实例：浏览器缩放）
+- 用户报「画面整体偏」：① 先让用户 Ctrl+0 重置浏览器缩放（本次根因）；② 查 DPR/resize 路径；③ 才轮到投影代码（盒子投影数学上永远 W/2,H/2，先信代码后怀疑）。
+- 静帧正对测试钩子：`box.html?still&cube=1&d=0&az=0&el=0`（近面轮廓应完全左右对称）。
+- 识图测量与主观感受可能方向相反；以静帧钩子+像素测量为准。

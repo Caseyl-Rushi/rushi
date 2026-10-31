@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工程度量总表 — 把尺定下来（2026-10-24）</title>
+<style>
+  :root{
+    --paper:#f6f2e7;
+    --paper-deep:#e8e2d2;
+    --ink:#221f19;
+    --ink-2:#575246;
+    --ink-3:#8b8474;
+    --rule:rgba(34,31,25,.14);
+    --rule-strong:rgba(34,31,25,.32);
+    --seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{margin:0;background:var(--paper-deep);color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.85;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .page{position:relative;max-width:1240px;margin:0 auto;background:var(--paper);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .cover{position:relative;padding:60px 64px 40px 86px;border-bottom:1px solid var(--rule-strong)}
+  .spine{position:absolute;left:24px;top:0;bottom:0;width:30px;border-right:1px solid var(--rule);display:flex;align-items:center;justify-content:center}
+  .spine span{writing-mode:vertical-rl;font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:var(--ink-3);white-space:nowrap}
+  .cover-top{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--ink-3)}
+  .cover-main{display:grid;grid-template-columns:56px 1fr;gap:22px;align-items:start;margin-top:40px}
+  .seal{width:56px;height:56px;background:var(--seal);color:var(--paper);font-family:var(--serif);font-size:30px;line-height:56px;text-align:center}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;color:var(--ink-3);margin-bottom:10px}
+  h1{margin:0;font-size:52px;line-height:1.1;font-weight:600;letter-spacing:-.025em}
+  .cover-sub{margin:14px 0 0;font-size:19px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{margin:28px 0 0;max-width:64ch;font-size:16.5px;line-height:1.9;color:var(--ink-2)}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);margin-top:32px;border-top:1px solid var(--rule-strong)}
+  .meta div{padding:12px 16px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  .shell{display:grid;grid-template-columns:190px minmax(0,1fr);padding:38px 64px 68px 64px}
+  .toc{position:sticky;top:22px;align-self:start;padding-right:28px;font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3)}
+  .toc-title{font-size:9.5px;letter-spacing:.16em;padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0}
+  .toc a:hover{color:var(--ink)}
+  .toc a span{display:inline-block;width:25px;color:var(--ink-3)}
+  main{max-width:840px;border-left:1px solid var(--rule);padding-left:42px}
+  section{margin:0 0 54px;scroll-margin-top:20px}
+  .runhead{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--ink-3)}
+  .sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:26px 0 8px;font-size:16px;line-height:1.5;font-weight:600}
+  p{margin:0 0 13px}
+  .lede{font-size:16.5px;line-height:1.95;color:var(--ink-2);max-width:63ch}
+  strong{font-weight:600}
+  .canon{margin:20px 0 18px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:18.5px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:12.5px;line-height:1.65}
+  th{font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;font-weight:400;color:var(--ink-3);text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--rule-strong)}
+  td{padding:8px 10px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+  td.num{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap;font-weight:400}
+  .s{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.06em;padding:1px 5px;border:1px solid var(--rule-strong);white-space:nowrap}
+  .s-ok{color:var(--ink-2)}
+  .s-half{color:var(--ink-3)}
+  .s-no{color:var(--seal);border-color:rgba(154,58,43,.45)}
+  ul.plain{margin:8px 0 16px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:6px 0 6px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:17px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:9px;margin-top:14px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--ink-3)}
+  .colophon{border-top:1px solid var(--rule-strong);padding:20px 64px 32px 86px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:980px){
+    .cover{padding:42px 24px 30px 50px}
+    .spine{display:none}
+    h1{font-size:36px}
+    .cover-main{grid-template-columns:42px 1fr;gap:14px;margin-top:26px}
+    .seal{width:42px;height:42px;line-height:42px;font-size:23px}
+    .meta{grid-template-columns:1fr 1fr}
+    .meta div{padding:10px 12px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:24px 22px 46px 36px}
+    .toc{display:none}
+    main{max-width:none;border-left:none;padding-left:0}
+    h2{font-size:21px}
+    .colophon{padding:18px 24px 26px 36px}
+    table{font-size:12px}
+    th,td{padding-right:8px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="spine"><span>如是 · 工程度量 · 2026</span></div>
+
+  <header class="cover">
+    <div class="cover-top">
+      <span>如是 · 施工规范 02</span>
+      <span>2026-10-24 · 度量总表 v0.9</span>
+    </div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">尺</div>
+      <div>
+        <div class="kicker">把尺定下来</div>
+        <h1>工程度量总表</h1>
+        <p class="cover-sub">每一项标准，都要能回答四个问题。</p>
+      </div>
+    </div>
+    <p class="cover-lede">用什么量？多少算过？拿什么证明？谁签字？——这张表把如是的工程标准分成「已统一 / 半统一 / 未统一」三档，并把每一档的尺、判据、工具、证据与验收人写清楚。它不是完工证，是施工图。</p>
+    <dl class="meta">
+      <div><dt>已统一</dt><dd>版式 · 颜色 · 渲染回归<br>流程／航天 · 文档</dd></div>
+      <div><dt>半统一</dt><dd>交互 · 无障碍 · 性能 · 设备<br>手感 · 内容（首轮值）</dd></div>
+      <div><dt>未统一</dt><dd>声音 · 氛围<br>身份/邮路 · 后端</dd></div>
+      <div><dt>状态</dt><dd>v0.9 · 可施工<br>代码未因本表改动</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>先说实话</a>
+      <a href="#s01"><span>01</span>三档总览</a>
+      <a href="#s02"><span>02</span>已统一</a>
+      <a href="#s03"><span>03</span>半统一</a>
+      <a href="#s04"><span>04</span>未统一</a>
+      <a href="#s05"><span>05</span>软标准的代理</a>
+      <a href="#s06"><span>06</span>工具与证据</a>
+      <a href="#s07"><span>07</span>优先级</a>
+      <a href="#s08"><span>08</span>一页卡</a>
+    </nav>
+
+    <main>
+
+      <section id="s00">
+        <div class="runhead"><span>如是 · 工程度量</span><span>00 · 先说实话</span></div>
+        <div class="sec-head"><div class="sec-no">00</div><h2>先说实话：还没有「全部统一」</h2></div>
+        <p class="lede">现在统一的是「尺」和一部分「验收」。版式、颜色、渲染回归已经有了硬判据；手感、内容、性能、设备已经有首轮值，但还没真机验过；声音、氛围、身份/邮路、后端还缺尺或缺证据。</p>
+        <div class="canon">统一度量不是把所有东西变成数字，是每个标准都能回答：用什么量、多少算过、拿什么证明、谁签字。<small>本表 · 四问</small></div>
+        <p>这张表把标准分三档：</p>
+        <ul class="plain">
+          <li><b>已统一</b>　有尺、有判据、有工具、有证据；机器能一票定生死。</li>
+          <li><b>半统一</b>　有数字或有规则，但没有总表／没有工具／没有真机基线。</li>
+          <li><b>未统一</b>　只有原则或方向；还不能写进验收单。</li>
+        </ul>
+      </section>
+
+      <section id="s01">
+        <div class="runhead"><span>如是 · 工程度量</span><span>01 · 三档总览</span></div>
+        <div class="sec-head"><div class="sec-no">01</div><h2>三档总览</h2></div>
+        <table>
+          <thead><tr><th>档</th><th>域</th><th>一句话</th></tr></thead>
+          <tbody>
+            <tr><td><span class="s s-ok">已统一</span></td><td>版式 φ · 颜色 国色300 · 渲染回归 · 流程/航天 · 文档/术语</td><td>有尺有判据；能写进验收单，机器能判。</td></tr>
+            <tr><td><span class="s s-half">半统一</span></td><td>交互时长 · 无障碍 · 性能预算 · 设备矩阵 · 手感/触觉 · 内容/文案</td><td>有数字或首轮值，但没成表／没真机基线／没强制。</td></tr>
+            <tr><td><span class="s s-no">未统一</span></td><td>声音/五音 · 氛围/空 · 身份/邮路/数据 · 后端/服务端</td><td>只有原则或方向；还写不出可复查的判据。</td></tr>
+          </tbody>
+        </table>
+        <p class="note">「已统一」不等于「已完成」：版式与颜色规范已立，但面还没归化；渲染回归只在盒子范围绿。表里的「现状」会区分这两件事。</p>
+      </section>
+
+      <section id="s02">
+        <div class="runhead"><span>如是 · 工程度量</span><span>02 · 已统一</span></div>
+        <div class="sec-head"><div class="sec-no">02</div><h2>已统一：有尺、有判据、有证据</h2></div>
+        <table>
+          <thead><tr><th>域</th><th>尺</th><th>判据</th><th>工具 / 证据</th><th>验收</th></tr></thead>
+          <tbody>
+            <tr><td>版式 φ</td><td>φ=1.618；五线 0.236/0.382/0.5/0.618/0.764；三框 0.618/0.382/0.236；字号 11/18/29/47/75；间距 8/13/21/34/55/89/144</td><td>四比例下面心与主块中心重合 ±1px；框边落线 ±1px；核心元素不越 0.236–0.764；字号 ≤5 档；正文行长手机 18–24 字 / 平板 28–34 / 桌面 32–38</td><td><span class="tag">layout-phi.js</span> · <span class="tag">palette.html</span> φ 网格 · 四比例截图</td><td>机器 + Casey 目验</td></tr>
+            <tr><td>颜色 国色300</td><td>唯一色源 =《国色300色》；九色只作角色锚名；token 表；只做 alpha／明度／token 间 mix</td><td>面模块裸 hex = 0；朱红同屏 ≤1；正文对纸 ≥4.5:1、大字 ≥3:1；夜色只留 night-0…3</td><td><span class="tag">palette.js</span> · <span class="tag">palette-audit.js</span> · 调色台</td><td>机器（grep + 对比度）+ Casey 目验</td></tr>
+            <tr><td>渲染回归</td><td>六面 6/6；12 帧（晴/阴/雨/雪 × 昼/夜/破晓/黄昏）；B 帧；零报错；60fps；四比例</td><td>6/6 全绿；12 帧逐像素一致（阈值既定）；同 URL 两次载入同帧；<span class="tag">__errs=[]</span>；稳态 58–60fps；四比例整面入画</td><td><span class="tag">?test=1 → __test()</span> · 12 帧基线 · <span class="tag">shot.js</span> · <span class="tag">live.js</span></td><td>机器；真机手感另签</td></tr>
+            <tr><td>流程／航天</td><td>冗余 · 检查单 · 极限测试 · 失败留档 · 一次一个问题；先论述 → 对 → 备份 → 落码 → 验收 → 留档</td><td>没有「对」不动代码；改动前有备份；失败有档；一次只解一个问题；决定进 04/05</td><td>git · 04 档案 · 05 清单 · daily note</td><td>Casey 签字 / 自检</td></tr>
+            <tr><td>文档／术语</td><td>术语表（旧名→今名）；04 决策档；05 清单；修订不删</td><td>每个决定有来源/日期/状态；现行文档用今名；旧档保留旧名并可追；无孤儿文档</td><td><span class="tag">00-术语表</span> · <span class="tag">00-目录</span> · 04/05</td><td>人工巡检</td></tr>
+          </tbody>
+        </table>
+        <p class="note"><b>现状：</b>版式规范已立、面待归化；颜色：面 1 已归化、面 0 墙底已归化（裸 hex 43/30 → 21/12；9 个夜色散值已消，仅 boot #2E2F33 未对 token；8 个天地水原名待换 RSPAL.hex）；渲染：盒子已绿、面 1 读态 max 3/255、面 0 静帧 max 7/255（12 帧基准需按新色重建）；流程与文档在跑，但还没做成每改一张的检查单。</p>
+      </section>
+
+      <section id="s03">
+        <div class="runhead"><span>如是 · 工程度量</span><span>03 · 半统一</span></div>
+        <div class="sec-head"><div class="sec-no">03</div><h2>半统一：有数或有规则，但还没成表</h2></div>
+        <table>
+          <thead><tr><th>域</th><th>现在有的数／规则</th><th>缺什么</th><th>建议判据</th></tr></thead>
+          <tbody>
+            <tr><td>交互时长</td><td>宿主长按 300ms＝退面；朱印 320ms；解绳 420ms；终端开 0.9s／收 0.75s；面板、信纸、光晕用弹簧</td><td>一张「动作→时长→曲线→可打断」总表；输入延迟基线</td><td>输入延迟 ≤16ms；按住阈值 300±30ms；任何动画可抓可打断；不吞字、不重复触发</td></tr>
+            <tr><td>手感／触觉／弹簧</td><td><span class="tag">spring.js</span> 四组首轮值；<span class="tag">spring.html</span> 探针；触觉映射</td><td>真机参数校准；设备矩阵；Capacitor Haptics 替换 web 探针</td><td>snap 575ms／过冲 3.6%；panel 592ms；sink 717ms；soft 825ms；触觉只在状态变化</td></tr>
+            <tr><td>内容／文案</td><td>每类字数上限与禁词表已入本表 P0 段；<span class="tag">content-lint.js</span> 清单（46 条／最长 32／禁词 0）</td><td>一屏一意检查；可读性（字号/行宽）；人话验收入档</td><td>契约壁 ≤42／灯语墙 ≤140／物候架 6·40／萤火巷 ≤80／时间海 ≤60／底面 ≤30＋坐标；禁词 0</td></tr>
+            <tr><td>无障碍</td><td>对比度 4.5:1／3:1；44px 目标；动态字号；减少动态；键盘 ESC</td><td>VoiceOver/TalkBack 标签；200% 字号；键盘全路径；减少动态的完整降级</td><td>系统字号 200% 不破版；读屏能读完一页；减少动态时只保留必要转场；键盘可完成主流程</td></tr>
+            <tr><td>性能预算</td><td><span class="tag">perf-baseline.js</span>；headless 1440×900：DCL 169ms／60.4fps／输入 17.5ms；390×844：DCL 188ms／59.9fps／输入 16.4ms</td><td>真机基线、低端机底线、内存准确值、耗电</td><td>冷启动 ≤2s（中端机）；输入 ≤16ms；稳态 58–60fps；内存 ≤200MB；Web 核心 ≤5MB；低端机 ≥30fps（降级）<span class="tag">（建议值，headless 已采，真机待跑）</span></td></tr>
+            <tr><td>设备矩阵</td><td>390×844 先做；844×390／1000×1000／1600×900</td><td>具体机型、系统版本、浏览器；低端/中端/高端各一台</td><td>iPhone SE（小屏）+ iPhone 13/14（主力）+ Android 中端 + iPad + Windows Edge；每版必跑</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s04">
+        <div class="runhead"><span>如是 · 工程度量</span><span>04 · 未统一</span></div>
+        <div class="sec-head"><div class="sec-no">04</div><h2>未统一：还没有尺，或只有方向</h2></div>
+        <table>
+          <thead><tr><th>域</th><th>现在只有</th><th>必须先定的尺</th><th>级</th></tr></thead>
+          <tbody>
+                        <tr><td>声音／五音</td><td>「三籁／五音／无电子音」的原则；出生可静音</td><td>五音音高表；音色（无电子）；响度上限；事件表（snap/seal/sink/panel）；静音与开关</td><td><span class="s s-half">P1</span></td></tr>
+                        <tr><td>氛围／空</td><td>「空、舒适、自然、不催」的原则；无底栏/无红点</td><td>提示数=0；同屏色 ≤3；留白 ≥40%；同屏动画 ≤1；可见信息块上限；人话验收</td><td><span class="s s-half">P1</span></td></tr>
+            <tr><td>身份／邮路／数据</td><td>名/印/号/钥 schema；信封 {from,to,body,ts,kind}；append-only；路引可收</td><td>ID 唯一性；号不可变；印由号派生；信封字段完整率 100%；append-only 无删除；签名可验；吊销即时；隐私最小化</td><td><span class="s s-no">P1</span></td></tr>
+            <tr><td>后端／服务端</td><td>方向：客户端＋服务端；本地优先；等公司线</td><td>uptime；p95 延迟；备份 RPO/RTO；限流；审计；密钥轮换；安全基线</td><td><span class="s s-half">P2</span></td></tr>
+          </tbody>
+        </table>
+        <p class="note">P0＝影响出生/下一步施工；P1＝第一版必须能验；P2＝后端立项后再定。没有尺的域，不许用「感觉差不多」过关。</p>
+      </section>
+
+      <section id="s05">
+        <div class="runhead"><span>如是 · 工程度量</span><span>05 · 软标准</span></div>
+        <div class="sec-head"><div class="sec-no">05</div><h2>软标准：代理指标 + 人话验收</h2></div>
+        <p class="lede">「空、舒服、干净、轻描淡写」不该硬造一个分数，但也不能永远靠感觉。每一条给 2–4 个代理指标，加一句人话验收。</p>
+        <table>
+          <thead><tr><th>词</th><th>代理指标（建议值）</th><th>人话验收</th></tr></thead>
+          <tbody>
+            <tr><td>空</td><td>提示数 0；同屏色 ≤3；留白 ≥40%；同屏动画 ≤1；无红点/倒计时</td><td>「像走进一间刚打扫过的屋子，不是展厅。」</td></tr>
+            <tr><td>舒服</td><td>输入延迟 ≤16ms；稳态 58–60fps；44px 目标；弹簧可打断；无布局跳动</td><td>「我愿意多待十分钟，不是忍着看完。」</td></tr>
+            <tr><td>干净</td><td>无装饰图标；无感叹号；无营销词；一屏一意；可见控件 ≤3 组</td><td>「没有一句是在催我。」</td></tr>
+            <tr><td>轻描淡写</td><td>一篇一个意思；字数 ≤既定上限；不重复强调；无大词/口号</td><td>「读完不累，但记住了一句。」</td></tr>
+          </tbody>
+        </table>
+        <p class="note">代理指标是「下限」，不是「分数的全部」。人话验收要入档（一句话 + 日期），与 04 决策档同源。</p>
+      </section>
+
+      <section id="s06">
+        <div class="runhead"><span>如是 · 工程度量</span><span>06 · 工具与证据</span></div>
+        <div class="sec-head"><div class="sec-no">06</div><h2>工具与证据：哪些能自动，哪些还缺</h2></div>
+        <table>
+          <thead><tr><th>工具</th><th>管什么</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>?test=1 → __test()</td><td>六面生命周期 6/6、确定性</td><td><span class="s s-ok">已有</span></td></tr>
+            <tr><td>12 帧基线 + B 帧</td><td>颜色/光影回归、确定性</td><td><span class="s s-ok">已有</span></td></tr>
+            <tr><td>palette-audit.js</td><td>裸 hex 审计、token 归并清单</td><td><span class="s s-ok">已有</span>（报告模式）</td></tr>
+            <tr><td>palette.html / layout-phi.js</td><td>国色 token、φ 网格、组守 φ</td><td><span class="s s-ok">已有</span></td></tr>
+            <tr><td>shot.js / live.js</td><td>静帧截图、指针实况</td><td><span class="s s-ok">已有</span></td></tr>
+            <tr><td>spring.html</td><td>spring 曲线、过冲、可打断、触觉探针</td><td><span class="s s-ok">已有（首轮）</span></td></tr>
+            <tr><td>perf-baseline.js</td><td>冷启动、3s 帧率、JS 堆、输入到首帧</td><td><span class="s s-ok">已有（headless 基线）</span></td></tr>
+            <tr><td>触觉日志</td><td>触发点、强度、次数</td><td><span class="s s-no">缺</span></td></tr>
+            <tr><td>content-lint.js</td><td>字数、禁词清单</td><td><span class="s s-ok">已有（清单模式）</span></td></tr>
+            <tr><td>身份/邮路测试</td><td>唯一性、append-only、签名、吊销</td><td><span class="s s-no">缺</span></td></tr>
+            <tr><td>对比度/无障碍检查</td><td>4.5:1、3:1、200% 字号、读屏</td><td><span class="s s-half">部分</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s07">
+        <div class="runhead"><span>如是 · 工程度量</span><span>07 · 优先级</span></div>
+        <div class="sec-head"><div class="sec-no">07</div><h2>优先级：先补哪三把尺</h2></div>
+        <table>
+          <thead><tr><th>顺序</th><th>要定的事</th><th>产出</th><th>为什么现在</th></tr></thead>
+          <tbody>
+            <tr><td>P0-1</td><td>手感：spring 四参数 + 触觉映射 + 真机矩阵</td><td>一页参数表 + 3 台真机记录</td><td>面 1 换色后马上要调手感；没有表就只能凭感觉来回改</td></tr>
+            <tr><td>P0-2</td><td>内容：每类文案字数 + 禁词 + 一屏一意</td><td>内容检查单 + lint 规则</td><td>六个面的文案都要写；没有长度表就会越写越满</td></tr>
+            <tr><td>P0-3</td><td>性能：启动/输入/内存/包体/低端机底线</td><td>预算表 + 首轮基线</td><td>移动端主战场；60fps 一项不够</td></tr>
+            <tr><td>P1-1</td><td>身份/邮路：唯一性、append-only、签名、吊销</td><td>不变量测试</td><td>物候架/萤火巷接邮路前必须有</td></tr>
+            <tr><td>P1-2</td><td>无障碍：读屏、200% 字号、减少动态</td><td>检查单</td><td>书要让人读得下去</td></tr>
+            <tr><td>P2</td><td>声音/五音、后端指标</td><td>声音事件表、服务端 SLA</td><td>等出生件与公司线</td></tr>
+          </tbody>
+        </table>
+        <h3>P0 首轮建议值（待真机调）</h3>
+        <p>下面是三把尺的首轮数值，先让施工有下限；真机调完写进模块，再改成硬门槛。</p>
+        <table>
+          <thead><tr><th>弹簧族</th><th>mass</th><th>stiffness</th><th>damping</th><th>阻尼比</th><th>过冲</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td>snap</td><td class="num">1</td><td class="num">140</td><td class="num">16.6</td><td class="num">0.70</td><td class="num">≤5%</td><td>六面体落最近面</td></tr>
+            <tr><td>panel</td><td class="num">1</td><td class="num">180</td><td class="num">26.8</td><td class="num">1.00</td><td class="num">0</td><td>面板／纸片浮出</td></tr>
+            <tr><td>sink</td><td class="num">1</td><td class="num">120</td><td class="num">21.9</td><td class="num">1.00</td><td class="num">0</td><td>信纸沉入／光点消散</td></tr>
+            <tr><td>soft</td><td class="num">1</td><td class="num">90</td><td class="num">19.0</td><td class="num">1.00</td><td class="num">0</td><td>光晕／提示呼吸</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th>动作</th><th>触觉</th><th>次数</th><th>备注</th></tr></thead>
+          <tbody>
+            <tr><td>六面体落面</td><td>light impact</td><td>每次落面 1 次</td><td>拖动中不震；与 snap 同帧</td></tr>
+            <tr><td>双击进入</td><td>light impact</td><td>1 次</td><td>与转场同帧</td></tr>
+            <tr><td>朱印封缄</td><td>medium impact</td><td>1 次</td><td>按下 320ms 判定成功时</td></tr>
+            <tr><td>解绳取物</td><td>medium impact</td><td>1 次</td><td>420ms 判定成功时</td></tr>
+            <tr><td>投递／沉入</td><td>无</td><td>0</td><td>用光与形反馈，不叠加震动</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th>文案</th><th>字数上限</th><th>一屏一意</th><th>禁词</th></tr></thead>
+          <tbody>
+            <tr><td>契约壁 单条</td><td class="num">≤42 字</td><td>一句完整的话</td><td>不喊口号、不重复强调</td></tr>
+            <tr><td>灯语墙 信</td><td class="num">≤140 字</td><td>一封信一件事</td><td>无营销词、无催促词</td></tr>
+            <tr><td>物候架 物名／附言</td><td class="num">≤6 字／≤40 字</td><td>一件物一句话</td><td>不写价格、不写功效</td></tr>
+            <tr><td>萤火巷 单条</td><td class="num">≤80 字</td><td>一段街景／一件事</td><td>不吵架、不带节奏</td></tr>
+            <tr><td>时间海 单条记忆</td><td class="num">≤60 字</td><td>一个场景</td><td>不写时间线报告</td></tr>
+            <tr><td>底面 索引条目</td><td class="num">≤30 字＋坐标</td><td>一个真实去处</td><td>不写推荐语、不做排名</td></tr>
+          </tbody>
+        </table>
+        <p class="note">禁词表：价值／性价比／情绪价值／流量／变现／转化／拉新／留存／私域流量／限时／秒杀／福利／必买／最后机会／倒计时／马上／速来。语言纪律已有禁账本词；这里是施工版。</p>
+        <table>
+          <thead><tr><th>性能项</th><th>首轮预算</th><th>测量</th><th>降级</th></tr></thead>
+          <tbody>
+            <tr><td>冷启动</td><td class="num">≤2.0s（中端机）</td><td>从点图标到可交互</td><td>首屏只加载当前卷</td></tr>
+            <tr><td>输入延迟</td><td class="num">≤16ms</td><td>pointerdown → 首帧反馈</td><td>不做同步重绘</td></tr>
+            <tr><td>帧率</td><td class="num">58–60fps</td><td>稳态 10s 平均；连续掉帧 ≤2</td><td>低端机 ≥30fps，减粒子/光</td></tr>
+            <tr><td>内存</td><td class="num">≤200MB</td><td>Performance.memory / 真机</td><td>释放远页画布</td></tr>
+            <tr><td>首屏包体</td><td class="num">≤5MB（gzip 后）</td><td>Network 面板</td><td>面按需加载</td></tr>
+            <tr><td>静置</td><td class="num">0 rAF；CPU &lt;5%</td><td>静页 30s 采样</td><td>离屏/隐藏暂停</td></tr>
+          </tbody>
+        </table>
+        <p class="note">以上是首轮建议值，不是终值；真机基线出来后写进 <span class="tag">palette.js</span>／<span class="tag">spring.js</span>，再把验收从「报告模式」改成「硬门槛」。因此手感/内容按半统一计，声音/氛围/身份/后端仍未统一，直到数值验过、落码、成为硬门槛。</p>
+        <p class="note">P0 三把尺定完，再动面 1 换色；否则换完还要回头改手感与文案。这是「先立尺、后施工」的顺序。</p>
+      </section>
+
+      <section id="s08">
+        <div class="runhead"><span>如是 · 工程度量</span><span>08 · 一页卡</span></div>
+        <div class="sec-head"><div class="sec-no">08</div><h2>一页卡：贴在手边</h2></div>
+        <table>
+          <thead><tr><th>项</th><th>记这一句</th></tr></thead>
+          <tbody>
+            <tr><td>四问</td><td>用什么量 · 多少算过 · 拿什么证明 · 谁签字。</td></tr>
+            <tr><td>三档</td><td>已统一：版式/颜色/渲染/流程/文档；半统一：交互/无障碍/性能/设备/手感/内容；未统一：声音/氛围/身份/后端。</td></tr>
+            <tr><td>硬数</td><td>φ 五线三框 · 1px · 4.5:1／3:1 · 0 裸 hex · 朱红≤1 · 6/6 + 12 帧 + B 帧 + 0 报错 · 58–60fps。</td></tr>
+            <tr><td>软数</td><td>0 提示 · ≤3 色 · 留白 ≥40% · ≤1 动画 · 一屏一意。</td></tr>
+            <tr><td>手感</td><td>spring 四参数 · 触觉只在 snap/seal · 可打断 · 真机矩阵。</td></tr>
+            <tr><td>顺序</td><td>先定手感/内容/性能三把尺，再换面 1 的颜色。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-24 · 工程度量总表 v0.9（把尺定下来）</b><br>
+    状态：v0.9 · 可施工 · 代码未因本表改动　｜　依据：Casey 10-23/24 口述、03 规则承重 1–22、《版式与颜色基准》、《国色300 用色定本》、既有测试与工具<br>
+    下一步：P0 三把尺（手感／内容／性能）→ 面 1 灯语墙换色 → 12 帧回归 → 六卷目录与页面清单。
+  </footer>
+
+</div>
+</body>
+</html>

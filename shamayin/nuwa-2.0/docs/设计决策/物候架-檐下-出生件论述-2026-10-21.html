@@ -1,0 +1,469 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>檐下·寄存的信 — 物候架出生件论述（2026-10-21）</title>
+<style>
+  :root{
+    --paper:#f4f0e5;
+    --paper-deep:#e7e1d2;
+    --ink:#221f19;
+    --ink-2:#575246;
+    --ink-3:#8b8474;
+    --rule:rgba(34,31,25,.15);
+    --rule-strong:rgba(34,31,25,.34);
+    --seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{
+    margin:0;background:var(--paper-deep);color:var(--ink);
+    font-family:var(--serif);font-size:15.5px;line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .page{
+    max-width:1280px;margin:0 auto;background:var(--paper);
+    border-left:1px solid var(--rule);border-right:1px solid var(--rule);
+  }
+  /* ── 封面 ── */
+  .cover{padding:64px 64px 44px;border-bottom:1px solid var(--rule-strong)}
+  .cover-top{
+    display:flex;justify-content:space-between;gap:24px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;
+    color:var(--ink-3);text-transform:none;
+  }
+  .cover-main{display:grid;grid-template-columns:56px 1fr;gap:22px;align-items:start;margin-top:46px}
+  .seal{
+    width:56px;height:56px;background:var(--seal);color:var(--paper);
+    font-family:var(--serif);font-size:30px;line-height:56px;text-align:center;
+  }
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink-3);margin-bottom:10px}
+  h1{
+    margin:0;font-size:66px;line-height:1.06;font-weight:600;letter-spacing:-.02em;
+  }
+  .cover-sub{margin:14px 0 0;font-size:19px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{
+    margin:34px 0 0;max-width:62ch;font-size:17px;line-height:1.85;color:var(--ink-2);
+  }
+  .meta{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+    margin-top:38px;border-top:1px solid var(--rule-strong);
+  }
+  .meta div{padding:13px 18px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  /* ── 版心 ── */
+  .shell{display:grid;grid-template-columns:206px minmax(0,1fr);gap:54px;padding:46px 64px 76px}
+  .toc{
+    position:sticky;top:22px;align-self:start;
+    font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3);
+  }
+  .toc-title{font-size:9.5px;letter-spacing:.16em;color:var(--ink-3);padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0 1px 10px;border-left:1px solid transparent}
+  .toc a:hover{color:var(--ink);border-left-color:var(--ink-3)}
+  .toc a span{display:inline-block;width:26px;color:var(--ink-3)}
+  main{max-width:768px}
+  section{margin:0 0 58px;scroll-margin-top:20px}
+  .sec-head{display:flex;gap:14px;align-items:baseline;border-top:1px solid var(--rule-strong);padding-top:13px;margin-bottom:16px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:27px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:30px 0 8px;font-size:16.5px;line-height:1.5;font-weight:600}
+  p{margin:0 0 14px}
+  .lede{font-size:16.5px;line-height:1.9;color:var(--ink-2);max-width:62ch}
+  strong{font-weight:600}
+  em{font-style:normal;border-bottom:1px solid var(--rule-strong);padding-bottom:1px}
+  /* ── 定本句 ── */
+  .canon{margin:24px 0 22px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:19px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  /* ── 表 ── */
+  table{width:100%;border-collapse:collapse;margin:14px 0 24px;font-size:13.5px;line-height:1.7}
+  th{
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;font-weight:400;
+    color:var(--ink-3);text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule-strong);
+  }
+  td{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{color:var(--ink);font-weight:600}
+  td.num{font-family:var(--mono);font-size:11px;color:var(--ink-3);white-space:nowrap}
+  /* ── 步骤 ── */
+  .steps{border-top:1px solid var(--rule-strong);margin:18px 0 20px}
+  .step{display:grid;grid-template-columns:46px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule)}
+  .step-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);padding-top:3px}
+  .step b{font-weight:600}
+  .step p{margin:5px 0 0;color:var(--ink-2)}
+  /* ── 裁决 ── */
+  .decisions{margin:16px 0 0;border-top:1px solid var(--rule-strong)}
+  .decision{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:17px 0;border-bottom:1px solid var(--rule)}
+  .decision .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+  .decision .q{font-size:15.5px;line-height:1.75}
+  .decision .rec{margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--ink-3)}
+  /* ── 图 ── */
+  figure{margin:24px 0 26px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:10px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink-3);line-height:1.7}
+  /* ── 小注 ── */
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:10px;margin-top:16px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3)}
+  ul.plain{margin:10px 0 18px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:6px 0 6px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:16px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  /* ── 文末 ── */
+  .revision-banner{margin:-16px 0 22px;padding:10px 14px;border:1px solid rgba(154,58,43,.45);font-family:var(--mono);font-size:10.5px;line-height:1.8;color:var(--seal);background:rgba(154,58,43,.03)}
+  .colophon{border-top:1px solid var(--rule-strong);padding:22px 64px 34px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:960px){
+    .cover{padding:44px 26px 34px}
+    h1{font-size:40px}
+    .cover-main{grid-template-columns:1fr;gap:14px;margin-top:30px}
+    .seal{width:40px;height:40px;line-height:40px;font-size:22px}
+    .meta{grid-template-columns:1fr 1fr}
+    .meta div{padding:10px 14px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:30px 26px 54px;gap:0}
+    .toc{display:none}
+    main{max-width:none}
+    h2{font-size:23px}
+    .colophon{padding:20px 26px 28px}
+    table{font-size:12.5px}
+    th,td{padding-right:10px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="cover">
+    <div class="revision-banner">10-23 校准：面三物候架改为「私域」——信札／日记／私人物品，不对外开放。本稿的「檐下·公共寄存／取走／回执」部分移到萤火巷·檐下，不在面三落地；面三私域版另起设计。</div>
+    <div class="cover-top">
+      <span>如是 · 设计决策</span>
+      <span>面 2 · 物候架（檐下）</span>
+    </div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">檐</div>
+      <div>
+        <div class="kicker">出生件论述 · 2026-10-21</div>
+        <h1>檐下·寄存的信</h1>
+        <p class="cover-sub">物候架不是柜子，是屋檐底下那根横木。</p>
+      </div>
+    </div>
+    <p class="cover-lede">你把一件东西挂上去，等一个不知道是谁的人；也有人在你之前挂过东西，等你去取。没有价格，没有列表，没有搜索。只有看见，和取走。</p>
+    <dl class="meta">
+      <div><dt>依据</dt><dd>邮政模型 10-20<br>檐下·物候 8-12<br>六面定义 10-09</dd></div>
+      <div><dt>状态</dt><dd>论述稿<br>代码未动 · 待裁决</dd></div>
+      <div><dt>落点</dt><dd>web/box.html · 面 2<br>FaceAlmanacRack</dd></div>
+      <div><dt>验收</dt><dd>六面 6/6 · 12 帧<br>B 帧 · 零报错</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>定盘三句</a>
+      <a href="#s01"><span>01</span>定义收拢</a>
+      <a href="#s02"><span>02</span>一物的一生</a>
+      <a href="#s03"><span>03</span>版式</a>
+      <a href="#s04"><span>04</span>三态与手势</a>
+      <a href="#s05"><span>05</span>七条规矩</a>
+      <a href="#s06"><span>06</span>数据与工程</a>
+      <a href="#s07"><span>07</span>出生与生长</a>
+      <a href="#s08"><span>08</span>验收单</a>
+      <a href="#s09"><span>09</span>待裁决四问</a>
+      <a href="#s10"><span>10</span>出厂十件</a>
+    </nav>
+
+    <main>
+
+      <section id="s00">
+        <div class="sec-head"><div class="sec-no">00</div><h2>三句话，先定住</h2></div>
+        <ol class="plain">
+          <li><b>身份</b>　檐下＝屋檐底下挂东西的地方。寄存，不保管；不标价，不吆喝。</li>
+          <li><b>循环</b>　一物的一生＝挂上 → 等 → 被取走 → 回执。没被取走，就一直挂着。</li>
+          <li><b>红线</b>　不做货架、不做背包、不做市场。架上只有物、绳、一句话。</li>
+        </ol>
+      </section>
+
+      <section id="s01">
+        <div class="sec-head"><div class="sec-no">01</div><h2>四份旧定义，收成一只架</h2></div>
+        <p class="lede">物候架身上压着四条线：六面定义说它是「存储记忆的地方」，8-12 给它起名「檐下·物候」，10-20 的邮政模型把它定成「寄存的信」，同一天的邮局推演说「有人取走包裹，你的邮筒里多一张回执」。四条线不冲突，只是各说了一半。</p>
+        <table>
+          <thead><tr><th>来源</th><th>原话／定义</th><th>在出生件里的落点</th></tr></thead>
+          <tbody>
+            <tr><td>10-09 六面</td><td>「就是存储记忆的地方。」</td><td>记忆不存成档案，存成别人留下的东西和一句话。</td></tr>
+            <tr><td>8-12 檐下·物候</td><td>「不叫交易系统；交换服务于筛选同频人；制造无声的相遇。」</td><td>无价格、无列表、无搜索；只有看见与取走。</td></tr>
+            <tr><td>10-20 邮政模型</td><td>「寄存的信（存物＝寄物·时令＝封发时机）；挂号包裹·信物与回执。」</td><td>信封 <span class="tag">kind:'relic'</span>；取走 → 回执进信箱。</td></tr>
+            <tr><td>10-20 邮局推演</td><td>「有人取走包裹，你的邮筒里就会多一张『被领取』的回执。」</td><td>内邮路第二段：面 2 → 面 1。</td></tr>
+            <tr><td>10-12 盒子定义</td><td>「上善若水……当其无，有室之用。」</td><td>架会空；空了不补货、不提示。</td></tr>
+          </tbody>
+        </table>
+        <div class="canon">檐下是一只寄存架：留一物，等一个人；取一物，留一张回执。<small>定本句 · 2026-10-21 论述稿</small></div>
+        <p>记忆不是为你保存的。你留下的东西不再属于你；它属于下一个看见它的人。这是「存储记忆」在檐下的意思——记忆存进世界里，不存进仓库里。</p>
+      </section>
+
+      <section id="s02">
+        <div class="sec-head"><div class="sec-no">02</div><h2>一物的一生，就是这个页面的全部剧情</h2></div>
+        <div class="steps">
+          <div class="step"><div class="step-no">① 留物</div><div><b>点空钩。</b> 写物名（≤6 字）与一句话（≤40 字）；按住「系上」320ms。绳结收紧，挂牌垂下来。<p>牌上是物名的首字——「一把竹编扇」取「扇」，量词自动跳过。牌下一枚纸签，竖排露一句话的前几个字。</p></div></div>
+          <div class="step"><div class="step-no">② 等</div><div><b>牌在风里轻摆。</b> 日子久了，纸色变淡、绳色变深。<p>不催、不到期、不下架。没有「剩余时间」，没有「即将过期」。</p></div></div>
+          <div class="step"><div class="step-no">③ 被取走</div><div><b>点牌读全；按住「解绳」420ms。</b> 牌离绳，绳空摆一下，挂钩回到空的状态。<p>取走不需要留下任何东西。不设「先存后取」——那是交换，不是檐下。</p></div></div>
+          <div class="step"><div class="step-no">④ 回执</div><div><b>取走的人，信箱里多一封「檐下 · 回执」。</b> 物名＋那句话，挂号号在角落。<p>物随信走。出生版没有「我的背包」；取走一件物，等于收到一封信。（待裁决 4）</p></div></div>
+          <div class="step"><div class="step-no">⑤ 一直没被取走</div><div><b>就一直挂着。</b><p>这是允许的结局。檐下不保证相遇，也不催。</p></div></div>
+        </div>
+      </section>
+
+      <section id="s03">
+        <div class="sec-head"><div class="sec-no">03</div><h2>一面檐墙：檐、梁、六根绳</h2></div>
+        <p>1024×1024 的方墙。上缘一道檐口阴影（0–150），其下留白；y＝300 一根横木；六根绳垂下来，长短不一；每根绳端挂一块牌。出生时四件当令物在架，两个空钩。</p>
+        <figure>
+          <svg viewBox="0 0 1024 1024" role="img" aria-label="檐下版式示意：檐口、横木、六根绳、四件当令挂牌、两个空钩、底部刻痕">
+            <rect x="0" y="0" width="1024" height="1024" fill="#efe9da"/>
+            <!-- 檐口 -->
+            <rect x="0" y="0" width="1024" height="118" fill="#3b362c"/>
+            <rect x="0" y="118" width="1024" height="6" fill="#2b2720"/>
+            <!-- 安全区 -->
+            <rect x="123" y="123" width="778" height="778" fill="none" stroke="#b9ae97" stroke-width="1" stroke-dasharray="4 7"/>
+            <!-- 天头 -->
+            <text x="136" y="206" font-family="Songti SC,STSong,SimSun,serif" font-size="26" letter-spacing="12" fill="#5f5849">檐 下</text>
+            <text x="888" y="206" text-anchor="end" font-family="Songti SC,STSong,SimSun,serif" font-size="22" letter-spacing="8" fill="#8b8474">寒 露</text>
+            <!-- 横木 -->
+            <rect x="132" y="300" width="760" height="9" fill="#6d6353"/>
+            <rect x="132" y="309" width="760" height="1" fill="#8d8371"/>
+            <!-- 挂钩 0 · 碗 -->
+            <g>
+              <line x1="200" y1="309" x2="200" y2="484" stroke="#7a7261" stroke-width="1.2"/>
+              <circle cx="200" cy="484" r="4" fill="none" stroke="#6d6353" stroke-width="1.2"/>
+              <rect x="163" y="484" width="74" height="96" fill="#f6f1e4" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="200" y="546" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="46" fill="#3a362e">碗</text>
+              <text x="231" y="574" text-anchor="end" font-family="Consolas,monospace" font-size="9" fill="#8b8474">〇二一</text>
+              <rect x="189" y="580" width="22" height="104" fill="#f8f4ea" stroke="#c9c0ad" stroke-width="1"/>
+              <text x="200" y="606" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">盖</text>
+              <text x="200" y="630" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">沿</text>
+              <text x="200" y="654" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">磕</text>
+              <text x="200" y="678" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">了</text>
+            </g>
+            <!-- 挂钩 1 · 空 -->
+            <g>
+              <line x1="330" y1="309" x2="330" y2="519" stroke="#8d8472" stroke-width="1.1" stroke-dasharray="3 4"/>
+              <circle cx="330" cy="526" r="7" fill="none" stroke="#a49a86" stroke-width="1.1"/>
+            </g>
+            <!-- 挂钩 2 · 钥 -->
+            <g>
+              <line x1="460" y1="309" x2="460" y2="469" stroke="#7a7261" stroke-width="1.2"/>
+              <circle cx="460" cy="469" r="4" fill="none" stroke="#6d6353" stroke-width="1.2"/>
+              <rect x="423" y="469" width="74" height="96" fill="#f6f1e4" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="460" y="531" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="46" fill="#3a362e">钥</text>
+              <text x="491" y="559" text-anchor="end" font-family="Consolas,monospace" font-size="9" fill="#8b8474">〇二七</text>
+              <rect x="449" y="565" width="22" height="104" fill="#f8f4ea" stroke="#c9c0ad" stroke-width="1"/>
+              <text x="460" y="591" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">开</text>
+              <text x="460" y="615" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">的</text>
+              <text x="460" y="639" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">门</text>
+              <text x="460" y="663" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">已</text>
+            </g>
+            <!-- 挂钩 3 · 绳 -->
+            <g>
+              <line x1="590" y1="309" x2="590" y2="534" stroke="#7a7261" stroke-width="1.2"/>
+              <circle cx="590" cy="534" r="4" fill="none" stroke="#6d6353" stroke-width="1.2"/>
+              <rect x="553" y="534" width="74" height="96" fill="#f6f1e4" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="590" y="596" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="46" fill="#3a362e">绳</text>
+              <text x="621" y="624" text-anchor="end" font-family="Consolas,monospace" font-size="9" fill="#8b8474">〇三三</text>
+              <rect x="579" y="630" width="22" height="104" fill="#f8f4ea" stroke="#c9c0ad" stroke-width="1"/>
+              <text x="590" y="656" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">不</text>
+              <text x="590" y="680" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">知</text>
+              <text x="590" y="704" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">道</text>
+              <text x="590" y="728" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">原</text>
+            </g>
+            <!-- 挂钩 4 · 空 -->
+            <g>
+              <line x1="720" y1="309" x2="720" y2="494" stroke="#8d8472" stroke-width="1.1" stroke-dasharray="3 4"/>
+              <circle cx="720" cy="501" r="7" fill="none" stroke="#a49a86" stroke-width="1.1"/>
+            </g>
+            <!-- 挂钩 5 · 石 -->
+            <g>
+              <line x1="850" y1="309" x2="850" y2="504" stroke="#7a7261" stroke-width="1.2"/>
+              <circle cx="850" cy="504" r="4" fill="none" stroke="#6d6353" stroke-width="1.2"/>
+              <rect x="813" y="504" width="74" height="96" fill="#f6f1e4" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="850" y="566" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="46" fill="#3a362e">石</text>
+              <text x="881" y="594" text-anchor="end" font-family="Consolas,monospace" font-size="9" fill="#8b8474">〇四一</text>
+              <rect x="839" y="600" width="22" height="104" fill="#f8f4ea" stroke="#c9c0ad" stroke-width="1"/>
+              <text x="850" y="626" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">中</text>
+              <text x="850" y="650" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">间</text>
+              <text x="850" y="674" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">凹</text>
+              <text x="850" y="698" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="19" fill="#7d7565">下</text>
+            </g>
+            <!-- 刻痕 -->
+            <text x="512" y="884" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="21" letter-spacing="8" fill="#b3a992">留 一 物 · 等 一 个 人</text>
+            <!-- 标注 -->
+            <text x="40" y="72" font-family="Consolas,monospace" font-size="10" letter-spacing="2" fill="#d9d1bf">檐口</text>
+            <text x="40" y="292" font-family="Consolas,monospace" font-size="10" letter-spacing="2" fill="#8b8474">横木</text>
+            <line x1="78" y1="296" x2="132" y2="304" stroke="#b9ae97" stroke-width="1"/>
+            <text x="742" y="552" font-family="Consolas,monospace" font-size="10" letter-spacing="2" fill="#8b8474">空钩</text>
+            <line x1="756" y1="546" x2="728" y2="516" stroke="#b9ae97" stroke-width="1"/>
+            <text x="132" y="146" font-family="Consolas,monospace" font-size="9" letter-spacing="1" fill="#8b8474">内容安全区 12%–88% · 8% 过扫只裁纸边</text>
+          </svg>
+          <figcaption>版式示意（1:1 面，1024×1024）。四件当令物、两个空钩；牌上字影、牌下纸签、牌角挂号号。</figcaption>
+        </figure>
+        <h3>字与号</h3>
+        <p>牌上的字是物名的首字。物名可写「一把竹编扇」，牌上取「扇」；「一只盖碗」取「碗」——量词自动跳过。牌角一枚三位挂号号（〇二七），回执引它，像一张包裹单。机构字段（挂上日、留字的人）用细等宽。</p>
+        <h3>尺与光</h3>
+        <p>内容安全区 12%–88%——8% 过扫只裁纸边，不裁内容。每件物一格灯芯微光；当前读的那件最亮（一屏一个主光）。夜里字影不被夜幕压（六面自发光层已验）。</p>
+        <h3>风</h3>
+        <p>挂牌随全局风轻摆（系数 0.12，不抢雨雪）。雨雪不落到纸上——檐口的「干处」只用一道深影暗示，不改天候系统。</p>
+      </section>
+
+      <section id="s04">
+        <div class="sec-head"><div class="sec-no">04</div><h2>看架、看物、留物</h2></div>
+        <table>
+          <thead><tr><th>态</th><th>画面</th><th>操作</th><th>退路</th></tr></thead>
+          <tbody>
+            <tr><td>看架（默认）</td><td>檐、梁、六绳、当令挂牌；空钩是空的</td><td>点牌＝看物；点空钩＝留物；按住＝退面</td><td>按住退面</td></tr>
+            <tr><td>看物</td><td>DOM 纸牌：物名／附言／挂上日／留字的人／挂号号</td><td>按住「解绳」420ms</td><td>点纸外回架；ESC 回架</td></tr>
+            <tr><td>留物</td><td>DOM 纸片：物名（≤6）＋一句话（≤40）</td><td>按住「系上」320ms</td><td>点纸外收笔（草稿不丢）；ESC 收笔</td></tr>
+            <tr><td>满架</td><td>空处不响应；不弹提示、不排队</td><td>——</td><td>——</td></tr>
+            <tr><td>离场</td><td>绳与牌退潮式暗去，回六面体</td><td>——</td><td>——</td></tr>
+          </tbody>
+        </table>
+        <h3>手势</h3>
+        <p>轻点＝看；按住＝有重量（系／解）。不做拖拽——挂与取是「系绳／解绳」，不是搬箱子。</p>
+        <p><strong>一条代码事实：</strong>宿主 300ms 长按＝退面。所以面内任何「按住」都必须落在 DOM 层（灯语壁朱印先例）；canvas 里的长按会被判成退面，不能用。</p>
+        <h3>输入保护</h3>
+        <p>写着时按住退面／ESC → 先收笔，草稿留内存，再退。IME 聚焦时宿主手势让路；「系上」只取已上屏的字，绝不吞字。</p>
+      </section>
+
+      <section id="s05">
+        <div class="sec-head"><div class="sec-no">05</div><h2>七条规矩，都是减法</h2></div>
+        <ul class="plain">
+          <li><b>寄存≠存放</b>　挂上去就取不回。想留着自己用，别挂。<span class="tag">（待裁决 2）</span></li>
+          <li><b>不设「先存后取」</b>　那是交换，不是檐下。取物不需要留下任何东西。</li>
+          <li><b>无名</b>　出生版不署名；「留给某人」要等外邮路。架上连如是也不署名。</li>
+          <li><b>有限</b>　六根钩；一人最多同时挂三件；满架就留不下——静默，不排队、不提示。</li>
+          <li><b>时令</b>　种子按四季；只出现当令与常设；未到时的不出现、不预告、不占位。<span class="tag">（待裁决 3）</span></li>
+          <li><b>风化</b>　牌与签随日变淡，不删除；30 天沉入时间海＝与时间海同批生长。</li>
+          <li><b>不标价、不交换条件、不留言板</b>　留言是灯语壁的事；檐下只挂东西和一句话。</li>
+        </ul>
+      </section>
+
+      <section id="s06">
+        <div class="sec-head"><div class="sec-no">06</div><h2>一封信的格式，管一只架</h2></div>
+        <h3>面模块</h3>
+        <p><span class="tag">FaceAlmanacRack</span>（stub → IIFE）；<span class="tag">PW＝PH＝1024</span>；id <span class="tag">'almanac-rack'</span> 不动；屏上名「檐下」。不改宿主面序与测试接口。</p>
+        <h3>事件流（append-only）</h3>
+        <p>localStorage <span class="tag">'rushi.yanxia.v1'</span>，只追加、不删改：</p>
+        <table>
+          <thead><tr><th>事件</th><th>字段</th></tr></thead>
+          <tbody>
+            <tr><td>relic.left</td><td>id · hook · name · note · season · ts</td></tr>
+            <tr><td>relic.taken</td><td>id · ts</td></tr>
+          </tbody>
+        </table>
+        <p>种子＝代码常量；「被取走」以事件遮蔽。清库只用于测试（<span class="tag">?yanxiaFresh=1</span>），日常没有「删除」这个动作。</p>
+        <h3>信封</h3>
+        <p>沿用全局 <span class="tag">{from,to,body,ts,kind}</span>；<span class="tag">kind:'relic'</span>；body＝附言；另带 <span class="tag">name</span>。不为物候架另造格式——六面将来接邮路时零迁移。</p>
+        <h3>邮路</h3>
+        <ul class="plain">
+          <li><b>面 2 → bus 'relic.left'</b>　留物本身不发回执。</li>
+          <li><b>面 2 → bus 'relic.taken' → 面 1 订阅</b>　信箱 add：from 'yanxia'、kind 'letter'、body＝物名＋那句话。</li>
+          <li><b>内邮路第二段（2→1）</b>　第一段是 1→0（投刊→契约壁亮新光）。</li>
+        </ul>
+        <h3>宿主增量（唯一一处）</h3>
+        <p><span class="tag">fwdInput</span> 附带 <span class="tag">evt.u／evt.v</span>——屏幕→面坐标。面内相机正视，投影为轴对齐矩形；用 <span class="tag">proj</span> 四角做仿射反算（约 12 行）。其它面可忽略；不改则本面点不中具体挂钩。</p>
+        <h3>灯语壁增量（两处小改）</h3>
+        <p>① 订阅 <span class="tag">relic.taken</span> 写回执；② <span class="tag">from==='yanxia'</span> 的收件标签显示「檐下 · 回执」（现在会误显示「致自己」）。</p>
+        <h3>钩子</h3>
+        <table>
+          <thead><tr><th>钩子</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td class="num">?yanxia=all</td><td>全部种子（验收用）</td></tr>
+            <tr><td class="num">?yanxia=spring|summer|autumn|winter</td><td>钉住某一季</td></tr>
+            <tr><td class="num">?yanxiaFresh=1</td><td>清库，回到出厂态</td></tr>
+            <tr><td class="num">__yanxiaDebug.state() / shelf()</td><td>读状态与架面</td></tr>
+          </tbody>
+        </table>
+        <h3>已知取舍</h3>
+        <p>字影用系统宋／楷，跨端字形有微差；字影不是骨架，可接受（契约壁的种子法只在精确点位时必要）。</p>
+      </section>
+
+      <section id="s07">
+        <div class="sec-head"><div class="sec-no">07</div><h2>出生只做一只架，不做一条街</h2></div>
+        <table>
+          <thead><tr><th>层</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td>出生件</td><td>六钩；十种（当令四件）；看／取／留；回执；时令显隐；风化；灯芯微光；本地存储</td></tr>
+            <tr><td>生长一</td><td>30 天沉入时间海；出刊日契约壁海报；「被领取」回执的寄件方视角（真有多人时）</td></tr>
+            <tr><td>生长二</td><td>交换中心（分拣·转发）；多人同步（檐下＝公共状态·服务器权威）；时令封发（到节气自动上／下架）</td></tr>
+            <tr><td>远期</td><td>房间摆放（阳台）；物与路书；真实世界坐标</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s08">
+        <div class="sec-head"><div class="sec-no">08</div><h2>航天标准：能点、能留、能取、能回</h2></div>
+        <table>
+          <thead><tr><th>项</th><th>判据</th></tr></thead>
+          <tbody>
+            <tr><td>六面测试</td><td>6/6 全绿（生命周期＋确定性）</td></tr>
+            <tr><td>12 帧颜色回归</td><td>晴／阴／雨／雪 × 昼／夜／破晓／黄昏，逐像素一致 12/12</td></tr>
+            <tr><td>B 帧全等</td><td>同 URL、同 localStorage 两次载入同帧一致（除风摆相位）</td></tr>
+            <tr><td>零报错</td><td><span class="tag">window.__errs = []</span></td></tr>
+            <tr><td>四比例</td><td>1600×900／900×1600／1000×1000／480×900 整面入画</td></tr>
+            <tr><td>帧率</td><td>静期与面内 60fps</td></tr>
+            <tr><td>出厂态</td><td>当令四件在架；两个空钩可点</td></tr>
+            <tr><td>留物闭环</td><td>写→系→上架；刷新后还在；第 4 件被拒（一人最多三件）</td></tr>
+            <tr><td>取物闭环</td><td>读→解→离架；灯语壁信箱 n+1；刷新不回魂</td></tr>
+            <tr><td>满架</td><td>无空钩时留不下；不弹提示、不排队、无残留</td></tr>
+            <tr><td>无效操作</td><td>点空处／点纸外／ESC／按住退面——无损、无残留、无重复</td></tr>
+            <tr><td>时令切换</td><td>改日期或 <span class="tag">?yanxia=season</span>，当令件随之换；不硬切、不预告</td></tr>
+            <tr><td>夜光</td><td>字影微光不被夜幕压；当前读的那件最亮</td></tr>
+            <tr><td>IME</td><td>中文输入不掉字；「系上」时输入框已收笔</td></tr>
+            <tr><td>刷新持久</td><td>留／取／回执全部可回溯；清库后回到出厂态</td></tr>
+          </tbody>
+        </table>
+        <p class="note">未验：真机手感与长时 fps（Casey）。机器侧全绿不等于手感通过——按住 320／420ms 的阻尼、绳摆的幅度，都要真机调。</p>
+      </section>
+
+      <section id="s09">
+        <div class="sec-head"><div class="sec-no">09</div><h2>四问</h2></div>
+        <div class="decisions">
+          <div class="decision"><div class="n">01</div><div><div class="q">物以字影（物名首字＋纸签），不画器物图形。</div><div class="rec">推荐：是。与契约壁／灯语壁同一种语言；用户写什么都能上架，零素材。</div></div></div>
+          <div class="decision"><div class="n">02</div><div><div class="q">留下就取不回（寄存≠存放）。</div><div class="rec">推荐：是。想保留就别挂；测试用 ?yanxiaFresh=1 清库。</div></div></div>
+          <div class="decision"><div class="n">03</div><div><div class="q">时令显隐出生就做（十种覆盖四季，当令四件）。</div><div class="rec">推荐：是。物候架若无时令，只剩货架。</div></div></div>
+          <div class="decision"><div class="n">04</div><div><div class="q">取走的物＝变成你信箱里的一封信（无背包）。</div><div class="rec">推荐：是。物随信走；背包是另一套系统，出生不做。</div></div></div>
+        </div>
+        <p class="note">按此落（不单独裁决）：六根钩、十件种子、无名、一人最多三件、满架静默、不做拖拽。</p>
+      </section>
+
+      <section id="s10">
+        <div class="sec-head"><div class="sec-no">10</div><h2>出厂十件</h2></div>
+        <table>
+          <thead><tr><th>物名</th><th>一句话</th><th>季</th></tr></thead>
+          <tbody>
+            <tr><td>一把竹编扇</td><td>扇骨松了一根，还能扇风。</td><td class="num">夏</td></tr>
+            <tr><td>一把油纸伞</td><td>补过一次，雨天别嫌它旧。</td><td class="num">夏</td></tr>
+            <tr><td>一只盖碗</td><td>盖沿磕了个小口，不碍喝茶。</td><td class="num">秋</td></tr>
+            <tr><td>一枚旧钥匙</td><td>开的门已经不在了，留着听响。</td><td class="num">秋</td></tr>
+            <tr><td>一盏小灯</td><td>电池换过三回，光还是暖的。</td><td class="num">冬</td></tr>
+            <tr><td>一只粗陶碗</td><td>盛过很多顿饭，边上有一道裂。</td><td class="num">冬</td></tr>
+            <tr><td>一本翻旧的书</td><td>第九十七页折了角，那页好。</td><td class="num">春</td></tr>
+            <tr><td>一包花种</td><td>去年收的，春天撒下去。</td><td class="num">春</td></tr>
+            <tr><td>一段红绳</td><td>不知道原来系着什么。</td><td class="num">常</td></tr>
+            <tr><td>一块磨刀石</td><td>中间凹下去了，是它干过的活。</td><td class="num">常</td></tr>
+          </tbody>
+        </table>
+        <p class="note">当令四件＝秋（盖碗、旧钥匙）＋常（红绳、磨刀石）。另两季各两件、两件常设。挂号号按序固定；风化天数预置 3–40 天，让出厂即有「挂了一阵子」的样子。时令按四立分季（2/4、5/6、8/7、11/7），节气名用近似表显示，不做天文精度。</p>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-21 · 檐下·寄存的信（物候架出生件论述）</b><br>
+    状态：论述稿 · 代码未动 · 批后开码　｜　依据：如是-邮政模型-全app统一通信-2026-10-20.md、如是-邮局与杂志-完整推演-2026-10-20.md、docs/册/六面-一句话（在建）.md、灯语壁-私人写字台-设计稿-2026-10-20.html、契约壁-落正本与升级口子-2026-10-17.md、发光的墙-六面自发光层提案-2026-10-19.html<br>
+    下一步：Casey 裁决 → 备份 → 落码 → 航天验收（6/6 · 12 帧 · B 帧 · 零报错 · 四比例）。
+  </footer>
+
+</div>
+</body>
+</html>

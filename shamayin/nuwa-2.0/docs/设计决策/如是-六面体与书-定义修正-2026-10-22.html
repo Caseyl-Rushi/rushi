@@ -1,0 +1,332 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六面体与书 — 形与内涵（修正稿 2026-10-22）</title>
+<style>
+  :root{
+    --paper:#f6f2e7;
+    --paper-deep:#e8e2d2;
+    --ink:#221f19;
+    --ink-2:#575246;
+    --ink-3:#8b8474;
+    --rule:rgba(34,31,25,.14);
+    --rule-strong:rgba(34,31,25,.32);
+    --seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{margin:0;background:var(--paper-deep);color:var(--ink);font-family:var(--serif);font-size:15.5px;line-height:1.88;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .page{position:relative;max-width:1180px;margin:0 auto;background:var(--paper);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .cover{position:relative;padding:64px 66px 42px 88px;border-bottom:1px solid var(--rule-strong)}
+  .spine{position:absolute;left:24px;top:0;bottom:0;width:30px;border-right:1px solid var(--rule);display:flex;align-items:center;justify-content:center}
+  .spine span{writing-mode:vertical-rl;font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:var(--ink-3);white-space:nowrap}
+  .cover-top{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--ink-3)}
+  .cover-main{display:grid;grid-template-columns:56px 1fr;gap:22px;align-items:start;margin-top:44px}
+  .seal{width:56px;height:56px;background:var(--seal);color:var(--paper);font-family:var(--serif);font-size:31px;line-height:56px;text-align:center}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;color:var(--ink-3);margin-bottom:10px}
+  h1{margin:0;font-size:58px;line-height:1.08;font-weight:600;letter-spacing:-.025em}
+  .cover-sub{margin:14px 0 0;font-size:19px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{margin:30px 0 0;max-width:62ch;font-size:16.5px;line-height:1.9;color:var(--ink-2)}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);margin-top:36px;border-top:1px solid var(--rule-strong)}
+  .meta div{padding:12px 16px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  .shell{display:grid;grid-template-columns:188px minmax(0,1fr);padding:40px 66px 70px 66px}
+  .toc{position:sticky;top:22px;align-self:start;padding-right:30px;font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3)}
+  .toc-title{font-size:9.5px;letter-spacing:.16em;padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0}
+  .toc a:hover{color:var(--ink)}
+  .toc a span{display:inline-block;width:25px;color:var(--ink-3)}
+  main{max-width:760px;border-left:1px solid var(--rule);padding-left:42px}
+  section{margin:0 0 56px;scroll-margin-top:20px}
+  .runhead{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:15px;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--ink-3)}
+  .sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:27px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:28px 0 8px;font-size:16.5px;line-height:1.5;font-weight:600}
+  p{margin:0 0 14px}
+  .lede{font-size:16.5px;line-height:1.95;color:var(--ink-2);max-width:62ch}
+  strong{font-weight:600}
+  .canon{margin:22px 0 20px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:19px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:13.5px;line-height:1.72}
+  th{font-family:var(--mono);font-size:10px;letter-spacing:.1em;font-weight:400;color:var(--ink-3);text-align:left;padding:8px 13px 8px 0;border-bottom:1px solid var(--rule-strong)}
+  td{padding:10px 13px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+  td.num{font-family:var(--mono);font-size:11px;color:var(--ink-3);white-space:nowrap;font-weight:400}
+  ul.plain{margin:10px 0 18px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:7px 0 7px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:18px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:10px;margin-top:16px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-3)}
+  .nw{white-space:nowrap}
+  .decisions{margin:16px 0 0;border-top:1px solid var(--rule-strong)}
+  .decision{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--rule)}
+  .decision .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+  .decision .q{font-size:15.5px;line-height:1.75}
+  .decision .rec{margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-3);line-height:1.8}
+  .endlines{margin:8px 0 0;padding:0;list-style:none}
+  .endlines li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
+  .endlines li:last-child{border-bottom:none}
+  .revision-banner{margin:-18px 0 24px;padding:10px 14px;border:1px solid rgba(154,58,43,.45);font-family:var(--mono);font-size:10.5px;line-height:1.8;color:var(--seal);background:rgba(154,58,43,.03)}
+  .colophon{border-top:1px solid var(--rule-strong);padding:20px 66px 32px 88px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:980px){
+    .cover{padding:44px 24px 32px 52px}
+    .spine{display:none}
+    h1{font-size:40px}
+    .cover-main{grid-template-columns:42px 1fr;gap:14px;margin-top:28px}
+    .seal{width:42px;height:42px;line-height:42px;font-size:24px}
+    .meta{grid-template-columns:1fr 1fr}
+    .meta div{padding:10px 12px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:26px 24px 50px 38px}
+    .toc{display:none}
+    main{max-width:none;border-left:none;padding-left:0}
+    h2{font-size:21px}
+    .colophon{padding:18px 24px 26px 38px}
+    table{font-size:12.5px}
+    th,td{padding-right:9px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="spine"><span>如是 · 六面体与书 · 2026</span></div>
+
+  <header class="cover">
+    <div class="revision-banner">10-23 校准：以 Casey《脑子里的如是》为准，六面角色名与语义更新（灯语墙／私域／混生／全览／现实）；六面体与六卷不变。详见《10-23 校准报告》。</div>
+    <div class="cover-top">
+      <span>如是 · 定义修正</span>
+      <span>定本 v1.1 · 2026-10-23 校准</span>
+    </div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">书</div>
+      <div>
+        <div class="kicker">六面体是形 · 书是内涵</div>
+        <h1>六面体与书</h1>
+        <p class="cover-sub">不是把六面体换成书，是把书放进六面体。</p>
+      </div>
+    </div>
+    <p class="cover-lede">六面体不推翻。六个面仍然是如是的形；书是这六个面合起来的那一本。书的内涵——整体、时间、阅读、收藏、作者、编辑、物质、边界——加入六面体，成为整个如是 app 的定义。</p>
+    <dl class="meta">
+      <div><dt>修正自</dt><dd>《一本书》讨论稿<br>（读法有误·已标记）</dd></div>
+      <div><dt>依据</dt><dd>Casey 10-22 13:59<br>六面定义 10-09<br>邮政模型 10-20</dd></div>
+      <div><dt>状态</dt><dd>定本 v1.1<br>10-23 校准 · 代码未动</dd></div>
+      <div><dt>不变</dt><dd>六面体导航<br>信札·投稿·杂志<br>邮路·双月刊</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>修正：我读错了什么</a>
+      <a href="#s01"><span>01</span>定本：形与内涵</a>
+      <a href="#s02"><span>02</span>书的八条内涵</a>
+      <a href="#s03"><span>03</span>六面＝六卷</a>
+      <a href="#s04"><span>04</span>显形与不显形</a>
+      <a href="#s05"><span>05</span>移动端：在手里</a>
+      <a href="#s06"><span>06</span>不变的东西</a>
+      <a href="#s10-23"><span>06b</span>10-23 校准</a>
+      <a href="#s07"><span>07</span>下一步</a>
+      <a href="#s08"><span>08</span>三问 · 已定</a>
+      <a href="#s09"><span>09</span>一句话索引</a>
+    </nav>
+
+    <main>
+
+      <section id="s00">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>00 · 修正</span></div>
+        <div class="sec-head"><div class="sec-no">00</div><h2>我读错了什么</h2></div>
+        <table>
+          <thead><tr><th>前一稿（错）</th><th>修正后（对）</th></tr></thead>
+          <tbody>
+            <tr><td>书是主形态，六面体降为封面</td><td>六面体是形，书是内涵；六面体仍是主形态与导航</td></tr>
+            <tr><td>打开是页，翻页取代旋转</td><td>六面仍是六面；旋转、停面、双击进入不变</td></tr>
+            <tr><td>六面的内容进书，成为六卷</td><td>六面本身就是一本书的六卷；书是六卷合起来的那一本</td></tr>
+            <tr><td>书是一个页面阅读器</td><td>书是整个 app 的定义：装帧、版次、藏书票、书脊、夹页、折页、版权页</td></tr>
+          </tbody>
+        </table>
+        <p>错的根子：我把「一本书」听成了「做成一个书形的阅读器」。你说的是——六面体的形式很好，书的内涵也很好，把书的内涵添加到六面体里，是对整个如是 app 的定义。形不动，内涵进去。</p>
+      </section>
+
+      <section id="s01">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>01 · 定本</span></div>
+        <div class="sec-head"><div class="sec-no">01</div><h2>定本：六面体是形，书是内涵</h2></div>
+        <div class="canon">六面体是这本书的装帧；六个面是这本书的六卷；翻开任何一卷，都是同一本书。<small>定本句 · 修正稿</small></div>
+        <h3>形（不动）</h3>
+        <p>六面体、按住回缩、自由旋转、停面即停、双击进入、盒态与面内、六面各自的手势与内容。这些都不改。</p>
+        <h3>内涵（加入）</h3>
+        <p>一本书的整体性、时间性、阅读性、收藏性、作者性、编辑性、物质性、边界性。它不改变六面的形，改变的是：六个面不再像六个房间，而是同一本书的六卷；所有内容共享一个书脊、一个版次、一枚藏书票。</p>
+        <h3>不是</h3>
+        <ul class="plain">
+          <li>不是把六面体换成页面阅读器；不是用翻页取代旋转。</li>
+          <li>不是给六面贴一层「书页皮肤」；不是在每一面加页码和装饰。</li>
+          <li>不是推翻信札、投稿、杂志、邮路；它们正是书的出版系统。</li>
+        </ul>
+        <h3>是</h3>
+        <ul class="plain">
+          <li>六个面 = 六卷；合起来 = 一本；书的整体性把六个子系统收成一部作品。</li>
+          <li>旋转 = 翻卷；停面 = 停在某一卷；双击 = 展卷；回缩 = 掩卷。</li>
+          <li>信 = 稿件与书信；投稿 = 投稿；杂志 = 期刊；双月刊 = 版次；时间海 = 合订本；物候架 = 夹页；萤火巷 = 折页；契约壁 = 封面/序；底面 = 版权页/封底内袋。</li>
+          <li>身份 = 藏书票；路引 = 封底内袋里的凭证；每个存在都在这本书里有一枚印。</li>
+        </ul>
+      </section>
+
+      <section id="s02">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>02 · 内涵</span></div>
+        <div class="sec-head"><div class="sec-no">02</div><h2>书的八条内涵</h2></div>
+        <table>
+          <thead><tr><th>#</th><th>内涵</th><th>在如是里是什么</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td>整体性</td><td>六面是一本书的六卷，不是六个 app；书脊、目录、版次让它们成为一体。</td></tr>
+            <tr><td class="num">2</td><td>时间性</td><td>双月刊＝版次/卷期；季节＝印次/纸张；风化＝书页老化；时间海＝合订本/年表。</td></tr>
+            <tr><td class="num">3</td><td>阅读性</td><td>进入一面＝展卷；离开＝掩卷；内容有起止、有留白、有批注；不是无限 feed。</td></tr>
+            <tr><td class="num">4</td><td>收藏性</td><td>书可以留着、再读、夹东西、盖藏书印；物候架＝夹页；身份＝藏书票。</td></tr>
+            <tr><td class="num">5</td><td>作者性</td><td>每个人都在同一本书里写自己的一页；不是发帖，是投稿/入册。</td></tr>
+            <tr><td class="num">6</td><td>编辑性</td><td>编辑部/交换中心/双月刊＝出版社/发行/版次；信札、投稿、杂志是书的出版系统。</td></tr>
+            <tr><td class="num">7</td><td>物质性</td><td>纸、墨、装帧、书脊、书口、封面、封底；六面的光/色/天气是书的材质与阅读环境。</td></tr>
+            <tr><td class="num">8</td><td>边界性</td><td>书有封面、封底、页数、读完的时候；反无限、反推送、反红点。</td></tr>
+          </tbody>
+        </table>
+        <p>这八条不是八个功能，是一本书之所以是书的八个面。它们加入六面体之后，六面体不再只是一个可旋转的空间，而是一部有整体、有版次、有作者、有收藏、有边界作品。</p>
+      </section>
+
+      <section id="s03">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>03 · 六卷</span></div>
+        <div class="sec-head"><div class="sec-no">03</div><h2>六面＝六卷：形不变，读法变</h2></div>
+        <table>
+          <thead><tr><th>面</th><th>形 → 内涵</th><th>在这一卷里做什么</th></tr></thead>
+          <tbody>
+            <tr><td>面一</td><td>永恒 · 契约壁 · 光找字 → <span class="nw">卷一</span> · 封面/序</td><td>看：我们崇尚的文字、收留的文章、如是的文明；光到字亮</td></tr>
+            <tr><td>面二</td><td>交互 · 灯语墙 → <span class="nw">卷二</span> · 内页/手稿</td><td>写：私藏、寄朋友、寄如是；说不出口的心事</td></tr>
+            <tr><td>面三</td><td>私域 · 物候架 → <span class="nw">卷三</span> · 私人夹页/手账</td><td>存：信札、日记、私人物品；不对外开放</td></tr>
+            <tr><td>面四</td><td>混生 · 萤火巷 → <span class="nw">卷四</span> · 折页/插图</td><td>混生：碳基与硅基同住；文字先行；反哺现实</td></tr>
+            <tr><td>顶面</td><td>全览 · 时间海 → <span class="nw">卷五</span> · 书脊/年表</td><td>看：如是的记忆与未来；所有人可看，只读</td></tr>
+            <tr><td>底面</td><td>现实 · 真实世界索引 → <span class="nw">卷六</span> · 版权页/索引/封底内袋</td><td>带：筛选、蒸馏过的真实坐标回现实；无 AI／无算法</td></tr>
+          </tbody>
+        </table>
+        <p><strong>导航不变：</strong>按住回缩 → 自由旋转 → 停面即停 → 双击进入。书的内涵只改变你对手势的理解：旋转＝翻卷，停面＝停在某一卷，双击＝展卷，回缩＝掩卷。</p>
+        <p class="note">方位定本（坐北朝南）继续有效：封面朝南、书脊朝东的摆法，正好是「坐北朝南」在书上的读法；它不是被废除，是被重新解释。</p>
+      </section>
+
+      <section id="s04">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>04 · 显形</span></div>
+        <div class="sec-head"><div class="sec-no">04</div><h2>哪些显形，哪些不显形</h2></div>
+        <p class="lede">书的内涵不必全都画出来。全都画出来，六面体会变成书页皮肤；全都不画，它又只是底层逻辑。定：少而准（10-22 14:13）——只在四个地方显形。</p>
+        <table>
+          <thead><tr><th>显形</th><th>在哪</th><th>为什么</th></tr></thead>
+          <tbody>
+            <tr><td>藏书票</td><td>书前/封面内侧（面 0 与身份页）</td><td>一眼知道「这本书是谁的」；名、印、号，不展示战绩。</td></tr>
+            <tr><td>版次</td><td>天头或卷首（极淡）</td><td>双月刊＝版次；让人知道读到的是哪一期、哪一季。</td></tr>
+            <tr><td>书脊</td><td>盒态的棱线/侧边；合上时可见</td><td>把六面收成一本；时间海在书脊上；也是「摆着看」的轮廓。</td></tr>
+            <tr><td>合订本</td><td>时间海（卷五）</td><td>过往的期、沉下的信，装订成册；不是时间线列表，是合订本。</td></tr>
+          </tbody>
+        </table>
+        <p><strong>不显形（只做底层逻辑）：</strong>页码、目录页、页边批注、折角、书签、版权页。它们将来可以长出来，但出生时不铺满；六面体的空间感比「像一本书」更重要。</p>
+        <p class="note">可选的小痕迹（等你点头再做）：卷首一枚「卷一…卷六」小字；盒态棱线旁一枚极淡的书脊线；面内退场时一记「掩卷」的暗光。都不改结构，只加呼吸。</p>
+      </section>
+
+      <section id="s05">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>05 · 移动端</span></div>
+        <div class="sec-head"><div class="sec-no">05</div><h2>六面体在手里，像一本书</h2></div>
+        <p class="lede">移动端是主战场，但不是把六面体换成阅读器；是让六面体在手里像一本书：一手可转、可停、可展、可掩。</p>
+        <ul class="plain">
+          <li><b>姿态</b>　竖屏单手持书；横屏/平板＝摊开；桌面＝摊在桌上。六面体的大小随屏幕走，面内整面入画。</li>
+          <li><b>手势</b>　按住回缩＝把书抬起来；旋转＝翻卷；停面＝停在某一卷；双击＝展卷；回缩松手＝掩卷。手势不变，只调手感。</li>
+          <li><b>触摸</b>　44px 目标；拇指区；无 hover/右键；面内用底部 sheet、横滑、大字号；输入法/键盘避让。</li>
+          <li><b>性能</b>　手机上六面体的粒子、雨雪、光要减负；静页不跑 rAF；60fps；低端机可降级（少粒子/静态光）；离屏暂停。</li>
+          <li><b>书的节奏</b>　慢而不卡：转场可以慢，曲线要果里果气；任何动画可抓可打断；不做一个「转不停的 3D 演示」。</li>
+        </ul>
+        <p><strong>不做：</strong>把六面体换成页面阅读器；加底栏/悬浮按钮；无限 feed；红点/推送；为了「像书」而堆纸声、卷曲、皮面。</p>
+      </section>
+
+      <section id="s06">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>06 · 不变</span></div>
+        <div class="sec-head"><div class="sec-no">06</div><h2>不变的东西</h2></div>
+        <ul class="plain">
+          <li><b>六面体导航</b>　按住回缩、自由旋转、停面即停、双击进入；盒态/面内结构不动。</li>
+          <li><b>信札·投稿·杂志</b>　邮政模型、邮路、编辑部、交换中心、双月刊，全部保留——它们就是书的出版系统。</li>
+          <li><b>六面内容</b>　契约壁 v8、灯语墙 v1、物候架论述、萤火巷、时间海、底面现实（原预留），全部保留；部分语义按 10-23 校准。</li>
+          <li><b>身份方向</b>　名、印、号、钥；碳硅同构；藏书票；路引。</li>
+          <li><b>移动端主战场</b>　先手机，再放大；手感、性能、壳都以手机为先。</li>
+          <li><b>测试纪律</b>　六面 6/6、12 帧颜色回归、B 帧、零报错——继续用于六面体；书的内涵不换测试。</li>
+        </ul>
+      </section>
+
+      <section id="s10-23">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>06b · 10-23 校准</span></div>
+        <div class="sec-head"><div class="sec-no">06b</div><h2>10-23 校准：角色名与语义</h2></div>
+        <table>
+          <thead><tr><th>面</th><th>角色名</th><th>专名</th><th>10-23 语义</th></tr></thead>
+          <tbody>
+            <tr><td>面一</td><td>永恒</td><td>契约壁</td><td>文明薪火：我们的话、收留的文章、如是的文明；光到字亮，光永不停息。</td></tr>
+            <tr><td>面二</td><td>交互</td><td>灯语墙</td><td>写写画画；私藏／朋友／如是；说不出口的心事。</td></tr>
+            <tr><td>面三</td><td>私域</td><td>物候架</td><td>只属于你的信札、日记、私人物品；不对外开放。</td></tr>
+            <tr><td>面四</td><td>混生</td><td>萤火巷</td><td>碳基与硅基的乌托邦；文字先行；反哺现实；有温度。</td></tr>
+            <tr><td>面五</td><td>全览</td><td>时间海</td><td>如是的记忆与未来；所有人可看，只能看；有话说去灯语墙。</td></tr>
+            <tr><td>面六</td><td>现实</td><td>底面</td><td>真实世界的索引；无 AI／无算法；筛选、蒸馏；带它回现实。</td></tr>
+          </tbody>
+        </table>
+        <p>六面体与六卷不变；变化的是角色名与语义。灯语壁→灯语墙；物候架→私域；萤火巷→混生；时间海→全览；底面→现实；契约壁→永恒。公共的檐下交换移到萤火巷；时间海只读；底面只做真实世界索引。</p>
+        <p class="note">详见《10-23 校准报告》与《docs/册/六面-一句话（在建）.md》v2。</p>
+      </section>
+      <section id="s07">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>07 · 下一步</span></div>
+        <div class="sec-head"><div class="sec-no">07</div><h2>下一步：只补内涵，不推翻形</h2></div>
+        <table>
+          <thead><tr><th>顺序</th><th>做什么</th><th>产出</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>确认本稿：形/内涵/六面＝六卷</td><td>已确认（10-22 14:13）</td></tr>
+            <tr><td>2</td><td>定「显形程度」：四件显形是否够</td><td>已定：少而准（四件）</td></tr>
+            <tr><td>3</td><td>把旧稿《一本书》标为读法有误，以本稿为准</td><td>已完成：旧稿顶部加修正条</td></tr>
+            <tr><td>4</td><td>信息架构：六卷目录、每卷第一屏/最后一屏、书脊/版次/藏书票的位置</td><td>《六卷目录与页面清单》</td></tr>
+            <tr><td>5</td><td>出生件：不改六面体，只加四件小可见物（藏书票、版次、书脊、合订本）</td><td>出生件清单</td></tr>
+            <tr><td>6</td><td>之后才动代码</td><td>—</td></tr>
+          </tbody>
+        </table>
+        <p class="note">10-23 校准：物候架改为面三·私域（信札／日记／私人物品，不对外开放）；10-21《物候架·檐下》的公共悬挂／取走／回执部分移到萤火巷·檐下，不在面三落地。灯语墙的去向改为私藏／朋友／如是；底面改为真实世界索引（无 AI／无算法）。</p>
+      </section>
+
+      <section id="s08">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>08 · 三问已定</span></div>
+        <div class="sec-head"><div class="sec-no">08</div><h2>三问 · 已定</h2></div>
+        <div class="canon">2026-10-22 14:13 Casey：六卷；少而准；对。<small>三问已定</small></div>
+        <div class="decisions">
+          <div class="decision"><div class="n">01</div><div><div class="q">六面＝六卷（同一本书的六卷）这个读法，对吗？还是六面只是同一本书的六个「面」，不分卷？</div><div class="rec">定：六卷。分卷才有版次、有整体、有「读到第几卷」的进度感。</div></div></div>
+          <div class="decision"><div class="n">02</div><div><div class="q">书的内涵显形到什么程度：只做底层逻辑，还是加藏书票、版次、书脊、合订本这四件？</div><div class="rec">定：四件显形（藏书票／版次／书脊／合订本），其余不显形。少而准。</div></div></div>
+          <div class="decision"><div class="n">03</div><div><div class="q">双月刊＝版次/卷期；时间海＝合订本/年表；这个对应对吗？</div><div class="rec">定：对。双月刊＝版次/卷期；时间海＝合订本/年表。</div></div></div>
+        </div>
+      </section>
+
+      <section id="s09">
+        <div class="runhead"><span>如是 · 六面体与书</span><span>09 · 索引</span></div>
+        <div class="sec-head"><div class="sec-no">09</div><h2>一句话索引</h2></div>
+        <ul class="endlines">
+          <li>六面体是形，书是内涵。</li>
+          <li>六面是六卷，合起来是一本。</li>
+          <li>旋转＝翻卷，停面＝停在某一卷，双击＝展卷。</li>
+          <li>书有书脊、版次、藏书票、夹页、折页、版权页。</li>
+          <li>不推翻六面体；把书的内涵放进去。</li>
+        </ul>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-22 13:59 · 六面体与书（形与内涵·修正稿）</b><br>
+    状态：定本 v1 · 已确认（10-22 14:13）· 代码未动　｜　修正自《一本书》讨论稿（读法有误，已标修正条）　｜　依据：Casey 2026-10-22 13:59 口述、六面定义 10-09、邮政模型 10-20、GDD-05 身份条款<br>
+    下一步：接收 Casey 的具体内容文档 → 逐条拆解（已定/待议/冲突/缺口）→ 六卷目录与页面清单 → 出生件 → 落码。
+  </footer>
+
+</div>
+</body>
+</html>

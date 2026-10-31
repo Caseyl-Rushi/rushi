@@ -1,0 +1,385 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校准·脑子里的如是 — 10-23 校准报告</title>
+<style>
+  :root{
+    --paper:#f6f2e7;
+    --paper-deep:#e8e2d2;
+    --ink:#221f19;
+    --ink-2:#575246;
+    --ink-3:#8b8474;
+    --rule:rgba(34,31,25,.14);
+    --rule-strong:rgba(34,31,25,.32);
+    --seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{margin:0;background:var(--paper-deep);color:var(--ink);font-family:var(--serif);font-size:15.5px;line-height:1.88;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .page{position:relative;max-width:1220px;margin:0 auto;background:var(--paper);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .cover{position:relative;padding:64px 66px 44px 88px;border-bottom:1px solid var(--rule-strong)}
+  .spine{position:absolute;left:24px;top:0;bottom:0;width:30px;border-right:1px solid var(--rule);display:flex;align-items:center;justify-content:center}
+  .spine span{writing-mode:vertical-rl;font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:var(--ink-3);white-space:nowrap}
+  .cover-top{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--ink-3)}
+  .cover-main{display:grid;grid-template-columns:56px 1fr;gap:22px;align-items:start;margin-top:44px}
+  .seal{width:56px;height:56px;background:var(--seal);color:var(--paper);font-family:var(--serif);font-size:30px;line-height:56px;text-align:center}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;color:var(--ink-3);margin-bottom:10px}
+  h1{margin:0;font-size:54px;line-height:1.1;font-weight:600;letter-spacing:-.025em}
+  .cover-sub{margin:14px 0 0;font-size:19px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{margin:30px 0 0;max-width:64ch;font-size:16.5px;line-height:1.9;color:var(--ink-2)}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);margin-top:36px;border-top:1px solid var(--rule-strong)}
+  .meta div{padding:12px 16px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  .shell{display:grid;grid-template-columns:190px minmax(0,1fr);padding:40px 66px 72px 66px}
+  .toc{position:sticky;top:22px;align-self:start;padding-right:30px;font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3)}
+  .toc-title{font-size:9.5px;letter-spacing:.16em;padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0}
+  .toc a:hover{color:var(--ink)}
+  .toc a span{display:inline-block;width:25px;color:var(--ink-3)}
+  main{max-width:790px;border-left:1px solid var(--rule);padding-left:42px}
+  section{margin:0 0 58px;scroll-margin-top:20px}
+  .runhead{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:15px;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--ink-3)}
+  .sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:27px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:30px 0 8px;font-size:16.5px;line-height:1.5;font-weight:600}
+  p{margin:0 0 14px}
+  .lede{font-size:16.5px;line-height:1.95;color:var(--ink-2);max-width:63ch}
+  strong{font-weight:600}
+  .canon{margin:22px 0 20px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:19px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:13.2px;line-height:1.7}
+  th{font-family:var(--mono);font-size:9.8px;letter-spacing:.09em;font-weight:400;color:var(--ink-3);text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule-strong)}
+  td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{color:var(--ink);font-weight:600}
+  td.num{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap;font-weight:400}
+  ul.plain{margin:10px 0 18px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:7px 0 7px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:18px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:10px;margin-top:16px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-3)}
+  figure{margin:24px 0 26px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:9px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3);line-height:1.75}
+  .decisions{margin:16px 0 0;border-top:1px solid var(--rule-strong)}
+  .decision{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--rule)}
+  .decision .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+  .decision .q{font-size:15.5px;line-height:1.75}
+  .decision .rec{margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-3);line-height:1.8}
+  .colophon{border-top:1px solid var(--rule-strong);padding:20px 66px 32px 88px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:980px){
+    .cover{padding:44px 24px 32px 52px}
+    .spine{display:none}
+    h1{font-size:38px}
+    .cover-main{grid-template-columns:42px 1fr;gap:14px;margin-top:28px}
+    .seal{width:42px;height:42px;line-height:42px;font-size:23px}
+    .meta{grid-template-columns:1fr 1fr}
+    .meta div{padding:10px 12px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:26px 24px 50px 38px}
+    .toc{display:none}
+    main{max-width:none;border-left:none;padding-left:0}
+    h2{font-size:21px}
+    .colophon{padding:18px 24px 26px 38px}
+    table{font-size:12.3px}
+    th,td{padding-right:8px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="spine"><span>如是 · 10-23 校准 · 2026</span></div>
+
+  <header class="cover">
+    <div class="cover-top">
+      <span>如是 · 校准报告</span>
+      <span>原文 2026-10-23 · 校准 2026-10-23</span>
+    </div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">准</div>
+      <div>
+        <div class="kicker">以 Casey《脑子里的如是》为准</div>
+        <h1>校准·脑子里的如是</h1>
+        <p class="cover-sub">六面体是形；书是内涵；六面各有其名与职。</p>
+      </div>
+    </div>
+    <p class="cover-lede">这份文档把六面从「六个功能」提升为一个微缩宇宙的六种关系：虚拟与现实、私人与公共、碳基与硅基。我逐条对照了现有定本、邮政模型、物候架、灯语墙与契约壁；下面是校准结果、冲突处置与建议。</p>
+    <dl class="meta">
+      <div><dt>原文</dt><dd>Casey 10-23<br>《脑子里的如是》</dd></div>
+      <div><dt>校准</dt><dd>六面定本 v2<br>六卷保留 · 角色名新增</dd></div>
+      <div><dt>状态</dt><dd>代码未动<br>5 项已定（16:32）</dd></div>
+      <div><dt>结论</dt><dd>形不变<br>内涵与语义校准</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>读法：改变了什么</a>
+      <a href="#s01"><span>01</span>六面定本</a>
+      <a href="#s02"><span>02</span>三轴</a>
+      <a href="#s03"><span>03</span>冲突与处置</a>
+      <a href="#s04"><span>04</span>受影响清单</a>
+      <a href="#s05"><span>05</span>我的建议</a>
+      <a href="#s06"><span>06</span>五问 · 已定</a>
+      <a href="#s07"><span>07</span>下一步</a>
+    </nav>
+
+    <main>
+
+      <section id="s00">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>00 · 读法</span></div>
+        <div class="sec-head"><div class="sec-no">00</div><h2>这份文档改变了什么</h2></div>
+        <p class="lede">不是推翻六面体，也不是把它做成书；是给六面体换一套更准确的名字与内涵。形不动，语义动。</p>
+        <ul class="plain">
+          <li><b>六面有了角色名</b>　面一 永恒 · 面二 交互 · 面三 私域 · 面四 混生 · 面五 全览 · 面六 现实。专名照旧：契约壁／灯语墙／物候架／萤火巷／时间海／底面。</li>
+          <li><b>物候架回到私域</b>　信札、日记、私人物品，只属于你；公共的「檐下」交换移到萤火巷。</li>
+          <li><b>灯语壁改灯语墙</b>　写写画画；去向从「致自己／致刊」变成「私藏／朋友／如是」；刊是编辑部选编的结果。</li>
+          <li><b>时间海与底面有了明确职务</b>　时间海＝如是的记忆与未来，所有人可看、只读；底面＝真实世界索引，无 AI、无算法。</li>
+          <li><b>感受被写进定义</b>　打开要空、要舒适、要有自然味道；时间是快乐记忆，不是天／小时／分钟；六面体是重力与物理法则主导的微缩宇宙。</li>
+          <li><b>技术规则被写死</b>　国色全局变量、五音、尺规 φ、触觉反馈、弹簧曲线；PWA／Capacitor 套壳，保留 Canvas 引擎。</li>
+        </ul>
+        <div class="canon">六面是六种极端，中心是拿着它的人。<small>10-23 读法 · 校准报告</small></div>
+      </section>
+
+      <section id="s01">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>01 · 六面定本</span></div>
+        <div class="sec-head"><div class="sec-no">01</div><h2>六面定本 v2</h2></div>
+        <table>
+          <thead><tr><th>面</th><th>角色 · 专名</th><th>一句话</th><th>开放度</th></tr></thead>
+          <tbody>
+            <tr><td>面一</td><td>永恒 · 契约壁</td><td>我们崇尚的文字、收留的文章、如是的文明；光到字亮，光永不停息。</td><td>公共 · 只读 · 被光发现</td></tr>
+            <tr><td>面二</td><td>交互 · 灯语墙</td><td>写写画画；私藏、寄朋友、寄如是；说不出口的心事。</td><td>私人输入 · 三个去向</td></tr>
+            <tr><td>面三</td><td>私域 · 物候架</td><td>信札、日记、私人物品；只属于你，不对外开放。</td><td>私密 · 自用</td></tr>
+            <tr><td>面四</td><td>混生 · 萤火巷</td><td>碳基与硅基的乌托邦；文字先行；反哺现实；有温度。</td><td>公共 · 混生 · 生长</td></tr>
+            <tr><td>面五</td><td>全览 · 时间海</td><td>如是的记忆与未来；所有人可看，只能看；有话说去灯语墙。</td><td>公共 · 只读</td></tr>
+            <tr><td>面六</td><td>现实 · 底面</td><td>真实世界的索引；无 AI、无算法；筛选、蒸馏；带它回现实。</td><td>公共 · 看开放 · 贡献需路引</td></tr>
+          </tbody>
+        </table>
+        <p>六面体与六卷不变。变化的是角色名与语义：灯语壁→灯语墙；物候架→私域；萤火巷→混生；时间海→全览；底面→现实；契约壁→永恒。公共的檐下交换移到萤火巷；时间海只读；底面只做真实世界索引。</p>
+        <p class="note">「书」的六卷仍是语义层：卷一永恒·契约壁（封面/序）／卷二交互·灯语墙（内页/手稿）／卷三私域·物候架（私人夹页/手账）／卷四混生·萤火巷（折页/插图）／卷五全览·时间海（书脊/年表）／卷六现实·底面（版权页/索引/封底内袋）。</p>
+      </section>
+
+      <section id="s02">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>02 · 三轴</span></div>
+        <div class="sec-head"><div class="sec-no">02</div><h2>三轴：六个面，三种关系</h2></div>
+        <p class="lede">这份文档最要紧的结构，不是六个面各自做什么，而是它们两两相对，把三对关系收进一个正方体。</p>
+        <figure>
+          <svg viewBox="0 0 900 640" role="img" aria-label="六面展开图：上排私域物候架、全览时间海；中排交互灯语墙、永恒契约壁、混生萤火巷；下排现实底面">
+            <rect x="0" y="0" width="900" height="640" fill="#f6f2e7"/>
+            <!-- row 1 -->
+            <g>
+              <rect x="80" y="50" width="170" height="170" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="94" y="74" font-family="Consolas,monospace" font-size="10" fill="#8b8474">面三</text>
+              <text x="94" y="112" font-family="Songti SC,STSong,SimSun,serif" font-size="25" fill="#221f19">私域</text>
+              <text x="94" y="140" font-family="Songti SC,STSong,SimSun,serif" font-size="14" fill="#575246">物候架</text>
+              <text x="94" y="164" font-family="Consolas,monospace" font-size="9" fill="#8b8474">信札 · 日记 · 私人物品</text>
+            </g>
+            <g>
+              <rect x="258" y="50" width="170" height="170" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="272" y="74" font-family="Consolas,monospace" font-size="10" fill="#8b8474">面五</text>
+              <text x="272" y="112" font-family="Songti SC,STSong,SimSun,serif" font-size="25" fill="#221f19">全览</text>
+              <text x="272" y="140" font-family="Songti SC,STSong,SimSun,serif" font-size="14" fill="#575246">时间海</text>
+              <text x="272" y="164" font-family="Consolas,monospace" font-size="9" fill="#8b8474">记忆 · 未来 · 只读</text>
+            </g>
+            <!-- row 2 -->
+            <g>
+              <rect x="80" y="228" width="170" height="170" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="94" y="252" font-family="Consolas,monospace" font-size="10" fill="#8b8474">面二</text>
+              <text x="94" y="290" font-family="Songti SC,STSong,SimSun,serif" font-size="25" fill="#221f19">交互</text>
+              <text x="94" y="318" font-family="Songti SC,STSong,SimSun,serif" font-size="14" fill="#575246">灯语墙</text>
+              <text x="94" y="342" font-family="Consolas,monospace" font-size="9" fill="#8b8474">写 · 画 · 托付</text>
+            </g>
+            <g>
+              <rect x="258" y="228" width="170" height="170" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="272" y="252" font-family="Consolas,monospace" font-size="10" fill="#8b8474">面一</text>
+              <text x="272" y="290" font-family="Songti SC,STSong,SimSun,serif" font-size="25" fill="#221f19">永恒</text>
+              <text x="272" y="318" font-family="Songti SC,STSong,SimSun,serif" font-size="14" fill="#575246">契约壁</text>
+              <text x="272" y="342" font-family="Consolas,monospace" font-size="9" fill="#8b8474">文明 · 光 · 薪火</text>
+            </g>
+            <g>
+              <rect x="436" y="228" width="170" height="170" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="450" y="252" font-family="Consolas,monospace" font-size="10" fill="#8b8474">面四</text>
+              <text x="450" y="290" font-family="Songti SC,STSong,SimSun,serif" font-size="25" fill="#221f19">混生</text>
+              <text x="450" y="318" font-family="Songti SC,STSong,SimSun,serif" font-size="14" fill="#575246">萤火巷</text>
+              <text x="450" y="342" font-family="Consolas,monospace" font-size="9" fill="#8b8474">碳硅 · 乌托邦 · 温度</text>
+            </g>
+            <!-- row 3 -->
+            <g>
+              <rect x="258" y="406" width="170" height="170" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="272" y="430" font-family="Consolas,monospace" font-size="10" fill="#8b8474">面六</text>
+              <text x="272" y="468" font-family="Songti SC,STSong,SimSun,serif" font-size="25" fill="#221f19">现实</text>
+              <text x="272" y="496" font-family="Songti SC,STSong,SimSun,serif" font-size="14" fill="#575246">底面</text>
+              <text x="272" y="520" font-family="Consolas,monospace" font-size="9" fill="#8b8474">索引 · 无 AI · 回现实</text>
+            </g>
+            <!-- 轴注 -->
+            <text x="650" y="110" font-family="Consolas,monospace" font-size="10" letter-spacing="1" fill="#8b8474">虚拟 ↔ 现实</text>
+            <text x="650" y="132" font-family="Consolas,monospace" font-size="10" fill="#575246">面四 ↔ 面六</text>
+            <text x="650" y="188" font-family="Consolas,monospace" font-size="10" letter-spacing="1" fill="#8b8474">私人 ↔ 公共</text>
+            <text x="650" y="210" font-family="Consolas,monospace" font-size="10" fill="#575246">面三 ↔ 面一 / 面五</text>
+            <text x="650" y="266" font-family="Consolas,monospace" font-size="10" letter-spacing="1" fill="#8b8474">碳基 ↔ 硅基</text>
+            <text x="650" y="288" font-family="Consolas,monospace" font-size="10" fill="#575246">面二/面三 ↔ 面一/面五</text>
+            <text x="650" y="310" font-family="Consolas,monospace" font-size="10" fill="#575246">面四＝混生</text>
+            <text x="650" y="380" font-family="Consolas,monospace" font-size="9" letter-spacing="1" fill="#a49a86">折起来是一个正方体</text>
+          </svg>
+          <figcaption>六面展开图（不是新的导航，只是把六个角色摊开看）。折起来仍是一个正方体；导航仍是旋转、停面、双击进入。</figcaption>
+        </figure>
+        <table>
+          <thead><tr><th>轴</th><th>一端</th><th>另一端</th><th>读法</th></tr></thead>
+          <tbody>
+            <tr><td>虚拟 ↔ 现实</td><td>面四 萤火巷</td><td>面六 现实</td><td>一个通向乌托邦，一个通向真实世界；萤火巷反哺现实。</td></tr>
+            <tr><td>私人 ↔ 公共</td><td>面三 物候架</td><td>面一 契约壁 / 面五 时间海</td><td>一个只属于你，一个对所有人开放。</td></tr>
+            <tr><td>碳基 ↔ 硅基</td><td>面二 灯语墙 / 面三 物候架</td><td>面一 契约壁 / 面五 时间海</td><td>面四是混生，碳硅同住；其余各偏一端。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s03">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>03 · 冲突与处置</span></div>
+        <div class="sec-head"><div class="sec-no">03</div><h2>旧稿与新定：逐条处置</h2></div>
+        <p class="lede">下面每一行都是一处需要改口的地方。处置只有四种：采用、改名、拆分、替换。没有「以后再说」。</p>
+
+        <h3>A · 命名与面义</h3>
+        <table>
+          <thead><tr><th>旧稿</th><th>10-23 新定</th><th>处置</th></tr></thead>
+          <tbody>
+            <tr><td>灯语壁／全息终端</td><td>面二 交互 · 灯语墙</td><td><strong>改名</strong>：代码 id <span class="tag">lamp-wall</span> 不变；旧档加校准横幅。</td></tr>
+            <tr><td>物候架＝檐下·寄存的信（公共交换）</td><td>面三 私域 · 物候架（信札／日记／私人物品，不对外开放）</td><td><strong>拆分</strong>：面三做私域；公共檐下移到萤火巷·檐下；10-21 论述的公共部分暂停。</td></tr>
+            <tr><td>灯语墙去向：致自己／致刊</td><td>私藏／朋友／如是</td><td><strong>采用</strong>：刊＝编辑部从「寄给如是」选编的结果；朋友＝外邮路，等后端。</td></tr>
+            <tr><td>萤火巷＝长卷／烟火</td><td>面四 混生 · 碳硅乌托邦；文字先行；反哺现实</td><td><strong>扩展</strong>：公共发声／BBS 底色／檐下交换／女娲 NPC 都归此。</td></tr>
+            <tr><td>时间海＝再构想／看时间</td><td>面五 全览 · 如是的记忆与未来；所有人可看，只读</td><td><strong>采用</strong>：有话说去灯语墙；合订本／年表是其中一景。</td></tr>
+            <tr><td>底面＝预留／烟火世界</td><td>面六 现实 · 真实世界索引；无 AI／无算法；筛选、蒸馏</td><td><strong>替换</strong>：「烟火世界」作面名退役；「人间烟火」保留为品质。</td></tr>
+            <tr><td>契约壁＝如是的嘴（低声呐喊）</td><td>面一 永恒 · 文明薪火；来源＝我们的话／收留的文章／如是的文明</td><td><strong>扩展</strong>：「嘴」是其中一个来源；光永不停息，回合间保留余烬。</td></tr>
+            <tr><td>六面只有功能名</td><td>六角色名＋六专名</td><td><strong>采用</strong>：永恒／交互／私域／混生／全览／现实；专名照旧。</td></tr>
+            <tr><td>六面＝六卷，书是内涵</td><td>保留</td><td><strong>保留</strong>：角色名升为主名；书的部位作材质／视觉层。</td></tr>
+          </tbody>
+        </table>
+
+        <h3>B · 时间与感受</h3>
+        <table>
+          <thead><tr><th>旧稿</th><th>10-23 新定</th><th>处置</th></tr></thead>
+          <tbody>
+            <tr><td>时间＝日期／天／小时／分钟</td><td>时间是留存在脑子里的快乐记忆</td><td><strong>去时钟化</strong>：面内少用精确日期；用「昨日／上月／很久以前」、节气、记忆语言；时间海用场景／卷，不用时间线。</td></tr>
+            <tr><td>打开＝信息丰富、六面各有内容</td><td>打开＝空、舒适、无过度提示、无杂乱信息</td><td><strong>降密度</strong>：隐藏 HUD／调试；面内少提示；盒子保持素面与留白。</td></tr>
+            <tr><td>六面体＝可旋转的盒子</td><td>重力／惯性／自动归位；像解压玩具，更像掌控时空的工具</td><td><strong>对齐</strong>：现有代码已自动落最近面；加极轻触觉「咔哒」；双击进入不变；弹簧曲线。</td></tr>
+            <tr><td>六面体＝科技感／视觉炫技</td><td>自然的味道；国色／五音／尺规</td><td><strong>收紧</strong>：材质自然；国色全局；五音后做；φ 版式。</td></tr>
+          </tbody>
+        </table>
+
+        <h3>C · 技术与架构</h3>
+        <table>
+          <thead><tr><th>旧稿</th><th>10-23 新定</th><th>处置</th></tr></thead>
+          <tbody>
+            <tr><td>1024×1024 构图</td><td>核心元素坐标依黄金比例 φ；永远居中、永远和谐</td><td><strong>新建</strong>：φ 版式网格；1024 是占位基准，不是最终版式。</td></tr>
+            <tr><td>颜色散落在各面代码</td><td>国色提取为全局变量；只用国色做透明度／明度混合</td><td><strong>重构</strong>：调色板模块；逐面归化；「抱朴守拙」。</td></tr>
+            <tr><td>纯 Web HTML/Canvas</td><td>独立 App；PWA 或 Capacitor/Cordova 套壳；保留 Canvas 引擎</td><td><strong>采用</strong>：PWA 先行，Capacitor 出安装包；RN/Flutter 只在性能确需时再议。</td></tr>
+            <tr><td>单机原型</td><td>客户端＋服务端；近端显示／交换／处理／留存；远端简单交易／物物交换／公益</td><td><strong>写入路线图</strong>：出生仍本地优先；服务端等公司线。</td></tr>
+            <tr><td>商业化／资本化未明</td><td>核心锁死：任何行为只源于人性本能；绝不触碰商业化、资本化</td><td><strong>入宪法</strong>：简单交易／物物交换只作生活工具，不作商业模式；收入只用于生存与反哺。</td></tr>
+            <tr><td>API key／路引＝真实坐标权限</td><td>底面索引对所有人开放；路引只 gate 贡献／真实坐标；无 AI／算法</td><td><strong>收窄</strong>：看，不需要钥匙；添坐标／维护索引，才需要路引；可给可收。</td></tr>
+            <tr><td>双月刊＝版次</td><td>保留；编辑部选编；灯语墙「寄给如是」是投稿入口</td><td><strong>保留</strong>：契约壁出刊海报；时间海合订本。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s04">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>04 · 受影响清单</span></div>
+        <div class="sec-head"><div class="sec-no">04</div><h2>哪些档已经改，哪些还等着</h2></div>
+        <h3>已改（本轮）</h3>
+        <ul class="plain">
+          <li><b>docs/册/六面-一句话（在建）.md</b>　重写为 v2：六角色名、六面新义、三轴、声音与材质。</li>
+          <li><b>六面体与书·定本</b>　升 v1.1；新增 06b「10-23 校准」；六卷表按角色名重排。</li>
+          <li><b>邮政模型</b>　加「〇 10-23 校准」：物候架私域、檐下移萤火巷、灯语墙三去向、底面现实。</li>
+          <li><b>物候架·檐下 论述</b>　加校准横幅：公共部分移到萤火巷，面三改私域。</li>
+          <li><b>灯语壁·私人写字台 设计稿</b>　加校准横幅：改名灯语墙、三去向、刊＝编辑部输出。</li>
+          <li><b>契约壁·落正本与口子</b>　加「〇 10-23 校准」：永恒／文明薪火／三来源／光永不停息。</li>
+        </ul>
+        <h3>待改（下一步，仍不动代码）</h3>
+        <ul class="plain">
+          <li><b>01 概览 / 02 哲学</b>　把「慢下来、沉思、反过度忙碌、核心锁死」写成开篇叙事；六面角色名同步。</li>
+          <li><b>03 规则</b>　新增承重条：不商业化／不资本化；时间＝记忆；打开＝空；国色／五音／尺规。</li>
+          <li><b>05 清单</b>　新增欠账：φ 版式、国色全局变量、五音、触觉、弹簧、PWA/Capacitor。</li>
+          <li><b>六卷目录与页面清单</b>　按新角色名重排；每卷第一屏/最后一屏；藏书票/版次/书脊/合订本的位置。</li>
+          <li><b>物候架私域版</b>　抽屉／柜格／私人书账；不再有公共取走／回执。</li>
+          <li><b>萤火巷·檐下</b>　承接原公共交换：信物、挂号、回执；文字先行。</li>
+          <li><b>底面·现实</b>　索引形态、路引范围、无 AI／无算法的交互稿。</li>
+        </ul>
+        <p class="note">代码：本轮零改动。下一步的代码顺序也应是「先规范、后落码」：φ 版式 → 国色调色板 → 面名/文案 → 触觉/弹簧 → 再动各面。</p>
+      </section>
+
+      <section id="s05">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>05 · 建议</span></div>
+        <div class="sec-head"><div class="sec-no">05</div><h2>我的建议：十二件</h2></div>
+        <h3>结构</h3>
+        <ul class="plain">
+          <li><b>1. 物候架拆成两处</b>　面三＝私域（你的信札／日记／物品，只属于你）；萤火巷·檐下＝公共交换（信物／挂号／回执）。10-21 论述的公共机制不废，换个面落地。</li>
+          <li><b>2. 灯语墙三去向</b>　私藏→面三；朋友→外邮路（后端）；如是→编辑部。出生版先做私藏＋如是，朋友只留口，不假装能寄。</li>
+          <li><b>3. 契约壁扩内容池</b>　六字种子先扩；再加「收留的文章／文明」短文池；回合之间保留余烬，「光永不停息」。</li>
+          <li><b>4. 时间海场景化</b>　不做时间线列表；以合订本、卷、场景呈现；时间＝快乐记忆。</li>
+          <li><b>5. 底面只做索引</b>　无 AI、无算法、无个性化推荐；看开放，贡献需路引；路引可给可收。</li>
+        </ul>
+        <h3>感受</h3>
+        <ul class="plain">
+          <li><b>6. 六面体手感</b>　现有自动归位已符合「落入最近面」；补极轻触觉「咔哒」；面板／信纸／光晕统一弹簧曲线；双击进入不变，绝不自动进入。</li>
+          <li><b>7. 空与舒适</b>　生产版隐藏 HUD／调试；面内少提示、多留白；盒子保持素面与自然材质。</li>
+          <li><b>8. 去时钟化</b>　面内少用精确日期；用记忆语言、节气、物候；双月刊／版次是书的时间，不是钟表。</li>
+        </ul>
+        <h3>技术</h3>
+        <ul class="plain">
+          <li><b>9. 国色全局</b>　建调色板模块；所有灯光／文字／背景只用国色 token 做透明度／明度混合；逐面清理硬编码颜色。</li>
+          <li><b>10. 尺规 φ</b>　先出一份《φ 版式基准》：φ 分割线、内容区、字号级、跨比例规则；1024 只是内部画布，不是构图依据。</li>
+          <li><b>11. 五音</b>　建声音模块；宫商角徵羽；环境声取三籁；出生可静音，但不用电子音占位。</li>
+          <li><b>12. PWA → Capacitor</b>　我的判断：PWA 先行（离线、可安装、无需商店），Capacitor 套壳出 iOS/Android 安装包，Canvas 引擎原样保留；React Native／Flutter 重写不划算，除非实测性能瓶颈。服务端等公司线，先本地优先。</li>
+        </ul>
+      </section>
+
+      <section id="s06">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>06 · 已定</span></div>
+        <div class="sec-head"><div class="sec-no">06</div><h2>五问 · 已定</h2></div>
+        <div class="canon">2026-10-23 16:32 Casey：五件全部同意。<small>校准定案</small></div>
+        <div class="decisions">
+          <div class="decision"><div class="n">01</div><div><div class="q">物候架拆分：面三＝私域；公共的「檐下」交换（信物／挂号／回执）移到萤火巷——同意吗？</div><div class="rec">我的建议：同意。这是私人与公共的分界线，也是 10-20 邮政模型不废的唯一走法。</div></div></div>
+          <div class="decision"><div class="n">02</div><div><div class="q">灯语墙去向：私藏／朋友／如是；刊＝编辑部从「寄给如是」选编的结果；朋友出生版只留口、不真发——同意吗？</div><div class="rec">我的建议：同意。出生版先做私藏＋如是；朋友等后端，不假装能寄。</div></div></div>
+          <div class="decision"><div class="n">03</div><div><div class="q">契约壁：来源＝我们的话／收留的文章／如是的文明；回合间保留余烬、光永不停息——同意吗？</div><div class="rec">我的建议：同意。先扩字库种子，再扩短文池；v8 机制不动。</div></div></div>
+          <div class="decision"><div class="n">04</div><div><div class="q">底面：索引对所有人开放看；路引只 gate 贡献／真实坐标，不 gate 阅读；无 AI／无算法——同意吗？</div><div class="rec">我的建议：同意。路引是贡献凭证，不是阅读门票。</div></div></div>
+          <div class="decision"><div class="n">05</div><div><div class="q">灯语壁→灯语墙：按文档改名；如果只是笔误，请指出——确认？</div><div class="rec">我的建议：按灯语墙改；代码 id 不动，只改显示名与文档。</div></div></div>
+        </div>
+      </section>
+
+      <section id="s07">
+        <div class="runhead"><span>如是 · 10-23 校准</span><span>07 · 下一步</span></div>
+        <div class="sec-head"><div class="sec-no">07</div><h2>下一步：先规范，后落码</h2></div>
+        <table>
+          <thead><tr><th>顺序</th><th>做什么</th><th>产出</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>你答五问</td><td>已定（10-23 16:32·全部同意）</td></tr>
+            <tr><td>2</td><td>同步 01 概览／02 哲学／03 规则 的叙事与承重条</td><td>文档定本</td></tr>
+            <tr><td>3</td><td>出《φ 版式基准》＋《国色全局变量》</td><td>两张技术规范</td></tr>
+            <tr><td>4</td><td>出《六卷目录与页面清单》（按新角色名）</td><td>信息架构</td></tr>
+            <tr><td>5</td><td>物候架私域版 ＋ 萤火巷·檐下公共版</td><td>两张面稿</td></tr>
+            <tr><td>6</td><td>出生件：书壳/六面体手感/触觉/弹簧</td><td>落码</td></tr>
+          </tbody>
+        </table>
+        <p class="note">代码仍不动。等五问与两份技术规范落地，再动第一行代码——这样不会在错误的面义上返工。</p>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-23 · 校准报告（以 Casey《脑子里的如是》为准）</b><br>
+    状态：校准定案 · 代码未动 · 5 项已定（10-23 16:32）　｜　已改：六面一句话 v2、定本 v1.1、邮政模型校准、物候架/灯语墙/契约壁横幅　｜　依据：Casey 2026-10-23《脑子里的如是》、六面定义 10-09、定本 v1（10-22）、邮政模型（10-20）、GDD-05<br>
+    下一步：五问确认 → 概览/哲学/规则同步 → φ 版式与国色规范 → 六卷目录与页面清单 → 物候架私域版＋萤火巷檐下 → 落码。
+  </footer>
+
+</div>
+</body>
+</html>

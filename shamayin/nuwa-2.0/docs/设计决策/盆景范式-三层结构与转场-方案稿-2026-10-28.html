@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盆景范式 · 三层结构与转场方案 · 2026-10-28</title>
+<style>
+  :root{
+    --paper:#F5F1E8; --paper2:#EDE8DC; --ink:#2C2822; --ink2:#524C42; --ink3:#8A8378;
+    --zhu:#9A3A2B; --tian:#3D5A6B; --teng:#B9A16B; --hair:#D8D2C4;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{background:var(--paper);color:var(--ink);font-family:"Songti SC","STSong","SimSun",serif;line-height:1.85;font-size:17px;}
+  .wrap{max-width:880px;margin:0 auto;padding:56px 28px 96px;}
+  header{border-bottom:1px solid var(--hair);padding-bottom:28px;margin-bottom:44px;}
+  .kicker{font-size:13px;letter-spacing:.35em;color:var(--ink3);margin-bottom:14px;}
+  h1{font-size:30px;font-weight:600;letter-spacing:.04em;margin-bottom:10px;}
+  .meta{font-size:13.5px;color:var(--ink3);}
+  h2{font-size:21px;font-weight:600;margin:52px 0 6px;letter-spacing:.05em;}
+  h2 .no{color:var(--zhu);font-size:14px;letter-spacing:.2em;display:block;margin-bottom:4px;font-family:"Songti SC",serif;}
+  h3{font-size:17px;font-weight:600;margin:30px 0 8px;}
+  p{margin:12px 0;color:var(--ink);}
+  .sub{color:var(--ink2);}
+  em{font-style:normal;color:var(--zhu);}
+  .quote{border-left:2px solid var(--zhu);padding:6px 0 6px 18px;margin:20px 0;color:var(--ink2);font-size:16px;}
+  .quote .src{display:block;font-size:12.5px;color:var(--ink3);margin-top:6px;letter-spacing:.1em;}
+  ul,ol{margin:12px 0 12px 22px;}
+  li{margin:7px 0;}
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:15px;font-family:"Songti SC","SimSun",serif;}
+  th{font-weight:600;text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--ink2);font-size:13.5px;letter-spacing:.12em;color:var(--ink2);}
+  td{padding:10px 12px;border-bottom:1px solid var(--hair);vertical-align:top;color:var(--ink);}
+  tr:last-child td{border-bottom:none;}
+  .layer{border:1px solid var(--hair);padding:26px 26px 18px;margin:26px 0;position:relative;background:var(--paper2);}
+  .layer .tag{position:absolute;top:-11px;left:20px;background:var(--ink);color:var(--paper);font-size:12px;letter-spacing:.3em;padding:3px 14px 2px;}
+  .layer h3{margin-top:6px;}
+  .arrow{ text-align:center;color:var(--ink3);font-size:14px;letter-spacing:.4em;margin:8px 0;}
+  .diagram{border:1px solid var(--hair);margin:26px 0;padding:30px 20px 24px;background:var(--paper);}
+  .diagram .d-title{text-align:center;font-size:12.5px;letter-spacing:.4em;color:var(--ink3);margin-bottom:20px;}
+  .d-band{margin:0 auto;max-width:640px;}
+  .d-box{border:1px solid var(--ink2);padding:10px 16px;text-align:center;font-size:15px;background:var(--paper);}
+  .d-note{text-align:center;font-size:13px;color:var(--ink3);margin-top:6px;}
+  .d-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--ink2);max-width:520px;margin:0 auto;}
+  .d-cell{padding:12px 10px;text-align:center;font-size:14px;border:1px solid var(--hair);}
+  .d-cell b{display:block;font-size:15px;font-weight:600;}
+  .d-cell span{font-size:12px;color:var(--ink3);letter-spacing:.08em;}
+  .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;margin:22px 0;}
+  .check{border:1px solid var(--hair);padding:16px 18px 12px;background:var(--paper);}
+  .check .c-head{font-size:15px;font-weight:600;margin-bottom:6px;}
+  .check .c-head i{font-style:normal;color:var(--zhu);margin-right:8px;font-size:13px;letter-spacing:.15em;}
+  .check p{font-size:14px;color:var(--ink2);margin:4px 0;line-height:1.75;}
+  .foot{border-top:1px solid var(--hair);margin-top:56px;padding-top:22px;font-size:13px;color:var(--ink3);letter-spacing:.06em;}
+  @media (max-width:640px){ body{font-size:16px;} .wrap{padding:40px 18px 72px;} h1{font-size:24px;} .checks{grid-template-columns:1fr;} .d-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">如是 · 设计决策</div>
+  <h1>盆景范式 · 三层结构与转场方案</h1>
+  <div class="meta">2026-10-28 09:50 · 状态：方案稿（待 Casey 过目后动工） · 前置：复述稿 + 五点确认（同日）</div>
+</header>
+
+<p><b>一句话：</b>app 从「住进盒子」改为「桌上摆一个盒子」。天气与时辰是全屏环境（天），六面体缩为画面中央的盆景（器物，微动力自转、可拨、轻点进入），每个面启动后是正常全屏界面（程序）。六个面的内容程序、数据、邮路、事件契约<b>零迁移</b>。</p>
+
+<h2><span class="no">〇、范式对照</span>旧范式 → 新范式</h2>
+<table>
+  <tr><th>维度</th><th>旧（住进盒子）</th><th>新（桌上盆景）</th></tr>
+  <tr><td>用户位置</td><td>坐在盒内，四壁是六个区</td><td>坐在盒外，看桌上的一件器物</td></tr>
+  <tr><td>「空」的角色</td><td>盒内空间（需要被理解）</td><td>天与桌面（留白，无需解释）</td></tr>
+  <tr><td>进入面</td><td>停面即停·双击进入</td><td>轻点哪个面就进哪个面（双击退役）</td></tr>
+  <tr><td>盒态</td><td>全局导航（挂起截图+微自发光）</td><td>盆景（微动力自转+拨动+轻点启动）</td></tr>
+  <tr><td>天气</td><td>盒内天候（贴盒效果）</td><td>环境层（全屏天色）+ 盆景自带微天候</td></tr>
+  <tr><td>面内界面</td><td>room 态（站距铺满）</td><td>全屏程序（正常 App 界面）</td></tr>
+</table>
+
+<h2><span class="no">一、环境层</span>真实的天（背景）</h2>
+<div class="layer">
+  <div class="tag">环境层</div>
+  <h3>结构：环境画布（z 最底）＋ 天色引擎</h3>
+  <ul>
+    <li><b>数据源</b>：Open-Meteo（主）——无 key、开源、非商业免费、可选 CMA（中国气象局）模型；字段：天气代码（映射四况）、云量、日出/日落时刻。和风天气（备案，将来分钟级降水再议）。App 化后用系统定位取坐标；网页期默认城市可配置。</li>
+    <li><b>天色映射（九色化，不拟真）</b>：时辰×天气 → 环境底色。<b>不追照片级天空</b>——纸感的、染织式的色场：晴暖透/阴柔灰/雨暗青/雪冷静（沿用天候四况的色性格），叠破晓/黄昏/夜的三段时辰曲线。缓变 τ8s 不变。</li>
+    <li><b>刷新节奏</b>：打开时拉一次；此后每 30 分钟对表（10-13 定的「天气接真源后 10 分钟调整」收紧为 30 分钟——环境是背景，不需要高频）。离线/失败：优雅回落到本地时钟推算天色，界面不坏。</li>
+    <li><b>效果归属</b>：环境层可以承载极轻的雨丝/雪片（远景、低透明度），盒内雨雪（近景、空间感）保留在盆景层——远近两层天气，空间就立起来了。</li>
+  </ul>
+</div>
+
+<h2><span class="no">二、盆景层</span>微动力旋转体（器物）</h2>
+<div class="layer">
+  <div class="tag">盆景层</div>
+  <h3>结构：六面体（中央，约占屏 42%）＋ 底座投影</h3>
+  <ul>
+    <li><b>微动力自转</b>：无人拨动时以恒定慢速自转（约 0.8°/s，一个面约 75 秒过完）。「器物是活的」——每次瞟一眼，它都不在同一个姿势。自转轴轻微进动（俯仰 ±2° 摆动，周期约 3 分钟），避免正轴旋转的机械感。</li>
+    <li><b>拨动覆盖</b>：手势拨动速度 > 自转速度时，外力覆盖内力（「是你在动它」）；松手后动量摩擦衰减（现有 RSSPRING），衰减尽回到微动力自转。手感=现有拨球+永不停歇的底速。</li>
+    <li><b>轻点启动</b>：轻点（tap，非拖动）命中哪个面→那个面吸附对正（约 0.35s，果里果气曲线）→涌进全屏。判定沿用 30° 锥（命中=点击时最正对的面）。</li>
+    <li><b>盆景日月（盒内日晷）</b>：保留微缩日月光，但<b>日光光感与真实时刻同步</b>——天体 v2 的位置本来就是纯时辰函数，直接继承；日出日落用真源数据（Open-Meteo sunrise/sunset）校准。白天打开，光在正午头顶；傍晚打开，光贴着西壁走。「用户随时能感受到时间。」</li>
+    <li><b>自足性</b>：盆景自带微天候（雨雪住盒子，v2.2 已落），与环境层远近两层天气并存——环境是「世界」，盆景是「乾坤」。</li>
+  </ul>
+</div>
+
+<h2><span class="no">三、程序层</span>正常的全屏界面（六面内容零迁移）</h2>
+<div class="layer">
+  <div class="tag">程序层</div>
+  <h3>结构：全屏面界面（z 最顶）＋ 两段转场</h3>
+  <ul>
+    <li><b>进入转场（盆景→程序）</b>：被点的面从盆景中放大涌向全屏（约 0.5s，起手快收尾缓），面的纸面铺满屏幕后，面内程序以现有醒眠调度启动。转场中环境层保持不动（天一直在）。</li>
+    <li><b>退出转场（程序→盆景）</b>：现有回缩手势/按钮，面收拢回盆景（约 0.45s），盆景恢复微动力自转。</li>
+    <li><b>零迁移清单</b>：契约壁 v9（暗刻字+三团光）、灯语墙（五态+邮路）、物候架 v1（四标签+拓印）、萤火巷 v1（巷口+批注树+当日报）、时间海（待出生）、底面（待出生，同权）——数据（localStorage）、事件（lamp.letter/rack.picked/bus）、面内交互（u/v 坐标）全部原样。</li>
+    <li><b>全屏化改造点（皮的范畴）</b>：面内画布从 1024 纸面扩为窗口自适应（phi 布局比例不变，字号/行距按窗口重标定）；DOM 卡片层全屏化。这是承重 23 说的「皮」——本体不动，皮跟着新容器走。</li>
+  </ul>
+</div>
+
+<h2><span class="no">四、转场</span>两段动画的手感要求</h2>
+<div class="diagram">
+  <div class="d-title">生 活 流 转</div>
+  <div class="d-band">
+    <div class="d-box">盆景（环境+微动力自转）</div>
+    <div class="arrow">↓ 轻点某面 · 吸附对正 0.35s</div>
+    <div class="d-box">涌入全屏 · 面启动（0.5s 起手快收尾缓）</div>
+    <div class="arrow">↓ 程序运行（天不动，人做事）</div>
+    <div class="d-box">全屏程序界面</div>
+    <div class="arrow">↓ 回缩手势 · 收拢（0.45s）</div>
+    <div class="d-box" style="margin-bottom:6px;">盆景（恢复自转）</div>
+    <div class="d-note">转场全程环境层不动——天一直在，变的是人手里的东西</div>
+  </div>
+</div>
+
+<h2><span class="no">五、工程分期</span>小步走，每步可验</h2>
+<table>
+  <tr><th>期</th><th>内容</th><th>改动面</th><th>验证</th></tr>
+  <tr><td>① 布局翻转</td><td>视角搬出盒外：六面体缩至中央 42%，相机在外，环境画布垫底</td><td>宿主投影/相机/缩放</td><td>静帧 6 面+拨转+60fps</td></tr>
+  <tr><td>② 微动力自转</td><td>底速自转+拨动覆盖+松手回底速；轻点命中判定（tap/拖动区分）</td><td>宿主手势</td><td>真机手感（Casey）</td></tr>
+  <tr><td>③ 转场两段</td><td>涌入全屏/收拢回盆景；面内画布窗口自适应</td><td>宿主+面模块皮</td><td>6/6+转场帧率</td></tr>
+  <tr><td>④ 真源接入</td><td>Open-Meteo 适配层（天气码→四况、日出日落校准）；离线回落</td><td>环境引擎+天体校准</td><td>对比真值+离线不坏</td></tr>
+  <tr><td>⑤ 环境天色九色化</td><td>时辰×天气→国色映射表；远景雨丝雪片</td><td>环境引擎</td><td>四况×昼夜静帧组</td></tr>
+</table>
+<p class="sub">分期纪律：每期动工前 git 备份，落码后 6/6+零报错+静帧对照；②③ 的手感必须过 Casey 真机。</p>
+
+<h2><span class="no">六、验收单</span>动工前先立尺子</h2>
+<div class="checks">
+  <div class="check"><div class="c-head"><i>结构</i>三层同屏</div><p>环境（天色）→ 盆景（器物）→ 程序（全屏）三层结构稳定；转场中环境不动。</p></div>
+  <div class="check"><div class="c-head"><i>生命感</i>微动力</div><p>静止 10 秒，盆景姿势肉眼可见地变了；拨动后 3 秒内回到底速节奏。</p></div>
+  <div class="check"><div class="c-head"><i>时间感</i>盒内日晷</div><p>早晚打开，盆景光位与真实时刻一致；环境天色同步。</p></div>
+  <div class="check"><div class="c-head"><i>零迁移</i>内容不动</div><p>六面数据/邮路/事件契约零改动；现有 localStorage 直接可用。</p></div>
+  <div class="check"><div class="c-head"><i>不异类</i>普通人可用</div><p>新用户不读说明：看到盆景→拨一下→点开一面→全屏操作→退回。零学习成本。</p></div>
+  <div class="check"><div class="c-head"><i>底线</i>性能与稳定</div><p>60fps；离线/真源失败不白屏；转场可抓可打断（慢而不卡）。</p></div>
+</div>
+
+<h2><span class="no">七、定本归位</span>不是推翻，是字面落地</h2>
+<ul>
+  <li>盒子＝「可以摆着看的地方」（10-12）→ 盆景=「摆着看」的字面实现。</li>
+  <li>承重 15「终态＝可摆着看的器物」→ 直接实现。</li>
+  <li>「盆景，乾坤在握」（10-13 Casey 语）→ 从比喻变成界面结构。</li>
+  <li>方位定本（坐北朝南）、六面六卷、面号索引 → 保留，盆景的摆法。</li>
+  <li>9-29「双击进入」正式退役，由「轻点进入」接任（本稿定）。</li>
+</ul>
+
+<div class="foot">如是 · shamayin/nuwa-2.0 · 2026-10-28 · 待 Casey 过目：分期节奏可再议，第①期随时可动</div>
+</div>
+</body>
+</html>

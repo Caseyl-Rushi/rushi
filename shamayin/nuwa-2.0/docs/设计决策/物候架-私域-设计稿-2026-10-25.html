@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物候架 · 私域 — 设计稿（2026-10-25）</title>
+<style>
+  :root{
+    --paper:#f6f2e7;--paper-deep:#e8e2d2;--ink:#221f19;--ink-2:#575246;--ink-3:#8b8474;
+    --rule:rgba(34,31,25,.14);--rule-strong:rgba(34,31,25,.32);--seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{margin:0;background:var(--paper-deep);color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.88;-webkit-font-smoothing:antialiased}
+  .page{position:relative;max-width:1180px;margin:0 auto;background:var(--paper);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .cover{padding:58px 64px 40px 86px;border-bottom:1px solid var(--rule-strong)}
+  .cover-top{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--ink-3)}
+  .cover-main{display:grid;grid-template-columns:54px 1fr;gap:20px;align-items:start;margin-top:38px}
+  .seal{width:54px;height:54px;background:var(--seal);color:var(--paper);font-family:var(--serif);font-size:29px;line-height:54px;text-align:center}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;color:var(--ink-3);margin-bottom:9px}
+  h1{margin:0;font-size:52px;line-height:1.1;font-weight:600;letter-spacing:-.025em}
+  .cover-sub{margin:12px 0 0;font-size:19px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{margin:26px 0 0;max-width:62ch;font-size:16.5px;line-height:1.9;color:var(--ink-2)}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);margin-top:32px;border-top:1px solid var(--rule-strong)}
+  .meta div{padding:12px 16px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  .shell{display:grid;grid-template-columns:180px minmax(0,1fr);padding:38px 64px 66px 64px}
+  .toc{position:sticky;top:22px;align-self:start;padding-right:26px;font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3)}
+  .toc-title{font-size:9.5px;letter-spacing:.16em;padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0;color:inherit}
+  .toc a span{display:inline-block;width:24px;color:var(--ink-3)}
+  main{max-width:820px;border-left:1px solid var(--rule);padding-left:40px}
+  section{margin:0 0 52px;scroll-margin-top:20px}
+  .runhead{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:14px;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--ink-3)}
+  .sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:26px 0 8px;font-size:16px;font-weight:600}
+  p{margin:0 0 13px}
+  .lede{font-size:16.5px;line-height:1.95;color:var(--ink-2);max-width:62ch}
+  .canon{margin:20px 0 18px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:19px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:13px;line-height:1.7}
+  th{font-family:var(--mono);font-size:9.8px;letter-spacing:.08em;font-weight:400;color:var(--ink-3);text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid var(--rule-strong)}
+  td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{font-weight:600;white-space:nowrap}
+  ul.plain{margin:8px 0 16px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:6px 0 6px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:17px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:9px;margin-top:14px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--ink-3)}
+  figure{margin:22px 0 24px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:9px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--ink-3);line-height:1.7}
+  .decisions{margin:14px 0 0;border-top:1px solid var(--rule-strong)}
+  .decision{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:15px 0;border-bottom:1px solid var(--rule)}
+  .decision .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+  .decision .q{font-size:15.5px;line-height:1.75}
+  .decision .rec{margin-top:5px;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);line-height:1.8}
+  .colophon{border-top:1px solid var(--rule-strong);padding:20px 64px 32px 86px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:980px){
+    .cover{padding:42px 24px 30px 50px}.cover-main{grid-template-columns:42px 1fr;gap:14px;margin-top:26px}
+    .seal{width:42px;height:42px;line-height:42px;font-size:23px}h1{font-size:36px}
+    .meta{grid-template-columns:1fr 1fr}.meta div{padding:10px 12px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:24px 22px 46px 36px}.toc{display:none}
+    main{max-width:none;border-left:none;padding-left:0}h2{font-size:21px}
+    .colophon{padding:18px 24px 26px 36px}table{font-size:12.2px}th,td{padding-right:8px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="cover">
+    <div class="cover-top"><span>如是 · 面三 · 私域</span><span>设计稿 · 2026-10-25</span></div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">私</div>
+      <div>
+        <div class="kicker">物候架 · 只属于你</div>
+        <h1>私域 · 物候架</h1>
+        <p class="cover-sub">不是仓库，是你的私人书账。</p>
+      </div>
+    </div>
+    <p class="cover-lede">信、日记、物，各有一格；只有你看得见。旧的公共「檐下」已经移到萤火巷，这里不再有取走、回执、交换——只有你和你留下的东西。</p>
+    <dl class="meta">
+      <div><dt>依据</dt><dd>10-23 六面定本 v2<br>面三＝私域</dd></div>
+      <div><dt>旧稿</dt><dd>10-21 物候架·檐下<br>公共部分已移萤火巷</dd></div>
+      <div><dt>状态</dt><dd>设计稿<br>代码未动</dd></div>
+      <div><dt>下一步</dt><dd>三问确认<br>→ 出生件</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>定盘三句</a>
+      <a href="#s01"><span>01</span>与旧稿的关系</a>
+      <a href="#s02"><span>02</span>版式</a>
+      <a href="#s03"><span>03</span>三态</a>
+      <a href="#s04"><span>04</span>物候</a>
+      <a href="#s05"><span>05</span>数据与接口</a>
+      <a href="#s06"><span>06</span>出生件</a>
+      <a href="#s07"><span>07</span>验收</a>
+      <a href="#s08"><span>08</span>三问</a>
+    </nav>
+
+    <main>
+      <section id="s00">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>00 · 定盘</span></div>
+        <div class="sec-head"><div class="sec-no">00</div><h2>三句话，先定住</h2></div>
+        <div class="canon">只属于你；一物一位；记忆按时令浮现。<small>面三 · 私域</small></div>
+        <ul class="plain">
+          <li><b>只属于你</b>　不对外、不交换、不被取走；这里没有别人的手。</li>
+          <li><b>一物一位</b>　信札、日记、虚拟物品，各有自己的格；不混成一个列表。</li>
+          <li><b>物候</b>　记忆按时令浮现，不按日期归档；没有时间线，没有倒计时。</li>
+        </ul>
+      </section>
+
+      <section id="s01">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>01 · 与旧稿</span></div>
+        <div class="sec-head"><div class="sec-no">01</div><h2>与 10-21 旧稿的关系</h2></div>
+        <p class="lede">10-21《物候架·檐下》写的是公共寄存：挂上、等、被取走、回执。10-23 的定本把面三改回私域，那套公共机制不能废，但要换个面落地。</p>
+        <table>
+          <thead><tr><th>旧稿</th><th>去哪</th><th>本稿</th></tr></thead>
+          <tbody>
+            <tr><td>檐下·公共寄存</td><td>萤火巷·檐下（面四子地点）</td><td>不在面三；面三不出现别人的东西。</td></tr>
+            <tr><td>挂号包裹／回执</td><td>萤火巷·檐下</td><td>私域不需要回执；你留下就是留下。</td></tr>
+            <tr><td>物候架·存储记忆</td><td>留在这里</td><td>改成私人书账：信、日记、物。</td></tr>
+            <tr><td>物以字影／纸签</td><td>部分留下</td><td>私物仍可用一字作影；但没有“取走”的动作。</td></tr>
+          </tbody>
+        </table>
+        <p class="note">一句话：<b>公共的相遇去萤火巷；面三只留你自己的东西。</b></p>
+      </section>
+
+      <section id="s02">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>02 · 版式</span></div>
+        <div class="sec-head"><div class="sec-no">02</div><h2>一只私人的柜：三层，一格灯</h2></div>
+        <p>1024×1024 的方纸。柜体在主区 0.618（632.9）内，居中；三层横板落在 0.382／0.5／0.618 附近。左上藏书票，右上一点私灯，底下留白。没有公共挂钩，没有“取走”。</p>
+        <figure>
+          <svg viewBox="0 0 1024 1024" role="img" aria-label="物候架私域版式：柜体、三层（信/日记/物）、藏书票、私灯">
+            <rect x="0" y="0" width="1024" height="1024" fill="#efe9da"/>
+            <!-- 主区虚线 -->
+            <rect x="195.6" y="195.6" width="632.9" height="632.9" fill="none" stroke="#c9c0ad" stroke-width="1" stroke-dasharray="4 8"/>
+            <!-- 柜体 -->
+            <rect x="220" y="205" width="584" height="590" fill="#f6f1e4" stroke="#8d8371" stroke-width="1.4"/>
+            <line x1="220" y1="205" x2="804" y2="205" stroke="#6d6353" stroke-width="2"/>
+            <!-- 三层横板 -->
+            <rect x="220" y="392" width="584" height="8" fill="#6d6353"/>
+            <rect x="220" y="520" width="584" height="8" fill="#6d6353"/>
+            <rect x="220" y="648" width="584" height="8" fill="#6d6353"/>
+            <!-- 藏书票 -->
+            <rect x="246" y="232" width="186" height="104" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1"/>
+            <rect x="260" y="246" width="18" height="18" fill="#9a3a2b"/>
+            <text x="290" y="261" font-family="Songti SC,STSong,SimSun,serif" font-size="15" fill="#3a362e">此书属于</text>
+            <line x1="260" y1="280" x2="410" y2="280" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="260" y1="298" x2="392" y2="298" stroke="#c9c0ad" stroke-width="1"/>
+            <text x="260" y="322" font-family="Consolas,monospace" font-size="9" fill="#8b8474">名 · 印 · 号</text>
+            <!-- 私灯 -->
+            <circle cx="748" cy="252" r="5" fill="#f0bd12"/>
+            <circle cx="748" cy="252" r="28" fill="none" stroke="#d8c9a8" stroke-width="1"/>
+            <circle cx="748" cy="252" r="56" fill="none" stroke="#e2d7bf" stroke-width="1"/>
+            <text x="748" y="332" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">私灯</text>
+            <!-- 第一层：信 -->
+            <g>
+              <rect x="262" y="340" width="120" height="44" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1" transform="rotate(-4 322 362)"/>
+              <rect x="282" y="338" width="120" height="44" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1" transform="rotate(2 342 360)"/>
+              <line x1="300" y1="360" x2="380" y2="360" stroke="#d2c8b6" stroke-width="1"/>
+              <text x="780" y="372" text-anchor="end" font-family="Songti SC,STSong,SimSun,serif" font-size="16" fill="#575246">信</text>
+            </g>
+            <!-- 第二层：日记 -->
+            <g>
+              <rect x="276" y="462" width="170" height="44" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1"/>
+              <line x1="296" y1="474" x2="426" y2="474" stroke="#d2c8b6" stroke-width="1"/>
+              <line x1="296" y1="488" x2="410" y2="488" stroke="#d2c8b6" stroke-width="1"/>
+              <text x="780" y="500" text-anchor="end" font-family="Songti SC,STSong,SimSun,serif" font-size="16" fill="#575246">日记</text>
+            </g>
+            <!-- 第三层：物（字影） -->
+            <g>
+              <rect x="290" y="700" width="58" height="72" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="319" y="746" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="26" fill="#3a362e">扇</text>
+              <rect x="380" y="700" width="58" height="72" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="409" y="746" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="26" fill="#3a362e">钥</text>
+              <rect x="470" y="700" width="58" height="72" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="499" y="746" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="26" fill="#3a362e">石</text>
+              <rect x="560" y="700" width="58" height="72" fill="#fbf7ec" stroke="#b9b0a0" stroke-width="1"/>
+              <text x="589" y="746" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="26" fill="#3a362e">绳</text>
+              <text x="780" y="628" text-anchor="end" font-family="Songti SC,STSong,SimSun,serif" font-size="16" fill="#575246">物</text>
+            </g>
+            <!-- 底部留白 -->
+            <text x="512" y="884" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="18" letter-spacing="6" fill="#b3a992">只 属 于 你</text>
+          </svg>
+          <figcaption>私域版式示意：柜体在主区 0.618 内；三层＝信／日记／物；左上藏书票，右上私灯；没有公共挂钩。</figcaption>
+        </figure>
+      </section>
+
+      <section id="s03">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>03 · 三态</span></div>
+        <div class="sec-head"><div class="sec-no">03</div><h2>看架、开格、读一件</h2></div>
+        <table>
+          <thead><tr><th>态</th><th>画面</th><th>操作</th><th>退路</th></tr></thead>
+          <tbody>
+            <tr><td>看架（默认）</td><td>柜门半开；顶层浮着当令的一两件；三层标签在</td><td>点层＝开格；点物＝读；按住＝退面</td><td>按住退面</td></tr>
+            <tr><td>开格</td><td>该层拉出／亮起；其余层暗下去</td><td>点一件＝读；点层外＝回看架</td><td>点层外；ESC</td></tr>
+            <tr><td>读一件</td><td>DOM 纸卡：名／正文／季节／“放回”</td><td>点纸外＝放回；按住「放手」＝可选的私人删除</td><td>点纸外；ESC</td></tr>
+            <tr><td>放手（待定）</td><td>纸卡变淡、离手；架上留一格空</td><td>按住 520ms</td><td>松手取消</td></tr>
+          </tbody>
+        </table>
+        <p class="note">没有「取走」「寄出」「回执」；私域不对外。所有“按住”都在 DOM 层，避免和宿主 300ms 长按退面打架。</p>
+      </section>
+
+      <section id="s04">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>04 · 物候</span></div>
+        <div class="sec-head"><div class="sec-no">04</div><h2>物候：记忆按时令浮现</h2></div>
+        <ul class="plain">
+          <li><b>当令浮现</b>　每件物有一个季（春／夏／秋／冬／常）；到季的 1–2 件浮到顶层，其余收在格里。</li>
+          <li><b>不写日期</b>　不显示“几天前”；用「新近／搁了些时候／很久没动」；不设倒计时、不提醒。</li>
+          <li><b>不消失</b>　除了你主动“放手”，物不风化、不下架、不删除。</li>
+          <li><b>一束私灯</b>　柜内一点暖光，随全局天光变亮变暗；夜里不被夜幕压。</li>
+        </ul>
+      </section>
+
+      <section id="s05">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>05 · 数据</span></div>
+        <div class="sec-head"><div class="sec-no">05</div><h2>数据与接口：只在本机</h2></div>
+        <table>
+          <thead><tr><th>项</th><th>定法</th></tr></thead>
+          <tbody>
+            <tr><td>存储</td><td><span class="tag">rushi.private.v1</span>；本机；不上传、不发总线给别的面。</td></tr>
+            <tr><td>类型</td><td><span class="tag">letter</span>／<span class="tag">diary</span>／<span class="tag">relic</span>；各带 id、名、正文、季、ts。</td></tr>
+            <tr><td>灯语墙私藏</td><td>灯语墙的私藏信已在它的 append-only 信箱里；本面只**引用**（id），不复制正文。</td></tr>
+            <tr><td>公共檐下</td><td>不在本面；去萤火巷·檐下。回执不回这里。</td></tr>
+            <tr><td>身份</td><td>藏书票用名／印／号；印与号来自全局身份表；不展示战绩。</td></tr>
+            <tr><td>编辑</td><td>私域可整理、可放回；是否允许“放手”删除，见三问。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s06">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>06 · 出生件</span></div>
+        <div class="sec-head"><div class="sec-no">06</div><h2>出生件：一只小柜，六件东西</h2></div>
+        <ul class="plain">
+          <li><b>柜</b>　三层：信／日记／物；藏书票；私灯；底部“只属于你”。</li>
+          <li><b>六件种子</b>　两封信（如是的第一封信的私藏副本＋一封旧信）、两页日记、两件物（一扇一钥或一石一绳）；内容待写。</li>
+          <li><b>三态</b>　看架／开格／读一件；放手先不做，等 Casey 定。</li>
+          <li><b>不做</b>　不做搜索、不做分享、不做 AI 摘要、不做公开、不做交换。</li>
+        </ul>
+      </section>
+
+      <section id="s07">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>07 · 验收</span></div>
+        <div class="sec-head"><div class="sec-no">07</div><h2>验收单</h2></div>
+        <table>
+          <thead><tr><th>项</th><th>判据</th></tr></thead>
+          <tbody>
+            <tr><td>只属于你</td><td>本面无公共总线、无他人内容、无“取走／寄出／回执”。</td></tr>
+            <tr><td>层与物</td><td>三层齐全；每件物有季；当令 1–2 件浮顶层；其余在格。</td></tr>
+            <tr><td>时间</td><td>无精确日期、无倒计时、无提醒；只有“新近／搁了些时候／很久没动”。</td></tr>
+            <tr><td>灯</td><td>私灯随天光；夜里字与物不被夜幕压；一屏一处朱红（藏书票）。</td></tr>
+            <tr><td>文本</td><td>物名 ≤6；日记／信卡 ≤140；无禁词；一屏一意。</td></tr>
+            <tr><td>运行</td><td>六面 6/6；零报错；60fps；四比例整面入画；刷新持久。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s08">
+        <div class="runhead"><span>如是 · 面三 · 私域</span><span>08 · 三问</span></div>
+        <div class="sec-head"><div class="sec-no">08</div><h2>三问</h2></div>
+        <div class="decisions">
+          <div class="decision"><div class="n">01</div><div><div class="q">三格（信／日记／物）够不够？还是要加第四格（留白／其他）？</div><div class="rec">我的建议：三格。私域要像一个柜子，不像一个收纳系统。</div></div></div>
+          <div class="decision"><div class="n">02</div><div><div class="q">私人物品允许“放手”（私人删除）吗？还是永不删？</div><div class="rec">我的建议：允许，但用按住 520ms 的“放手”，不设一键清空；放手是私人的事，不留公共痕。</div></div></div>
+          <div class="decision"><div class="n">03</div><div><div class="q">藏书票放在物候架，还是放在面一封面内侧？</div><div class="rec">我的建议：放在物候架。身份是私人的；封面是公共的。</div></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-25 · 物候架 · 私域（设计稿）</b><br>
+    依据：10-23 六面定本 v2（面三＝私域）、10-21《物候架·檐下》公共部分移至萤火巷、03 规则承重 18–22　｜　状态：设计稿 · 代码未动<br>
+    下一步：三问确认 → 出生件清单 → 落码（只做看架／开格／读一件，放手待定）。
+  </footer>
+</div>
+</body>
+</html>

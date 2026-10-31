@@ -1,0 +1,501 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一本书 — 如是·形态定本与身份四件套（讨论稿 2026-10-22）</title>
+<style>
+  :root{
+    --paper:#f6f2e7;
+    --paper-deep:#e8e2d2;
+    --paper-edge:#efe9da;
+    --ink:#221f19;
+    --ink-2:#575246;
+    --ink-3:#8b8474;
+    --rule:rgba(34,31,25,.14);
+    --rule-strong:rgba(34,31,25,.32);
+    --seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{
+    margin:0;background:var(--paper-deep);color:var(--ink);
+    font-family:var(--serif);font-size:15.5px;line-height:1.88;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .page{
+    position:relative;max-width:1240px;margin:0 auto;background:var(--paper);
+    border-left:1px solid var(--rule);border-right:1px solid var(--rule);
+  }
+  /* ── 封面 ── */
+  .cover{position:relative;padding:70px 70px 46px 92px;border-bottom:1px solid var(--rule-strong)}
+  .spine{
+    position:absolute;left:26px;top:0;bottom:0;width:32px;border-right:1px solid var(--rule);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .spine span{
+    writing-mode:vertical-rl;font-family:var(--mono);font-size:9.5px;letter-spacing:.34em;
+    color:var(--ink-3);white-space:nowrap;
+  }
+  .cover-top{
+    display:flex;justify-content:space-between;gap:24px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink-3);
+  }
+  .cover-main{display:grid;grid-template-columns:64px 1fr;gap:24px;align-items:start;margin-top:52px}
+  .seal{
+    width:64px;height:64px;background:var(--seal);color:var(--paper);
+    font-family:var(--serif);font-size:36px;line-height:64px;text-align:center;
+  }
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--ink-3);margin-bottom:12px}
+  h1{margin:0;font-size:76px;line-height:1.02;font-weight:600;letter-spacing:-.03em}
+  .cover-sub{margin:16px 0 0;font-size:20px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{margin:34px 0 0;max-width:60ch;font-size:16.5px;line-height:1.9;color:var(--ink-2)}
+  .meta{
+    display:grid;grid-template-columns:repeat(4,1fr);margin-top:40px;
+    border-top:1px solid var(--rule-strong);
+  }
+  .meta div{padding:13px 18px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  /* ── 版心 ── */
+  .shell{display:grid;grid-template-columns:196px minmax(0,1fr);gap:0;padding:44px 70px 76px 70px}
+  .toc{
+    position:sticky;top:22px;align-self:start;padding-right:34px;
+    font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3);
+  }
+  .toc-title{font-size:9.5px;letter-spacing:.16em;padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0 1px 0}
+  .toc a:hover{color:var(--ink)}
+  .toc a span{display:inline-block;width:26px;color:var(--ink-3)}
+  main{max-width:780px;border-left:1px solid var(--rule);padding-left:44px}
+  section{margin:0 0 62px;scroll-margin-top:20px}
+  .runhead{
+    display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);
+    padding-bottom:6px;margin-bottom:16px;font-family:var(--mono);font-size:9.5px;
+    letter-spacing:.12em;color:var(--ink-3);
+  }
+  .sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:16px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:28px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:32px 0 8px;font-size:16.5px;line-height:1.5;font-weight:600}
+  p{margin:0 0 14px}
+  .lede{font-size:16.5px;line-height:1.95;color:var(--ink-2);max-width:62ch}
+  strong{font-weight:600}
+  em{font-style:normal;border-bottom:1px solid var(--rule-strong);padding-bottom:1px}
+  .canon{margin:24px 0 22px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:19px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;margin:14px 0 24px;font-size:13.5px;line-height:1.72}
+  th{
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;font-weight:400;
+    color:var(--ink-3);text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--rule-strong);
+  }
+  td{padding:10px 14px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{color:var(--ink);font-weight:600;white-space:nowrap}
+  td.num{font-family:var(--mono);font-size:11px;color:var(--ink-3);white-space:nowrap;font-weight:400}
+  figure{margin:26px 0 26px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:10px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3);line-height:1.75}
+  ul.plain{margin:10px 0 18px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:6px 0 6px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:17px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:10px;margin-top:16px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-3)}
+  .decisions{margin:16px 0 0;border-top:1px solid var(--rule-strong)}
+  .decision{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:17px 0;border-bottom:1px solid var(--rule)}
+  .decision .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+  .decision .q{font-size:15.5px;line-height:1.75}
+  .decision .rec{margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-3);line-height:1.8}
+  .endlines{margin:8px 0 0;padding:0;list-style:none}
+  .endlines li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
+  .endlines li:last-child{border-bottom:none}
+  .revision-banner{margin:-18px 0 24px;padding:10px 14px;border:1px solid rgba(154,58,43,.45);font-family:var(--mono);font-size:10.5px;line-height:1.8;color:var(--seal);background:rgba(154,58,43,.03)}
+  .colophon{border-top:1px solid var(--rule-strong);padding:22px 70px 34px 92px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:980px){
+    .cover{padding:46px 26px 34px 56px}
+    .spine{left:14px;width:28px}
+    h1{font-size:48px}
+    .cover-main{grid-template-columns:44px 1fr;gap:16px;margin-top:34px}
+    .seal{width:44px;height:44px;line-height:44px;font-size:25px}
+    .meta{grid-template-columns:1fr 1fr}
+    .meta div{padding:10px 14px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:28px 26px 54px 40px}
+    .toc{display:none}
+    main{max-width:none;border-left:none;padding-left:0}
+    h2{font-size:23px}
+    .colophon{padding:20px 26px 28px 40px}
+    table{font-size:12.5px}
+    th,td{padding-right:10px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="spine"><span>如是 · 一本书 · 2026</span></div>
+
+  <header class="cover">
+    <div class="revision-banner">修正：本稿把「书」误读为形态替代（六面体降为封面／页面阅读器）。以 <a href="如是-六面体与书-定义修正-2026-10-22.html">《六面体与书 · 定义修正》</a> 为准——六面体不推翻，书的内涵加入六面体。</div>
+    <div class="cover-top">
+      <span>如是 · 形态定本</span>
+      <span>讨论稿 · 2026-10-22</span>
+    </div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">书</div>
+      <div>
+        <div class="kicker">移动端主战场 · 身份 · 路引</div>
+        <h1>一本书</h1>
+        <p class="cover-sub">合上是盒子，打开是人间。</p>
+      </div>
+    </div>
+    <p class="cover-lede">我们从「一书一阳台」走到阵元街道，又走到六面体，最后发现最合适的形态早就存在：一本书。它不是把世界装进一个可旋转的盒子，而是把时间装进一本可以读下去的书。</p>
+    <dl class="meta">
+      <div><dt>依据</dt><dd>Casey 10-22 口述<br>六面定义 10-09<br>邮政模型 10-20</dd></div>
+      <div><dt>另据</dt><dd>GDD-05 身份条款<br>公开坐标权 7-01<br>施工宪法 9-28</dd></div>
+      <div><dt>状态</dt><dd>讨论稿 · 已修正<br>读法有误 · 见修正稿</dd></div>
+      <div><dt>下一步</dt><dd>形态定本 → 身份<br>→ 信息架构 → 出生件</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>复述：五件事</a>
+      <a href="#s01"><span>01</span>为什么是书</a>
+      <a href="#s02"><span>02</span>书的形态</a>
+      <a href="#s03"><span>03</span>六卷</a>
+      <a href="#s04"><span>04</span>移动端</a>
+      <a href="#s05"><span>05</span>身份四件套</a>
+      <a href="#s06"><span>06</span>路引</a>
+      <a href="#s07"><span>07</span>舒服与通用</a>
+      <a href="#s08"><span>08</span>整理顺序</a>
+      <a href="#s09"><span>09</span>五问</a>
+      <a href="#s10"><span>10</span>一句话索引</a>
+    </nav>
+
+    <main>
+
+      <section id="s00">
+        <div class="runhead"><span>如是 · 一本书</span><span>00 · 复述</span></div>
+        <div class="sec-head"><div class="sec-no">00</div><h2>先把你说的话，收成五件事</h2></div>
+        <table>
+          <thead><tr><th>#</th><th>你说的</th><th>我的读法</th></tr></thead>
+          <tbody>
+            <tr><td class="num">1</td><td>主战场一定是移动端</td><td>不是「也支持手机」，是「先为手机做，再放大」。手势、排版、性能、壳，都以手机为先。</td></tr>
+            <tr><td class="num">2</td><td>最终形态是一本书</td><td>从一书一阳台 → 数据模拟 → 阵元街道 → 贴图 → 3D → 六面体，最后落到书。书不是退化，是收束。</td></tr>
+            <tr><td class="num">3</td><td>每个存在都要有唯一身份</td><td>你、我、用户、AI、NPC、碳基、硅基，同一张身份表；象征性与技术性各一半。</td></tr>
+            <tr><td class="num">4</td><td>舒服、不华丽、不开创、通用</td><td>借成熟的 iOS，用现成的；创新放在内容与气质，不放在操作方式。</td></tr>
+            <tr><td class="num">5</td><td>真实坐标面给认可用户 API key</td><td>那不是「密码」，是一把可给可收的钥匙；身份不变，钥匙可换。</td></tr>
+          </tbody>
+        </table>
+        <div class="canon">如是一本书；书有书的规矩；每个读者有名字；真实世界那一页，要一把钥匙才翻得开。<small>讨论稿 · 一句话</small></div>
+      </section>
+
+      <section id="s01">
+        <div class="runhead"><span>如是 · 一本书</span><span>01 · 为什么是书</span></div>
+        <div class="sec-head"><div class="sec-no">01</div><h2>为什么是书，不是盒子、不是世界</h2></div>
+        <p class="lede">书是人类最古老的容器之一。如是一直在找容器——茶馆、村落、图书馆、城市——最后发现容器早就有了，只是一直没敢承认它这么简单。</p>
+        <ul class="plain">
+          <li><b>书是慢的</b>　翻页有节奏，不能无限下拉。它天然反 feed、反推送、反红点。</li>
+          <li><b>书是私人的</b>　你读到哪里，只有你知道；书签、折角、页边批注，都是你自己的痕迹。</li>
+          <li><b>书有边界</b>　封面、封底、页数。它不是无限滚动的世界，它有读完的时候。</li>
+          <li><b>书可以夹东西</b>　信物、回执、干花、票根——物候架本来就应该在书里。</li>
+          <li><b>书可以展开</b>　一折就是一条长街——萤火巷本来就应该是一张折页。</li>
+          <li><b>书有书脊</b>　书脊是时间：年份、顺序、厚度。时间海本来就应该在书脊上。</li>
+          <li><b>书有藏书印</b>　身份不是头像和昵称，是「这本书属于谁」的那枚印。</li>
+          <li><b>书是历史</b>　「一本由所有人花时间花心思写下的历史」——10-06 的内容层定盘句，本来就是书的定义。</li>
+        </ul>
+        <p><strong>六面体是空间，书是时间。</strong> 如是真正在做的是时间：物候、风化、回响、记忆、等待。盒子让你转，书让你读下去。转是探索，读是留下；如是要的是后者。</p>
+      </section>
+
+      <section id="s02">
+        <div class="runhead"><span>如是 · 一本书</span><span>02 · 书的形态</span></div>
+        <div class="sec-head"><div class="sec-no">02</div><h2>合上是盒子，打开是人间</h2></div>
+        <h3>合上</h3>
+        <p>一本书。封面、书脊、书口、封底。封面是契约壁——世界对你说的第一句话；书脊上是书名与编号；封底是真实世界的内袋。它可以被摆在桌上，也可以被拿在手里——这是盒子「可以摆着看」的延续，只是对象从六面体变成了书。</p>
+        <h3>打开</h3>
+        <p>封面掀开，先是扉页：藏书票与目录。然后是内页。手机单页竖读；平板和桌面双页横读。横向滑动翻页；左缘右滑返回；页边点一下是书签；页码在天头或地脚。</p>
+        <h3>三个动作</h3>
+        <p><strong>翻</strong>（横滑）、<strong>合</strong>（回到封面）、<strong>夹</strong>（把东西夹进书里、取书签）。没有底栏，没有悬浮按钮，没有红点。书的操作本来就少，少到不需要教。</p>
+        <h3>六面体的新位置</h3>
+        <p>六面体不再承担主导航。它变成「合上的书」的封面视图：你可以把书转过来看封面、书脊、封底，也可以把它摆在桌上；但进入内容靠翻页，不靠旋转。六面的内容进书，成为六卷。</p>
+        <div class="canon">书不是把六个面藏起来，是让六个面各自找到自己在书里的位置。<small>形态读法 · 讨论稿</small></div>
+      </section>
+
+      <section id="s03">
+        <div class="runhead"><span>如是 · 一本书</span><span>03 · 六卷</span></div>
+        <div class="sec-head"><div class="sec-no">03</div><h2>六卷：书的六个部位</h2></div>
+        <p class="lede">这不是把六个功能硬塞进书的比喻。是反过来：书本来就有这六个部位，六个子系统各自找到了归处。</p>
+        <table>
+          <thead><tr><th>卷</th><th>书里的位置（原面）</th><th>怎么读（页面行为）</th></tr></thead>
+          <tbody>
+            <tr><td>卷一</td><td>封面 · 契约壁</td><td>世界对你说的第一句话；光找字；翻开封面＝进入书。</td></tr>
+            <tr><td>卷二</td><td>内页 · 灯语壁</td><td>你写的信与日记；页边批注；横滑翻页，点页边落笔。</td></tr>
+            <tr><td>卷三</td><td>夹页 · 物候架</td><td>夹在书里的东西：信物、回执、干花；翻开某一页，东西掉出来。</td></tr>
+            <tr><td>卷四</td><td>折页 · 萤火巷</td><td>一折就展开的长街；人、声、灯；向右一拉，长卷展开。</td></tr>
+            <tr><td>卷五</td><td>书脊 · 时间海</td><td>时间轴、年份、节气；合上书看脊，打开看星海。</td></tr>
+            <tr><td>卷六</td><td>封底 · 预留</td><td>封底内袋：路引、真实坐标；只对认可的人打开。</td></tr>
+          </tbody>
+        </table>
+        <figure id="fig-book">
+          <svg viewBox="0 0 1000 560" role="img" aria-label="书的六个部位示意：合上的书与打开的书；封面、内页、夹页、折页、书脊、封底">
+            <rect x="0" y="0" width="1000" height="560" fill="#f6f2e7"/>
+            <!-- 合上的书 -->
+            <text x="40" y="72" font-family="Consolas,monospace" font-size="10" letter-spacing="2" fill="#8b8474">合 上</text>
+            <rect x="40" y="96" width="150" height="250" fill="#3f4440"/>
+            <rect x="40" y="96" width="18" height="250" fill="#2f3430"/>
+            <rect x="190" y="100" width="8" height="242" fill="#e6dcc8"/>
+            <line x1="192" y1="110" x2="196" y2="110" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="192" y1="150" x2="196" y2="150" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="192" y1="190" x2="196" y2="190" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="192" y1="230" x2="196" y2="230" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="192" y1="270" x2="196" y2="270" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="192" y1="310" x2="196" y2="310" stroke="#c9c0ad" stroke-width="1"/>
+            <rect x="84" y="132" width="18" height="18" fill="#9a3a2b"/>
+            <text x="112" y="146" font-family="Songti SC,STSong,SimSun,serif" font-size="15" letter-spacing="3" fill="#e9e2d2">如 是</text>
+            <!-- 箭头 -->
+            <line x1="218" y1="222" x2="258" y2="222" stroke="#8b8474" stroke-width="1"/>
+            <path d="M258 222 L250 218 L250 226 Z" fill="#8b8474"/>
+            <!-- 打开的书：左页 -->
+            <polygon points="280,160 560,138 560,430 280,452" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+            <!-- 右页 -->
+            <polygon points="580,138 860,160 860,452 580,430" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+            <!-- 书脊 -->
+            <line x1="560" y1="138" x2="560" y2="430" stroke="#6b6152" stroke-width="2"/>
+            <line x1="580" y1="138" x2="580" y2="430" stroke="#6b6152" stroke-width="2"/>
+            <line x1="566" y1="138" x2="566" y2="430" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="574" y1="138" x2="574" y2="430" stroke="#c9c0ad" stroke-width="1"/>
+            <!-- 折页 -->
+            <polygon points="860,170 970,152 970,420 860,438" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+            <line x1="900" y1="165" x2="900" y2="432" stroke="#c9c0ad" stroke-width="1" stroke-dasharray="3 5"/>
+            <line x1="935" y1="158" x2="935" y2="426" stroke="#c9c0ad" stroke-width="1" stroke-dasharray="3 5"/>
+            <!-- 藏书票（左页） -->
+            <rect x="310" y="186" width="128" height="82" fill="#f2ead8" stroke="#b9b0a0" stroke-width="1"/>
+            <rect x="322" y="198" width="16" height="16" fill="#9a3a2b"/>
+            <line x1="348" y1="206" x2="420" y2="206" stroke="#b9b0a0" stroke-width="1"/>
+            <line x1="322" y1="230" x2="420" y2="230" stroke="#c9c0ad" stroke-width="1"/>
+            <line x1="322" y1="244" x2="400" y2="244" stroke="#c9c0ad" stroke-width="1"/>
+            <!-- 夹页（小卡） -->
+            <g transform="rotate(-6 500 330)">
+              <rect x="462" y="300" width="96" height="62" fill="#f1e9d6" stroke="#b9b0a0" stroke-width="1"/>
+              <line x1="474" y1="318" x2="546" y2="318" stroke="#c9c0ad" stroke-width="1"/>
+              <line x1="474" y1="332" x2="536" y2="332" stroke="#c9c0ad" stroke-width="1"/>
+              <line x1="474" y1="346" x2="520" y2="346" stroke="#c9c0ad" stroke-width="1"/>
+            </g>
+            <!-- 封底内袋 -->
+            <polygon points="730,386 848,376 848,446 730,456" fill="#e8dfcb" stroke="#b9b0a0" stroke-width="1"/>
+            <rect x="772" y="366" width="44" height="18" fill="#f6f1e4" stroke="#b9b0a0" stroke-width="1"/>
+            <line x1="780" y1="375" x2="808" y2="375" stroke="#9a3a2b" stroke-width="1"/>
+            <!-- 编号标记 -->
+            <g font-family="Consolas,monospace" font-size="12" text-anchor="middle">
+              <circle cx="114" cy="220" r="12" fill="#221f19"/><text x="114" y="224" fill="#f6f2e7">1</text>
+              <circle cx="346" cy="300" r="12" fill="#221f19"/><text x="346" y="304" fill="#f6f2e7">2</text>
+              <circle cx="510" cy="286" r="12" fill="#221f19"/><text x="510" y="290" fill="#f6f2e7">3</text>
+              <circle cx="912" cy="300" r="12" fill="#221f19"/><text x="912" y="304" fill="#f6f2e7">4</text>
+              <circle cx="570" cy="470" r="12" fill="#221f19"/><text x="570" y="474" fill="#f6f2e7">5</text>
+              <circle cx="790" cy="420" r="12" fill="#221f19"/><text x="790" y="424" fill="#f6f2e7">6</text>
+            </g>
+          </svg>
+          <figcaption>① 封面＝契约壁　② 内页＝灯语壁　③ 夹页＝物候架　④ 折页＝萤火巷　⑤ 书脊＝时间海　⑥ 封底＝预留（路引内袋）</figcaption>
+        </figure>
+        <p>六面一句话里的定义，一个都没丢：封面是「一张嘴」，内页是「写字台」，夹页是「寄存」，折页是「长卷」，书脊是「时间」，封底是「真实人间」。只是它们从六个房间，变成了六个部位。</p>
+        <p class="note">方位定本（坐北朝南）降为「合上时的摆法」：书可以封面朝南、书脊朝东地放在桌上；阅读时以页序为准，不再用方位做导航。定本不废，只是从导航退为陈设。</p>
+      </section>
+
+      <section id="s04">
+        <div class="runhead"><span>如是 · 一本书</span><span>04 · 移动端</span></div>
+        <div class="sec-head"><div class="sec-no">04</div><h2>移动端不是缩小桌面，是让一只手读完一本书</h2></div>
+        <p class="lede">先做 390×844（iPhone 竖屏），再做 844×390、平板双页、桌面。手机是主战场，不是兼容项。</p>
+        <ul class="plain">
+          <li><b>排版</b>　单页竖读，双页横读；一行 28–38 个中文字；字号随系统；行高 1.8–2.0；不 justify。</li>
+          <li><b>手势</b>　横滑翻页；左缘右滑返回；点页边＝书签；长按＝批注（避开输入法与文本选择的冲突）。</li>
+          <li><b>控件</b>　无底栏、无悬浮按钮；目录在扉页；设置与版权在书末（colophon）；书签在页边。</li>
+          <li><b>触摸</b>　目标 ≥44px；安全区；键盘避让；输入法；刘海与圆角；单手可达。</li>
+          <li><b>性能</b>　页面用 DOM/CSS（文字清晰、可选中、可访问、输入法可用）；插画用 canvas；只渲染当前页与相邻页；静页不跑 rAF；离屏暂停；60fps。</li>
+          <li><b>离线</b>　先本地，后同步；书要能在没有网的时候读。</li>
+          <li><b>壳</b>　先 PWA/自包含 HTML；后用 Capacitor/Tauri 包壳；iOS 观感是基准；不依赖远程字体与外部资源。</li>
+        </ul>
+        <p><strong>不借的：</strong> tab bar、无限 feed、红点、游戏化成就、复杂手势、把 3D 旋转当主导航、过度拟物的翻页声与卷曲。书本身就是成熟的交互，我们只做「读得舒服」的那一点点。</p>
+      </section>
+
+      <section id="s05">
+        <div class="runhead"><span>如是 · 一本书</span><span>05 · 身份</span></div>
+        <div class="sec-head"><div class="sec-no">05</div><h2>身份四件套：名、印、号、钥</h2></div>
+        <p class="lede">每个存在都要有唯一身份：你、我、用户、AI、NPC、碳基、硅基。同一张表，用 <span class="tag">realm</span> 区分；象征性与技术性各一半。</p>
+        <table>
+          <thead><tr><th>件</th><th>是什么（变 / 不变）</th><th>用在哪</th></tr></thead>
+          <tbody>
+            <tr><td>名</td><td>称呼。可以是笔名、别号、化名；可改、不唯一。</td><td>书页、信末、目录</td></tr>
+            <tr><td>印</td><td>视觉签名。由「号」确定性生成，可选风格、不可改图案。</td><td>藏书票、信、信物、回执</td></tr>
+            <tr><td>号</td><td>唯一技术身份。不可改、不可删、不可重来。</td><td>书脊、信封 from/to、回执、钥匙绑定</td></tr>
+            <tr><td>钥</td><td>凭证。不是身份，是「允许你走哪条路」；可发、可收、可换。</td><td>真实街道、API、设备、第三方</td></tr>
+          </tbody>
+        </table>
+        <h3>号</h3>
+        <p>内部格式 <span class="tag">R-&lt;realm&gt;-&lt;ULID&gt;</span>；对外给一个人能读的短号（6 位，如 <span class="tag">R7K2-9Q</span>）。<span class="tag">realm</span>：<span class="tag">C</span> 碳基（人）、<span class="tag">S</span> 硅基（AI）、<span class="tag">N</span> 角色（NPC）、<span class="tag">W</span> 世界（如是本身）。如是的号是 <span class="tag">S-0001</span>；世界的号是 <span class="tag">W-0001</span>。</p>
+        <h3>印</h3>
+        <p>由号派生，确定性生成一枚印（2×2 或 3×3 的笔画格，或一个字的重构）。用户可选风格（篆／隶／楷／几何），不能改图案。印是「你留下的手迹」：信、信物、回执都盖同一枚。朱红只给「此刻正在签」的那一枚；其余用墨色，守住「一屏一处朱红」。</p>
+        <h3>名</h3>
+        <p>可改，不唯一，不要求实名。名是别人叫你的方式，不是你的法律身份。改名不换号、不换印。</p>
+        <h3>钥</h3>
+        <p>与号分离。一个身份可以有多把钥匙：这台设备、那把路引、给某个 AI 代理的临时钥匙。钥匙有 scope（能做什么）、expiry（多久）、revocable（可收回）。号是公开的，钥是保密的——这是整个身份系统的安全底线。</p>
+        <h3>藏书票</h3>
+        <p>书的第一页是一张藏书票：名、印、号、入册日，一句「此书属于＿＿」。它是身份的住处，也是「这本书是谁的」的答案。不是个人主页，不展示战绩，不展示粉丝数。</p>
+        <h3>碳硅同构</h3>
+        <p>人和 AI 用同一张表：名、印、号、钥。不同的是 <span class="tag">realm</span> 与「监护人」：AI 有 guardian（谁对它负责），NPC 有 seed（从哪个人格模板来），人有邀请人。将来 AI 居民、AI 邮差、AI 编辑，都按这张表发号，不另造一套。</p>
+        <p class="note">与 GDD-05 的咬合：ID 即身份证，不可销毁、不可重来、没有小号；长期离线不是删除，是「留下」。书的形式正好承载这条：人不在了，书还在架上；钥匙收回，号还在书脊上。</p>
+        <figure id="fig-id">
+          <svg viewBox="0 0 900 310" role="img" aria-label="身份四件套关系：名可改、号不可变、印由号派生、钥由号签发且可收回">
+            <rect x="0" y="0" width="900" height="310" fill="#f6f2e7"/>
+            <text x="28" y="34" font-family="Consolas,monospace" font-size="10" letter-spacing="2" fill="#8b8474">藏书票 · 身份</text>
+            <rect x="40" y="52" width="560" height="118" fill="none" stroke="#b9b0a0" stroke-width="1" stroke-dasharray="4 6"/>
+            <!-- 名 -->
+            <rect x="68" y="78" width="150" height="66" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+            <text x="143" y="104" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="20" fill="#221f19">名</text>
+            <text x="143" y="126" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">可改 · 不唯一</text>
+            <!-- 号 -->
+            <rect x="286" y="78" width="180" height="66" fill="#f8f3e6" stroke="#221f19" stroke-width="1"/>
+            <text x="376" y="104" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="20" fill="#221f19">号</text>
+            <text x="376" y="126" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">不可改 · 不可删</text>
+            <!-- 印 -->
+            <rect x="534" y="78" width="44" height="44" fill="none" stroke="#9a3a2b" stroke-width="1"/>
+            <text x="556" y="108" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="22" fill="#9a3a2b">印</text>
+            <text x="556" y="138" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">由号派生</text>
+            <!-- 钥 -->
+            <rect x="270" y="206" width="212" height="98" fill="none" stroke="#b9b0a0" stroke-width="1" stroke-dasharray="4 6"/>
+            <text x="492" y="224" font-family="Consolas,monospace" font-size="10" letter-spacing="2" fill="#8b8474">路引 · 凭证</text>
+            <rect x="286" y="222" width="180" height="66" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+            <text x="376" y="248" text-anchor="middle" font-family="Songti SC,STSong,SimSun,serif" font-size="20" fill="#221f19">钥</text>
+            <text x="376" y="270" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">可给 · 可收 · 可换</text>
+            <!-- 箭头 -->
+            <line x1="218" y1="111" x2="286" y2="111" stroke="#8b8474" stroke-width="1"/>
+            <path d="M286 111 L278 107 L278 115 Z" fill="#8b8474"/>
+            <text x="252" y="102" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">附着</text>
+            <line x1="466" y1="100" x2="534" y2="100" stroke="#8b8474" stroke-width="1"/>
+            <path d="M534 100 L526 96 L526 104 Z" fill="#8b8474"/>
+            <text x="500" y="91" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#8b8474">派生</text>
+            <line x1="376" y1="144" x2="376" y2="222" stroke="#8b8474" stroke-width="1"/>
+            <path d="M376 222 L372 214 L380 214 Z" fill="#8b8474"/>
+            <text x="394" y="190" font-family="Consolas,monospace" font-size="9" fill="#8b8474">签发 / 收回</text>
+          </svg>
+          <figcaption>名附在号上；印由号派生；钥由号签发，可收回。藏书票是身份的家，路引是封底内袋里的凭证。</figcaption>
+        </figure>
+      </section>
+
+      <section id="s06">
+        <div class="runhead"><span>如是 · 一本书</span><span>06 · 路引</span></div>
+        <div class="sec-head"><div class="sec-no">06</div><h2>API key 不是密码，是一张路引</h2></div>
+        <p class="lede">你说「我还不太明白这个概念」，那就用最直白的话讲：API key 是一把钥匙，不是你的名字。名字是你；钥匙是「允许你走这条街」的凭证。可以补发，可以收回；收回不等于你不再是如是的人。</p>
+        <h3>技术上它是什么</h3>
+        <p>一串高熵随机字符（例如 <span class="tag">rk_...</span>）。服务端只存它的哈希，不存明文；每次请求带上它；它有 scope（能读还是能写、限哪座城、限多久）、expiry（什么时候过期）、revocable（能不能收回）。它不能写在 URL 里，不能进日志，不能截图发人；丢了就换一把，旧的作废。</p>
+        <h3>为什么不能用「号」当钥匙</h3>
+        <p>号是公开的、永久的、写在书脊上的；钥匙是保密的、临时的、可收回的。把两者混在一起，就等于把身份证当门钥匙——丢了补不了，给了收不回。</p>
+        <h3>怎么给</h3>
+        <p>沿用 7-01 的「公开坐标权」：一个人在如是里经营、留下痕迹，得到其他居民的肯定，才有资格发布真实世界坐标。路引就是这条权利的技术形态：达到门槛 → 交换中心签发 → 一张「路引」卡片出现在封底内袋 → key 只显示一次，存进系统钥匙串 → 以后只显示掩码。</p>
+        <h3>怎么收</h3>
+        <p>交换中心一键注销；立即生效；身份不受影响；封底卡片盖一枚「已注销」的印。审计日志留痕：谁、什么时候、为什么。可以申诉，但不能悄悄复活——收回是收回，不是删除。</p>
+        <h3>开什么</h3>
+        <p>只开「封底内袋」：看真实坐标、发真实坐标、与真实的人联系、参加线下、给第三方客户端开一个受限接口。scope 分层：只读／可写／限城／限时。不是一张万能通行证。</p>
+        <h3>将来</h3>
+        <p>同一套钥匙机制可以给 AI 代理（只读信箱）、编辑（发刊）、邮差（投递）、外部客户端（只读取自己的书页）。<strong>身份签名，钥匙授权</strong>——这是碳硅共处最基本的秩序。</p>
+        <div class="canon">钥匙可给可收，身份不可删改。<small>路引 · 一句话</small></div>
+        <p class="note">安全红线（写进工程纪律）：明文 key 不进聊天、不进文档、不进日志；不共享、不截图、不写进 URL；每台设备一把；遗失即轮换；服务端只存哈希；所有签发与注销都留审计。</p>
+      </section>
+
+      <section id="s07">
+        <div class="runhead"><span>如是 · 一本书</span><span>07 · 舒服与通用</span></div>
+        <div class="sec-head"><div class="sec-no">07</div><h2>借 iOS 的，不借的</h2></div>
+        <table>
+          <thead><tr><th>借</th><th>为什么</th></tr></thead>
+          <tbody>
+            <tr><td>大标题 + 内容</td><td>一眼知道自己在哪；书页的「章名」就是大标题。</td></tr>
+            <tr><td>Sheet（底部浮层）</td><td>写信、选物、看回执——不离开当前页，符合手机肌肉记忆。</td></tr>
+            <tr><td>左缘右滑返回</td><td>不需要教；书的「合上」也是返回。</td></tr>
+            <tr><td>安全区 / 44pt / 键盘避让</td><td>单手、真实手机、真实输入法。</td></tr>
+            <tr><td>动态字号 / 减少动态 / VoiceOver</td><td>书要让人读得下去，不只是让眼睛好的人读。</td></tr>
+            <tr><td>触感与分享</td><td>轻轻一下、把一页分享出去；克制使用。</td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead><tr><th>不借</th><th>为什么</th></tr></thead>
+          <tbody>
+            <tr><td>Tab bar / 底部导航</td><td>如是没有「五个功能」，只有一本书；底栏会把书切成 App。</td></tr>
+            <tr><td>无限 feed / 下拉刷新</td><td>书有页数、有读完的时候；feed 是反书的。</td></tr>
+            <tr><td>红点 / 推送 / 倒计时</td><td>烟火气红线：系统只呈现，不催促。</td></tr>
+            <tr><td>游戏化成就 / 等级</td><td>筛选器不是游戏；留下的痕迹比徽章重要。</td></tr>
+            <tr><td>把 3D 旋转当主导航</td><td>新颖但不通用；手机上转一个立方体，不如翻一页。</td></tr>
+            <tr><td>过度拟物（纸声、卷曲、皮面）</td><td>像书就够了，不必假装是纸；克制是舒服的一部分。</td></tr>
+          </tbody>
+        </table>
+        <p><strong>通用性的底线：</strong>手机能读、平板能读、桌面能读；没有摄像头/陀螺仪/特定硬件也能用；不装 App 也能先读（PWA）；装了 App 更顺（壳）。不开创，不颠覆；把书读舒服，就是如是的本事。</p>
+      </section>
+
+      <section id="s08">
+        <div class="runhead"><span>如是 · 一本书</span><span>08 · 整理顺序</span></div>
+        <div class="sec-head"><div class="sec-no">08</div><h2>这两天，先把书理顺，再让它生下来</h2></div>
+        <p class="lede">不急着写代码。先把「书是什么、书里有谁、书怎么读」三件事定死；定死之后，出生件会小得惊人。</p>
+        <table>
+          <thead><tr><th>时间</th><th>做什么</th><th>产出</th></tr></thead>
+          <tbody>
+            <tr><td>今天</td><td>形态定本（本文）＋身份四件套＋路引</td><td>你逐条确认；不对的改，改完存档</td></tr>
+            <tr><td>明天上午</td><td>信息架构：六卷目录、每卷第一页/最后一页、页数与厚度、页面清单</td><td>《书的目录与页面清单》</td></tr>
+            <tr><td>明天下午</td><td>出生件：最小可读的一本书；迁移清单；第一刀切哪一卷</td><td>《出生件定义》＋《迁移计划》</td></tr>
+            <tr><td>之后</td><td>书壳 → 第一卷 → 真机 → 逐卷迁入</td><td>可读的第一本书</td></tr>
+          </tbody>
+        </table>
+        <h3>保留 / 降级 / 新建 / 退役</h3>
+        <table>
+          <thead><tr><th>处置</th><th>内容</th></tr></thead>
+          <tbody>
+            <tr><td>保留</td><td>六面内容与文案、邮路、信件与回执、物候架、天气与光、九色、测试纪律、现有的全部设计档</td></tr>
+            <tr><td>降级</td><td>六面体 → 合上的书／封面视图；方位定本 → 合上时的摆法；3D 连续动画 → 封面插画与转场</td></tr>
+            <tr><td>新建</td><td>书壳（page engine）、藏书票、目录、书签、六卷容器、路引、身份表</td></tr>
+            <tr><td>退役</td><td>旋转进面作为主导航；底栏与悬浮按钮；无限滚动；红点与推送</td></tr>
+            <tr><td>迁移</td><td>box.html 留作 cover/attic；面模块 → 卷模块；canvas 贴面 → DOM 页 + canvas 插画</td></tr>
+          </tbody>
+        </table>
+        <p class="note">出生件的初步想法（明天细化）：封面 ＋ 藏书票 ＋ 目录 ＋ 卷一契约壁 ＋ 卷二灯语壁 ＋ 卷三物候架 ＋ 卷四/五/六 占位。先让「一本书」能翻开、能读、能写、能夹东西；不追求六卷同时丰满。</p>
+        <p class="note">昨天出的《物候架·檐下》论述不作废：寄存的逻辑（挂上／等／被取走／回执）保留；1:1 面版式改为书页版式（夹页）。六面 6/6 与 12 帧颜色回归属于盒子时代——书壳另立检查单（页面可读、翻页 60fps、四比例、刷新持久、身份与钥匙、零报错）；旧检查单留作封面视图的回归。</p>
+      </section>
+
+      <section id="s09">
+        <div class="runhead"><span>如是 · 一本书</span><span>09 · 五问</span></div>
+        <div class="sec-head"><div class="sec-no">09</div><h2>五问，等你拍板</h2></div>
+        <div class="decisions">
+          <div class="decision"><div class="n">01</div><div><div class="q">书的主形态：合上是盒子，打开是页；六面内容进书，成为六卷；六面体不再承担主导航。</div><div class="rec">我的建议：是。盒子保留为封面／书盒的可选陈设，不再当导航。</div></div></div>
+          <div class="decision"><div class="n">02</div><div><div class="q">六卷映射：封面＝契约壁／内页＝灯语壁／夹页＝物候架／折页＝萤火巷／书脊＝时间海／封底＝预留。</div><div class="rec">我的建议：按此落。哪一卷的比喻不对，指出来我换。</div></div></div>
+          <div class="decision"><div class="n">03</div><div><div class="q">六面体的命运：降为封面／书盒的可选动效，还是完全退役？</div><div class="rec">我的建议：降为封面。保留「摆着看」，但不让它挡住「读下去」。</div></div></div>
+          <div class="decision"><div class="n">04</div><div><div class="q">身份四件套：名可改、印不可改、号不可删、钥可发可收；碳基／硅基／NPC／世界同一张表。</div><div class="rec">我的建议：是。号是身份证，钥是路引；两者永远分开。</div></div></div>
+          <div class="decision"><div class="n">05</div><div><div class="q">路引：API key＝钥匙不是身份；只给通过公开坐标权门槛的人；只开真实街道；可收回、可审计。</div><div class="rec">我的建议：是。先做本地模拟与卡片形态，服务端等公司线再上。</div></div></div>
+        </div>
+      </section>
+
+      <section id="s10">
+        <div class="runhead"><span>如是 · 一本书</span><span>10 · 索引</span></div>
+        <div class="sec-head"><div class="sec-no">10</div><h2>一句话索引</h2></div>
+        <ul class="endlines">
+          <li>如是是一本书；合上是盒子，打开是人间。</li>
+          <li>六卷：封面、内页、夹页、折页、书脊、封底。</li>
+          <li>名可改，印不可改，号不可删，钥可给可收。</li>
+          <li>身份签名，钥匙授权。</li>
+          <li>不华丽，舒服；不开创，通用；借 iOS，做自己。</li>
+        </ul>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-22 · 一本书（形态定本与身份四件套·讨论稿）</b><br>
+    状态：讨论稿 · 代码未动 · 待确认　｜　依据：Casey 2026-10-22 口述、docs/册/六面-一句话（在建）.md、如是-邮政模型-全app统一通信-2026-10-20.md、GDD-05 身份条款、公开坐标权（7-01）、施工宪法（9-28）<br>
+    下一步：五问确认 → 信息架构与页面清单 → 出生件定义 → 迁移计划 → 书壳落码。
+  </footer>
+
+</div>
+</body>
+</html>

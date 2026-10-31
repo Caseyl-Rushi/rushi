@@ -1,0 +1,386 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>版式与颜色基准 — φ 与国色（2026-10-23）</title>
+<style>
+  :root{
+    --paper:#f6f2e7;
+    --paper-deep:#e8e2d2;
+    --ink:#221f19;
+    --ink-2:#575246;
+    --ink-3:#8b8474;
+    --rule:rgba(34,31,25,.14);
+    --rule-strong:rgba(34,31,25,.32);
+    --seal:#9a3a2b;
+    --serif:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    --mono:"Consolas","SFMono-Regular","Menlo",monospace;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--paper-deep)}
+  body{margin:0;background:var(--paper-deep);color:var(--ink);font-family:var(--serif);font-size:15.5px;line-height:1.88;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  .page{position:relative;max-width:1200px;margin:0 auto;background:var(--paper);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+  .cover{position:relative;padding:62px 64px 42px 86px;border-bottom:1px solid var(--rule-strong)}
+  .spine{position:absolute;left:24px;top:0;bottom:0;width:30px;border-right:1px solid var(--rule);display:flex;align-items:center;justify-content:center}
+  .spine span{writing-mode:vertical-rl;font-family:var(--mono);font-size:9.5px;letter-spacing:.32em;color:var(--ink-3);white-space:nowrap}
+  .cover-top{display:flex;justify-content:space-between;gap:20px;font-family:var(--mono);font-size:10px;letter-spacing:.13em;color:var(--ink-3)}
+  .cover-main{display:grid;grid-template-columns:56px 1fr;gap:22px;align-items:start;margin-top:42px}
+  .seal{width:56px;height:56px;background:var(--seal);color:var(--paper);font-family:var(--serif);font-size:30px;line-height:56px;text-align:center}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;color:var(--ink-3);margin-bottom:10px}
+  h1{margin:0;font-size:54px;line-height:1.1;font-weight:600;letter-spacing:-.025em}
+  .cover-sub{margin:14px 0 0;font-size:19px;line-height:1.7;color:var(--ink-2)}
+  .cover-lede{margin:30px 0 0;max-width:64ch;font-size:16.5px;line-height:1.9;color:var(--ink-2)}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);margin-top:34px;border-top:1px solid var(--rule-strong)}
+  .meta div{padding:12px 16px 0 0;border-right:1px solid var(--rule)}
+  .meta div:last-child{border-right:none;padding-right:0}
+  .meta dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;color:var(--ink-3);margin-bottom:4px}
+  .meta dd{margin:0;font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  .shell{display:grid;grid-template-columns:188px minmax(0,1fr);padding:40px 64px 70px 64px}
+  .toc{position:sticky;top:22px;align-self:start;padding-right:28px;font-family:var(--mono);font-size:10.5px;line-height:2.05;color:var(--ink-3)}
+  .toc-title{font-size:9.5px;letter-spacing:.16em;padding-bottom:8px;border-bottom:1px solid var(--rule-strong);margin-bottom:10px}
+  .toc a{display:block;text-decoration:none;padding:1px 0}
+  .toc a:hover{color:var(--ink)}
+  .toc a span{display:inline-block;width:25px;color:var(--ink-3)}
+  main{max-width:780px;border-left:1px solid var(--rule);padding-left:42px}
+  section{margin:0 0 56px;scroll-margin-top:20px}
+  .runhead{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:6px;margin-bottom:15px;font-family:var(--mono);font-size:9.5px;letter-spacing:.11em;color:var(--ink-3)}
+  .sec-head{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+  .sec-no{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);white-space:nowrap}
+  h2{margin:0;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+  h3{margin:28px 0 8px;font-size:16.5px;line-height:1.5;font-weight:600}
+  p{margin:0 0 14px}
+  .lede{font-size:16.5px;line-height:1.95;color:var(--ink-2);max-width:63ch}
+  strong{font-weight:600}
+  .canon{margin:22px 0 20px;padding:2px 0 2px 20px;border-left:1px solid var(--rule-strong);font-size:19px;line-height:1.8}
+  .canon small{display:block;margin-top:6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+  table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:13.2px;line-height:1.7}
+  th{font-family:var(--mono);font-size:9.8px;letter-spacing:.09em;font-weight:400;color:var(--ink-3);text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule-strong)}
+  td{padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+  th:last-child,td:last-child{padding-right:0}
+  td:first-child{color:var(--ink);font-weight:600}
+  td.num{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap;font-weight:400}
+  ul.plain{margin:10px 0 18px;padding:0;list-style:none}
+  ul.plain li{position:relative;padding:7px 0 7px 18px;border-bottom:1px solid var(--rule)}
+  ul.plain li::before{content:"";position:absolute;left:0;top:18px;width:6px;height:1px;background:var(--ink-3)}
+  ul.plain li b{font-weight:600}
+  .note{font-size:12.5px;line-height:1.8;color:var(--ink-3);border-top:1px solid var(--rule);padding-top:10px;margin-top:16px}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-3)}
+  figure{margin:24px 0 26px}
+  figure svg{display:block;width:100%;height:auto}
+  figcaption{margin-top:9px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-3);line-height:1.75}
+  .sw{display:inline-block;width:18px;height:18px;border:1px solid rgba(34,31,25,.22);vertical-align:-4px;margin-right:8px}
+  .sw-haiqing{background:#043948}.sw-canglan{background:#13475D}.sw-yuebai{background:#C9D7E3}
+  .sw-zhu{background:#E93D15}.sw-zhuseal{background:#9A3A2B}.sw-xuan{background:#12090E}
+  .sw-tenghuang{background:#F0BD12}.sw-zheshi{background:#C36042}.sw-tuohuang{background:#F7A12D}.sw-tuhuang{background:#D7A26D}.sw-zhehuang{background:#BB7B2F}.sw-canghuang{background:#A4612D}
+  .sw-tianqing{background:#91C6CA}.sw-dianlan{background:#131722}.sw-zitang{background:#5C4851}
+  .sw-ink{background:#2C2822}.sw-paper{background:#ECEAE2}
+  .decisions{margin:16px 0 0;border-top:1px solid var(--rule-strong)}
+  .decision{display:grid;grid-template-columns:34px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--rule)}
+  .decision .n{font-family:var(--mono);font-size:11px;color:var(--ink-3);padding-top:2px}
+  .decision .q{font-size:15.5px;line-height:1.75}
+  .decision .rec{margin-top:6px;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-3);line-height:1.8}
+  .colophon{border-top:1px solid var(--rule-strong);padding:20px 64px 32px 86px;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:var(--ink-3)}
+  .colophon b{color:var(--ink-2);font-weight:400}
+  @media (max-width:980px){
+    .cover{padding:42px 24px 30px 50px}
+    .spine{display:none}
+    h1{font-size:38px}
+    .cover-main{grid-template-columns:42px 1fr;gap:14px;margin-top:28px}
+    .seal{width:42px;height:42px;line-height:42px;font-size:23px}
+    .meta{grid-template-columns:1fr 1fr}
+    .meta div{padding:10px 12px 10px 0;border-right:none;border-bottom:1px solid var(--rule)}
+    .shell{grid-template-columns:1fr;padding:26px 24px 48px 36px}
+    .toc{display:none}
+    main{max-width:none;border-left:none;padding-left:0}
+    h2{font-size:21px}
+    .colophon{padding:18px 24px 26px 36px}
+    table{font-size:12.3px}
+    th,td{padding-right:8px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="spine"><span>如是 · 版式与颜色 · 2026</span></div>
+
+  <header class="cover">
+    <div class="cover-top">
+      <span>如是 · 施工规范 01</span>
+      <span>2026-10-23 · φ 与国色</span>
+    </div>
+    <div class="cover-main">
+      <div class="seal" aria-hidden="true">尺</div>
+      <div>
+        <div class="kicker">先立规矩，再动面</div>
+        <h1>版式与颜色基准</h1>
+        <p class="cover-sub">φ 管构图，国色管颜色；自然管其余。</p>
+      </div>
+    </div>
+    <p class="cover-lede">这份规范只做两件事：把所有面的核心构图收进黄金比例，把所有颜色收进国色变量。它不改变六面体，也不改任何面的内容；它定的是「怎么摆、怎么取色」，给后面的每一次落码同一把尺。</p>
+    <dl class="meta">
+      <div><dt>依据</dt><dd>Casey 10-23<br>《脑子里的如是》</dd></div>
+      <div><dt>上位</dt><dd>03 规则 21<br>国色／五音／尺规 φ</dd></div>
+      <div><dt>状态</dt><dd>规范 · 底座已落<br>面待归化</dd></div>
+      <div><dt>用语</dt><dd>φ＝1.618<br>1024 为内部画布</dd></div>
+    </dl>
+  </header>
+
+  <div class="shell">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-title">目 录</div>
+      <a href="#s00"><span>00</span>一句话</a>
+      <a href="#s01"><span>01</span>φ 网格</a>
+      <a href="#s02"><span>02</span>面内构图</a>
+      <a href="#s03"><span>03</span>跨屏幕</a>
+      <a href="#s04"><span>04</span>国色 token</a>
+      <a href="#s05"><span>05</span>用色规则</a>
+      <a href="#s06"><span>06</span>代码与迁移</a>
+      <a href="#s07"><span>07</span>验收</a>
+      <a href="#s08"><span>08</span>待确认</a>
+      <a href="#s09"><span>09</span>一页卡</a>
+    </nav>
+
+    <main>
+
+      <section id="s00">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>00 · 一句话</span></div>
+        <div class="sec-head"><div class="sec-no">00</div><h2>一句话：φ 管构图，国色管颜色</h2></div>
+        <div class="canon">核心元素的坐标依 φ；颜色只从国色取；其余交给自然。<small>本规范 · 一句话</small></div>
+        <p>两条硬规矩，一条软判断：</p>
+        <ul class="plain">
+          <li><b>硬：φ</b>　面内主块、留白、视觉重心，全部落在黄金比例线上；无论屏幕多长多宽，构图永远居中、永远和谐。</li>
+          <li><b>硬：国色</b>　灯光、文字、背景、材质，只从国色 token 取；只能做透明度或明度混合，不引入新色相。</li>
+          <li><b>软：可读</b>　正文行长、按钮尺寸、输入框高度以可读／可点为先，不为凑 φ 把字挤成一条缝。</li>
+        </ul>
+      </section>
+
+      <section id="s01">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>01 · φ 网格</span></div>
+        <div class="sec-head"><div class="sec-no">01</div><h2>φ 网格：五条线，三个框</h2></div>
+        <p class="lede">内部画布仍是 1024×1024（面的纸）。φ 网格不替代纸，它是在纸上定五条竖线、五条横线、三个同心框。所有面的主块都从这三框里选一个。</p>
+        <figure>
+          <svg viewBox="0 0 900 760" role="img" aria-label="1024 方画布上的黄金比例网格：五条竖线、五条横线，主区 0.618、聚焦 0.382、独点 0.236 三个同心框">
+            <rect x="0" y="0" width="900" height="760" fill="#f6f2e7"/>
+            <!-- 方纸 -->
+            <rect x="60" y="60" width="600" height="600" fill="#f8f3e6" stroke="#b9b0a0" stroke-width="1"/>
+            <!-- 五条竖线 -->
+            <g stroke="#c9c0ad" stroke-width="1">
+              <line x1="201.7" y1="60" x2="201.7" y2="660"/>
+              <line x1="289.2" y1="60" x2="289.2" y2="660"/>
+              <line x1="360.0" y1="60" x2="360.0" y2="660"/>
+              <line x1="430.8" y1="60" x2="430.8" y2="660"/>
+              <line x1="518.3" y1="60" x2="518.3" y2="660"/>
+            </g>
+            <!-- 五条横线 -->
+            <g stroke="#c9c0ad" stroke-width="1">
+              <line x1="60" y1="201.7" x2="660" y2="201.7"/>
+              <line x1="60" y1="289.2" x2="660" y2="289.2"/>
+              <line x1="60" y1="360.0" x2="660" y2="360.0"/>
+              <line x1="60" y1="430.8" x2="660" y2="430.8"/>
+              <line x1="60" y1="518.3" x2="660" y2="518.3"/>
+            </g>
+            <!-- 中心轴（一处朱红） -->
+            <line x1="360" y1="60" x2="360" y2="660" stroke="#9a3a2b" stroke-width="1"/>
+            <line x1="60" y1="360" x2="660" y2="360" stroke="#9a3a2b" stroke-width="1"/>
+            <!-- 主区 0.618 -->
+            <rect x="174.6" y="174.6" width="370.8" height="370.8" fill="none" stroke="#6b6152" stroke-width="1.4"/>
+            <!-- 聚焦 0.382 -->
+            <rect x="245.4" y="245.4" width="229.2" height="229.2" fill="none" stroke="#8b8474" stroke-width="1.2" stroke-dasharray="5 5"/>
+            <!-- 独点 0.236 -->
+            <rect x="289.2" y="289.2" width="141.6" height="141.6" fill="none" stroke="#b9b0a0" stroke-width="1" stroke-dasharray="2 5"/>
+            <!-- 标签 -->
+            <g font-family="Consolas,monospace" font-size="9" fill="#8b8474" text-anchor="middle">
+              <text x="201.7" y="46">0.236</text>
+              <text x="289.2" y="46">0.382</text>
+              <text x="360" y="46" fill="#9a3a2b">0.500</text>
+              <text x="430.8" y="46">0.618</text>
+              <text x="518.3" y="46">0.764</text>
+              <text x="201.7" y="680">0.236</text>
+              <text x="289.2" y="680">0.382</text>
+              <text x="360" y="680" fill="#9a3a2b">0.500</text>
+              <text x="430.8" y="680">0.618</text>
+              <text x="518.3" y="680">0.764</text>
+            </g>
+            <!-- 右侧说明 -->
+            <g font-family="Consolas,monospace" font-size="10" fill="#575246">
+              <text x="700" y="120" font-size="11" fill="#8b8474" letter-spacing="1">φ = 1.618</text>
+              <text x="700" y="164">主区 0.618</text>
+              <text x="700" y="182" fill="#8b8474">370.8 × 370.8</text>
+              <text x="700" y="226">聚焦 0.382</text>
+              <text x="700" y="244" fill="#8b8474">229.2 × 229.2</text>
+              <text x="700" y="288">独点 0.236</text>
+              <text x="700" y="306" fill="#8b8474">141.6 × 141.6</text>
+              <text x="700" y="380" font-size="10" fill="#a49a86">纸 1024 × 1024</text>
+              <text x="700" y="398" font-size="10" fill="#a49a86">红轴 = 中心 0.5</text>
+            </g>
+          </svg>
+          <figcaption>φ 网格（示意按 600 缩放，实际按 1024 计算）。五个比例：0.236／0.382／0.5／0.618／0.764；三框：主区 0.618、聚焦 0.382、独点 0.236。</figcaption>
+        </figure>
+        <h3>数值</h3>
+        <table>
+          <thead><tr><th>项</th><th>比例</th><th>1024 画布</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td>主区</td><td class="num">0.618</td><td class="num">632.9 × 632.9</td><td>一面之主块；文字流／主图／主架</td></tr>
+            <tr><td>聚焦</td><td class="num">0.382</td><td class="num">391.1 × 391.1</td><td>一句话、一个物、一处光</td></tr>
+            <tr><td>独点</td><td class="num">0.236</td><td class="num">241.7 × 241.7</td><td>单字、单点、单枚印</td></tr>
+            <tr><td>五线</td><td class="num">0.236／0.382／0.5／0.618／0.764</td><td class="num">241.7／391.1／512／632.9／782.3</td><td>主块的边、重心、留白</td></tr>
+            <tr><td>字号</td><td class="num">×φ</td><td class="num">11／18／29／47／75</td><td>caption／body／subtitle／title／display</td></tr>
+            <tr><td>间距</td><td class="num">Fibonacci</td><td class="num">8／13／21／34／55／89／144</td><td>行距、块距、边距</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s02">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>02 · 面内构图</span></div>
+        <div class="sec-head"><div class="sec-no">02</div><h2>六面怎么用这三个框</h2></div>
+        <table>
+          <thead><tr><th>面</th><th>主块</th><th>构图读法</th></tr></thead>
+          <tbody>
+            <tr><td>面一 永恒·契约壁</td><td>满纸光场；主区为“找到的字”聚落</td><td>光可越界（它是墙）；字群的视觉重心落在主区中心；全亮时收在聚焦框。</td></tr>
+            <tr><td>面二 交互·灯语墙</td><td>主区</td><td>信流与落笔位居中；天头留白不塞东西；写态纸（DOM）覆盖时，纸的内容按 φ 排，纸宽按可读性放宽。</td></tr>
+            <tr><td>面三 私域·物候架</td><td>主区</td><td>架体占主区；六件物的<strong>组</strong>落在 0.236–0.764 之间，组内等距（不是每件都踩线）；空的钩也是构图的一部分。</td></tr>
+            <tr><td>面四 混生·萤火巷</td><td>横向 0.618 × 0.382 的金框</td><td>长街在横金框里滚动；上下留白给天与地；人／AI 的字落在框内，不塞满。</td></tr>
+            <tr><td>面五 全览·时间海</td><td>满纸星场；聚焦框为当前星图</td><td>星可越界；当前的记忆／未来场景收在聚焦框；不做时间线。</td></tr>
+            <tr><td>面六 现实·底面</td><td>主区</td><td>索引网格在主区；行距用 Fibonacci；每条索引一行，不堆卡片；留白就是“可呼吸”。</td></tr>
+          </tbody>
+        </table>
+        <p class="note">六件物的组：以 0.236 与 0.764 为左右界，六件等距；组的中线仍是 0.5。这样既有 φ 的边界，又不逼每件物去踩线——「组守 φ，件等距」。</p>
+      </section>
+
+      <section id="s03">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>03 · 跨屏幕</span></div>
+        <div class="sec-head"><div class="sec-no">03</div><h2>屏幕再长再宽，构图仍居中</h2></div>
+        <ul class="plain">
+          <li><b>面的纸</b>　始终是 1024×1024 的方纸；3D 投影把它贴到屏幕上。φ 网格在纸坐标里，投影后自然保持比例。</li>
+          <li><b>短边定尺</b>　取屏幕短边 S；主块 = 0.618S，聚焦 = 0.382S，独点 = 0.236S；永远以面心为中心。</li>
+          <li><b>超宽／超高</b>　多出来的空间是留白，不是拉伸；背景可以越界（天、海、星），核心内容不越界。</li>
+          <li><b>DOM 层</b>　写入纸、回执卡、底部 sheet：外框按可用性（max 92vw／72vh），内里的标题、正文、间距按 φ 与 Fibonacci；<strong>不为凑 φ 牺牲可读性</strong>。</li>
+          <li><b>正文行长</b>　手机 18–24 个中文字／行，平板 28–34，桌面 32–38；这是可读性红线，优先于 φ。</li>
+        </ul>
+        <p class="note">一句话：<strong>φ 管构图，不管字行。</strong> 把字挤成 12 字／行不叫和谐，叫难受。</p>
+      </section>
+
+      <section id="s04">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>04 · 国色 token</span></div>
+        <div class="sec-head"><div class="sec-no">04</div><h2>国色 token：一张表取完所有颜色</h2></div>
+        <p class="lede">色名是法，hex 是尺。全部从《国色300色》取；九色只是角色锚名，不是第二套色源。</p>
+        <table>
+          <thead><tr><th>token</th><th>色名</th><th>值</th><th>来源</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td>haiqing</td><td><span class="sw sw-haiqing"></span>海青</td><td class="num">#043948</td><td>国色300</td><td>深海底／夜底</td></tr>
+            <tr><td>canglan</td><td><span class="sw sw-canglan"></span>苍蓝</td><td class="num">#13475D</td><td>国色300</td><td>海身／夜色</td></tr>
+            <tr><td>yuebai</td><td><span class="sw sw-yuebai"></span>月白</td><td class="num">#C9D7E3</td><td>国色300</td><td>纸光／微光／月光</td></tr>
+            <tr><td>zhu</td><td><span class="sw sw-zhu"></span>朱红</td><td class="num">#E93D15</td><td>国色300</td><td>心跳；一屏最多一处</td></tr>
+            <tr><td>zhu-seal</td><td><span class="sw sw-zhuseal"></span>朱印</td><td class="num">#9A3A2B</td><td>派生（朱红＋靛青/玄）</td><td>印章专用；不与朱红同屏争</td></tr>
+            <tr><td>xuan</td><td><span class="sw sw-xuan"></span>玄色</td><td class="num">#12090E</td><td>国色300</td><td>最深墨／夜底</td></tr>
+            <tr><td>tenghuang</td><td><span class="sw sw-tenghuang"></span>藤黄</td><td class="num">#F0BD12</td><td>国色300</td><td>暖光／灯芯（少用）</td></tr>
+            <tr><td>zheshi</td><td><span class="sw sw-zheshi"></span>赭石</td><td class="num">#C36042</td><td>国色300</td><td>木／土／家具</td></tr>
+            <tr><td>tuhuang</td><td><span class="sw sw-tuhuang"></span>土黄</td><td class="num">#D7A26D<br><span class="tag">030-66-22 · p3</span></td><td>国色300</td><td>土／地身</td></tr>
+            <tr><td>zhehuang</td><td><span class="sw sw-zhehuang"></span>赭黄</td><td class="num">#BB7B2F<br><span class="tag">031-51-22 · p3</span></td><td>国色300</td><td>土黄深一档</td></tr>
+            <tr><td>canghuang</td><td><span class="sw sw-canghuang"></span>苍黄</td><td class="num">#A4612D<br><span class="tag">030-44-24 · p3</span></td><td>国色300</td><td>土黄再深一档</td></tr>
+            <tr><td>tuohuang</td><td><span class="sw sw-tuohuang"></span>柘黄（拓黄锚）</td><td class="num">#F7A12D<br><span class="tag">033-70-36 · p3</span></td><td>国色300</td><td>灯光暖色／名牌</td></tr>
+            <tr><td>tianqing</td><td><span class="sw sw-tianqing"></span>雨过天青（天青锚）</td><td class="num">#91C6CA<br><span class="tag">090-73-14 · p2</span></td><td>国色300</td><td>天／水／晨光</td></tr>
+            <tr><td>dianlan</td><td><span class="sw sw-dianlan"></span>靛青（靛蓝锚）</td><td class="num">#131722<br><span class="tag">128-21-05 · p2</span></td><td>国色300</td><td>夜空／深水／远山</td></tr>
+            <tr><td>zitang</td><td><span class="sw sw-zitang"></span>檀紫（紫棠锚）</td><td class="num">#5C4851<br><span class="tag">156-30-08 · p6</span></td><td>国色300</td><td>暮色／墙基</td></tr>
+            <tr><td>ink</td><td><span class="sw sw-ink"></span>玄墨</td><td class="num">#2C2822</td><td>派生（玄＋赭微混）</td><td>正文墨；不是纯黑</td></tr>
+            <tr><td>paper</td><td><span class="sw sw-paper"></span>纸</td><td class="num">#ECEAE2</td><td>派生（月白＋柘黄/赭石微混）</td><td>面的纸；不是纯白</td></tr>
+          </tbody>
+        </table>
+        <p class="note">九色锚与国色300 的映射：拓黄→柘黄、天青→雨过天青、靛蓝→靛青、紫棠→檀紫（最接近）；其余同名。每个锚名都能追到色名 / hex / COLORO / 页码——完整色号见《国色300-用色定本-2026-10-23.md》。<strong>国色300 是唯一色源；九色只是角色锚名。</strong></p>
+      </section>
+
+      <section id="s05">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>05 · 用色规则</span></div>
+        <div class="sec-head"><div class="sec-no">05</div><h2>七条用色纪律</h2></div>
+        <ul class="plain">
+          <li><b>1. 只用 token</b>　面模块里不出现裸 hex；所有颜色从 <span class="tag">palette</span> 取。</li>
+          <li><b>2. 只做透明度／明度</b>　同一色相内做 alpha、亮暗；不调出新色相。渐变只允许在两个 token 之间。</li>
+          <li><b>3. 朱红一屏一处</b>　印、心跳、最重要的那一下；其余强调用拓黄／藤黄或月白。</li>
+          <li><b>4. 底色不纯黑／纯白</b>　纸用月白＋藤黄微混；夜用玄／海青，不用 #000。</li>
+          <li><b>5. 对比度</b>　正文对纸 ≥4.5:1；大字 ≥3:1；夜里字光不被夜幕压。</li>
+          <li><b>6. 一屏一个主光</b>　同屏多光源时，亮度与面积分主次；最亮的那点只有一个。</li>
+          <li><b>7. 天气／季节只调光</b>　阴晴雨雪、四季节令，只改同一组 token 的明度／透明度；不新增色。</li>
+        </ul>
+      </section>
+
+      <section id="s06">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>06 · 代码与迁移</span></div>
+        <div class="sec-head"><div class="sec-no">06</div><h2>代码接口与迁移顺序</h2></div>
+        <h3>接口</h3>
+        <p>新增 <span class="tag">web/js/palette.js</span>（或 <span class="tag">theme.js</span>），只导出 token 与三个函数：</p>
+        <table>
+          <thead><tr><th>接口</th><th>签名</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td>C</td><td><span class="tag">{ haiqing:'#043948', … }</span></td><td>token 表；唯一颜色来源</td></tr>
+            <tr><td>rgba</td><td><span class="tag">rgba(token, a)</span></td><td>同色透明</td></tr>
+            <tr><td>mix</td><td><span class="tag">mix(tokenA, tokenB, t)</span></td><td>两 token 间混合（t 0–1）</td></tr>
+            <tr><td>light</td><td><span class="tag">light(token, k)</span></td><td>同色明度增减（k -1–1）</td></tr>
+          </tbody>
+        </table>
+        <h3>迁移顺序</h3>
+        <ul class="plain">
+          <li><b>第一步</b>　建 palette；把 1024 画布的面 0／1／2 的硬编码颜色换成 token；视觉回归 12 帧。</li>
+          <li><b>第二步</b>　面 3／4／5（含底面）归化；旧色名留 alias，避免一次改爆。</li>
+          <li><b>第三步</b>　加一条自检：面模块里出现裸 hex 即报错；朱红同屏计数 ≤1。</li>
+        </ul>
+        <p class="note">φ 与 palette 都是「静态底座」：不增加动画、不增加 rAF、不改面的内容；只在绘制前把坐标与颜色算对。</p>
+      </section>
+
+      <section id="s07">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>07 · 验收</span></div>
+        <div class="sec-head"><div class="sec-no">07</div><h2>验收：一把尺，一张色卡</h2></div>
+        <table>
+          <thead><tr><th>项</th><th>判据</th></tr></thead>
+          <tbody>
+            <tr><td>φ 居中</td><td>390×844／900×1600／1000×1000／1600×900 四比例：面心与主块中心重合，误差 ≤1px。</td></tr>
+            <tr><td>φ 边线</td><td>主块／聚焦／独点的边落在 0.618／0.382／0.236 线上，误差 ≤1px；核心元素不越 0.236–0.764（有意越界的背景除外）。</td></tr>
+            <tr><td>φ 字号</td><td>标题／正文／小字只用 11／18／29／47／75 五档；不出现第 6 档。</td></tr>
+            <tr><td>国色零裸 hex</td><td>面模块 grep 不到 <span class="tag">#RRGGBB</span>；颜色全走 palette。</td></tr>
+            <tr><td>朱红计数</td><td>任一屏内朱红可见点 ≤1（印／心跳）；超过即失败。</td></tr>
+            <tr><td>对比度</td><td>正文 ≥4.5:1；大字 ≥3:1；夜间字光 > 夜幕亮度。</td></tr>
+            <tr><td>回归</td><td>12 帧颜色回归逐像素一致；六面 6/6；零报错；60fps。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="s08">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>08 · 待确认</span></div>
+        <div class="sec-head"><div class="sec-no">08</div><h2>四问</h2></div>
+        <div class="decisions">
+          <div class="decision"><div class="n">01</div><div><div class="q">φ 只管构图／留白／主块；正文行长按可读性另算——同意吗？</div><div class="rec">我的建议：同意。手机上硬套 φ 会把正文挤成 12 字／行。</div></div></div>
+          <div class="decision"><div class="n">02</div><div><div class="q">字号五档 11／18／29／47／75——够用，还是改用更温和的 1.25 级？</div><div class="rec">我的建议：先用 φ 五档；如果真机觉得标题太大，再局部降一档，不改比例。</div></div></div>
+          <div class="decision"><div class="n">03</div><div><div class="q">六件物的「组守 φ、件等距」——同意吗？</div><div class="rec">我的建议：同意。每件都踩线反而僵，组的边界踩线就够了。</div></div></div>
+          <div class="decision"><div class="n">04</div><div><div class="q">九色锚→国色300 的映射（拓黄→柘黄、天青→雨过天青、靛蓝→靛青、紫棠→檀紫）是否认可？朱印 #9A3A2B 与纸 #ECEAE2 按《用色定本》归并——同意吗？</div><div class="rec">我的建议：同意。紫棠→檀紫是唯一判断点；你若有指定的另一个国色300条目，我换。</div></div></div>
+        </div>
+      </section>
+
+      <section id="s09">
+        <div class="runhead"><span>如是 · 版式与颜色</span><span>09 · 一页卡</span></div>
+        <div class="sec-head"><div class="sec-no">09</div><h2>一页卡：贴在手边</h2></div>
+        <table>
+          <thead><tr><th>项</th><th>记这一句</th></tr></thead>
+          <tbody>
+            <tr><td>φ</td><td>五线：0.236／0.382／0.5／0.618／0.764；三框：主区 0.618、聚焦 0.382、独点 0.236。</td></tr>
+            <tr><td>字</td><td>11／18／29／47／75；正文行长手机 18–24 字，平板 28–34，桌面 32–38。</td></tr>
+            <tr><td>距</td><td>8／13／21／34／55／89／144。</td></tr>
+            <tr><td>色</td><td>只用 token；只做 alpha／明度；朱红一屏一处；纸不是纯白，夜不是纯黑。</td></tr>
+            <tr><td>底</td><td>海青／苍蓝是底，月白是气，拓黄／藤黄是暖，朱红是心跳。</td></tr>
+            <tr><td>判</td><td>φ 管构图，字行以可读为先；色名是法，hex 是尺。</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <b>如是 · 2026-10-23 · 版式与颜色基准（φ 与国色）</b><br>
+    状态：规范 · 底座已落（palette.js／layout-phi.js）· 面待归化　｜　上位：03 规则承重 21（国色／五音／尺规 φ）　｜　依据：Casey《脑子里的如是》＋《国色300色》＋九色色卡（9-12）＋《10-23 校准报告》<br>
+    下一步：面 1 灯语墙归化 → 面 0 → 面 2 → 12 帧回归 → 六卷目录与页面清单 → 物候架私域版＋萤火巷檐下。
+  </footer>
+
+</div>
+</body>
+</html>
