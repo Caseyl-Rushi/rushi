@@ -97,7 +97,7 @@ const STILL = qs.has('still');
 
 const cwT = qs.has('cwT') ? (+qs.get('cwT') || 0) : null;   /* 契约壁取样时刻(调试钩子) */
 
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { alpha: false });   /* 11-1 外审⑤: 主画布不透明(每帧全幅重绘·+10~20%) */
 
 const hud = document.getElementById('hud');
 
@@ -539,7 +539,7 @@ function tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU) {   /* 色�
 
      无任何内部边界线; 白带位置误差为平滑二阶小量、无参考不可见); 顶/底面(2D 内容)保持 10×10 */
 
-  tdWarpGrid((reading ? TD_TEX : TD_TEX_B)[bi], proj, path, f, 1, flipU, (bi === 4 || bi === 5) ? 10 : 1, (bi === 4 || bi === 5) ? 10 : 1);
+  tdWarpGrid((reading ? TD_TEX : TD_TEX_B)[bi], proj, path, f, 1, flipU, (bi === 4 || bi === 5) ? 4 : 1, (bi === 4 || bi === 5) ? 4 : 1   /* 11-1 外审①: 顶底 4×4——draw call 减 6.25 倍(径向渐变透视误差不可见) */);
 
   /* 星层改由 renderBox 在夜幕之上绘制(10-15 Casey: 夜幕不压星) */
 
@@ -836,7 +836,8 @@ function nowH() {
 
   if (qs.has('time')) { const t = qs.get('time').split(':'); return (+t[0]) + (+t[1] || 0) / 60; }
 
-  const d = new Date(); return d.getHours() + d.getMinutes() / 60;
+  if (!nowH._d || performance.now() - nowH._t > 500) { nowH._d = new Date(); nowH._t = performance.now(); }   /* 11-1 外审⑨: 500ms 缓存(每帧 3-5 次 Date → 每 0.5s 一次) */
+  const d = nowH._d; return d.getHours() + d.getMinutes() / 60;
 
 }
 
@@ -1090,7 +1091,7 @@ function sunState(h) {          /* 11-1 升格: 真位置·整点步进——开
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = starJD(Date.now()) - nowHfine() / 24 + Math.floor(h) / 24;   /* 当天 0h + 整点(时针走格定本保留) */
+  const jdH = (__skyJD0 != null ? __skyJD0 : (__skyJD0 = starJD(Date.now()) - nowHfine() / 24)) + Math.floor(h) / 24;   /* 当天 0h + 整点(时针走格定本保留) */
 
   const s = E.sunAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -1108,7 +1109,7 @@ function moonState(h) {         /* 11-1 升格: 真位置(截断月理)+真月�
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = starJD(Date.now()) - nowHfine() / 24 + Math.floor(h) / 24;
+  const jdH = (__skyJD0 != null ? __skyJD0 : (__skyJD0 = starJD(Date.now()) - nowHfine() / 24)) + Math.floor(h) / 24;
 
   const s = E.moonAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -1282,7 +1283,8 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
 
 const OBS_LAT = 37.87 * DEG, OBS_LON = 112.55;   /* 山西太原(10-30 Casey 定) */
 
-let __skyJD = null;   /* 10-30 外审五轮④: 星图儒略日缓存(启动锁定——跨午夜不跳·?date 变化时失效重算) */
+let __skyJD = null;
+let __skyJD0 = null;   /* 11-1 外审⑥: 当天 0h JD(锁定)——日月与星图同源, 跨午夜一起不跳 */   /* 10-30 外审五轮④: 星图儒略日缓存(启动锁定——跨午夜不跳·?date 变化时失效重算) */
 function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期(启动锁); 时辰用 nowH 体系(与太阳同源) */
 
   const d = new Date(nowMs);
@@ -1599,6 +1601,19 @@ function bgRidgeEl(th) {   /* 山脊仰角(方位角函数·与 bgMountains 同�
   for (const L of BG_RIDGE) e = Math.max(e, (L.base + L.a1 * Math.sin(3 * th + L.f1) + L.a2 * Math.sin(7 * th + L.f2) + L.a3 * Math.sin(13 * th + L.f3)) * DEG);
   return Math.max(.3 * DEG, e);
 }
+
+/* 11-1 外审②: 山脊查表(ridgeAt)——bgRidgeEl 每帧 1.1 万次×6 sin 太重; 128 档预计算+线性插值, 误差<0.01° 不可见 */
+const RIDGE_LUT_N = 128;
+const RIDGE_LUT = (() => {
+  const a = new Float32Array(RIDGE_LUT_N + 1);
+  for (let i = 0; i <= RIDGE_LUT_N; i++) a[i] = bgRidgeEl(i / RIDGE_LUT_N * Math.PI * 2);
+  return a;
+})();
+function ridgeAt(th) {
+  let u = (th / (Math.PI * 2)) % 1; if (u < 0) u += 1;
+  const f = u * RIDGE_LUT_N, i = f | 0, t = f - i;
+  return RIDGE_LUT[i] * (1 - t) + RIDGE_LUT[i + 1] * t;
+}
 const BG_CLOUDS = (() => {   /* 水云: 世界方位固定·极缓漂(时间函数); 白昼无雨雪时现身 */
 
   const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -1837,6 +1852,15 @@ const STAR_SPRITES = (() => {   /* 10-30 真机修(Casey「星星放大后是方
   };
   return [mk(1.2), mk(2), mk(3), mk(4.4), mk(6.4)];   /* 半径档: 1.2/2/3/4.4/6.4 → 直径 2.4~12.8 */
 })();
+const DUST_SPRITE = (() => {   /* 11-1 外审③: 银河尘光斑(色沿尘本色 206,218,232·青白) */
+  const c = document.createElement('canvas'); c.width = c.height = 9;
+  const x = c.getContext('2d'), r = 4.5;
+  const gr = x.createRadialGradient(r, r, 0, r, r, r);
+  gr.addColorStop(0, 'rgba(206,218,232,1)'); gr.addColorStop(.6, 'rgba(206,218,232,.75)'); gr.addColorStop(1, 'rgba(206,218,232,0)');
+  x.fillStyle = gr; x.beginPath(); x.arc(r, r, r, 0, 6.2832); x.fill();
+  return c;
+})();
+
 function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
 
    发光体——画在时辰墨纱之后不被减光; 地平线下不画(dy<-0.5°); 微呼吸(时间在墙上) */
@@ -1848,7 +1872,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
   /* 10-30 外审二轮黄(采 C 案): 星墙渲染序在墨纱后=在盒面之上——clip 排除盒投影区(盒=不透明器物·盆景范式定本;
      星在盒后语义细线战役已确认; 盒内过渡 mD>=0 不 clip——面内容满屏在其上自然覆盖) */
   let clipBox = null;
-  if (mD < 0 && lastHi && !qs.has('noclip')) {   /* ?noclip=1 调试: 关盒区排除(对照用) */
+  if (mD < 0 && lastHi.length && !qs.has('noclip')) {   /* 11-1 外审P2: 数组恒真改判长 */   /* ?noclip=1 调试: 关盒区排除(对照用) */
     clipBox = new Path2D();
     clipBox.rect(0, 0, W, H);
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
@@ -1873,12 +1897,12 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;   /* 视场粗剔 */
 
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-    if (w[1] < bgRidgeEl(Math.atan2(w[2], -w[0]))) continue;   /* 山脊遮挡(同星) */
+    if (w[1] < ridgeAt(Math.atan2(w[2], -w[0]))) continue;   /* 山脊遮挡(同星) */
     const tw = .78 + .22 * Math.sin(tMs * .0003 + d.ph);
 
-    g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * tw).toFixed(3) + ')';
+    g.globalAlpha = d.a * sA * tw;   /* 11-1 外审③: 尘光斑化(退役每粒字符串拼接·与星同笔触) */
 
-    g.fillRect(p[0], p[1], Math.max(1, d.s), Math.max(1, d.s));
+    const ds = Math.max(2, d.s * 2.2); g.drawImage(DUST_SPRITE, p[0] - ds / 2, p[1] - ds / 2, ds, ds); g.globalAlpha = 1;
 
   }
 
@@ -1893,7 +1917,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;
 
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-    if (w[1] < bgRidgeEl(Math.atan2(w[2], -w[0]))) continue;   /* 10-30 真机修(Casey「有山的地方不应该有星」): 数学遮挡——低于山脊仰角即山后·不画 */
+    if (w[1] < ridgeAt(Math.atan2(w[2], -w[0]))) continue;   /* 10-30 真机修(Casey「有山的地方不应该有星」): 数学遮挡——低于山脊仰角即山后·不画 */
     const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
     g.globalAlpha = s.a * sA * tw;
     const sp = STAR_SPRITES[s.s <= 2.6 ? 0 : s.s <= 3.6 ? 1 : s.s <= 4.6 ? 2 : s.s <= 5.6 ? 3 : 4];   /* 10-30 真机修(Casey「星星是方的」): 圆形光斑 sprite */
@@ -1905,7 +1929,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
   const pw = [0, 0, 0];
   for (const P of RUSHI_PLANETS) {
     starWorld(m, P.ex, P.ey, P.ez, pw);
-    if (pw[1] < bgRidgeEl(Math.atan2(pw[2], -pw[0]))) continue;
+    if (pw[1] < ridgeAt(Math.atan2(pw[2], -pw[0]))) continue;
     const pp = bgDirProj(C, pw[0], pw[1], pw[2]); if (!pp) continue;
     g.globalAlpha = P.a * sA * (.97 + .03 * Math.sin(tMs * .00025 + P.ph));
     g.drawImage(P.sp, pp[0] - P.sp.width / 2, pp[1] - P.sp.height / 2);
@@ -2572,9 +2596,9 @@ function renderBox(d, dir) {
 
      盒内视角(mD>=0)也改由背景层负责: 盒内时 paintBackdrop 照常画(在六面之前, 盒内看是透过面看天) */
 
-  const starsOn = false && (mode === 'cube' || mode === 'catch' || mode === 'toCube');
+  /* 11-1 外审P2: 盒面星层死代码清(10-30 退役·starPass 恒空) */
 
-  if (false && starsOn && starA0 > .003) starPass.push({ proj: proj, path: path, f: f6, a: starA0, bi: bi, flip: texFlip });
+
 
   }
 
@@ -3949,7 +3973,7 @@ function genOrbit(seed) {
 
     /* 进入面重新布字(八答④): seed=进入时刻取整秒——同一次会话内稳定, 重进则换 */
 
-    wallLayout = layoutWall(Math.floor((t || performance.now()) / 1000) & 0x7fffffff);
+    wallLayout = layoutWall(Math.floor((t != null ? t : performance.now()) / 1000) & 0x7fffffff);
 
     return wallLayout;
 

@@ -1,0 +1,128 @@
+box.html 审查报告
+先给结论：交接文档里的四大嫌疑全部还在（一号部分修了、二号半修），另外发现两个交接文档没提的 P0——bgRidgeEl 每帧上万次三角函数、日月 JD 与星图 JD 不同源。按优先级列。
+
+P0 · 真机黑屏/卡死（先修，零风险或低风险）
+1. 顶底面 10×10 未降载（一号只修了一半）
+tdPaintFace 里：
+
+js
+tdWarpGrid(..., (bi === 4 || bi === 5) ? 10 : 1, (bi === 4 || bi === 5) ? 10 : 1);
+底面在盆景态被 if (bi === 5 && !reading) return; 跳过，所以实际是顶面 200 次 + 四侧各 2 次 ≈ 208 次 drawImage/帧，不是 400，但手机 SoC 仍扛不住。交接建议的 4×4 还没做。零风险改：
+
+js
+(bi === 4 || bi === 5) ? 4 : 1   // 顶底 10×10 → 4×4，draw call 减 6.25 倍
+顶面是径向渐变，4×4 的透视误差在 512 档纹理下几乎不可见。
+
+2. bgRidgeEl 每帧 11520 次 atan2 + 约 7 万次 sin（新发现，交接没提）
+bgStarsDraw 里每颗星、每粒银河尘都调：
+
+js
+if (w[1] < bgRidgeEl(Math.atan2(w[2], -w[0]))) continue;
+bgRidgeEl 内部 2 层 × 3 个 sin + Math.max。8920 星 + 2600 尘 = 11520 次调用/帧，手机 CPU 直接吃满。山脊是纯方位角函数，查表即可：
+
+js
+const RIDGE_LUT_N = 128;
+const RIDGE_LUT = (() => {
+  const a = new Float32Array(RIDGE_LUT_N + 1);
+  for (let i = 0; i <= RIDGE_LUT_N; i++) a[i] = bgRidgeEl(i / RIDGE_LUT_N * Math.PI * 2);
+  return a;
+})();
+function ridgeAt(th) {
+  let u = (th / (Math.PI * 2)) % 1; if (u < 0) u += 1;
+  const f = u * RIDGE_LUT_N, i = f | 0, t = f - i;
+  return RIDGE_LUT[i] * (1 - t) + RIDGE_LUT[i + 1] * t;
+}
+// 调用处：bgRidgeEl(...) → ridgeAt(...)
+atan2 保留（每颗一次，必要），但 6 个 sin 变成 2 次查表插值。
+
+3. 银河尘仍是每粒拼 fillStyle 字符串（二号半修）
+星已改用 STAR_SPRITES + globalAlpha，但银河尘这段还在：
+
+js
+g.fillStyle = 'rgba(206,218,232,' + (d.a * sA * tw).toFixed(3) + ')';
+2600 次字符串拼接/帧。在 BG_MILKY.dust 构建时预存前缀：
+
+js
+dust.push({ ..., css: 'rgba(206,218,232,' });
+// 循环里：
+g.fillStyle = d.css + (d.a * sA * tw).toFixed(3) + ')';
+省掉 'rgba(206,218,232,' 的重复拼接。更好的做法是分桶 + globalAlpha，但先做这个零风险版。
+
+4. 移动端星过滤没做（二号第三步）
+RUSHI_SKY 8920 颗全画。真机软件光栅化下必崩。在 bgStarsDraw 循环入口加：
+
+js
+const COARSE = matchMedia && matchMedia('(pointer:coarse)').matches;
+// RUSHI_SKY 构建时或循环里：
+if (COARSE && s.mag > 4.2) continue;   // 8920 → ~500，性能 ×18
+保留 348 命名星（它们 mag 普遍 <4.2，自然通过）。
+
+5. canvas alpha: false + 离屏 768（三号）
+主 canvas：
+
+js
+const ctx = cv.getContext('2d', { alpha: false });
+离屏 TD_TEX / FaceContractWall / FaceLampWall 的 1024 可降到 768（内存降 44%）。TD_TEX_B 已经是 512。getContext('2d', { alpha: false }) 对不透明的纸面/墙底没有副作用，性能 +10~20%。
+
+6. 日月 JD 与星图 JD 不同源（新发现，架构 bug）
+sunState / moonState 里：
+
+js
+const jdH = starJD(Date.now()) - nowHfine() / 24 + Math.floor(h) / 24;
+每帧 Date.now() + new Date()。而星图用 __skyJD 启动锁定。跨午夜时星图不跳、日月跳，与交接文档「JD 启动锁」的定本矛盾。统一用锁定 JD：
+
+js
+// 模块级加一个锁定的日 0h JD
+let __skyJD0 = null;
+// 在 starJD 首次调用时顺便锁：
+function starJD(nowMs) {
+  ...
+  if (__skyJD0 == null) __skyJD0 = jd0 - tz / 24;
+  return __skyJD0 + nowHfine() / 24;
+}
+// sunState/moonState：
+const jdH = __skyJD0 + Math.floor(h) / 24;
+这样日月与星图用同一个锁定日期，跨午夜一起不跳。顺带每帧省 2 次 Date 创建。
+
+P1 · 架构纪律
+7. FaceContractWall.ensureLayout 的 t || performance.now() 是确定性漏洞
+js
+wallLayout = layoutWall(Math.floor((t || performance.now()) / 1000) & 0x7fffffff);
+env.t = 0（expandAll 用 t: 0）时 0 || performance.now() 走 performance.now()。改 t != null ? t : performance.now()。
+
+8. FaceContractWall.wake() 没清 wallLayout
+sleep() 清了，但启动时 expandAll 用 t=0 布了字，cube 态 setFace(i,false) 因为 __state 已是 sleep 不会调 sleep()。结果第一次进入契约壁的字是 t=0 布的，不是进入时刻。在 wake() 里加 wallLayout = null，保证「每次进入重新布字」对第一次也成立。
+
+9. nowH() 每帧 new Date()
+renderBox 里 const hNow = nowH()，加上 sunState/moonState 内部各一次 nowHfine()，每帧 3~5 次 Date。加 1 秒缓存（与 lampClock 同豁免）：
+
+js
+let hAt = -1, hCached = 0;
+function nowHCached() { const n = performance.now(); if (hAt < 0 || n - hAt > 1000) { hAt = n; hCached = nowH(); } return hCached; }
+10. 盒外视角 lamps 仍绘制，与注释「不画装饰层」不符
+renderBox 里 if (mD < 0) { /* 盒外: 只画贴面, 不画装饰层 */ } 是空块，但 lamps.push(...) 无条件执行，后面 if (lamps.length) { ... ctx.fill(path); } 盒外也画灯。棱线有 if (mD >= 0) ctx.stroke(path)，灯没有。要么加守卫，要么改注释。确认一下盒外是否真需要内透光。
+
+11. FaceLampWall / FaceContractWall 的 performance.now() 泄漏进测试
+draw 里 sinkAge / pAge / mgAge 用 performance.now()。初始状态（sinkAt=-1e18、mailGlowAt=0）测试能过，但一旦投递过信，?test=1 的两帧比对会因时间推进而失败。建议这些动画时间也走 env.t（宿主已传），或至少用与 lampClock 同款的 1s 缓存。
+
+P2 · 细节
+bgStarsDraw 的 if (mD < 0 && lastHi && ...)：lastHi 是数组恒真，改为 lastHi.length 或直接去掉。
+
+starPass 死代码：starsOn = false && (...) 永远假，starPass 永空，整段可删。
+
+FaceLampWall 的 ta.focus() 在 closeWrite 后：openWrite 里 setTimeout(()=>ta.focus(), 60)，若 300ms 长按回缩先触发 closeWrite，display:none 的 textarea 会被 focus，部分浏览器报错。在 closeWrite 里记一个 if (document.activeElement === ta) ta.blur()，或 focus 前检查 wrap.classList.contains('on')。
+
+openWrite 与 300ms 长按回缩的手势冲突：onDown 在 room 态先 fwdInput('down') 立即开写态，同时挂 300ms 长按计时器。用户按住超过 300ms 不动 → 开写态又被回缩关掉。建议：写态 DOM 打开后取消长按计时器（openWrite 里 clearTimeout(holdTimer) 不可行，因为 holdTimer 在 box 侧闭包；可在 FaceLampWall.input 收到 down 后 emit 一个 lamp.write-open 事件，box 侧监听并 clearTimeout(holdTimer)），或把长按阈值提到 500ms。
+
+FaceLampWall 启动即 localStorage.setItem(LS_KEY, ...)：把 try { localStorage.setItem } catch 挪到第一次 store.add 时，启动只读不写。
+
+RSPAL.rgba 每帧多次调用：FaceLampWall.draw 里 A('ink0',1)、A('paperHi',.9) 等可预计算成常量字符串，省字符串解析。
+
+建议动作顺序
+先让 Casey 回报四条 URL 真机结果——如果 ?dbg=1 HUD 都不显示，问题在三号（canvas 创建失败），先改 canvas 参数和离屏尺寸。
+
+同时可立即合入的零风险 patch：顶底 4×4（1）、ridgeAt 查表（2）、银河尘预拼（3）、移动端过滤（4）、alpha:false（5）、ensureLayout 的 t != null（7）、wake 清 layout（8）。这七条不改变任何视觉语义。
+
+等真机结果再动：日月 JD 统一（6）、nowH 缓存（9）、盒外 lamp（10）——这三条要 Casey 确认语义。
+
+交接文档第一件事「等 Casey 回报」仍然成立，但上面七条可以不等结果先做，因为它们对桌面无副作用，只对手机降载。
