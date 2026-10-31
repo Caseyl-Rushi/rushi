@@ -65,6 +65,12 @@
       rows.push('星表: ' + (typeof RUSHI_SKY !== 'undefined' ? RUSHI_SKY.length + ' 颗' : (typeof RUSHI_STARS !== 'undefined' ? '原始 ' + RUSHI_STARS.length : '未加载!!')));
     } catch (e) { rows.push('星表读取失败: ' + e.message); }
     try { rows.push('sA 星光: ' + (typeof tdStarA === 'function' ? (+tdStarA()).toFixed(2) : '函数缺失')); } catch (e) { rows.push('sA 异常: ' + e.message); }
+    try { rows.push('[wx] ' + (window.__RS_WX ?
+        (window.__RS_WX.manual ? '手动 ' + WX.name : '真源 ' + WX.name + (window.__RS_WX.last ? ' ' + window.__RS_WX.last.temp + '°C' : ' (未拉到·回落本地)'))
+      : '真源模块未载') +
+      ' · star=' + (WX.cur && WX.cur.star != null ? WX.cur.star.toFixed(2) : '?') +
+      ' · rise/set=' + (typeof SUNRISE_H !== 'undefined' ? SUNRISE_H.toFixed(1) + '/' + SUNSET_H.toFixed(1) : '?'));
+    } catch (e) { rows.push('[wx] 读取异常: ' + e.message); }
     try { rows.push('星绘制/帧: ' + (window.__skyDrawn || 0) + ' · mode: ' + (typeof mode !== 'undefined' ? mode : '?') + ' · ambient: ' + (typeof ambient !== 'undefined' ? (+ambient).toFixed(2) : '?')); } catch (e) {}
     try { var E = window.__errs || []; rows.push('业务错误: ' + E.length + (E.length ? ' · 末条: ' + String(E[E.length - 1]).slice(0, 200) : '')); } catch (e) {}
     try { rows.push('canvas: ' + (document.getElementById('cv') ? document.getElementById('cv').width + 'x' + document.getElementById('cv').height : '缺') + ' · innerW/H: ' + innerWidth + 'x' + innerHeight + ' · DPR: ' + (window.devicePixelRatio || 1)); } catch (e) {}
