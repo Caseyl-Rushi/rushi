@@ -3812,7 +3812,13 @@ function hudText() {
       ' sA=' + sA +
       ' drawn=' + (window.__skyDrawn || 0) +
       ' jd=' + (typeof __skyJD !== 'undefined' && __skyJD != null ? (+__skyJD).toFixed(2) : 'null') +
-      ' errs=' + JSON.stringify((window.__errs || []).slice(-2));
+      ' errs=' + JSON.stringify((window.__errs || []).slice(-2)) +
+      '\n[wx] ' + (window.__RS_WX ?
+        (window.__RS_WX.manual ? '手动 ' + WX.name : '真源 ' + WX.name + (window.__RS_WX.last ? ' ' + window.__RS_WX.last.temp + '°C' : '(未拉到)')) +
+        ' · star=' + (WX.cur.star != null ? +WX.cur.star.toFixed(2) : '?') +
+        ' · cloud=' + (WX.cur.cloud != null ? +WX.cur.cloud.toFixed(2) : '?') +
+        ' · rise/set=' + SUNRISE_H.toFixed(1) + '/' + SUNSET_H.toFixed(1)
+      : '真源未启用(无 __RS_WX)');
   }
   return t;
 
