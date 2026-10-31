@@ -1111,7 +1111,7 @@ function moonState(h) {         /* 11-1 升格: 真位置(截断月理)+真月�
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = (__skyJD0 != null ? __skyJD0 : (__skyJD0 = starJD(Date.now()) - nowHfine() / 24)) + Math.floor(h) / 24;
+  const jdH = skyJD0() + Math.floor(h) / 24;   /* 11-1 外审三轮P0: 上轮漏改——跨午夜月亮落后 24h, 与日/星统一 skyJD0 */
 
   const s = E.moonAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -1285,12 +1285,16 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
 
 const OBS_LAT = 37.87 * DEG, OBS_LON = 112.55;   /* 山西太原(10-30 Casey 定) */
 
-let __skyJD = null;
-let __skyJD0 = null, __skyJD0Key = '';
-function skyJD0() {   /* 11-1 外审二轮P0: 只锁「日 0h」·时刻连续(nowHfine)——跨午夜 0h 基准重算·jd 无缝; 日/月/星图同源入口 */
-  const d = new Date();
-  const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-  if (__skyJD0Key !== key) { __skyJD0Key = key; __skyJD0 = starJD(Date.now()) - nowHfine() / 24; }
+let __skyJD0 = null, __skyJD0Key = '';   /* 11-1 外审三轮: __skyJD 死变量删(全链走 skyJD0) */
+let __skyJD0At = -1;
+function skyJD0() {   /* 11-1 外审二轮P0+三轮P1: 只锁「日 0h」·时刻连续; 60s 缓存(每帧 3 次 new Date → 1 次/分钟·跨午夜最坏延迟 1 分钟·远小于视觉可感) */
+  const nNow = performance.now();
+  if (__skyJD0At < 0 || nNow - __skyJD0At > 60000) {
+    __skyJD0At = nNow;
+    const d = new Date();
+    const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    if (__skyJD0Key !== key) { __skyJD0Key = key; __skyJD0 = starJD(Date.now()) - nowHfine() / 24; }
+  }
   return __skyJD0;
 }   /* 10-30 外审五轮④: 星图儒略日缓存(启动锁定——跨午夜不跳·?date 变化时失效重算) */
 function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期(启动锁); 时辰用 nowH 体系(与太阳同源) */
@@ -1937,9 +1941,10 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
   /* 行星(11-1 升格): 五星五色·山挡·云遮(sA 同源)·几乎不闪烁(面光源——行星实相不眨眼) */
   const pw = [0, 0, 0];
   const plist = (RUSHI_PLANETS.length && window.RUSHI_EPHEM) ? window.RUSHI_EPHEM.planetsAt(jd) : [];
-  let pi = 0;
+  const pmap = {};
+  for (const qp of plist) pmap[qp.name] = qp;   /* 11-1 外审三轮P1: 按名匹配(与 planetsAt 返回顺序解耦) */
   for (const P of RUSHI_PLANETS) {
-    const qp = plist[pi++]; if (!qp) continue;
+    const qp = pmap[P.name]; if (!qp) continue;
     starWorld(m, qp.ex, qp.ey, qp.ez, pw);
     if (pw[1] < ridgeAt(Math.atan2(pw[2], -pw[0]))) continue;
     const pp = bgDirProj(C, pw[0], pw[1], pw[2]); if (!pp) continue;
