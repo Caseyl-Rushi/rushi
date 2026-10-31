@@ -2161,7 +2161,7 @@ function sunState(h) {          /* 11-1 升格: 真位置·整点步进——开
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = (__skyJD0 != null ? __skyJD0 : (__skyJD0 = starJD(Date.now()) - nowHfine() / 24)) + Math.floor(h) / 24;   /* 当天 0h + 整点(时针走格定本保留) */
+  const jdH = skyJD0() + Math.floor(h) / 24;   /* 当天 0h + 整点(时针走格定本保留·跨午夜随 skyJD0 重算) */
 
   const s = E.sunAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -2354,7 +2354,13 @@ const wWrap = v => { let u = (v + 1) % 2; if (u < 0) u += 2; return u - 1; };
 const OBS_LAT = 37.87 * DEG, OBS_LON = 112.55;   /* 山西太原(10-30 Casey 定) */
 
 let __skyJD = null;
-let __skyJD0 = null;   /* 11-1 外审⑥: 当天 0h JD(锁定)——日月与星图同源, 跨午夜一起不跳 */   /* 10-30 外审五轮④: 星图儒略日缓存(启动锁定——跨午夜不跳·?date 变化时失效重算) */
+let __skyJD0 = null, __skyJD0Key = '';
+function skyJD0() {   /* 11-1 外审二轮P0: 只锁「日 0h」·时刻连续(nowHfine)——跨午夜 0h 基准重算·jd 无缝; 日/月/星图同源入口 */
+  const d = new Date();
+  const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  if (__skyJD0Key !== key) { __skyJD0Key = key; __skyJD0 = starJD(Date.now()) - nowHfine() / 24; }
+  return __skyJD0;
+}   /* 10-30 外审五轮④: 星图儒略日缓存(启动锁定——跨午夜不跳·?date 变化时失效重算) */
 function starJD(nowMs) {   /* 儒略日: ?date=YYYY-MM-DD 可钉(调试); 默认真日期(启动锁); 时辰用 nowH 体系(与太阳同源) */
 
   const d = new Date(nowMs);
@@ -2463,8 +2469,7 @@ function starVisual(s) {
 /* ═══ 行星升格(11-1 Casey 审定·五星五色): 太白月白·荧惑赭石·岁星藤黄·镇星拓黄·辰星玄灰·天王天青·海王靛蓝混月白
    开普勒真位置(js/planets.js·本地零网络)·与星同管线; 星等走真实值(海王 7.8 自然沉没肉眼阈下——不造假亮) ═══ */
 const RUSHI_PLANETS = (() => {
-  const E = window.RUSHI_EPHEM; if (!E) return [];
-  const jd = __skyJD != null ? __skyJD : (__skyJD = starJD(Date.now()));
+  const E = window.RUSHI_EPHEM; if (!E) return [];   /* 11-1 外审二轮P0: 位置改逐帧真值(bgStarsDraw 内 planetsAt(jd))——行星/月亮随时间流动 */
   const mk = (rgb, px) => {                     /* 行星色光斑: 核心近白(光源)·边缘行星色 */
     const c = document.createElement('canvas'); c.width = c.height = px * 2 + 2;
     const x = c.getContext('2d'), r = px + .5;
@@ -2475,9 +2480,9 @@ const RUSHI_PLANETS = (() => {
     return c;
   };
   const out = [];
-  for (const p of E.planetsAt(jd)) {
+  for (const p of E.planetsAt(starJD(Date.now()))) {   /* 11-1: 此处只取元数据(名/等/色)——位置已在 bgStarsDraw 逐帧真值 */
     const px = Math.max(2.6, Math.min(10.5, 5.8 - p.mag * .62));   /* 尺寸档: 金星 8.4·木星 7.2·土 5.4·暗行星下限 */
-    out.push({ name: p.name, cn: p.cn, ex: p.ex, ey: p.ey, ez: p.ez, mag: p.mag,
+    out.push({ name: p.name, cn: p.cn, mag: p.mag,
       a: Math.min(1, .88 * Math.pow(10, -0.2 * p.mag)), sp: mk(p.rgb, px), ph: p.mag * 1.7 });   /* a: 与星同一亮度闭式 */
   }
   return out;
@@ -2542,7 +2547,7 @@ function bgWeather(g, tMs) {   /* 天候上墙: 屏空间三档景深笔触(世�
 
   if (ri < .01 && si < .01) return;
 
-  const t = tMs / 1000, w = windNow(tMs), wdir = (qs.has('wdir') ? +qs.get('wdir') : (WX.realWdir != null ? WX.realWdir : 0)) * DEG;   /* 11-1: 真源风向优先·?wdir 调试钉最高 */
+  const t = tMs / 1000, w = windNow(tMs), wdir = (qs.get('wdir') != null ? +qs.get('wdir') : (WX.realWdir != null ? WX.realWdir : 0)) * DEG;   /* 11-1: 真源风向优先·?wdir 调试钉最高 */
 
   const slope = .10 + .16 * w;   /* 笔触斜率(和风微斜·狂风斜长) */
 
@@ -2672,8 +2677,8 @@ function bgRidgeEl(th) {   /* 山脊仰角(方位角函数·与 bgMountains 同�
   return Math.max(.3 * DEG, e);
 }
 
-/* 11-1 外审②: 山脊查表(ridgeAt)——bgRidgeEl 每帧 1.1 万次×6 sin 太重; 128 档预计算+线性插值, 误差<0.01° 不可见 */
-const RIDGE_LUT_N = 128;
+/* 11-1 外审②+二轮订正: 山脊查表——256 档(13θ 谐波每周期 ~19.7 点·插值误差 <0.03° 不可见) */
+const RIDGE_LUT_N = 256;
 const RIDGE_LUT = (() => {
   const a = new Float32Array(RIDGE_LUT_N + 1);
   for (let i = 0; i <= RIDGE_LUT_N; i++) a[i] = bgRidgeEl(i / RIDGE_LUT_N * Math.PI * 2);
@@ -2786,7 +2791,7 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
     const mc = [hor[0] + (30 - hor[0]) * L.depth, hor[1] + (42 - hor[1]) * L.depth, hor[2] + (66 - hor[2]) * L.depth];   /* 山色: 向黛青压深 */
 
-    const yMin = Math.min.apply(null, pts.map(p => p[1]));
+
 
     g.save(); g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
 
@@ -2950,7 +2955,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
     g.save(); g.clip(clipBox, 'evenodd');
   }
-  const jd = (__skyJD != null ? __skyJD : (__skyJD = starJD(Date.now())));   /* 10-30 外审五轮④: JD 启动锁定——跨午夜日期分量跳变会让恒星时突移 ~1°(星图横移几度); 锁住=明确可预期(?date= 仍可钉) */
+  const jd = skyJD0() + nowHfine() / 24;   /* 11-1 外审二轮P0(星图解锁): 只锁「日 0h」·时刻连续——星随真实时间旋转(「时间在星上」); 跨午夜无缝; ?date/?time 仍可钉 */
 
   const m = starWorldMat(jd);
 
@@ -2999,8 +3004,11 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
 
   /* 行星(11-1 升格): 五星五色·山挡·云遮(sA 同源)·几乎不闪烁(面光源——行星实相不眨眼) */
   const pw = [0, 0, 0];
+  const plist = (RUSHI_PLANETS.length && window.RUSHI_EPHEM) ? window.RUSHI_EPHEM.planetsAt(jd) : [];
+  let pi = 0;
   for (const P of RUSHI_PLANETS) {
-    starWorld(m, P.ex, P.ey, P.ez, pw);
+    const qp = plist[pi++]; if (!qp) continue;
+    starWorld(m, qp.ex, qp.ey, qp.ez, pw);
     if (pw[1] < ridgeAt(Math.atan2(pw[2], -pw[0]))) continue;
     const pp = bgDirProj(C, pw[0], pw[1], pw[2]); if (!pp) continue;
     g.globalAlpha = P.a * sA * (.97 + .03 * Math.sin(tMs * .00025 + P.ph));
@@ -3009,7 +3017,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
   }
   if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
 }
-function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→星墙→天体→天候(全在盒后·面内是窗的领地不画)
+function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→天体→天候(全在盒后·面内是窗的领地不画; 星墙在墨纱后另画)
 
      10-30 Casey「星同步归背景」: 盒内视角(mD>=0)也画——夜转时盒内看, 星/天体/山透过面在背景层流转(盒面星层已退役) */
 
@@ -3052,7 +3060,7 @@ function drawWeather(g, C) {
 
   const w = windNow(tMs);
 
-  const wdir = (qs.has('wdir') ? +qs.get('wdir') : (WX.realWdir != null ? WX.realWdir : 0)) * DEG;   /* 11-1: 真源风向优先 */
+  const wdir = (qs.get('wdir') != null ? +qs.get('wdir') : (WX.realWdir != null ? WX.realWdir : 0)) * DEG;   /* 11-1: 真源风向优先 */
 
   const wS = .035 + w * .055;                     /* 风漂移强度(10-12 压档: 横向约占下落 8-12%→倾角约 6-8°, 原来是 30% 像横飘) */
 
@@ -3969,7 +3977,7 @@ function hudText() {
       ' sA=' + sA +
       ' drawn=' + (window.__skyDrawn || 0) +
       ' planets=' + (typeof RUSHI_PLANETS !== 'undefined' ? RUSHI_PLANETS.length : 0) +
-      ' jd=' + (typeof __skyJD !== 'undefined' && __skyJD != null ? (+__skyJD).toFixed(2) : 'null') +
+      ' jd=' + (typeof skyJD0 === 'function' ? (skyJD0() + nowHfine() / 24).toFixed(5) : 'null') +
       ' errs=' + JSON.stringify((window.__errs || []).slice(-2)) +
       '\n[wx] ' + (window.__RS_WX ?
         (window.__RS_WX.manual ? '手动 ' + WX.name : '真源 ' + WX.name + (window.__RS_WX.last ? ' ' + window.__RS_WX.last.temp + '°C' : '(未拉到)')) +

@@ -1,0 +1,207 @@
+box.html 代码审查（只关注代码）
+先给结论：上上轮的 Web 降载建议已合入（alpha:false、顶底 4×4、RIDGE_LUT、DUST_SPRITE、nowH 缓存），但发现一个新的 P0 bug——星图根本不转，另外上一轮 App 封装建议一条都没落实。
+
+🔴 P0 · 星图锁死，不随时间旋转（新发现，比日月 JD 更严重）
+bgStarsDraw 里：
+
+js
+const jd = (__skyJD != null ? __skyJD : (__skyJD = starJD(Date.now())));
+const m = starWorldMat(jd);
+__skyJD 只在第一次赋值，之后永不更新。starWorldMat(jd) 用 jd 算 LST，jd 不变 → LST 不变 → 星图固定不动。
+
+RUSHI_PLANETS 的 IIFE 也是同一个 __skyJD，行星位置同样锁死在启动时刻。
+
+注释写「跨午夜日期分量跳变会让恒星时突移 ~1°」，但 starJD 返回 jd0 + nowHfine()/24，nowHfine 是连续值，跨午夜 jd0 加 1、nowHfine 从 23.99 变 0.01，jd 连续，跳变只有 ~1.2 分钟 = 0.3° 恒星时。「锁死完整 JD」不是治这个病，而是把星图冻住了。
+
+正确做法是只锁「日 0h JD」，每帧加 nowHfine()/24：
+
+js
+let __skyJD0 = null, __skyJD0Date = '';
+function skyJD0() {
+  const d = new Date();
+  const key = d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  if (__skyJD0Date !== key) {
+    __skyJD0Date = key;
+    __skyJD0 = starJD(Date.now()) - nowHfine() / 24;   // 当天 0h JD
+  }
+  return __skyJD0;
+}
+// bgStarsDraw / RUSHI_PLANETS：
+const jd = skyJD0() + nowHfine() / 24;
+这样跨午夜时 __skyJD0 重算，jd 连续（只是 0h 基准变了），星图正常转。行星也随时间动。
+
+如果 Casey 是有意「星图不转」（静态星空），那要在注释里写死，否则半年后没人看得懂。 但「时间在星上」的项目哲学和静态星空是矛盾的。
+
+🔴 P0 · 日月 JD 跨午夜仍没修
+sunState / moonState 里：
+
+js
+const jdH = (__skyJD0 != null ? __skyJD0 : (__skyJD0 = starJD(Date.now()) - nowHfine() / 24)) + Math.floor(h) / 24;
+__skyJD0 启动锁死，跨午夜后 Math.floor(h) 用今天整点，但 __skyJD0 还是昨天 0h，日月落后 24 小时。上轮详细写过，没修。用上面的 skyJD0() 统一入口即可。
+
+注意 sunState / moonState 里的 __skyJD0 与 bgStarsDraw 的 __skyJD 是两套变量，容易混淆。统一成 skyJD0() 一个入口。
+
+🟡 P1 · App 封装相关的代码问题（上轮建议全部未落实）
+1. resize 在写态不防抖，键盘弹出触发 3D 重绘
+FaceLampWall 写态时 iOS 键盘弹出 → window.innerHeight 变小 → resize → mD = faceM() → draw() 全量重绘。写态下 3D 完全被 DOM 纸盖住，重绘纯浪费，且 faceM() 重算可能让纸投影微移。
+
+js
+function resize() {
+  if (mode === 'room' && FaceLampWall.__isWriting && FaceLampWall.__isWriting()) return;
+  ...
+}
+// FaceLampWall 暴露 __isWriting: () => state === 'write' || state === 'post'
+或者 resize 加 200ms 防抖。
+
+2. ta.focus() 在 setTimeout 里，iOS 不弹键盘
+js
+setTimeout(() => ta.focus(), 60);
+iOS 必须在用户手势的同步调用栈里 focus() 才弹键盘，setTimeout 会丢失手势上下文。改成同步：
+
+js
+function openWrite() {
+  ...
+  wrap.classList.add('on');
+  refreshTo();
+  ta.focus({ preventScroll: true });   // 同步，不用 setTimeout
+}
+3. .lamp-paper 用 max-height: 72vh，键盘弹出后被裁
+iOS 键盘弹出 vh 变小，纸的 overflow: hidden 会裁掉内容。用 dvh（动态视口高度）：
+
+css
+.lamp-paper { max-height: 72dvh; }
+老浏览器不支持 dvh 会退化到 72vh，行为不变。
+
+4. openWrite 与 300ms 长按冲突
+onDown 在 room 态先 fwdInput('down')（开写态），同时挂 300ms 长按计时器。用户按住超过 300ms 不动 → 开写态又被回缩关掉。
+
+js
+// FaceLampWall.input 收到 'down' 后 emit：
+if (evt.type === 'down' && state === 'read') { openWrite(); bus.emit({ type: 'lamp.write-open', from: id, to: 'box' }); }
+// box 侧监听：
+bus.on('lamp.write-open', () => clearTimeout(holdTimer));
+或把长按阈值从 300ms 提到 500ms（治标）。
+
+5. localStorage 配额满时状态不一致
+js
+add(letter) { mail.push(letter); try { localStorage.setItem(LS_KEY, JSON.stringify(mail)); } catch (e) {} }
+setItem 失败（配额满）时 mail 内存里已 push，UI 显示「寄出了」但重启后消失。先试写再 push：
+
+js
+add(letter) {
+  const next = mail.concat(letter);
+  try { localStorage.setItem(LS_KEY, JSON.stringify(next)); mail = next; }
+  catch (e) { /* 保留内存态，下次启动补写？或 emit 一个失败事件 */ }
+}
+按「信永远拖不丢」的哲学，应该保留内存态 + 下次启动补写。但这一条要 Casey 拍。
+
+6. requestIdleCallback 在 iOS WKWebView 不触发
+js
+if (typeof requestIdleCallback === 'function') requestIdleCallback(() => { CHARS.forEach(getGlyph); });
+typeof 有判断，但 iOS WKWebView 里 requestIdleCallback 存在却可能永不执行回调。当前因为 GLYPH_SEED 固化了 6 个字，getGlyph 走种子路径不触发 skeletonOf，暂时不炸。将来加第 7 个字会卡。
+
+js
+const idle = window.requestIdleCallback || (fn => setTimeout(fn, 1));
+idle(() => { CHARS.forEach(getGlyph); });
+7. visibilitychange 完全没处理
+transT0 是 performance.now() 基准。App 切后台冻结 rAF，回前台后 now - transT0 巨大，toRoom 瞬间变 room、toCube 瞬间变 cube，用户看到「闪一下」。
+
+js
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    vyaw = vpitch = 0; dragging = false; clearTimeout(holdTimer);
+    window.__bgAt = performance.now();
+  } else {
+    lastT = performance.now();
+    if (mode === 'toRoom') { viewF = 1; mD = viewFToM(1); mode = 'room'; viewFace = enterFace; }
+    else if (mode === 'toCube' || mode === 'catch') { viewF = 0; mD = viewFToM(0); mode = 'cube'; }
+    const gap = performance.now() - (window.__bgAt || performance.now());
+    if (gap > 1000) transT0 = performance.now();
+  }
+});
+同时 FaceLampWall 的 sinkAt / postedAt、FaceContractWall 的 mailGlowSeen 也是 performance.now() 基准，长后台后动画一次性播完。视觉可接受，但要知道。
+
+8. 安全区完全没处理
+#hud { left: 12px; top: 12px; } 没 env(safe-area-inset-*)。App 全屏后 HUD 会被灵动岛遮住，.lamp-paper 底部会被 Home 条遮住，.lamp-seal 的 bottom: -12px 会被 Home 条盖。
+
+css
+#hud { left: calc(12px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); }
+.lamp-paper { padding: calc(32px + env(safe-area-inset-top)) 38px calc(34px + env(safe-area-inset-bottom)) 38px; }
+.lamp-box { top: calc(24px + env(safe-area-inset-top)); }
+9. 返回手势没接
+iOS 边缘右滑、Android 物理返回，当前只有 ESC 和长按回缩。App 里用户会本能地右滑返回，结果是「什么都没发生」。
+
+js
+history.pushState({}, '');
+addEventListener('popstate', () => {
+  if (mode === 'room') { beginRetract(); history.pushState({}, ''); }
+  else if (mode === 'toRoom') { beginCatch(); history.pushState({}, ''); }
+});
+Capacitor 用 App.addListener('backButton', ...)，iOS 用 SwipeBack 配置。
+
+10. RSSPRING.haptic 在 Web 是 no-op
+spring.js 的 haptic('seal') / haptic('snap') / haptic('enter') 在浏览器里什么都不做。App 里不桥原生，iOS 用户会觉得「按了没反馈」，而「iOS 般的丝滑物理感」是项目哲学核心。
+
+js
+haptic(kind) {
+  if (window.__nativeHaptic) { window.__nativeHaptic(kind); return; }
+  if (navigator.vibrate) navigator.vibrate(kind === 'seal' ? 12 : 6);
+}
+原生侧按 kind 映射 heavy / light / medium / soft。
+
+🟡 P1 · 与 App 无关但仍是 bug
+11. FaceContractWall.wake() 仍空
+sleep() { wallLayout = null; }，但 wake() 空。启动时 expandAll 用 t=0 布字，cube 态 setFace(i,false) 因为 __state 已是 sleep 不会调 sleep()，wallLayout 保留 t=0 的布字。第一次进入契约壁，字是 t=0 布的，不是进入时刻。
+
+js
+wake() { wallLayout = null; }
+12. 盒外视角 lamp 仍绘制
+renderBox 里：
+
+js
+if (mD < 0) { /* 盒外: 只画贴面, 不画装饰层 */ }
+是空块，但 lamps.push({ path, pts, idx: bi }) 无条件执行，后面 if (lamps.length) { ... ctx.fill(path); } 盒外也画灯。棱线有 if (mD >= 0) ctx.stroke(path) 守卫，灯没有。要么加守卫，要么删注释。需要 Casey 拍「盒外要不要内透光」。
+
+13. performance.now() 泄漏进测试路径
+FaceLampWall.draw 里 sinkAge / pAge 用 performance.now()，FaceContractWall.draw 里 mailGlowAt / mailGlowSeen / mgAge 用 performance.now()。初始状态测试能过，但一旦投递过信，?test=1 两帧比对会因时间推进而失败。App 里不做 ?test=1 影响小，但如果保留测试路径，会误报。
+
+14. RUSHI_PLANETS 用 __skyJD 锁死
+与 P0 #1 同源。行星位置锁死在启动时刻，长时间运行（整夜开着）行星会停住不动。月球日行 13°，几小时就明显错位。用 skyJD0() + nowHfine()/24 修复。
+
+🟢 P2 · 小问题
+bgWeather / drawWeather 的 wdir 解析：qs.has('wdir') ? +qs.get('wdir') : ...，?wdir= 空字符串时 +'' = 0，「没指定」和「指定 0°」分不清。改为 qs.get('wdir') != null ? +qs.get('wdir') : ...。
+
+bgMountains 的 yMin 死代码：const yMin = Math.min.apply(null, pts.map(p => p[1])); 声明后没用，可删。
+
+tapDone 的 isDouble 死代码：const isDouble = ... 声明后没用，可删或加 _ 前缀。
+
+RIDGE_LUT 注释与实现不符：bgRidgeEl 最高谐波 sin(13θ)，128 档采样每周期约 9.8 个点，线性插值误差约 0.1°，不是注释说的 <0.01°。视觉不可见，但注释要改，或 LUT 提到 256。
+
+emisTestFace 的 __hiExtract 返回空 canvas：f.draw 里 if (!EMIS_TEST) { ... return; }，hiCv 是空的，__hiExtract 返回空 canvas。宿主 renderBox 里 if (imgHi && ...) 会画空图。改成 __hiExtract: () => EMIS_TEST ? hiCv : null。
+
+FaceHoloScreen 的 id 在 EMIS_TEST 下是 'holo-screen'，非 EMIS 下是 'lamp-wall'：FACES_ORDER[1] 的 id 随 ?emis=1 变化，bus 的 to: f.id 会变。历史遗留，调试时可能混淆。
+
+paintBackdrop 注释过时：注释说「天光→远山→水云→星墙→天体→天候」，但实际没有星墙（星墙在 bgStarsDraw，墨纱后调）。注释要改。
+
+?still 路径 resize() 和 STILL 分支各调一次 draw()：重复绘制，可删一处。
+
+hudText / __dbg 用 performance.now()：App 里 HUD_ON 为 false，hud.textContent 仍每 600ms 更新。可以 if (HUD_ON) 包一层。
+
+FaceLampWall.draw 里 new Date(L.ts) 每帧两次：5 封信最多 10 次/帧，App 里 600 次/秒。可以预存 L.month / L.day。
+
+FaceLampWall / FaceContractWall 的 SERIF(29) / MONO(17) / rgba(...) 每帧创建字符串：可预存常量。
+
+建议动作顺序
+先修 P0 #1（__skyJD 锁死）——这是星图不转的根因，也是 RUSHI_PLANETS 不动的根因。用 skyJD0() + nowHfine()/24 统一。
+
+P0 #2（日月 JD 跨午夜）——与 #1 同一个 skyJD0() 入口，顺手修。
+
+App 封装相关（P1 #1-#10）——这十条决定「像不像 App」。其中 #2（ta.focus 同步）、#3（dvh）、#7（visibilitychange）、#8（安全区）、#9（返回手势）是必做，#10（haptic）需要原生侧配合。
+
+P1 #11（wake() 清 layout）、#12（盒外 lamp）——各一行到几行。
+
+P1 #13（performance.now() 泄漏）、#14（行星锁死）——与 #1 同源，顺手。
+
+P2 小问题——排到真机结果回来后再做。
+
+如果 Casey 现在还没有 App 壳，#7（visibilitychange）和 #9（popstate）在浏览器里也有意义，可以先做。#2（ta.focus 同步）和 #3（dvh）在移动浏览器里也有意义，也可以先做。
