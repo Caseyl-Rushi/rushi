@@ -1965,7 +1965,8 @@ const WX = {
   target: null, cur: null,
   _palFrom: null, _palK: 1,   /* 天况色板换板缓变(11-1) */
 
-  windOverride: qs.has('wind') ? Math.max(0, Math.min(1, +qs.get('wind') || 0)) : null
+  windOverride: qs.has('wind') ? Math.max(0, Math.min(1, +qs.get('wind') || 0)) : null,
+  realWdir: null   /* 真源风向(度·10m) */
 
 };
 
@@ -2105,7 +2106,8 @@ const WX_SRC = (() => {
     const snapNow = snap || firstApply;
     if (!d || !d.name || !WX_PRESETS[d.name]) return;
     wxSet(d.name);
-    if (d.wind != null) WX.target = Object.assign({}, WX_PRESETS[d.name], { wind: Math.max(0, Math.min(1.15, d.wind / 35)) });   /* ≈35km/h 到顶(与预设 .30-.58 同标尺) */
+    if (d.wind != null) WX.target = Object.assign({}, WX_PRESETS[d.name], { wind: Math.max(0, Math.min(1.15, d.wind / 35)) });
+    if (d.wdir != null) WX.realWdir = d.wdir;   /* 11-1 完整化: 真风向(度)→雨斜/麦浪方向 */   /* ≈35km/h 到顶(与预设 .30-.58 同标尺) */
     if (d.sunrise) SUNRISE_H = d.sunrise;                /* 真日出日落·下一帧生效(sunState 每帧读) */
     if (d.sunset)  SUNSET_H  = d.sunset;
     window.__RS_TEMP = d.temp;                           /* 天光温度轴实装时接入(轴已在 9-30 校准案留位) */
@@ -2120,7 +2122,7 @@ const WX_SRC = (() => {
     const ctl = new AbortController();
     const tm = setTimeout(() => ctl.abort(), 3000);
     fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
-      '&current=weather_code,temperature_2m,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FShanghai',
+      '&current=weather_code,temperature_2m,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FShanghai',
       { signal: ctl.signal })
       .then(r => r.json())
       .then(j => {
@@ -2129,7 +2131,7 @@ const WX_SRC = (() => {
         apply({
           code: +c.weather_code,
           name: wmo2name(+c.weather_code),
-          temp: c.temperature_2m, wind: c.wind_speed_10m,
+          temp: c.temperature_2m, wind: c.wind_speed_10m, wdir: c.wind_direction_10m,
           sunrise: hhmm2h((dy.sunrise || [])[0]), sunset: hhmm2h((dy.sunset || [])[0])
         });
         const d = window.__RS_WX.last;
@@ -2540,7 +2542,7 @@ function bgWeather(g, tMs) {   /* 天候上墙: 屏空间三档景深笔触(世�
 
   if (ri < .01 && si < .01) return;
 
-  const t = tMs / 1000, w = windNow(tMs), wdir = (+qs.get('wdir') || 0) * DEG;
+  const t = tMs / 1000, w = windNow(tMs), wdir = (qs.has('wdir') ? +qs.get('wdir') : (WX.realWdir != null ? WX.realWdir : 0)) * DEG;   /* 11-1: 真源风向优先·?wdir 调试钉最高 */
 
   const slope = .10 + .16 * w;   /* 笔触斜率(和风微斜·狂风斜长) */
 
@@ -2718,6 +2720,8 @@ function bgSkyNow() {   /* 天光状态: 昼夜混合×四况(昼板 BG_SKY·夜
 
   if (h > d0 && h < d1) { const k2 = Math.sin((h - d0) / (d1 - d0) * Math.PI) * .30; hor = mx(ENV_COL.dusk, hor, k2); }
 
+  const tk = window.__RS_TEMP != null ? Math.max(-1, Math.min(1, (window.__RS_TEMP - 12) / 20)) : 0;   /* 11-1 天光温度轴(9-30 校准案留位落地): 12°C 中性·±20°C 到顶·±3 阶冷暖 */
+  if (tk !== 0) { zen = [zen[0] + 3 * tk, zen[1] + 1.5 * tk, zen[2] - 3 * tk]; hor = [hor[0] + 3 * tk, hor[1] + 1.5 * tk, hor[2] - 3 * tk]; }
   return { zen: zen, hor: hor, amb: a };
 
 }
@@ -3048,7 +3052,7 @@ function drawWeather(g, C) {
 
   const w = windNow(tMs);
 
-  const wdir = (+qs.get('wdir') || 0) * DEG;
+  const wdir = (qs.has('wdir') ? +qs.get('wdir') : (WX.realWdir != null ? WX.realWdir : 0)) * DEG;   /* 11-1: 真源风向优先 */
 
   const wS = .035 + w * .055;                     /* 风漂移强度(10-12 压档: 横向约占下落 8-12%→倾角约 6-8°, 原来是 30% 像横飘) */
 
@@ -3964,6 +3968,7 @@ function hudText() {
     t += '\n[skydbg] stars=' + (typeof RUSHI_SKY !== 'undefined' ? RUSHI_SKY.length : 'undef') +
       ' sA=' + sA +
       ' drawn=' + (window.__skyDrawn || 0) +
+      ' planets=' + (typeof RUSHI_PLANETS !== 'undefined' ? RUSHI_PLANETS.length : 0) +
       ' jd=' + (typeof __skyJD !== 'undefined' && __skyJD != null ? (+__skyJD).toFixed(2) : 'null') +
       ' errs=' + JSON.stringify((window.__errs || []).slice(-2)) +
       '\n[wx] ' + (window.__RS_WX ?
