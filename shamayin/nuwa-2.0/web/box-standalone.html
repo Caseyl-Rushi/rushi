@@ -2157,11 +2157,11 @@ const WX_SRC = (() => {
 
 /* 10-30 外审四轮: hourIndex() 死函数删(天体 v2 整点档位残留·sunState 内联) */   /* 整点档位: 时针走格 */
 
-function sunState() {           /* 11-1 升格+外审五轮: 真位置·整点步进; 时辰取 skyClock(与 jd0 同一 Date——跨午夜不错位) */
+function sunState(ck) {         /* 11-1 升格+外审五六轮: 真位置·整点步进; ck=renderBox 单帧采样(同一 Date 贯穿日月星) */
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const ck = skyClock(); const jdH = ck.jd0 + Math.floor(ck.h) / 24;   /* 时针走格定本保留 */
+  const jdH = ck.jd0 + Math.floor(ck.h) / 24;   /* 时针走格定本保留 */
 
   const s = E.sunAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -2175,11 +2175,11 @@ function sunState() {           /* 11-1 升格+外审五轮: 真位置·整点�
 
 }
 
-function moonState(h) {         /* 11-1 升格+外审五轮: 真位置(截断月理)+真月相; h 可选(?moon 调试钉)·缺省 skyClock 时辰 */
+function moonState(ck, h) {     /* 11-1 升格+外审五六轮: 真位置(截断月理)+真月相; ck=单帧采样; h 可选(?moon 调试钉 6/20.2) */
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const ck = skyClock(); const hh = (h != null) ? h : ck.h; const jdH = ck.jd0 + Math.floor(hh) / 24;   /* 11-1 外审三轮P0+五轮: 缺省与 jd0 同一 Date; 显式 h=?moon 调试钉 */
+  const hh = (h != null) ? h : ck.h; const jdH = ck.jd0 + Math.floor(hh) / 24;   /* 11-1 外审三轮P0+五六轮: 缺省=帧采样 ck.h; 显式 h=?moon 调试钉 */
 
   const s = E.moonAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -2947,7 +2947,7 @@ const DUST_SPRITE = (() => {   /* 11-1 外审③: 银河尘光斑(色沿尘本�
   return c;
 })();
 
-function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
+function bgStarsDraw(g, C, sA, tMs, ck) {   /* ck: renderBox 单帧采样(外审六轮) */   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
 
    发光体——画在时辰墨纱之后不被减光; 地平线下不画(dy<-0.5°); 微呼吸(时间在墙上) */
 
@@ -2964,7 +2964,7 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
     g.save(); g.clip(clipBox, 'evenodd');
   }
-  const ck = skyClock(); const jd = ck.jd0 + ck.hf / 24;   /* 11-1 外审二轮P0(星图解锁)+五轮(单 Date): 星随真实时间旋转·跨午夜无缝·?date/?time 仍可钉 */
+  const jd = ck.jd0 + ck.hf / 24;   /* 11-1 外审二轮P0(星图解锁)+五六轮(单帧单时钟): 星随真实时间旋转·跨午夜无缝·?date/?time 仍可钉 */
 
   const m = starWorldMat(jd);
 
@@ -3506,9 +3506,11 @@ function renderBox(d, dir) {
 
   const hNow = nowH();
 
-  const sunNow = qs.has('moon') ? null : sunState();
+  const ck = skyClock();   /* 11-1 外审六轮: 单帧单时钟——日月星同一采样·每帧 3-4 次 new Date → 1 次 */
 
-  const moonNow = qs.has('moon') ? (moonState(6) || moonState(20.2) || { dir: dirFrom(-.6, .3) }) : moonState();
+  const sunNow = qs.has('moon') ? null : sunState(ck);
+
+  const moonNow = qs.has('moon') ? (moonState(ck, 6) || moonState(ck, 20.2) || { dir: dirFrom(-.6, .3) }) : moonState(ck);
 
   const dirStrength = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 1=晴(强方向)·~0.29=雨(近漫射) —— 复用 cloud 公式(10-13 Casey 二轮) */
 
@@ -3746,7 +3748,7 @@ function renderBox(d, dir) {
 
   /* 10-30 修(Casey 实看「只一颗星」): 星墙移到墨纱之后——氛围纱是空气透视, 不该减星(发光体)的光 */
 
-  if (mode !== 'room') bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now());   /* 10-30 外审三修: 与 paintBackdrop 同条件(首版 mD<0——过渡中段星会突然熄灭) */
+  if (mode !== 'room') bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);   /* 11-1 外审六轮: 传帧采样 ck */
 
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
 
