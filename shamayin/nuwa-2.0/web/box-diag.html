@@ -2018,9 +2018,76 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
 
    - 光感无边界: 绘制侧已有三层渐变, v2 再弱化亮核(更模糊) */
 
-const SUNRISE_H = +(window.__RS_SUNRISE || 6.2);    /* 真源接口: window.__RS_SUNRISE=6.8 (小时) */
+let SUNRISE_H = +(window.__RS_SUNRISE || 6.2);      /* 真源接口(11-1 起真源活值·wxSource 写入) */
 
-const SUNSET_H  = +(window.__RS_SUNSET  || 18.8);
+let SUNSET_H  = +(window.__RS_SUNSET  || 18.8);
+
+/* ═══ 真源天气 wxSource(2026-11-01 Casey 开工·节律=每半小时): Open-Meteo 驱动四况+真日出日落
+   信安四问: 不收用户数据(固定太原观测点·与星图同源)/本地一条缓存/只读拉取·超时3s静默/零输入面;
+   独立运行红线: 断网照常活——失败回落缓存→本地默认, 无任何提示骚扰; ?wx= 手动指定永远最高优先 */
+
+const WX_SRC = (() => {
+
+  const manual = qs.get('wx') in WX_PRESETS;             /* 手动指定→真源全程让位 */
+  const lat = +qs.get('lat') || 37.87, lon = +qs.get('lon') || 112.55;
+  const KEY = 'rushi.wx.cache';
+  const REFRESH_MS = 30 * 60 * 1000;                     /* 每半小时(11-1 Casey 修·原 60 分钟) */
+
+  const wmo2name = (c) =>                                /* WMO 天气码→四天况 */
+    (c <= 2) ? 'clear' :
+    (c === 3 || c === 45 || c === 48) ? 'overcast' :
+    ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95) ? 'rain' :
+    ((c >= 71 && c <= 77) || c === 85 || c === 86) ? 'snow' : 'overcast';
+
+  const hhmm2h = (t) => { const m = /T(\d{2}):(\d{2})/.exec(t || ''); return m ? (+m[1] + +m[2] / 60) : null; };
+
+  function apply(d) {                                    /* 真源数据→活系统(全部走既有缓变通道) */
+    if (!d || !d.name || !WX_PRESETS[d.name]) return;
+    wxSet(d.name);
+    if (d.wind != null) WX.target = Object.assign({}, WX_PRESETS[d.name], { wind: Math.max(0, Math.min(1.15, d.wind / 35)) });   /* ≈35km/h 到顶(与预设 .30-.58 同标尺) */
+    if (d.sunrise) SUNRISE_H = d.sunrise;                /* 真日出日落·下一帧生效(sunState 每帧读) */
+    if (d.sunset)  SUNSET_H  = d.sunset;
+    window.__RS_TEMP = d.temp;                           /* 天光温度轴实装时接入(轴已在 9-30 校准案留位) */
+    if (window.__cwSet) window.__cwSet(d.name);          /* 契约壁同源联动(预留口子 3742) */
+    window.__RS_WX.last = d;
+  }
+
+  const cache = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+
+  function pull() {                                      /* 只读拉取·3s 超时·失败静默(不提示不骚扰) */
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 3000);
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+      '&current=weather_code,temperature_2m,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=Asia%2FShanghai',
+      { signal: ctl.signal })
+      .then(r => r.json())
+      .then(j => {
+        clearTimeout(tm);
+        const c = j.current || {}, dy = j.daily || {};
+        apply({
+          name: wmo2name(+c.weather_code),
+          temp: c.temperature_2m, wind: c.wind_speed_10m,
+          sunrise: hhmm2h((dy.sunrise || [])[0]), sunset: hhmm2h((dy.sunset || [])[0])
+        });
+        const d = window.__RS_WX.last;
+        if (d) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ ts: Date.now() }, d))); } catch (e) {} }
+      })
+      .catch(() => {});                                  /* 断网/超时: 静默保持现状 */
+  }
+
+  window.__RS_WX = { manual, pull, map: wmo2name, last: null };   /* 调试钩子+映射表(自检用) */
+
+  if (!manual) {
+    const c = cache();
+    if (c && c.name) {
+      const fresh = Date.now() - (c.ts || 0) < 86400000; /* 24h 内的日出日落才可信(过期只取天况) */
+      apply({ name: c.name, wind: c.wind, temp: c.temp, sunrise: fresh ? c.sunrise : null, sunset: fresh ? c.sunset : null });
+    }
+    pull();
+    setInterval(pull, REFRESH_MS);                       /* 半小时节律 */
+  }
+
+})();
 
 /* 10-30 外审四轮: hourIndex() 死函数删(天体 v2 整点档位残留·sunState 内联) */   /* 整点档位: 时针走格 */
 
@@ -4768,6 +4835,8 @@ function genOrbit(seed) {
      四况: clear / overcast / rain / snow; 现在仍由 ?wx= 驱动(CW_KEY 初值), 真源接好后改调这里 */
 
   function setWeather(k) { if (k in CW_WALL) { CW_KEY = k; paintField(); } }
+  window.__cwSet = setWeather;                                                       /* 真源天气联动口子(10-31 方案) */
+  if (window.__RS_WX && window.__RS_WX.last) setWeather(window.__RS_WX.last.name);   /* 缓存先到(模块序在前后)→契约壁立即对齐 */
 
 
 
