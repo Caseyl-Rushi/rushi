@@ -48,7 +48,8 @@
 
 <script src="js/faces-lane.js"></script>
 
-<script src="js/stars-catalog.js"></script>   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
+<script src="js/stars-catalog.js"></script>
+<script src="js/planets.js"></script>   <!-- 11-1 行星月亮升格: 开普勒历算·五星五色 -->   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
 
 <script>
 
@@ -1085,43 +1086,39 @@ const WX_SRC = (() => {
 
 /* 10-30 外审四轮: hourIndex() 死函数删(天体 v2 整点档位残留·sunState 内联) */   /* 整点档位: 时针走格 */
 
-function sunState(h) {          /* h=时辰(0-24): 光球位置(纯函数·整点步进) */
+function sunState(h) {          /* 11-1 升格: 真位置·整点步进——开普勒→赤道→世界(与星图同管线); 真地平线下=无日; 天然与真源日出日落对表 */
 
-  const rise = SUNRISE_H, set = SUNSET_H;
+  const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  if (h < rise || h >= set) return null;            /* 夜: 无日(10-13: 边界含 set——18:48 整已落) */
+  const jdH = starJD(Date.now()) - nowHfine() / 24 + Math.floor(h) / 24;   /* 当天 0h + 整点(时针走格定本保留) */
 
-  const u = Math.round((h - rise) / (set - rise) * 12) / 12;   /* 12 档步进(整点粒度) */
+  const s = E.sunAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
-  const elevDeg = u < .25 || u > .75 ? 14 : (u < .45 || u > .55 ? 30 : 42);   /* 三档: 晨昏低·上午下午中·午高 */
+  starWorld(m, s.ex, s.ey, s.ez, w);
 
-  const azimDeg = 80 - u * 160;                     /* 方位(10-13 定本保留): 东升→南中→西落 */
+  if (w[1] <= .015) return null;                       /* 真地平线下(含轻蒙气差垫) */
 
-  const r = .62 + .38 * Math.sin(u * Math.PI);
+  const u = Math.max(0, Math.min(1, (h - SUNRISE_H) / (SUNSET_H - SUNRISE_H)));   /* 兼容档位消费方 */
 
-  return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: r, u: u, elev: elevDeg };
+  return { dir: [w[0], w[1], w[2]], strength: .45 + .55 * Math.min(1, w[1] * 2.4), u: u, elev: Math.asin(Math.min(1, w[1])) / DEG };
 
 }
 
-function moonState(h) {
+function moonState(h) {         /* 11-1 升格: 真位置(截断月理)+真月相——新月几乎无光·白昼也可在天(实相); 整点步进保留 */
 
-  if (h >= 19.8 || h < 4.6) {                       /* 夜间月升(19:48-4:36) */
+  const E = window.RUSHI_EPHEM; if (!E) return null;
 
-    const hh = h >= 19.8 ? h - 19.8 : h + 4.2;      /* 0..8.6 */
+  const jdH = starJD(Date.now()) - nowHfine() / 24 + Math.floor(h) / 24;
 
-    const u = hh / 8.6;
+  const s = E.moonAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
-    const uS = Math.round(u * 8) / 8;               /* 夜光球也走 8 档步进 */
+  starWorld(m, s.ex, s.ey, s.ez, w);
 
-    const elevDeg = uS < .25 || uS > .75 ? 16 : (uS < .45 || uS > .55 ? 30 : 38);
+  if (w[1] <= .015) return null;
 
-    const azimDeg = 110 - uS * 140;
+  const strength = (.4 + .6 * Math.min(1, w[1] * 2)) * (.25 + .75 * s.illum);   /* 高度×真照亮比 */
 
-    return { dir: dirFrom(azimDeg * DEG, elevDeg * DEG), strength: .55 + .3 * Math.sin(u * Math.PI), u: u, elev: elevDeg };
-
-  }
-
-  return null;
+  return { dir: [w[0], w[1], w[2]], strength: strength, elev: Math.asin(Math.min(1, w[1])) / DEG, illum: s.illum };
 
 }
 
@@ -1175,11 +1172,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
        1-7 渐满 → 7-15 最亮 → 15-22 渐亏 → 22-30 最暗(仍可见·floor .35); ?moonD=日 可钉 */
 
-    const dMoon = qs.has('moonD') ? Math.max(1, Math.min(30, +qs.get('moonD') || 1)) : new Date().getDate();
-
-    const phU = (dMoon - 1) / 29;
-
-    const phB = .35 + .65 * (.5 + .5 * Math.cos((phU - .483) * Math.PI * 2));   /* .483×29≈14 → 农历式十五满月(10-13 Casey 修: 原 .345 峰在11日·与注释不一致) */
+    const phB = moon.illum != null ? (.3 + .7 * moon.illum) : .7;   /* 11-1 真月相升格: 照亮比驱动亮度/晕(原十五日呼吸近似与 ?moonD 钩子退役——真位置真相位来自 planets.js) */
 
     bodies.push({ dir: moon.dir, k: moon.strength * phB * (WX.cur.star != null ? WX.cur.star : 1), rgb: MOONRGB, halo: MOONRGB, r0: .008 * (.72 + .28 * phB), r1: .22 * (.75 + .25 * phB), r2: .50, core: .45, breath: 1 });
 
@@ -1392,7 +1385,32 @@ function starVisual(s) {
 
   s.r = Math.round(160 + 95 * t); s.g = Math.round(190 + 42 * t); s.b = Math.round(255 - 73 * t);
 
-}function bgDirProj(C, dx, dy, dz) {   /* 方向投影(无穷远·无视差·不受缩放): 星墙/天体用 */
+}
+
+
+/* ═══ 行星升格(11-1 Casey 审定·五星五色): 太白月白·荧惑赭石·岁星藤黄·镇星拓黄·辰星玄灰·天王天青·海王靛蓝混月白
+   开普勒真位置(js/planets.js·本地零网络)·与星同管线; 星等走真实值(海王 7.8 自然沉没肉眼阈下——不造假亮) ═══ */
+const RUSHI_PLANETS = (() => {
+  const E = window.RUSHI_EPHEM; if (!E) return [];
+  const jd = __skyJD != null ? __skyJD : (__skyJD = starJD(Date.now()));
+  const mk = (rgb, px) => {                     /* 行星色光斑: 核心近白(光源)·边缘行星色 */
+    const c = document.createElement('canvas'); c.width = c.height = px * 2 + 2;
+    const x = c.getContext('2d'), r = px + .5;
+    const core = rgb.map(v => Math.round(v + (255 - v) * .5));
+    const gr = x.createRadialGradient(r, r, 0, r, r, r);
+    gr.addColorStop(0, 'rgba(' + core + ',1)'); gr.addColorStop(.5, 'rgba(' + rgb + ',.9)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+    x.fillStyle = gr; x.beginPath(); x.arc(r, r, r, 0, 6.2832); x.fill();
+    return c;
+  };
+  const out = [];
+  for (const p of E.planetsAt(jd)) {
+    const px = Math.max(2.6, Math.min(10.5, 5.8 - p.mag * .62));   /* 尺寸档: 金星 8.4·木星 7.2·土 5.4·暗行星下限 */
+    out.push({ name: p.name, cn: p.cn, ex: p.ex, ey: p.ey, ez: p.ez, mag: p.mag,
+      a: Math.min(1, .88 * Math.pow(10, -0.2 * p.mag)), sp: mk(p.rgb, px), ph: p.mag * 1.7 });   /* a: 与星同一亮度闭式 */
+  }
+  return out;
+})();
+function bgDirProj(C, dx, dy, dz) {   /* 方向投影(无穷远·无视差·不受缩放): 星墙/天体用 */
 
   const cz = dx*C.gx + dy*C.gy + dz*C.gz;
 
@@ -1880,6 +1898,17 @@ function bgStarsDraw(g, C, sA, tMs) {   /* 10-30 外审: hY 死参数删 */   /*
     g.globalAlpha = s.a * sA * tw;
     const sp = STAR_SPRITES[s.s <= 2.6 ? 0 : s.s <= 3.6 ? 1 : s.s <= 4.6 ? 2 : s.s <= 5.6 ? 3 : 4];   /* 10-30 真机修(Casey「星星是方的」): 圆形光斑 sprite */
     g.drawImage(sp, p[0] - sp.width / 2, p[1] - sp.height / 2);
+    g.globalAlpha = 1; window.__skyDrawn++;
+  }
+
+  /* 行星(11-1 升格): 五星五色·山挡·云遮(sA 同源)·几乎不闪烁(面光源——行星实相不眨眼) */
+  const pw = [0, 0, 0];
+  for (const P of RUSHI_PLANETS) {
+    starWorld(m, P.ex, P.ey, P.ez, pw);
+    if (pw[1] < bgRidgeEl(Math.atan2(pw[2], -pw[0]))) continue;
+    const pp = bgDirProj(C, pw[0], pw[1], pw[2]); if (!pp) continue;
+    g.globalAlpha = P.a * sA * (.97 + .03 * Math.sin(tMs * .00025 + P.ph));
+    g.drawImage(P.sp, pp[0] - P.sp.width / 2, pp[1] - P.sp.height / 2);
     g.globalAlpha = 1; window.__skyDrawn++;
   }
   if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
