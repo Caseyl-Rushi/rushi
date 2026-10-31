@@ -1,0 +1,136 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手感探针 · spring</title>
+<script src="js/spring.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper,#ECEAE2);color:var(--ink1,#2C2822);font-family:"Songti SC","STSong","SimSun",serif;font-size:15px;line-height:1.8;padding:30px 20px 56px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{border-bottom:1px solid var(--ink4,#B3AC9E);padding-bottom:16px;margin-bottom:22px}
+  .top{display:flex;justify-content:space-between;gap:16px;font-family:Consolas,monospace;font-size:10.5px;letter-spacing:.12em;color:var(--ink3,#8A8378)}
+  h1{margin:14px 0 4px;font-size:34px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+  .sub{margin:0;color:var(--ink2,#555046)}
+  .note{font-size:12.5px;color:var(--ink3,#8A8378);margin:10px 0 0}
+  nav{margin-top:12px;font-family:Consolas,monospace;font-size:11px}
+  nav a{color:var(--ink2,#555046);text-decoration:none;border-bottom:1px solid var(--ink4,#B3AC9E);margin-right:18px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .card{border:1px solid var(--ink4,#B3AC9E);padding:14px 16px 12px}
+  .card h2{margin:0;font-size:19px;font-weight:600}
+  .card .use{font-size:12.5px;color:var(--ink3,#8A8378);margin-top:2px}
+  .params{font-family:Consolas,monospace;font-size:10.5px;line-height:1.8;color:var(--ink2,#555046);margin-top:8px}
+  canvas{width:100%;height:auto;display:block;margin-top:8px;border:1px solid var(--ink5,#D8D4C8)}
+  .track{position:relative;height:18px;margin-top:8px;border-bottom:1px solid var(--ink4,#B3AC9E)}
+  .dot{position:absolute;left:0;top:2px;width:12px;height:12px;background:var(--zhu,#9A3A2B);border:1px solid var(--ink1,#2C2822);transform:translateX(0)}
+  .row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  button{font-family:Consolas,monospace;font-size:11px;padding:5px 10px;background:transparent;border:1px solid var(--ink2,#555046);color:var(--ink1,#2C2822);cursor:pointer}
+  button:hover{background:var(--ink5,#D8D4C8)}
+  .metrics{font-family:Consolas,monospace;font-size:10.5px;color:var(--ink2,#555046);margin-top:8px}
+  .status{font-family:Consolas,monospace;font-size:10px;color:var(--ink3,#8A8378)}
+  footer{margin-top:34px;border-top:1px solid var(--ink4,#B3AC9E);padding-top:12px;font-family:Consolas,monospace;font-size:10px;color:var(--ink3,#8A8378)}
+  @media(max-width:760px){body{padding:22px 14px 42px}.grid{grid-template-columns:1fr}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top"><span>如是 · 手感探针</span><span>P0-1 · spring 首轮值 · 2026-10-25</span></div>
+    <h1>手感探针·spring</h1>
+    <p class="sub">四组弹簧：snap / panel / sink / soft。参数是首轮值，真机调完写回 <span style="font-family:Consolas,monospace">js/spring.js</span>。</p>
+    <p class="note">手机上试震动：在地址后加 <span style="font-family:Consolas,monospace">?haptic=1</span>；iOS Safari 不支持 web 震动，正式 App 用 Capacitor Haptics。探针只验「时间感 + 过冲」，不替代真机手感。</p>
+    <nav><a href="box.html">回盒子</a><a href="palette.html">调色台</a><a href="../docs/设计决策/如是-工程度量总表-2026-10-24.html">工程度量总表</a></nav>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>如是 · 2026-10-25 · spring 探针 · 参数只此一处；面代码不再写死 140/16.6</footer>
+</div>
+<script>
+(function(){
+  const S = window.RSSPRING;
+  if (!S) { document.getElementById('grid').textContent = 'spring.js 未加载'; return; }
+  const root = document.documentElement.style;
+  /* 探针页的色变量也从国色 token 取；这里不引 palette，直接读 CSS 默认值 */
+  const grid = document.getElementById('grid');
+
+  function drawCurve(cv, samples) {
+    const g = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const pad = 18;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#F8F3E6'; g.fillRect(0, 0, W, H);
+    /* 目标线 */
+    const y1 = H - pad - (H - 2 * pad) * 1.0 / 1.2;
+    g.strokeStyle = 'rgba(85,82,70,.45)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+    g.beginPath(); g.moveTo(pad, y1); g.lineTo(W - pad, y1); g.stroke(); g.setLineDash([]);
+    /* 曲线 */
+    g.strokeStyle = '#2C2822'; g.lineWidth = 1.6; g.beginPath();
+    samples.forEach((p, i) => {
+      const x = pad + (W - 2 * pad) * (p.t / 1.2);
+      const y = H - pad - (H - 2 * pad) * Math.max(0, Math.min(1.2, p.x)) / 1.2;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.stroke();
+    /* 轴标 */
+    g.fillStyle = '#8A8378'; g.font = '10px Consolas, monospace';
+    g.fillText('0', pad, H - 4);
+    g.fillText('1.2s', W - pad - 24, H - 4);
+    g.fillText('1.0', 2, y1 + 3);
+  }
+
+  for (const name of Object.keys(S.presets)) {
+    const p = S.presets[name];
+    const m = S.metrics(name, 1, 1/120);
+    const card = document.createElement('section');
+    card.className = 'card';
+    card.innerHTML =
+      '<h2>' + name + '</h2>' +
+      '<div class="use">' + p.use + '</div>' +
+      '<div class="params">m ' + p.mass + ' · k ' + p.stiffness + ' · c ' + p.damping +
+        ' · ζ ' + p.zeta.toFixed(2) + '<br>settle ' + Math.round(m.settle * 1000) + 'ms · overshoot ' + (m.overshoot * 100).toFixed(1) + '%</div>' +
+      '<canvas width="420" height="150"></canvas>' +
+      '<div class="track"><span class="dot"></span></div>' +
+      '<div class="row"><button data-play>播放</button><button data-haptic>' + (name === 'snap' || name === 'panel' ? '震一下' : '不震') + '</button><span class="status"></span></div>';
+    grid.appendChild(card);
+
+    const cv = card.querySelector('canvas');
+    const dot = card.querySelector('.dot');
+    const status = card.querySelector('.status');
+    const samples = S.simulate(name, 1, 1.2, 1/120);
+    drawCurve(cv, samples);
+
+    card.querySelector('[data-play]').addEventListener('click', () => {
+      const t0 = performance.now();
+      const total = 1200;
+      function frame(now) {
+        const k = Math.min(1, (now - t0) / total);
+        const idx = Math.min(samples.length - 1, Math.round(k * (samples.length - 1)));
+        const x = samples[idx].x;
+        dot.style.transform = 'translateX(' + Math.max(0, Math.min(1, x)) * (dot.parentElement.clientWidth - 14) + 'px)';
+        if (k < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+
+    card.querySelector('[data-haptic]').addEventListener('click', () => {
+      const hk = name === 'snap' ? 'snap' : (name === 'panel' ? 'panel' : 'post');
+      const ok = S.haptic(hk);
+      status.textContent = (hk === 'post') ? '该动作不震' : (ok ? '已触发' : (location.search.indexOf('haptic=1') >= 0 ? '设备不支持' : '未开启（加 ?haptic=1）'));
+    });
+  }
+
+  /* 页面色变量：探针页不依赖 palette.js，用纸/墨的 CSS 默认值即可 */
+  root.setProperty('--paper', '#ECEAE2');
+  root.setProperty('--ink1', '#2C2822');
+  root.setProperty('--ink2', '#555046');
+  root.setProperty('--ink3', '#8A8378');
+  root.setProperty('--ink4', '#B3AC9E');
+  root.setProperty('--ink5', '#D8D4C8');
+  root.setProperty('--zhu', '#9A3A2B');
+})();
+</script>
+</body>
+</html>
