@@ -1218,19 +1218,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
     g.save();
 
-    g.globalCompositeOperation = 'lighter';
-
-    /* 11-1 Casey「模糊玻璃」: 毛玻璃盘(与背景天体同语言) */
-
-    let gd = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], pix(b.r1) * b.breath * spread);
-
-    gd.addColorStop(0, 'rgba(' + b.rgb + ',' + (.14 * vis).toFixed(3) + ')');
-
-    gd.addColorStop(.72, 'rgba(' + b.rgb + ',' + (.115 * vis).toFixed(3) + ')');
-
-    gd.addColorStop(1, 'rgba(' + b.rgb + ',0)');
-
-    g.fillStyle = gd; g.beginPath(); g.arc(q[0], q[1], pix(b.r1) * b.breath * spread, 0, 6.2832); g.fill();
+    /* 11-1: 毛玻璃盘退役(Casey) */
 
     /* 外晕(若有若无) */
 
@@ -1477,19 +1465,7 @@ function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 与盒内光球同参
 
     g.save(); g.globalCompositeOperation = 'lighter';
 
-    /* 11-1 Casey「模糊玻璃」: 毛玻璃盘——平台 alpha 至 72% 半径·末 28% 柔隐(玻璃片读法), 晕在其上 */
-
-    let gd = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r1 * spread);
-
-    gd.addColorStop(0, 'rgba(' + b.rgb + ',' + (.14 * vis).toFixed(3) + ')');
-
-    gd.addColorStop(.72, 'rgba(' + b.rgb + ',' + (.115 * vis).toFixed(3) + ')');
-
-    gd.addColorStop(1, 'rgba(' + b.rgb + ',0)');
-
-    g.fillStyle = gd; g.beginPath(); g.arc(q[0], q[1], b.r1 * spread, 0, 6.2832); g.fill();
-
-    let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r2 * spread);
+    let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r2 * spread);   /* 11-1: 毛玻璃盘退役(Casey)——玻璃感改由「窗内看窗外」整层承担 */
 
     gr.addColorStop(0, 'rgba(' + b.rgb + ',' + (.09 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + b.rgb + ',0)');
 
@@ -2492,8 +2468,10 @@ function renderBox(d, dir) {
       if (BGS.width !== bw || BGS.height !== bh) { BGS.width = bw; BGS.height = bh; }
       bgsCtx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
       bgsCtx.clearRect(0, 0, W, H);
-      paintBackdrop(bgsCtx, camB, sunNow, moonNow);
-      bgStarsDraw(bgsCtx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);
+      const B = FACES[viewFace != null ? viewFace : 0];
+      const FC = { gx: B.n[0], gy: B.n[1], gz: B.n[2], rx: B.r[0], ry: B.r[1], rz: B.r[2], ux: B.u[0], uy: B.u[1], uz: B.u[2], f: camB.f };   /* 11-1 Casey 补: 背景取景=所在面方位(契约壁=南窗·灯语壁=东窗…) */
+      paintBackdrop(bgsCtx, FC, sunNow, moonNow);
+      bgStarsDraw(bgsCtx, FC, tdStarA(), cwT != null ? cwT : performance.now(), ck);
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(BGS, 0, 0, W, H); ctx.restore();
     } else paintBackdrop(ctx, camB, sunNow, moonNow);
   }
