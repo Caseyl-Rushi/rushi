@@ -1790,26 +1790,29 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审�
     const a = Math.max(0, (.045 + .035 * Math.sin(tMs * .0002 + ph * 2)) * (.5 + w * .7) * (1 - snow * .3));
     if (a > .004) { g.fillStyle = 'rgba(222,234,236,' + a.toFixed(3) + ')'; g.fillRect(xx, yy, xw, 1.5); }
   }
-  /* 光道: 日/月在天上→水面垂直光路(低 alpha·分段透视近密远疏·随风微晃·云遮同步衰减) */
+  /* 光道 v2(11-1 Casey 色块反馈): 日/月水面的垂直光路——平滑梯形渐变(不再分段矩形=色块根因)+方位门(偏轴>26°不画=画外天体不投影)+白昼月光被日光压没(实相) */
   const bodies = [];
   if (sun) bodies.push({ dir: sun.dir, rgb: SUNRGB, v: sun.strength * (.15 + .85 * (1 - cloudK)) });
-  if (moon) bodies.push({ dir: moon.dir, rgb: MOONRGB, v: moon.strength * (WX.cur.star != null ? WX.cur.star : 1) });
+  if (moon) bodies.push({ dir: moon.dir, rgb: MOONRGB, v: moon.strength * (WX.cur.star != null ? WX.cur.star : 1) * (sun ? .12 : 1) });   /* 白昼: 日光压没月光光道 */
+  const gazA = Math.atan2(C.gz, C.gx);
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const b of bodies) {
     if (b.v < .05) continue;
+    const dAz = Math.abs(((Math.atan2(b.dir[2], b.dir[0]) - gazA) / DEG % 360 + 540) % 360 - 180);   /* 天体与视线方位差 */
+    if (dAz > 26) continue;   /* 方位门: 光道属于天体所在方位——画外天体不投影(11-1 色块根因) */
     const q = bgDirProj(C, b.dir[0], b.dir[1], b.dir[2]); if (!q) continue;
-    const gx = q[0]; if (gx < -W * .25 || gx > W * 1.25) continue;
-    const y0 = Math.max(q[1] + 30, top + 10); if (y0 >= H) continue;
-    const steps = 7;
-    for (let s2 = 0; s2 < steps; s2++) {
-      const f1 = s2 / steps, f2 = (s2 + 1) / steps;
-      const yy1 = y0 + (H - y0) * f1 * f1, yy2 = y0 + (H - y0) * f2 * f2;   /* 近密远疏(水面透视) */
-      const wob = Math.sin(tMs * .0005 + s2 * 1.9) * (4 + w * 10) * f2;
-      const cx = gx + wob;
-      const wdt = (14 + (H - y0) * f2 * .16) * (.5 + w * .5);
-      const a = (.10 - .07 * f2) * b.v * (.5 + w * .5) * (1 - snow * .4);
-      if (a > .004) { g.fillStyle = 'rgba(' + b.rgb + ',' + a.toFixed(3) + ')'; g.fillRect(cx - wdt / 2, yy1, wdt, Math.max(2, yy2 - yy1 - 2)); }
-    }
+    const gx = Math.max(W * .1, Math.min(W * .9, q[0]));
+    const y0 = Math.max(q[1] + 30, hY + 14); if (y0 >= H - 6) continue;
+    const wTop = 9 + w * 6, wBot = 22 + (H - y0) * .13 + w * 16;
+    const aT = .085 * b.v * (.5 + w * .5) * (1 - snow * .4), aB = .018 * b.v * (.5 + w * .5);
+    const gs2 = g.createLinearGradient(0, y0, 0, H);
+    gs2.addColorStop(0, 'rgba(' + b.rgb + ',' + aT.toFixed(3) + ')');
+    gs2.addColorStop(1, 'rgba(' + b.rgb + ',' + aB.toFixed(3) + ')');
+    g.fillStyle = gs2;
+    g.beginPath();
+    g.moveTo(gx - wTop / 2, y0); g.lineTo(gx + wTop / 2, y0);
+    g.lineTo(gx + wBot / 2, H); g.lineTo(gx - wBot / 2, H);
+    g.closePath(); g.fill();
   }
   g.restore();
 }

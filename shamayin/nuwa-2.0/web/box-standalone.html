@@ -2858,26 +2858,29 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审�
     const a = Math.max(0, (.045 + .035 * Math.sin(tMs * .0002 + ph * 2)) * (.5 + w * .7) * (1 - snow * .3));
     if (a > .004) { g.fillStyle = 'rgba(222,234,236,' + a.toFixed(3) + ')'; g.fillRect(xx, yy, xw, 1.5); }
   }
-  /* 光道: 日/月在天上→水面垂直光路(低 alpha·分段透视近密远疏·随风微晃·云遮同步衰减) */
+  /* 光道 v2(11-1 Casey 色块反馈): 日/月水面的垂直光路——平滑梯形渐变(不再分段矩形=色块根因)+方位门(偏轴>26°不画=画外天体不投影)+白昼月光被日光压没(实相) */
   const bodies = [];
   if (sun) bodies.push({ dir: sun.dir, rgb: SUNRGB, v: sun.strength * (.15 + .85 * (1 - cloudK)) });
-  if (moon) bodies.push({ dir: moon.dir, rgb: MOONRGB, v: moon.strength * (WX.cur.star != null ? WX.cur.star : 1) });
+  if (moon) bodies.push({ dir: moon.dir, rgb: MOONRGB, v: moon.strength * (WX.cur.star != null ? WX.cur.star : 1) * (sun ? .12 : 1) });   /* 白昼: 日光压没月光光道 */
+  const gazA = Math.atan2(C.gz, C.gx);
   g.save(); g.globalCompositeOperation = 'lighter';
   for (const b of bodies) {
     if (b.v < .05) continue;
+    const dAz = Math.abs(((Math.atan2(b.dir[2], b.dir[0]) - gazA) / DEG % 360 + 540) % 360 - 180);   /* 天体与视线方位差 */
+    if (dAz > 26) continue;   /* 方位门: 光道属于天体所在方位——画外天体不投影(11-1 色块根因) */
     const q = bgDirProj(C, b.dir[0], b.dir[1], b.dir[2]); if (!q) continue;
-    const gx = q[0]; if (gx < -W * .25 || gx > W * 1.25) continue;
-    const y0 = Math.max(q[1] + 30, top + 10); if (y0 >= H) continue;
-    const steps = 7;
-    for (let s2 = 0; s2 < steps; s2++) {
-      const f1 = s2 / steps, f2 = (s2 + 1) / steps;
-      const yy1 = y0 + (H - y0) * f1 * f1, yy2 = y0 + (H - y0) * f2 * f2;   /* 近密远疏(水面透视) */
-      const wob = Math.sin(tMs * .0005 + s2 * 1.9) * (4 + w * 10) * f2;
-      const cx = gx + wob;
-      const wdt = (14 + (H - y0) * f2 * .16) * (.5 + w * .5);
-      const a = (.10 - .07 * f2) * b.v * (.5 + w * .5) * (1 - snow * .4);
-      if (a > .004) { g.fillStyle = 'rgba(' + b.rgb + ',' + a.toFixed(3) + ')'; g.fillRect(cx - wdt / 2, yy1, wdt, Math.max(2, yy2 - yy1 - 2)); }
-    }
+    const gx = Math.max(W * .1, Math.min(W * .9, q[0]));
+    const y0 = Math.max(q[1] + 30, hY + 14); if (y0 >= H - 6) continue;
+    const wTop = 9 + w * 6, wBot = 22 + (H - y0) * .13 + w * 16;
+    const aT = .085 * b.v * (.5 + w * .5) * (1 - snow * .4), aB = .018 * b.v * (.5 + w * .5);
+    const gs2 = g.createLinearGradient(0, y0, 0, H);
+    gs2.addColorStop(0, 'rgba(' + b.rgb + ',' + aT.toFixed(3) + ')');
+    gs2.addColorStop(1, 'rgba(' + b.rgb + ',' + aB.toFixed(3) + ')');
+    g.fillStyle = gs2;
+    g.beginPath();
+    g.moveTo(gx - wTop / 2, y0); g.lineTo(gx + wTop / 2, y0);
+    g.lineTo(gx + wBot / 2, H); g.lineTo(gx - wBot / 2, H);
+    g.closePath(); g.fill();
   }
   g.restore();
 }
@@ -3077,9 +3080,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   }
   if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
 }
-function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→远水→水云→天体→天候(全在盒后; 星墙在墨纱后另画)
-
-     11-1 Casey 点3: 面内也画——经毛玻璃离屏作六面子程序共同背景(窗内看窗外); 盒外直绘(锐利) */
+function paintBackdrop(g, C, sun, moon, noWeather) {   /* 背景层主入口: 天光→远山→远水→水云→天体(全在盒后; 星墙在墨纱后另画); noWeather=离屏毛玻璃层(雨雪由主画布单层画·外审八轮) */
 
   if (!C) return;
 
@@ -3101,7 +3102,7 @@ function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远�
 
   bgCelestial(g, C, sun, moon);
 
-  bgWeather(g, tMs);
+  if (!noWeather) bgWeather(g, tMs);   /* 11-1 外审八轮: 离屏毛玻璃层不画雨雪(全屏气氛·主画布单层防叠密) */
 
 }
 
@@ -3579,7 +3580,7 @@ function renderBox(d, dir) {
 
      盒子只被动受光(faceLight); 时间不归墙: 时辰驱动天光色/星月出没/面呼吸(留在每个角落); ?bg=0 AB 开关 */
 
-  const glassTgt = (mode === 'room') ? 1 : ((mode === 'toRoom' || mode === 'toCube') ? Math.max(0, Math.min(1, viewF)) : 0);
+  const glassTgt = (mode === 'room' && qs.get('glass') !== '0') ? 1 : 0;   /* 11-1 外审八轮+Casey 模型: 进入小程序后背景才开始模糊(窗先就位·雾后漫上来); 过渡期锐利无混叠; ?glass=0 静帧对照 */
   const nG = performance.now();
   if (__glassKt < 0) { __glassK = glassTgt; __glassKt = nG; }   /* 首帧即位(仍帧/直达不爬坡) */
   else { __glassK += (glassTgt - __glassK) * (1 - Math.exp(-(nG - __glassKt) / 1100)); __glassKt = nG; }   /* 11-1 Casey「慢慢起雾」: 雾与进面动画解耦(窗先就位, 雾在两三秒里漫上来) */
@@ -3594,7 +3595,7 @@ function renderBox(d, dir) {
       bgsCtx.clearRect(0, 0, W, H);
       const B = FACES[viewFace != null ? viewFace : 0];
       const FC = { gx: B.n[0], gy: B.n[1], gz: B.n[2], rx: B.r[0], ry: B.r[1], rz: B.r[2], ux: B.u[0], uy: B.u[1], uz: B.u[2], cam: [0, 0, 0], f: camB.f };   /* 11-1 Casey 补: 背景取景=所在面方位(契约壁=南窗·灯语壁=东窗…)+外审七轮P2: 补 cam 字段 */
-      paintBackdrop(bgsCtx, FC, sunNow, moonNow);
+      paintBackdrop(bgsCtx, FC, sunNow, moonNow, true);   /* 离屏不画雨雪(主画布单层) */
       bgStarsDraw(bgsCtx, FC, tdStarA(), cwT != null ? cwT : performance.now(), ck, true);   /* noBoxClip: 离屏相机=面法线, 主相机盒投影不适用(外审七轮P0) */
       ctx.save(); ctx.globalAlpha = glassK; ctx.imageSmoothingEnabled = true; ctx.drawImage(BGS, 0, 0, W, H); ctx.restore();
     }
@@ -4059,6 +4060,7 @@ function hudText() {
       ' sA=' + sA +
       ' drawn=' + (window.__skyDrawn || 0) +
       ' planets=' + (typeof RUSHI_PLANETS !== 'undefined' ? RUSHI_PLANETS.length : 0) +
+      ' glass=' + (typeof __glassK !== 'undefined' ? +__glassK.toFixed(2) : '?') +
       ' jd=' + (typeof skyClock === 'function' ? (function () { var c = skyClock(); return (c.jd0 + c.hf / 24).toFixed(5); })() : 'null') +
       ' errs=' + JSON.stringify((window.__errs || []).slice(-2)) +
       '\n[wx] ' + (window.__RS_WX ?
