@@ -2870,17 +2870,23 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审�
     if (dAz > 26) continue;   /* 方位门: 光道属于天体所在方位——画外天体不投影(11-1 色块根因) */
     const q = bgDirProj(C, b.dir[0], b.dir[1], b.dir[2]); if (!q) continue;
     const gx = Math.max(W * .1, Math.min(W * .9, q[0]));
+    const elev = Math.asin(Math.min(1, b.dir[1])) / DEG;
+    const highDim = 1 - Math.min(.62, Math.max(0, elev) / 55 * .62);   /* 11-1 光道 v3: 高日衰减——太阳越高水面光路越淡(实相·正午 ~0.4) */
     const y0 = Math.max(q[1] + 30, hY + 14); if (y0 >= H - 6) continue;
-    const wTop = 9 + w * 6, wBot = 22 + (H - y0) * .13 + w * 16;
-    const aT = .085 * b.v * (.5 + w * .5) * (1 - snow * .4), aB = .018 * b.v * (.5 + w * .5);
-    const gs2 = g.createLinearGradient(0, y0, 0, H);
-    gs2.addColorStop(0, 'rgba(' + b.rgb + ',' + aT.toFixed(3) + ')');
-    gs2.addColorStop(1, 'rgba(' + b.rgb + ',' + aB.toFixed(3) + ')');
-    g.fillStyle = gs2;
-    g.beginPath();
-    g.moveTo(gx - wTop / 2, y0); g.lineTo(gx + wTop / 2, y0);
-    g.lineTo(gx + wBot / 2, H); g.lineTo(gx - wBot / 2, H);
-    g.closePath(); g.fill();
+    /* 柔边三层套叠(宽×1/.5 递减 alpha)——替代硬边梯形(11-1 Casey「色块」反馈) */
+    const wTop = 7 + w * 4, wBot = 16 + (H - y0) * .09 + w * 11;
+    const aT = .075 * b.v * (.5 + w * .5) * (1 - snow * .4) * highDim, aB = .016 * b.v * (.5 + w * .5) * highDim;
+    for (const lw of [[1, 1], [1.7, .45], [2.5, .2]]) {
+      const gs2 = g.createLinearGradient(0, y0, 0, H);
+      gs2.addColorStop(0, 'rgba(' + b.rgb + ',0)');
+      gs2.addColorStop(.18, 'rgba(' + b.rgb + ',' + (aT * lw[1]).toFixed(3) + ')');
+      gs2.addColorStop(1, 'rgba(' + b.rgb + ',' + (aB * lw[1]).toFixed(3) + ')');
+      g.fillStyle = gs2;
+      g.beginPath();
+      g.moveTo(gx - wTop / 2 * lw[0], y0); g.lineTo(gx + wTop / 2 * lw[0], y0);
+      g.lineTo(gx + wBot / 2 * lw[0], H); g.lineTo(gx - wBot / 2 * lw[0], H);
+      g.closePath(); g.fill();
+    }
   }
   g.restore();
 }
