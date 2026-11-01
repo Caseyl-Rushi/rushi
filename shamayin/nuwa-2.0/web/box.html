@@ -1606,6 +1606,8 @@ const BG_RIDGE = (() => {   /* 世界山脊: 整数谐波自动周期闭合(方�
 
   return [
 
+    { base: 1.8, a1: .8, a2: .45, a3: .22, f1: 2.1, f2: 4.4, f3: .9 },   /* 11-1 v3(Casey C 案): 最远基座层——永不沉没(最低 0.33°)·衬谷底·固定相位不扰动远/近两层 */
+
     { base: 2.3, a1: 1.8, a2: 1.0, a3: .5, f1: r()*6.28, f2: r()*6.28, f3: r()*6.28 },   /* 10-30 修: 高度×2(首版贴地平线 7-25px 被雾盖成线) */
 
     { base: 4.2, a1: 2.6, a2: 1.5, a3: .7, f1: r()*6.28, f2: r()*6.28, f3: r()*6.28 }
@@ -1706,9 +1708,11 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
   const LAYERS = [
 
-    { p: BG_RIDGE[0], depth: .30 },
+    { p: BG_RIDGE[0], depth: .22 },   /* 11-1 v3 基座(最远最淡·永不沉没·填谷) */
 
-    { p: BG_RIDGE[1], depth: .48 }   /* 10-30 外审: aMax 死参数删 */
+    { p: BG_RIDGE[1], depth: .30 },
+
+    { p: BG_RIDGE[2], depth: .48 }   /* 10-30 外审: aMax 死参数删 */
 
   ];
 
@@ -1724,7 +1728,7 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
       const q = bgDirProj(C, Math.cos(e) * Math.cos(th), Math.sin(e), Math.cos(e) * Math.sin(th));
 
-      if (q && q[0] > -80 && q[0] < W + 80) pts.push(q);
+      if (q && q[0] > -W && q[0] < W * 2) pts.push(q);   /* 11-1 v5(Casey 黑圈左缘山缺失): 收录范围扩到画框外一屏宽——原 ±80 边界恰在画框缘·山脊低谷转到边界时山在左缘消失 */
 
     }
 
