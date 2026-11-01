@@ -2784,9 +2784,9 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
     const pts = [];
 
-    for (let k = -39; k <= 39; k++) {
+    for (let k = -45; k <= 45; k++) {
 
-      const th = az0 + k / 39 * (84 * DEG);   /* 11-1: 采样带 ±42° 覆盖全画框(原 ±27.5° 扇缘竖切暗条) */
+      const th = az0 + k / 45 * (120 * DEG);   /* 11-1 外审七轮同类修·v3: 采样带 ±60°(91 点·1.33°/点)——扇缘永远在画框外(±42° 版的边界竖切仍会入画·Casey 12:47 红圈实证) */
 
       const e = Math.max(.3, L.p.base + L.p.a1 * Math.sin(3 * th + L.p.f1) + L.p.a2 * Math.sin(7 * th + L.p.f2) + L.p.a3 * Math.sin(13 * th + L.p.f3)) * DEG;
 
