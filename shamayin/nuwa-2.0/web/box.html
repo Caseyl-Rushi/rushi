@@ -1790,7 +1790,8 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审�
     if (!qW) continue;
     const yy = Math.max(top + 2, Math.min(H - 3, qW[1]));
     const xw = W * (.18 + .30 * ((i * .37) % 1));
-    const xx = Math.max(0, Math.min(W - xw, qW[0] - xw / 2)) + Math.cos(tMs * .00006 + ph) * 6;
+    const xx = qW[0] - xw / 2 + Math.cos(tMs * .00006 + ph) * 6;   /* 11-1 Casey 红圈竖纹堆: 出画的纹路自然裁切(旧 clamp 把画外纹钉在画框边·多条堆叠=竖纹堆) */
+    if (xx + xw < -8 || xx > W + 8) continue;
     const a = Math.max(0, (.045 + .035 * Math.sin(tMs * .0002 + ph * 2)) * (.5 + w * .7) * (1 - snow * .3));
     if (a > .004) { g.fillStyle = 'rgba(222,234,236,' + a.toFixed(3) + ')'; g.fillRect(xx, yy, xw, 1.5); }
   }
