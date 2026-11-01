@@ -641,7 +641,7 @@ function bonsaiM() {                        /* 盆景态相机 mD(负=盒外); �
 
 }
 
-const SPIN_V = 3 * DEG / 1000;              /* 10-30 真机调参(Casey「旋转减慢一倍」): 6→3 °/s */              /* 10-28 修正(Casey 问题3): 0.8°/s 看不出→6°/s(一面约 15s·可感知的慢转) */
+const SPIN_V = 6 * DEG / 1000;              /* 11-1 Casey: 每分钟一圈(360°/60s=6°/s) */              /* 10-28 修正(Casey 问题3): 0.8°/s 看不出→6°/s(一面约 15s·可感知的慢转) */
 
 const SPIN_ON = qs.get('spin') !== '0';     /* ?spin=0 关自转(测试确定性·B帧基准用) */
 
@@ -1219,6 +1219,18 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
     g.globalCompositeOperation = 'lighter';
 
+    /* 11-1 Casey「模糊玻璃」: 毛玻璃盘(与背景天体同语言) */
+
+    let gd = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], pix(b.r1) * b.breath * spread);
+
+    gd.addColorStop(0, 'rgba(' + b.rgb + ',' + (.14 * vis).toFixed(3) + ')');
+
+    gd.addColorStop(.72, 'rgba(' + b.rgb + ',' + (.115 * vis).toFixed(3) + ')');
+
+    gd.addColorStop(1, 'rgba(' + b.rgb + ',0)');
+
+    g.fillStyle = gd; g.beginPath(); g.arc(q[0], q[1], pix(b.r1) * b.breath * spread, 0, 6.2832); g.fill();
+
     /* 外晕(若有若无) */
 
     let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], pix(b.r2) * b.breath * spread);
@@ -1463,6 +1475,18 @@ function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 与盒内光球同参
     if (vis < .04) continue;
 
     g.save(); g.globalCompositeOperation = 'lighter';
+
+    /* 11-1 Casey「模糊玻璃」: 毛玻璃盘——平台 alpha 至 72% 半径·末 28% 柔隐(玻璃片读法), 晕在其上 */
+
+    let gd = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r1 * spread);
+
+    gd.addColorStop(0, 'rgba(' + b.rgb + ',' + (.14 * vis).toFixed(3) + ')');
+
+    gd.addColorStop(.72, 'rgba(' + b.rgb + ',' + (.115 * vis).toFixed(3) + ')');
+
+    gd.addColorStop(1, 'rgba(' + b.rgb + ',0)');
+
+    g.fillStyle = gd; g.beginPath(); g.arc(q[0], q[1], b.r1 * spread, 0, 6.2832); g.fill();
 
     let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r2 * spread);
 
