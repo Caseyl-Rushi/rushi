@@ -98,6 +98,7 @@ const STILL = qs.has('still');
 const cwT = qs.has('cwT') ? (+qs.get('cwT') || 0) : null;   /* 契约壁取样时刻(调试钩子) */
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { alpha: false });   /* 11-1 外审⑤: 主画布不透明(每帧全幅重绘·+10~20%) */
+const BGS = document.createElement('canvas'), bgsCtx = BGS.getContext('2d');   /* 11-1 点3: 窗内毛玻璃离屏(1/6 降采样→放大=磨砂·零滤镜成本) */
 
 const hud = document.getElementById('hud');
 
@@ -1983,11 +1984,11 @@ function bgStarsDraw(g, C, sA, tMs, ck) {   /* ck: renderBox 单帧采样(外审
   }
   if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
 }
-function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→天体→天候(全在盒后·面内是窗的领地不画; 星墙在墨纱后另画)
+function paintBackdrop(g, C, sun, moon) {   /* 背景层主入口: 天光→远山→水云→天体→天候(全在盒后; 星墙在墨纱后另画)
 
-     10-30 Casey「星同步归背景」: 盒内视角(mD>=0)也画——夜转时盒内看, 星/天体/山透过面在背景层流转(盒面星层已退役) */
+     11-1 Casey 点3: 面内也画——经毛玻璃离屏作六面子程序共同背景(窗内看窗外); 盒外直绘(锐利) */
 
-  if (mode === 'room' || !C) return;
+  if (!C) return;
 
   const tMs = cwT != null ? cwT : performance.now();
 
@@ -2484,7 +2485,18 @@ function renderBox(d, dir) {
 
      盒子只被动受光(faceLight); 时间不归墙: 时辰驱动天光色/星月出没/面呼吸(留在每个角落); ?bg=0 AB 开关 */
 
-  if (!(qs.get('bg') === '0')) paintBackdrop(ctx, camB, sunNow, moonNow);
+  if (!(qs.get('bg') === '0')) {
+    if (mode === 'room') {
+      /* 11-1 Casey 点3: 窗内看窗外——环境(天气/时辰/日月)毛玻璃化·作六面子程序共同背景 */
+      const bw = Math.max(2, W / 6 | 0), bh = Math.max(2, H / 6 | 0);
+      if (BGS.width !== bw || BGS.height !== bh) { BGS.width = bw; BGS.height = bh; }
+      bgsCtx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+      bgsCtx.clearRect(0, 0, W, H);
+      paintBackdrop(bgsCtx, camB, sunNow, moonNow);
+      bgStarsDraw(bgsCtx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(BGS, 0, 0, W, H); ctx.restore();
+    } else paintBackdrop(ctx, camB, sunNow, moonNow);
+  }
 
   /* 10-28 盆景①: 盒外视角必须画家算法——先算六面投影, 按相机距排序, 远的先画近的后画;
 
