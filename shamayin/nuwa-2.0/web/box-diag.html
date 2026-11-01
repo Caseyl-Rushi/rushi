@@ -1227,6 +1227,7 @@ const cwT = qs.has('cwT') ? (+qs.get('cwT') || 0) : null;   /* 契约壁取样�
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d', { alpha: false });   /* 11-1 外审⑤: 主画布不透明(每帧全幅重绘·+10~20%) */
 const BGS = document.createElement('canvas'), bgsCtx = BGS.getContext('2d');   /* 11-1 点3: 窗内毛玻璃离屏(1/6 降采样→放大=磨砂·零滤镜成本) */
+let __glassK = 0, __glassKt = -1;   /* 起雾度(0 清晰→1 全毛玻璃·自有慢缓动 τ≈1.1s) */
 
 const hud = document.getElementById('hud');
 
@@ -3638,7 +3639,11 @@ function renderBox(d, dir) {
 
      盒子只被动受光(faceLight); 时间不归墙: 时辰驱动天光色/星月出没/面呼吸(留在每个角落); ?bg=0 AB 开关 */
 
-  const glassK = (mode === 'room') ? 1 : ((mode === 'toRoom' || mode === 'toCube') ? Math.max(0, Math.min(1, viewF)) : 0);   /* 11-1 外审七轮: 窗外起雾度——进面过程中从清晰慢慢变毛玻璃(不瞬变) */
+  const glassTgt = (mode === 'room') ? 1 : ((mode === 'toRoom' || mode === 'toCube') ? Math.max(0, Math.min(1, viewF)) : 0);
+  const nG = performance.now();
+  if (__glassKt < 0) { __glassK = glassTgt; __glassKt = nG; }   /* 首帧即位(仍帧/直达不爬坡) */
+  else { __glassK += (glassTgt - __glassK) * (1 - Math.exp(-(nG - __glassKt) / 1100)); __glassKt = nG; }   /* 11-1 Casey「慢慢起雾」: 雾与进面动画解耦(窗先就位, 雾在两三秒里漫上来) */
+  const glassK = __glassK;
   if (!(qs.get('bg') === '0')) {
     if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
     if (glassK > 0.002) {
