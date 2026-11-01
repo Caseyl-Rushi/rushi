@@ -1,0 +1,138 @@
+检查结果：上轮 P0/P1 都修了，但「慢慢起雾」的实现引入了新问题
+✅ 上轮三条 P0/P1 都落对了
+bgStarsDraw 加了 noBoxClip 参数，离屏调用传 true——毛玻璃星空不会再被主相机的 lastHi 错裁。
+
+bgSea 的 sc、deep、yy 全部 clamp——色板再暗也不会出非法 rgba，窄幅时水纹不越界。
+
+FC 补了 cam: [0, 0, 0]，bgsCtx 设了 imageSmoothingQuality: 'high'。
+
+🔴 新问题：「慢慢起雾」在 toRoom / toCube 期间会「两个视角叠在一起」
+glassTgt 这样算：
+
+js
+const glassTgt = (mode === 'room') ? 1
+  : ((mode === 'toRoom' || mode === 'toCube') ? Math.max(0, Math.min(1, viewF)) : 0);
+toRoom 期间 viewF 0→1，glassTgt 跟到 0→1；glassK 用 τ≈1.1s 追随。所以进面中段 glassK≈0.4~0.7，renderBox 里两件事同时发生：
+
+js
+if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   // 主相机视角的锐利背景
+if (glassK > 0.002) { ... paintBackdrop(bgsCtx, FC, ...); ... }  // 面法线视角的毛玻璃背景
+这两个背景的相机不同：camB 是主相机（盒外看着盒子和身后的环境），FC 是面法线（朝向盒子外侧）。bgSkyNow / bgMountains / bgSea / bgClouds / bgCelestial / bgStarsDraw 全都基于 C.gx/gy/gz 做方向投影——视角不同，山的位置、星的分布、日月的位置全都不一样。
+
+结果：glassK≈0.5 时，屏幕上叠着半透明的「面法线视角的世界」和「主相机视角的世界」。盒子是不透明的还能遮一部分，但盒子周围的环境（山、水、星、日月）会看到两个不同分布的图叠在一起——天变污、星变双影、月变两个。
+
+toCube 也一样，只是反方向（viewF 1→0）。
+
+建议改法：toRoom / toCube 期间不要起雾，进面完成后再慢慢起雾：
+
+js
+const glassTgt = (mode === 'room') ? 1 : 0;
+这样：
+
+cube：glassTgt=0，纯主相机锐利，和以前一样
+
+toRoom：glassTgt=0（还是 0），锐利，视角一路是主相机，无混叠
+
+room：进入瞬间 glassTgt=1，__glassK 从 0 用 1.1s 的 τ 慢慢爬到 1——「窗就位了，雾在两三秒里漫上来」
+
+toCube：glassTgt=0，__glassK 从 1 慢慢回落——「退出去，雾慢慢散」
+
+cube：回到纯锐利
+
+这和 Casey 注释里写的「窗先就位，雾在两三秒里漫上来」完全一致，而且避免了过渡期的视角混叠。进面过程中环境是锐利的（主相机），进面后环境才切换成面法线视角并毛玻璃化——切换发生在盒子满屏的瞬间，盒子本身占满屏幕，用户来不及注意到「外面的山换了视角」。
+
+如果 Casey 确实想要「进面的过程就是起雾的过程」，那唯一的干净做法是：toRoom 期间主相机也换成 FC 视角（即 paintBackdrop(ctx, FC, ...) 而不是 camB），让两个背景都用面法线相机——但这会改变进面动画里「看到三个面「的视觉，因为环境背景的方位和主相机看到的盒子不对齐了。代价更大。我倾向「进面完成后起雾」这个方案。
+
+🟡 毛玻璃层重复画了 bgWeather
+paintBackdrop 的最后一行：
+
+js
+bgWeather(g, tMs);
+bgWeather 内部是纯屏空间坐标，完全不依赖 C。两次调用（ctx 主画布 + bgsCtx 离屏）会画完全相同的雨雪。glassK=0.5 时叠加：主 ctx 50% 不透明度 + 毛玻璃层 50% × 50% = 75%，雨雪比单层更密。glassK 从 0 爬到 1 时，屏幕上的雨会经历「变密 → 变稀」，用户会感觉到「下雨了/雨停了」。
+
+建议：paintBackdrop 加 noWeather 参数，离屏调用传 true：
+
+js
+function paintBackdrop(g, C, sun, moon, noWeather) {
+  ...
+  bgCelestial(g, C, sun, moon);
+  if (!noWeather) bgWeather(g, tMs);
+}
+雨雪只由主 ctx 画一层。窗内「看雨」的语义不会被破坏——雨雪本来就是全屏的气氛，不是「窗外的景」。
+
+🟡 ?still&face=0 现在看到的是毛玻璃
+?still&face=0 时 mode='room'，首帧 __glassKt<0 → __glassK = glassTgt = 1，直接即位为毛玻璃。静帧测试「六面体 · 墙前」原来看的是锐利背景，现在看的是毛玻璃。
+
+两种选择：
+
+接受：静帧就是模拟进入面完成后的样子，是对的。
+
+加钩子：?glass=0 关掉毛玻璃，静帧里强制 glassTgt = 0。Casey 如果希望静帧对比「锐利 vs 毛玻璃」两种效果，需要这个钩子。
+
+我建议加 ?glass=0（或让 ?still 默认 glassTgt=0），因为「静帧」在调试时的语义是「看这一帧」，用户希望看到的是默认实际效果，而「默认实际效果」是进面完成后起雾的。要看起雾效果再单独加 ?glass=1 更直观。
+
+🟡 星空在「进面完成」瞬间会「跳」
+renderBox 里：
+
+js
+if (mode !== 'room' && glassK < 0.998) bgStarsDraw(ctx, camB, ...);   // 主 ctx 的星墙
+glassK 从 0 爬到 1 的过程中，主 ctx 的星墙（camB 视角）透明度不变（一直是 1），但毛玻璃层的星墙（FC 视角）从 glassK=0 到 glassK=1 逐渐显现。在 room 完成的瞬间（切到 mode='room'，glassTgt=1），下一帧 bgStarsDraw(ctx, camB, ...) 因为 mode === 'room' 不画了，主 ctx 的星墙直接消失。同时毛玻璃层的星墙淡入——如果 __glassK 缓动要几秒才到 1，主 ctx 的星墙瞬间熄灭，用户会看到星空突然暗一下然后毛玻璃的星慢慢出来。
+
+这是「主 ctx 星墙 vs 毛玻璃层星墙」的分界问题。修法和上一条一样：如果 glassTgt = (mode === 'room') ? 1 : 0，那么 room 完成后主 ctx 立刻不画星墙，毛玻璃层从 glassK=0 开始爬——此时主 ctx 的星也消失了，天空看起来「没有星」，直到毛玻璃层的星爬上来。更差。
+
+要么让主 ctx 的星墙在 glassK 爬到 0.5 之前一直画，要么让主 ctx 的星墙透明度 = 1 - glassK 混合：
+
+js
+// 主 ctx 的星墙：用 glassK 反向控制透明度
+if (mode !== 'room') {
+  const mainStarA = tdStarA() * (1 - glassK);
+  if (mainStarA > .01) bgStarsDraw(ctx, camB, mainStarA, ...);
+}
+tdStarA() 是 bgStarsDraw 的第二参数 sA，它决定每颗星的 alpha 系数。(1 - glassK) 会让主 ctx 的星随起雾淡出，同时毛玻璃层的星随起雾淡入，两者叠起来视觉上是「星从锐利变模糊」而不是「熄灭再亮起」。
+
+但这里也有视角问题：camB 视角和 FC 视角的星空分布不同，glassK=0.5 时「主相机分布 50% + 面法线分布 50%」叠在一起——同一个星星不会对齐。这是「两个视角的天空叠在一起」的视觉必然结果，除非主 ctx 和毛玻璃层用同一个相机。这是同样的视角不一致问题的延伸。
+
+如果 Casey 接受「进面时天空分布会变」这个事实（符合「窗内看窗外」的语义），那 glassK=0.5 时天空分布的渐变过渡是可以接受的——用户会看到「星慢慢重排」，从主相机视角的分布漂到面法线视角的分布。这可能正是 Casey 想要的「世界慢慢变成窗外的样子」。
+
+但当前的问题是：主 ctx 的星墙 glassK < 0.998 时用满 alpha 画（无渐隐），毛玻璃层的星墙 glassK 渐显。所以主 ctx 的星不会随起雾淡出，只是毛玻璃层的星慢慢叠上去。glassK=0.5 时主相机星满 alpha + 面法线星 50% alpha——主相机分布占主导，面法线分布被压过去。room 完成后主相机星直接消失（因为 mode === 'room'），面法线的星瞬间变成主导——用户会看到「星空突然整体平移」。
+
+建议：room 期间主 ctx 的星墙也画，用 (1 - glassK) 渐隐：
+
+js
+if (mode !== 'room' || glassK < 0.998) {
+  const mainStarA = tdStarA() * (1 - glassK * (mode === 'room' ? 1 : 0));
+  if (mainStarA > .01) bgStarsDraw(ctx, camB, mainStarA, ...);
+}
+不过这个逻辑有点绕。更简单的做法：主 ctx 的星墙永远画（不管什么 mode），用 tdStarA() * (1 - glassK)；毛玻璃层永远画，用 tdStarA() * glassK。这样：
+
+cube（glassK=0）：主 ctx 星 100%，毛玻璃层星 0%——纯主相机星
+
+room（glassK=1）：主 ctx 星 0%，毛玻璃层星 100%——纯面法线星
+
+过渡中：两者按 glassK 混合
+
+代价：room 期间主 ctx 也在跑一次 bgStarsDraw（8920 颗），性能翻倍。但 glassK=1 时 (1-glassK)=0，可以 if (1 - glassK > .01) 跳过。所以只在过渡期（1-2 秒）双跑，可以接受。
+
+这一条需要 Casey 拍：「进面时天空会变（星的分布从主相机视角漂到面法线视角）」是他的设计意图，还是他没想到的副作用？如果是前者，就按上面的 glassK 混合方案；如果是后者，需要重新考虑「进面后到底用哪个视角的环境」。
+
+🟢 小点
+HUD 看不到 glassK。调试时想调 τ、想看起雾进度，加一行：· glass=+__glassK.toFixed(2)。
+
+bgSea 的光道画在 bgCelestial 之前。日月光晕（r1=mS*.17, r2=mS*.31，即半径 100-300px）会盖住光道顶端。视觉上可能是「光从晕里长出来」（好），也可能是「光道被切断」（不好）。需要 Casey 看一眼。如果不对，把 bgSea(g, ...) 挪到 bgCelestial 之后。
+
+?still 静帧的 draw() 只调一次，所以 __glassK 在 STILL 路径下第一次调用就即位为 glassTgt，看不到「起雾过程」。这是对的（静帧就是要「某一帧」而不是「一段动画」），但如果 Casey 想用 ?still 观察起雾中间态，需要 ?still&glass=0.5 之类的钩子。不急，后面需要再加。
+
+建议动作顺序
+glassTgt = (mode === 'room') ? 1 : 0（P0，消除过渡期视角混叠）
+
+paintBackdrop 加 noWeather 参数，离屏不画雨雪（P1，消除雨雪双层叠加）
+
+主 ctx 星墙和毛玻璃层星墙按 (1-glassK) / glassK 混合（P1，消除「进面完成瞬间星空跳」）——需要 Casey 先确认「进面时天空变」是设计意图
+
+?glass=0 钩子（P2，静帧调试用）
+
+HUD 加 glass 显示（P2，调试便利）
+
+前两条零风险，第 3 条需要 Casey 拍「进面后到底用哪个视角的环境」——这是「窗的语义」 vs 「视觉连续」的设计决策，不是技术 bug。
+
+旧账（FaceContractWall.wake()、盒外 lamp、performance.now() 泄漏、App 封装 10 条）仍然没动，不急。
