@@ -1,0 +1,117 @@
+检查结果：三个必须修的，一个需要 Casey 拍
+先说好的：bgSea 的结构干净，网巾微扰 + 光道 + 天气联动的思路是对的；毛玻璃离屏（1/6 降采样 + drawImage 放大）是零成本实现磨砂的正确方式；FC 用面基向量让背景与所在面方位一致，也是对的。
+
+下面按「会不会炸 → 会不会看错 → 要不要改」排。
+
+🔴 P0 · bgStarsDraw 在毛玻璃背景上会用错 clip 区域
+paintBackdrop 里 mode === 'room' 分支：
+
+js
+bgStarsDraw(bgsCtx, FC, tdStarA(), ..., ck);
+bgStarsDraw 内部：
+
+js
+if (mD < 0 && lastHi.length && !qs.has('noclip')) {
+  clipBox = new Path2D();
+  clipBox.rect(0, 0, W, H);
+  for (let bi2 = 0; bi2 < 6; bi2++) { ... clipBox.addPath(lh2.path); }
+  g.save(); g.clip(clipBox, 'evenodd');
+}
+mD < 0 在 mode === 'room' 时恒真（贴面在盒外）。lastHi[bi].path 是主相机下的六面屏幕投影，不是 FC（面基向量相机）下的投影。bgsCtx 带 (bw/W, bh/H) 缩放，clipBox 坐标是逻辑像素，会被缩放到毛玻璃画布，但它代表的是「主相机看到的六面位置」——在毛玻璃背景里这个位置毫无意义。
+
+结果：毛玻璃背景里的星空被一个不相干的区域裁掉，mode === 'room' 下星空可能整片消失或只剩奇怪的一块。
+
+修法：bgStarsDraw 加一个 noBoxClip 参数：
+
+js
+function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {
+  ...
+  if (!noBoxClip && mD < 0 && lastHi.length && !qs.has('noclip')) {
+    ...
+  }
+}
+paintBackdrop 里的毛玻璃调用传 true：
+
+js
+bgStarsDraw(bgsCtx, FC, tdStarA(), ..., ck, true);
+主 ctx 的调用不变（mode !== 'room' 时才有意义，那时 lastHi 是主相机的正确数据）。
+
+🟡 P1 · bgSea 的 deep 颜色没有 clamp
+js
+const deep = [sc[0] * .82, sc[1] * .85, sc[2] * .92];
+gs.addColorStop(1, 'rgba(' + Math.round(deep[0]) + ',' + Math.round(deep[1]) + ',' + Math.round(deep[2]) + ',1)');
+sc 已经带 boost（雨 -6），如果 hor 接近 0（极暗黄昏/深夜），sc 的某分量可能 < 0，deep 会更负，Math.round 后 'rgba(-3,...)' 是非法 CSS，Canvas 会忽略这个 color stop，渐变末端变成上一个 stop 的颜色——水面底部会突然截断。
+
+hor 目前最低是雨夜 [22,25,38]，*0.8+6-6 = 17.6，还没到 0。但 bgSkyNow 的温度轴会 hor[2] -= 3*tk（冷天 tk=1 时 -3），hor[2] 雨夜最低 38*0.8+9-6-3 = 30.4。仍然安全。但这是靠当前色板值兜底，不是靠代码。加 clamp：
+
+js
+const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+gs.addColorStop(1, 'rgba(' + cl(deep[0]) + ',' + cl(deep[1]) + ',' + cl(deep[2]) + ',1)');
+sc 的 addColorStop 也建议同样 clamp（顶部 sc 在阴雨天 hor[0]=100、100*0.8+6-6=80 安全，但极端温度轴下仍建议）。
+
+🟡 P1 · toRoom → room 切换时背景从「锐利」跳到「毛玻璃」
+paintBackdrop 的入口：
+
+js
+if (mode === 'room') {
+  // 毛玻璃离屏
+} else paintBackdrop(ctx, camB, sunNow, moonNow);
+mode === 'toRoom' 走 else，主 ctx 上画锐利背景。toRoom 结束的瞬间 mode = 'room'，下一帧走 if，画毛玻璃背景。用户会看到：进面过程中背景是清晰的天空/远山/水，进面完成的瞬间背景突然「糊掉」。
+
+这可能是 Casey 想要的（「进了面，窗外才变磨砂」），也可能是没想到的。需要 Casey 拍：
+
+想要「进面即糊」：现在就是这样，但要注意 toRoom 末尾（viewF 接近 1）时锐利背景已经占满屏，糊化瞬间整屏突变，比较突兀。建议在 toRoom 最后 200ms 内做一个 globalAlpha 混合，或者 toRoom 期间就用毛玻璃（mode !== 'cube' 时都走毛玻璃分支）。
+
+想要「进面后慢慢糊」：需要加一个 glassK ∈ [0,1]，drawImage(BGS, ...) 时用 ctx.globalAlpha = glassK，同时保留主 ctx 的锐利背景在下方。
+
+如果 Casey 没明确说，我先建议保守方案：mode === 'toRoom' || mode === 'room' 都走毛玻璃，toRoom 期间 glassK 从 0 线性升到 1。这样进面过程中背景是「窗外从清晰慢慢起雾」，与「窗」的语义一致。
+
+🟢 P2 · 可以顺手改的
+FC 缺 cam 字段
+js
+const FC = { gx: B.n[0], ..., f: camB.f };
+paintBackdrop 当前调用的 bgSkyPaint / bgMountains / bgSea / bgClouds / bgCelestial / bgWeather 都不用 C.cam，所以现在安全。但 bgStarsDraw 也不用 C.cam，将来任何一个 bg* 函数用到 C.cam 都会静默 undefined。补一个：
+
+js
+const FC = { ..., cam: [0, 0, 0], f: camB.f };
+bgsCtx 没设 imageSmoothingQuality
+js
+const BGS = document.createElement('canvas'), bgsCtx = BGS.getContext('2d');
+默认 low。1/6 降采样后放大 6 倍，low 会有明显块状感。加：
+
+js
+bgsCtx.imageSmoothingEnabled = true;
+bgsCtx.imageSmoothingQuality = 'high';
+bgSea 的 yy 可能越出画布
+js
+const yy = top + 14 + ((i + .5) / 6) * (H - top - 24) + Math.sin(...) * (2 + w * 8) * amp;
+amp 最大约 1 × 1.8 × 1 × 1 = 1.8，w 最大 1.15，(2 + 1.15*8) * 1.8 ≈ 20.2。yy 最坏偏离基准 ±20px。top+14 到 H-24 的区间如果很窄（top 接近 H，抬头时），yy 可能到 H 之外。fillRect 在画布外不可见，视觉上是「某条水纹突然消失」而不是「被裁掉」。不严重，但如果想要更稳，把 yy clamp 到 [top, H-2]。
+
+bgSea 的 bodies 里 sun.strength 在雨天很小但非零
+v = sun.strength * (.15 + .85 * (1 - cloudK))，雨天 cloudK=1 时 v = sun.strength * .15 ≈ 0.07-0.15。if (b.v < .05) continue 会跳过，所以雨天光道几乎不画。这是对的。但 moon 的 v 没有乘 cloudK：
+
+js
+if (moon) bodies.push({ dir: moon.dir, rgb: MOONRGB, v: moon.strength * (WX.cur.star != null ? WX.cur.star : 1) });
+雨天 WX.cur.star = 0，v = 0，跳过。阴天 star = .02，v ≈ 0.01，跳过。OK，逻辑上没问题。
+
+之前没动的，仍然没动
+FaceContractWall.wake() {} 空——第一次进契约壁，字是 t=0 布的。
+
+盒外 mD < 0 时 lamp 仍无条件 push，与注释「盒外不画装饰层」矛盾。
+
+FaceLampWall.draw 的 sinkAge / pAge、FaceContractWall.draw 的 mailGlowAt / mailGlowSeen / mgAge 还是 performance.now()，?test=1 投递过信后两帧比对会失败。
+
+App 封装 10 条（ta.focus 同步、dvh、长按冲突、localStorage 配额、requestIdleCallback 兜底、visibilitychange、安全区、返回手势、haptic 原生桥、写态 resize 防抖）——一条没动。
+
+建议动作顺序
+bgStarsDraw 加 noBoxClip 参数（P0，毛玻璃背景星空错裁，必炸）
+
+bgSea 的 deep 加 clamp（P1，色板一旦变暗就露出）
+
+FC 补 cam + bgsCtx 设 imageSmoothingQuality（P2，一行一行）
+
+toRoom 背景过渡——需要 Casey 拍：进面即糊 / 进面中慢慢糊 / 进面后慢慢糊
+
+旧账（wake()、lamp、performance.now()）和 App 封装 10 条
+
+前三项改完，这版的毛玻璃+远水就干净了。第四项等 Casey 一句话。

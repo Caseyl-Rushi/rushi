@@ -1770,19 +1770,20 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审�
   const top = hY + 8; if (top >= H - 4) return;   /* 抬头时地平线出画下缘=无水可画 */
   /* 水面色: 地平天色压深(自动继承四况×昼夜)·雪后微亮·雨天压暗 */
   const boost = snow ? 10 : rain ? -6 : 0;
+  const cl = v => Math.max(0, Math.min(255, Math.round(v)));
   const sc = [hor[0] * .8 + 6 + boost, hor[1] * .8 + 7 + boost, hor[2] * .8 + 9 + boost];
   const span = Math.max(8, H - top);
   const gs = g.createLinearGradient(0, top, 0, H);
-  gs.addColorStop(0, 'rgba(' + Math.round(sc[0]) + ',' + Math.round(sc[1]) + ',' + Math.round(sc[2]) + ',0)');
-  gs.addColorStop(Math.min(.5, 26 / span), 'rgba(' + Math.round(sc[0]) + ',' + Math.round(sc[1]) + ',' + Math.round(sc[2]) + ',1)');
+  gs.addColorStop(0, 'rgba(' + cl(sc[0]) + ',' + cl(sc[1]) + ',' + cl(sc[2]) + ',0)');
+  gs.addColorStop(Math.min(.5, 26 / span), 'rgba(' + cl(sc[0]) + ',' + cl(sc[1]) + ',' + cl(sc[2]) + ',1)');
   const deep = [sc[0] * .82, sc[1] * .85, sc[2] * .92];
-  gs.addColorStop(1, 'rgba(' + Math.round(deep[0]) + ',' + Math.round(deep[1]) + ',' + Math.round(deep[2]) + ',1)');
+  gs.addColorStop(1, 'rgba(' + cl(deep[0]) + ',' + cl(deep[1]) + ',' + cl(deep[2]) + ',1)');   /* 11-1 外审七轮P1: clamp(色板再暗不出非法 rgba) */
   g.fillStyle = gs; g.fillRect(0, top, W, H - top);
   /* 网巾微扰: 6 条水平微光笔触(风大浪大·雨添涟漪·雪后平·阴天压)——确定性错落 */
   const amp = (0.35 + 0.65 * w) * (1 + rain * .8) * (1 - cloudK * .45) * (snow ? .25 : 1);
   for (let i = 0; i < 6; i++) {
     const ph = i * 1.7 + .6;
-    const yy = top + 14 + ((i + .5) / 6) * (H - top - 24) + Math.sin(tMs * (.00008 + .00005 * (i % 3)) + ph) * (2 + w * 8) * amp;
+    const yy = Math.max(top + 2, Math.min(H - 3, top + 14 + ((i + .5) / 6) * (H - top - 24) + Math.sin(tMs * (.00008 + .00005 * (i % 3)) + ph) * (2 + w * 8) * amp));   /* 外审七轮P2: 夹取(极端窄幅时不越界) */
     const xw = W * (.18 + .30 * ((i * .37) % 1));
     const xx = (W - xw) * ((i * .61) % 1) + Math.cos(tMs * .00006 + ph) * 18 * (.5 + w);
     const a = Math.max(0, (.045 + .035 * Math.sin(tMs * .0002 + ph * 2)) * (.5 + w * .7) * (1 - snow * .3));
@@ -1927,7 +1928,7 @@ const DUST_SPRITE = (() => {   /* 11-1 外审③: 银河尘光斑(色沿尘本�
   return c;
 })();
 
-function bgStarsDraw(g, C, sA, tMs, ck) {   /* ck: renderBox 单帧采样(外审六轮) */   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
+function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外审六轮); noBoxClip: 毛玻璃离屏层免盒区裁剪(外审七轮P0——离屏相机=面法线, 主相机的盒投影不适用) */   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
 
    发光体——画在时辰墨纱之后不被减光; 地平线下不画(dy<-0.5°); 微呼吸(时间在墙上) */
 
@@ -1938,7 +1939,7 @@ function bgStarsDraw(g, C, sA, tMs, ck) {   /* ck: renderBox 单帧采样(外审
   /* 10-30 外审二轮黄(采 C 案): 星墙渲染序在墨纱后=在盒面之上——clip 排除盒投影区(盒=不透明器物·盆景范式定本;
      星在盒后语义细线战役已确认; 盒内过渡 mD>=0 不 clip——面内容满屏在其上自然覆盖) */
   let clipBox = null;
-  if (mD < 0 && lastHi.length && !qs.has('noclip')) {   /* 11-1 外审P2: 数组恒真改判长 */   /* ?noclip=1 调试: 关盒区排除(对照用) */
+  if (!noBoxClip && mD < 0 && lastHi.length && !qs.has('noclip')) {   /* 11-1 外审P2: 数组恒真改判长 */   /* ?noclip=1 调试: 关盒区排除(对照用) */
     clipBox = new Path2D();
     clipBox.rect(0, 0, W, H);
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
@@ -2509,19 +2510,21 @@ function renderBox(d, dir) {
 
      盒子只被动受光(faceLight); 时间不归墙: 时辰驱动天光色/星月出没/面呼吸(留在每个角落); ?bg=0 AB 开关 */
 
+  const glassK = (mode === 'room') ? 1 : ((mode === 'toRoom' || mode === 'toCube') ? Math.max(0, Math.min(1, viewF)) : 0);   /* 11-1 外审七轮: 窗外起雾度——进面过程中从清晰慢慢变毛玻璃(不瞬变) */
   if (!(qs.get('bg') === '0')) {
-    if (mode === 'room') {
-      /* 11-1 Casey 点3: 窗内看窗外——环境(天气/时辰/日月)毛玻璃化·作六面子程序共同背景 */
+    if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
+    if (glassK > 0.002) {
       const bw = Math.max(2, W / 6 | 0), bh = Math.max(2, H / 6 | 0);
       if (BGS.width !== bw || BGS.height !== bh) { BGS.width = bw; BGS.height = bh; }
       bgsCtx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+      bgsCtx.imageSmoothingEnabled = true; bgsCtx.imageSmoothingQuality = 'high';   /* 外审七轮P2: 降采样高质量 */
       bgsCtx.clearRect(0, 0, W, H);
       const B = FACES[viewFace != null ? viewFace : 0];
-      const FC = { gx: B.n[0], gy: B.n[1], gz: B.n[2], rx: B.r[0], ry: B.r[1], rz: B.r[2], ux: B.u[0], uy: B.u[1], uz: B.u[2], f: camB.f };   /* 11-1 Casey 补: 背景取景=所在面方位(契约壁=南窗·灯语壁=东窗…) */
+      const FC = { gx: B.n[0], gy: B.n[1], gz: B.n[2], rx: B.r[0], ry: B.r[1], rz: B.r[2], ux: B.u[0], uy: B.u[1], uz: B.u[2], cam: [0, 0, 0], f: camB.f };   /* 11-1 Casey 补: 背景取景=所在面方位(契约壁=南窗·灯语壁=东窗…)+外审七轮P2: 补 cam 字段 */
       paintBackdrop(bgsCtx, FC, sunNow, moonNow);
-      bgStarsDraw(bgsCtx, FC, tdStarA(), cwT != null ? cwT : performance.now(), ck);
-      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(BGS, 0, 0, W, H); ctx.restore();
-    } else paintBackdrop(ctx, camB, sunNow, moonNow);
+      bgStarsDraw(bgsCtx, FC, tdStarA(), cwT != null ? cwT : performance.now(), ck, true);   /* noBoxClip: 离屏相机=面法线, 主相机盒投影不适用(外审七轮P0) */
+      ctx.save(); ctx.globalAlpha = glassK; ctx.imageSmoothingEnabled = true; ctx.drawImage(BGS, 0, 0, W, H); ctx.restore();
+    }
   }
 
   /* 10-28 盆景①: 盒外视角必须画家算法——先算六面投影, 按相机距排序, 远的先画近的后画;
@@ -2742,7 +2745,7 @@ function renderBox(d, dir) {
 
   /* 10-30 修(Casey 实看「只一颗星」): 星墙移到墨纱之后——氛围纱是空气透视, 不该减星(发光体)的光 */
 
-  if (mode !== 'room') bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);   /* 11-1 外审六轮: 传帧采样 ck */
+  if (mode !== 'room' && glassK < 0.998) bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);   /* 11-1 外审六轮+七轮: 过渡期星走毛玻璃层渐显 */
 
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
 
