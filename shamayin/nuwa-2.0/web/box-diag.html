@@ -3111,7 +3111,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;   /* 视场粗剔 */
 
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-    if (w[1] < ridgeAt(Math.atan2(w[2], -w[0]))) continue;   /* 山脊遮挡(同星) */
+    if (w[1] < ridgeAt(Math.atan2(w[2], w[0]))   /* 11-1 v2(Casey「星星都在山上」): 方位约定与山多边形一致(atan2(z,x))——旧 -x 镜像测的是对面山脊·A/B 实证 13→0 */) continue;   /* 山脊遮挡(同星) */
     const tw = .78 + .22 * Math.sin(tMs * .0003 + d.ph);
 
     g.globalAlpha = d.a * sA * tw;   /* 11-1 外审③: 尘光斑化(退役每粒字符串拼接·与星同笔触) */
@@ -3131,7 +3131,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
     const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;
 
     const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-    if (w[1] < ridgeAt(Math.atan2(w[2], -w[0]))) continue;   /* 10-30 真机修(Casey「有山的地方不应该有星」): 数学遮挡——低于山脊仰角即山后·不画 */
+    if (w[1] < ridgeAt(Math.atan2(w[2], w[0]))   /* 11-1 v2(Casey「星星都在山上」): 方位约定与山多边形一致(atan2(z,x))——旧 -x 镜像测的是对面山脊·A/B 实证 13→0 */) continue;   /* 10-30 真机修(Casey「有山的地方不应该有星」): 数学遮挡——低于山脊仰角即山后·不画 */
     const tw = .72 + .28 * Math.sin(tMs * .0004 + s.ph);
     g.globalAlpha = s.a * sA * tw;
     const sp = STAR_SPRITES[s.s <= 2.6 ? 0 : s.s <= 3.6 ? 1 : s.s <= 4.6 ? 2 : s.s <= 5.6 ? 3 : 4];   /* 10-30 真机修(Casey「星星是方的」): 圆形光斑 sprite */
@@ -3147,7 +3147,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   for (const P of RUSHI_PLANETS) {
     const qp = pmap[P.name]; if (!qp) continue;
     starWorld(m, qp.ex, qp.ey, qp.ez, pw);
-    if (pw[1] < ridgeAt(Math.atan2(pw[2], -pw[0]))) continue;
+    if (pw[1] < ridgeAt(Math.atan2(pw[2], pw[0]))   /* 11-1 v2 同上: 行星遮挡约定翻正 */) continue;
     const pp = bgDirProj(C, pw[0], pw[1], pw[2]); if (!pp) continue;
     g.globalAlpha = P.a * sA * (.97 + .03 * Math.sin(tMs * .00025 + P.ph));
     g.drawImage(P.sp, pp[0] - P.sp.width / 2, pp[1] - P.sp.height / 2);
