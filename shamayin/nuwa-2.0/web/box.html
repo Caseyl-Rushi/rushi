@@ -1770,7 +1770,22 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
 }
 
-function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审定·复述稿存档): 山脚入水——网巾微扰×天气联动×日月光道; 确定性纯函数(tMs) */
+/* 波光点场(11-2 Casey 定案·复述稿 v2): 世界锚定·确定性(固定种子)——基场 240(全周散布) + 扇点 150(光源方位) */
+const SEA_SPARK = (() => {
+  const r = (a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(20261102);
+  const base = [];
+  for (let i = 0; i < 2600; i++) base.push({ az: (i + r()) / 2600 * Math.PI * 2, el: -(0.15 + 13.85 * Math.pow(r(), 1.15)), ph: r() * 6.28, om: .001 + r() * .002 });   /* 11-2 修: 水带角尺寸仅≈2°(f·几何)——深分布会全裁·深备+浅密(u^1.15)两端通吃 */
+  const fan = [];
+  for (let i = 0; i < 350; i++) {
+    const u = r();
+    const spread = .09 + u * .40;   /* 扇形: 水线窄(≈5°)·近处宽(≈26°)——向观者张开 */
+    const k = (r() + r() + r()) / 3 * 2 - 1;   /* 向扇轴聚拢(三角分布) */
+    fan.push({ u, k, dAz: k * spread, el: -(.2 + 3.3 * Math.pow(u, 1.2)), ph: r() * 6.28, om: .0006 + r() * .0009 });   /* 扇点贴水线(浅)·随深度略下沉 */
+  }
+  return { base, fan };
+})();
+
+function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-2 Casey 定案·复述稿 v2): 天最后·山其间·水最前——最前端的唾手可得的波光; 波光点场(基场+扇形增密)·网巾纹/光道退役; 确定性纯函数(tMs) */
   const w = windNow(tMs), rain = WX.cur.rain, snow = WX.cur.snow, cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;
   const top = hY + 8; if (top >= H - 4) return;   /* 抬头时地平线出画下缘=无水可画 */
   /* 水面色: 地平天色压深(自动继承四况×昼夜)·雪后微亮·雨天压暗 */
@@ -1784,52 +1799,42 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-1 Casey 审�
   const deep = [sc[0] * .82, sc[1] * .85, sc[2] * .92];
   gs.addColorStop(1, 'rgba(' + cl(deep[0]) + ',' + cl(deep[1]) + ',' + cl(deep[2]) + ',1)');   /* 11-1 外审七轮P1: clamp(色板再暗不出非法 rgba) */
   g.fillStyle = gs; g.fillRect(0, top, W, H - top);
-  /* 网巾微扰 v2(11-1 Casey「光道没动」): 6 条微光笔触锚定世界方位(经 bgDirProj 投影——随视角自转平移·不再钉死屏幕); 幅度/亮度仍走风/雨/雪/云 */
-  const amp = (0.35 + 0.65 * w) * (1 + rain * .8) * (1 - cloudK * .45) * (snow ? .25 : 1);
-  for (let i = 0; i < 6; i++) {
-    const ph = i * 1.7 + .6;
-    const azW = (-.5 + i * .37) * DEG + Math.sin(tMs * .00006 + ph) * .012 * (0.5 + w);   /* 每条纹的世界方位(确定性+慢漂) */
-    const elW = -2 - i * 1.6 + Math.sin(tMs * .0001 + ph * 1.3) * (0.6 + w * 2.4) * amp;   /* 水面上的俯角(越近越低) */
-    const qW = bgDirProj(C, Math.cos(elW * DEG) * Math.cos(azW), Math.sin(elW * DEG), Math.cos(elW * DEG) * Math.sin(azW));
-    if (!qW) continue;
-    const yy = Math.max(top + 2, Math.min(H - 3, qW[1]));
-    const xw = W * (.18 + .30 * ((i * .37) % 1));
-    const xx = qW[0] - xw / 2 + Math.cos(tMs * .00006 + ph) * 6;   /* 11-1 Casey 红圈竖纹堆: 出画的纹路自然裁切(旧 clamp 把画外纹钉在画框边·多条堆叠=竖纹堆) */
-    if (xx + xw < -8 || xx > W + 8) continue;
-    const a = Math.max(0, (.045 + .035 * Math.sin(tMs * .0002 + ph * 2)) * (.5 + w * .7) * (1 - snow * .3));
-    if (a > .004) { g.fillStyle = 'rgba(222,234,236,' + a.toFixed(3) + ')'; g.fillRect(xx, yy, xw, 1.5); }
+  /* 波光点场 v1(11-2 Casey 定案): 昼夜常亮泛泛点缀·夜略低·阴略低; 近处点稍大稍亮(唾手可得·透视); 出画自然裁切无夹取 */
+  const dayness = Math.max(0, Math.min(1, (ambient - .14) / .30));
+  const amp = (0.70 + 0.30 * dayness) * (1 - cloudK * .5) * (1 - Math.min(1, rain) * .45) * (snow ? .5 : 1) * (0.75 + 0.25 * w);
+  for (const d of SEA_SPARK.base) {
+    const elR = d.el * DEG, cE = Math.cos(elR), cA = Math.cos(d.az), sA = Math.sin(d.az);
+    if (cE * cA * C.gx + Math.sin(elR) * C.gy + cE * sA * C.gz < .12) continue;   /* 视场粗剔 */
+    const p = bgDirProj(C, cE * cA, Math.sin(elR), cE * sA); if (!p) continue;
+    if (p[1] < top + 2 || p[1] > H - 2) continue;   /* 水带内只画带内点·出画不画 */
+    const fr = (-d.el - 0.15) / 13.85;   /* 0=水线(远) 1=画框下缘(近) */
+    const twk = .5 + .5 * Math.sin(tMs * d.om + d.ph);   /* 粼光闪烁(2-6s) */
+    const a = (0.10 + 0.30 * fr) * (0.30 + 0.70 * twk) * amp;   /* 11-2 真机调②: 波光要亮得出(前峰≈.40·远处.10)——泛泛点缀中偶有亮闪 */
+    if (a < .008) continue;
+    const sz = 1.2 + 2.4 * fr;
+    g.fillStyle = 'rgba(226,236,238,' + a.toFixed(3) + ')';
+    g.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
   }
-  /* 光道 v2(11-1 Casey 色块反馈): 日/月水面的垂直光路——平滑梯形渐变(不再分段矩形=色块根因)+方位门(偏轴>26°不画=画外天体不投影)+白昼月光被日光压没(实相) */
-  const bodies = [];
-  if (sun) bodies.push({ dir: sun.dir, rgb: SUNRGB, v: sun.strength * (.15 + .85 * (1 - cloudK)) });
-  if (moon) bodies.push({ dir: moon.dir, rgb: MOONRGB, v: moon.strength * (WX.cur.star != null ? WX.cur.star : 1) * (sun ? .12 : 1) });   /* 白昼: 日光压没月光光道 */
-  const gazA = Math.atan2(C.gz, C.gx);
-  g.save(); g.globalCompositeOperation = 'lighter';
-  for (const b of bodies) {
-    if (b.v < .05) continue;
-    const dAz = Math.abs(((Math.atan2(b.dir[2], b.dir[0]) - gazA) / DEG % 360 + 540) % 360 - 180);   /* 天体与视线方位差 */
-    if (dAz > 26) continue;   /* 方位门: 光道属于天体所在方位——画外天体不投影(11-1 色块根因) */
-    const q = bgDirProj(C, b.dir[0], b.dir[1], b.dir[2]); if (!q) continue;
-    const gx = Math.max(W * .1, Math.min(W * .9, q[0]));
-    const elev = Math.asin(Math.min(1, b.dir[1])) / DEG;
-    const highDim = Math.max(0, 1 - Math.max(0, elev - 18) / 22);   /* 11-1 光道 v4(Casey「正午还有色块」): 物理闸——天体低于 18° 全亮·高于 40° 消失(平滑过渡·正午高日无光道) */
-    const y0 = Math.max(q[1] + 30, hY + 14); if (y0 >= H - 6) continue;
-    /* 柔边三层套叠(宽×1/.5 递减 alpha)——替代硬边梯形(11-1 Casey「色块」反馈) */
-    const wTop = 7 + w * 4, wBot = 16 + (H - y0) * .09 + w * 11;
-    const aT = .075 * b.v * (.5 + w * .5) * (1 - snow * .4) * highDim, aB = .016 * b.v * (.5 + w * .5) * highDim;
-    for (const lw of [[1, 1], [1.7, .45], [2.5, .2]]) {
-      const gs2 = g.createLinearGradient(0, y0, 0, H);
-      gs2.addColorStop(0, 'rgba(' + b.rgb + ',0)');
-      gs2.addColorStop(.18, 'rgba(' + b.rgb + ',' + (aT * lw[1]).toFixed(3) + ')');
-      gs2.addColorStop(1, 'rgba(' + b.rgb + ',' + (aB * lw[1]).toFixed(3) + ')');
-      g.fillStyle = gs2;
-      g.beginPath();
-      g.moveTo(gx - wTop / 2 * lw[0], y0); g.lineTo(gx + wTop / 2 * lw[0], y0);
-      g.lineTo(gx + wBot / 2 * lw[0], H); g.lineTo(gx - wBot / 2 * lw[0], H);
-      g.closePath(); g.fill();
+  /* 扇形增密(第四点): 晴好 + 光源(昼太阳/夜月亮)方位水线处呈扇形·只加密度·角距渐减无硬边; 扇点随深度向观者张开 */
+  const body = (sun && sun.strength > .04) ? sun : (moon && moon.strength > .04 ? moon : null);
+  const fanK = Math.max(0, 1 - cloudK * 1.5) * Math.max(0, 1 - rain * 3) * (snow ? 0 : 1);   /* 晴好门: 阴雨雪扇形退场 */
+  if (body && fanK > .02) {
+    const bAz = Math.atan2(body.dir[2], body.dir[0]);   /* 与山多边形同参数化(11-1 约定教训) */
+    const rgb = body === sun ? SUNRGB : MOONRGB;
+    for (const d of SEA_SPARK.fan) {
+      const az = bAz + d.dAz, elR = d.el * DEG, cE = Math.cos(elR), cA = Math.cos(az), sA = Math.sin(az);
+      if (cE * cA * C.gx + Math.sin(elR) * C.gy + cE * sA * C.gz < .12) continue;
+      const p = bgDirProj(C, cE * cA, Math.sin(elR), cE * sA); if (!p) continue;
+      if (p[1] < top + 2 || p[1] > H - 2) continue;
+      const soft = 1 - d.k * d.k;   /* 角距渐减(无硬边) */
+      const twk = .5 + .5 * Math.sin(tMs * d.om + d.ph);
+      const a = (0.10 + 0.26 * d.u) * soft * (0.30 + 0.70 * twk) * amp * fanK;
+      if (a < .008) continue;
+      const sz = 1.2 + 2.2 * d.u;
+      g.fillStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')';
+      g.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
     }
-  }
-  g.restore();
+  }  g.restore();
 }
 
 function bgClouds(g, C, tMs, amb) {   /* ③ 水云: 白昼无雨雪的留白横带·极缓漂; 夜不画 */
