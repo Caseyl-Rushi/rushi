@@ -4129,6 +4129,12 @@ const EASE_RETURN  = t => bezierY(.25, .80, .35, 1, t);
 
 function draw() { renderBox(mD, dirFrom(cyaw, cpitch)); }
 
+function faceNow() {   /* 面内时钟(11-2 外审七轮P2 核销): 交互年龄统一走可钉时钟——cwT 钉=测试两帧全等·STILL=大常量(效果视为已完成)·live=实时刻 */
+
+  return cwT != null ? cwT : (STILL ? 1e12 : performance.now());
+
+}
+
 function hudText() {
 
   const st = mode === 'room' ? '墙前' : mode === 'cube' ? (settledFace >= 0 ? '停面' : '盒心') : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
@@ -4370,7 +4376,7 @@ function loop(now) {
 
   }
 
-  if (now - ft0 > 600) { lastFps = frames * 1000 / (now - ft0); hud.textContent = hudText() + ' · ' + Math.round(lastFps) + ' fps'; frames = 0; ft0 = now; }
+  if (HUD_ON && now - ft0 > 600) { lastFps = frames * 1000 / (now - ft0); hud.textContent = hudText() + ' · ' + Math.round(lastFps) + ' fps'; frames = 0; ft0 = now; }
 
   raf = requestAnimationFrame(loop);
 
@@ -5414,9 +5420,9 @@ function genOrbit(seed) {
 
     /* ── 4. 邮路回执: 投刊→亮一点新光(6s 渐隐; v9 保留) ── */
 
-    if (mailGlowAt && !mailGlowSeen) mailGlowSeen = performance.now();
+    if (mailGlowAt && !mailGlowSeen) mailGlowSeen = faceNow();
 
-    const mgAge = mailGlowSeen ? performance.now() - mailGlowSeen : 1e9;
+    const mgAge = mailGlowSeen ? faceNow() - mailGlowSeen : 1e9;
 
     if (mgAge < 6000) {
 
@@ -5504,7 +5510,7 @@ function genOrbit(seed) {
 
       /* 10-20 邮路·跨面通信: 灯语墙投刊 → 这面墙亮一点新光(6s 渐隐) */
 
-      busRef.on('mail.sent', () => { mailGlowAt = performance.now(); mailGlowSeen = 0; window.__cwMails = (window.__cwMails || 0) + 1; });
+      busRef.on('mail.sent', () => { mailGlowAt = faceNow(); mailGlowSeen = 0; window.__cwMails = (window.__cwMails || 0) + 1; });
 
     },
 
@@ -6004,7 +6010,7 @@ const FaceLampWall = (function () {
 
     e.stopPropagation(); e.preventDefault();
 
-    pressT = performance.now();
+    pressT = faceNow();
 
     seal.setPointerCapture && seal.setPointerCapture(e.pointerId);
 
@@ -6044,7 +6050,7 @@ const FaceLampWall = (function () {
 
         bus.emit({ type: 'lamp.letter', from: 'lamp-wall', letter: newLetter });   /* 10-26: 私藏信→物候架·信(引用) */
 
-        sinkAt = performance.now(); sinkTo = 'me';
+        sinkAt = faceNow(); sinkTo = 'me';
 
         resetWrite();
 
@@ -6124,9 +6130,9 @@ const FaceLampWall = (function () {
 
         store.add({ from: 'me', to: 'kan', body: draft.body, ts: Date.now(), kind: 'letter', signed: draft.signed, dateStr: letterDate() });
 
-        sinkAt = performance.now(); sinkTo = 'kan';
+        sinkAt = faceNow(); sinkTo = 'kan';
 
-        postedAt = performance.now();
+        postedAt = faceNow();
 
         bus.emit({ type: 'mail.sent', from: id, to: 'box', payload: { to: 'kan' } });   /* 10-20 邮路第一段: 跨面通信 */
 
@@ -6254,6 +6260,8 @@ const FaceLampWall = (function () {
 
   const MONO = (px) => px + 'px Consolas,"SF Mono",monospace';
 
+const SERIF29 = SERIF(29), MONO17 = MONO(17), MONO18 = MONO(18);   /* 11-2 外审二轮P2 预存: 免每帧建串 */
+
   function wrapText(c2, text, max) { const out = []; let line = ''; for (const ch of text) { if (ch === '\n') { out.push(line); line = ''; continue; } if ((line + ch).length > max) { out.push(line); line = ch; } else line += ch; } out.push(line); return out; }
 
 
@@ -6344,7 +6352,7 @@ const FaceLampWall = (function () {
 
       g2.globalAlpha = .62 * s.a * tide;
 
-      g2.font = MONO(17); g2.textAlign = 'left';
+      g2.font = MONO17; g2.textAlign = 'left';
 
       g2.fillStyle = A('ink3', 1);
 
@@ -6352,7 +6360,9 @@ const FaceLampWall = (function () {
 
       g2.textAlign = 'right';
 
-      g2.fillText(new Date(L.ts).getMonth() + 1 + '月' + new Date(L.ts).getDate() + '日', 852, s.y - 26);
+      if (!L._dstr) { const d = new Date(L.ts); L._dstr = (d.getMonth() + 1) + '月' + d.getDate() + '日'; }   /* 11-2 外审P2 预存: 免每帧两次 new Date */
+
+      g2.fillText(L._dstr, 852, s.y - 26);
 
       g2.globalAlpha = 1;
 
@@ -6362,7 +6372,7 @@ const FaceLampWall = (function () {
 
       g2.globalAlpha = (isRushi ? .97 : .93) * s.a * tide;
 
-      g2.font = SERIF(29); g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
+      g2.font = SERIF29; g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
 
       g2.fillStyle = A('ink0', 1);
 
@@ -6378,7 +6388,7 @@ const FaceLampWall = (function () {
 
     /* 沉入动画: 刚寄出的信化作微光沉入墙内（「信在路上」） */
 
-    const sinkAge = performance.now() - sinkAt;
+    const sinkAge = faceNow() - sinkAt;
 
     if (sinkTo && sinkAge < 2600) {
 
@@ -6396,7 +6406,7 @@ const FaceLampWall = (function () {
 
     /* 「信在路上」刻痕（投递反馈·慢慢隐去） */
 
-    const pAge = performance.now() - postedAt;
+    const pAge = faceNow() - postedAt;
 
     if (pAge < 3000) {
 
@@ -6404,7 +6414,7 @@ const FaceLampWall = (function () {
 
       g2.globalAlpha = Math.max(0, k) * .75;
 
-      g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+      g2.font = MONO18; g2.textAlign = 'center'; g2.textBaseline = 'middle';
 
       g2.fillStyle = A('ink3', 1);
 
@@ -6430,7 +6440,7 @@ const FaceLampWall = (function () {
 
       hiG.globalAlpha = .3 * s.a * tide;
 
-      hiG.font = SERIF(29);
+      hiG.font = SERIF29;
 
       hiG.fillStyle = A('paperHi', .9);
 
