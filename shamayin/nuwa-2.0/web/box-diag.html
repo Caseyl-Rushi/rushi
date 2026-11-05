@@ -1857,6 +1857,7 @@ const HOLD_T1 = +(qs.get('h1') || 350), HOLD_T2 = +(qs.get('h2') || 600);
 var holdT1 = 0, holdT2 = 0, holdArmed = false, holdFired = false, settleTgt = null;
 var __relightT = 0;   /* 11-5 Casey「反向熄灭」: 收拢时的灯计时 */
 var unfoldK = 0, unfoldT0 = 0, unfoldSnap = null;   /* 11-5 Step B: 展开/收拢层——k=开合度(0 闭 1 开)·snap=击发时正面屏坐标 */
+var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;   /* 11-5 Casey 四点修正: 击发后先最短路径转正(大小不变)再展开; 光纸背景房(虚化退役) */
 const UNFOLD_MS = 2000;   /* 11-5 Casey 真机「太快看不到过程」: 950→2000·看得清帆板次第 */
 var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
 function armHold() {
@@ -1867,26 +1868,20 @@ function armHold() {
 }
 function finishUnfoldOpen() {   /* 11-5 Step B: 覆盖即浮现→子程序接管(萤火巷) */
   mode = 'room'; viewFace = 3; enterFace = 3; viewF = 1; mD = viewFToM(1); woke = true;
+  roomNoGlass = true;   /* 11-5 Casey 修正③: 背景虚化退役——光纸背景接管(光的效果·纸的感觉) */
   const axU = axisOf(3); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
 }
 function finishFoldClose() {   /* 11-5 Step B: 折回完成→盒子回来+反向熄灭的灯 */
-  mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1;
+  mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1; roomNoGlass = false;
   lightsTgt = 1;   /* 钻石再亮(Casey 11-5) */
   clearTimeout(__relightT); __relightT = setTimeout(() => { lightsTgt = 0; }, 1100);   /* 成盒留一息·缓缓熄灭 */
 }
 
 function abortHold() { holdArmed = false; settleTgt = null; lightsTgt = 0; clearTimeout(holdT2); }   /* 灯灭无痕 */
 function fireHold() {
-  holdArmed = false; holdFired = true; settleTgt = null;
-if (mode === 'cube') {   /* 11-5 Step B: 击发=正方体张开(太阳能帆板)——覆盖即浮现·子程序接管 */
-  const lh3 = lastHi[3];
-  if (lh3 && lh3.scr && lh3.scr.length >= 4 && lh3.scr.every(q => isFinite(q[0]) && isFinite(q[1]))) {   /* 11-5 修: 正对时绕向 vis 退化——只认 scr 四角 */
-    const xs = lh3.scr.map(q => q[0]), ys = lh3.scr.map(q => q[1]);
-    unfoldSnap = { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2, side: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) };
-    unfoldT0 = performance.now(); unfoldK = 0; mode = 'unfold'; lightsTgt = 0;   /* 钻石之光交给展开 */
-  } else beginEnter(3);   /* 无快照兜底 */
-}
-  setTimeout(() => { lightsTgt = 0; }, 250);
+  holdArmed = false; holdFired = true;   /* 11-5 修: settleTgt 保留——击发后转正段(最短路径·大小不变)继续用它; 灯由起展/兜底接管 */
+  if (mode === 'cube') { unfoldPending = true; unfoldWait0 = performance.now(); }   /* Casey 修正①: 对正后起展(起展帧取新快照) */
+  else { settleTgt = null; lightsTgt = 0; }
 }
 
 function tapDone(x, y) {                              /* 一记 tap 完成(onUp): 双击则进入正对面(30°锥·9-29 判据); 顶/底暂不进 */
@@ -3699,7 +3694,7 @@ function renderBox(d, dir) {
 
      盒子只被动受光(faceLight); 时间不归墙: 时辰驱动天光色/星月出没/面呼吸(留在每个角落); ?bg=0 AB 开关 */
 
-  const glassTgt = (mode === 'room' && qs.get('glass') !== '0') ? 1 : 0;   /* 11-1 外审八轮+Casey 模型: 进入小程序后背景才开始模糊(窗先就位·雾后漫上来); 过渡期锐利无混叠; ?glass=0 静帧对照 */
+  const glassTgt = (mode === 'room' && qs.get('glass') !== '0' && !roomNoGlass) ? 1 : 0;   /* 11-5: 展开进入的房=光纸背景(不虚化) */   /* 11-1 外审八轮+Casey 模型: 进入小程序后背景才开始模糊(窗先就位·雾后漫上来); 过渡期锐利无混叠; ?glass=0 静帧对照 */
   const nG = performance.now();
 
 if (__lightsT < 0) { lightsK = lightsTgt; __lightsT = nG; }   /* 11-5 Step A: 全量灯亮度缓动(τ220ms·armed 升/abort 降) */
@@ -3708,7 +3703,11 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
   else { __glassK += (glassTgt - __glassK) * (1 - Math.exp(-(nG - __glassKt) / 1100)); __glassKt = nG; }   /* 11-1 Casey「慢慢起雾」: 雾与进面动画解耦(窗先就位, 雾在两三秒里漫上来) */
   const glassK = __glassK;
   if (!(qs.get('bg') === '0')) {
-    if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
+    if (mode === 'room' && roomNoGlass) {   /* 11-5 Casey 修正③: 布景留下·剪影背景灯光接管——光的效果·纸的感觉 */
+    const gw = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .18, W / 2, H / 2, Math.max(W, H) * .75);
+    gw.addColorStop(0, '#211f1b'); gw.addColorStop(.55, '#191815'); gw.addColorStop(1, '#131210');
+    ctx.fillStyle = gw; ctx.fillRect(0, 0, W, H);   /* 暖纸光的暗底(内容纸在其上) */
+  } else if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
     if (glassK > 0.002) {
       const bw = Math.max(2, W / 6 | 0), bh = Math.max(2, H / 6 | 0);
       if (BGS.width !== bw || BGS.height !== bh) { BGS.width = bw; BGS.height = bh; }
@@ -3966,7 +3965,7 @@ if (mode === 'unfold' || mode === 'fold') {
   const kU = Math.max(0, Math.min(1, unfoldK));
   if (unfoldSnap) {
     const sCov = Math.max(W, H) * 1.06;
-    const sU = unfoldSnap.side + (sCov - unfoldSnap.side) * Math.min(1, kU / .82);   /* 正面: 覆盖目标编进参数(分辨率无关) */
+    const sU = unfoldSnap.side + (sCov - unfoldSnap.side) * Math.max(0, Math.min(1, (kU - .5) / .32));   /* 11-5 Casey 修正②: 前半纯展开(大小不变)·中途起整体放大(剪影画面一起放)·k=.82 覆盖 */
     const cxU = unfoldSnap.cx, cyU = unfoldSnap.cy;
     const panel = (hx, hy, dxU, dyU, fi, kp) => {   /* 铰边(hx,hy)+方向(dx,dy)·面 fi·进度 kp */
       const ext = sU * Math.sin(Math.max(0, Math.min(1, kp)) * Math.PI / 2);   /* 铰链角 90°→0°: 侧影→平铺 */
@@ -3987,16 +3986,18 @@ if (mode === 'unfold' || mode === 'fold') {
       ctx.restore();
       return ext;
     };
-    const kpOf = (lag) => Math.max(0, Math.min(1, (kU - lag) / (1 - lag)));   /* 次第: 各板滞后起步·同刻到达 */
+    const kpOf = (lag) => Math.max(0, Math.min(1, (kU - lag) / .45));   /* 11-5 修正②: 面板在前半(k≈.5)放平——后半是整体放大 */
     /* 面板(先画·正面盖其上) */
-    panel(cxU - sU / 2, cyU, -1, 0, 0, kpOf(.10));   /* 左: 契约壁 */
-    const extR = panel(cxU + sU / 2, cyU, 1, 0, 1, kpOf(.05));   /* 右一: 灯语墙 */
-    if (extR > sU * .12) panel(cxU + sU / 2 + extR, cyU, 1, 0, 2, kpOf(.20));   /* 右二: 物候架(链式·滞后) */
-    panel(cxU, cyU - sU / 2, 0, -1, 4, kpOf(.14));   /* 上: 时间海 */
-    panel(cxU, cyU + sU / 2, 0, 1, 5, kpOf(.14));   /* 下: 如实 */
+    panel(cxU - sU / 2, cyU, -1, 0, 0, kpOf(.02));   /* 左: 契约壁 */
+    const extR = panel(cxU + sU / 2, cyU, 1, 0, 1, kpOf(.0));   /* 右一: 灯语墙(先动) */
+    if (extR > sU * .12) panel(cxU + sU / 2 + extR, cyU, 1, 0, 2, kpOf(.12));   /* 右二: 物候架(链式·次之) */
+    panel(cxU, cyU - sU / 2, 0, -1, 4, kpOf(.06));   /* 上: 时间海 */
+    panel(cxU, cyU + sU / 2, 0, 1, 5, kpOf(.06));   /* 下: 如实 */
     /* 正面: 萤火巷——固定中心·放大至覆盖 */
     const f3 = FACES_ORDER[3], g3 = f3.__g, p3 = f3.paper;
-    ctx.fillStyle = f3.paper.base || '#2b2e33'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);   /* 11-5 修撕裂: 盒态素面起手 */
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (kU - .68) / .14));   /* 11-5 Casey 修正③: 放大足够后剪影消失——素面底淡出 */
+    ctx.fillStyle = f3.paper.base || '#2b2e33'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);
+    ctx.restore();   /* 内容在底之上·底退=内容浮现成主 */
     if (g3 && g3.canvas) { ctx.globalAlpha = Math.min(1, kU * 2.2); ctx.drawImage(g3.canvas, cxU - sU / 2, cyU - sU / 2, sU, sU); ctx.globalAlpha = 1; }   /* 内容随展开浮现 */
     if (kU < .3) { ctx.fillStyle = 'rgba(20,22,28,' + ((.3 - kU) * .8).toFixed(3) + ')'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU); }   /* 起步一瞬的暗→亮(灯之交棒) */
   }
@@ -4428,11 +4429,22 @@ function loop(now) {
 
        无人动=纯自转; 拖动中=手势覆盖(dragging 时本分支不走); 松手动量衰减尽回底速 */
 
-if (holdArmed && settleTgt) {   /* 11-5 Step A: armed 摆正——缓动至定义方位(正面=萤火巷)·动量清零 */
+if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后转正段共用(最短路径·wrapPi) */
   const dAzH = wrapPi(settleTgt.az - cyaw), dElH = settleTgt.el - cpitch;
   const kH = 1 - Math.exp(-dt / 140);
   cyaw += dAzH * kH; cpitch += dElH * kH; vyaw = vpitch = 0;
   settledFace = -1;
+  if (unfoldPending) {   /* 11-5 Casey 修正①: 对正(或超时 2.5s)→取新快照·起展·灯交给展开 */
+    const dAzP = wrapPi(settleTgt.az - cyaw), dElP = settleTgt.el - cpitch;
+    if (Math.abs(dAzP) + Math.abs(dElP) < .012 || performance.now() - unfoldWait0 > 2500) {
+      const lhP = lastHi[3];
+      if (lhP && lhP.scr && lhP.scr.length >= 4 && lhP.scr.every(q => isFinite(q[0]) && isFinite(q[1]))) {
+        const xsP = lhP.scr.map(q => q[0]), ysP = lhP.scr.map(q => q[1]);
+        unfoldSnap = { cx: (Math.min(...xsP) + Math.max(...xsP)) / 2, cy: (Math.min(...ysP) + Math.max(...ysP)) / 2, side: Math.max(Math.max(...xsP) - Math.min(...xsP), Math.max(...ysP) - Math.min(...ysP)) };
+        unfoldT0 = performance.now(); unfoldK = 0; unfoldPending = false; lightsTgt = 0; mode = 'unfold';
+      } else { unfoldPending = false; beginEnter(3); }   /* 无快照兜底 */
+    }
+  }
 }
     if (!dragging && SPIN_ON) { cyaw += SPIN_V * dt; }
 
