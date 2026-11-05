@@ -1855,6 +1855,7 @@ var downT2 = 0;
    T1T2 间松手/位移>8px=灯灭无痕; ?h1/?h2 可钉阈值(航天标准·检查单) ── */
 const HOLD_T1 = +(qs.get('h1') || 350), HOLD_T2 = +(qs.get('h2') || 600);
 var holdT1 = 0, holdT2 = 0, holdArmed = false, holdFired = false, settleTgt = null;
+var __relightT = 0;   /* 11-5 Casey「反向熄灭」: 收拢时的灯计时 */
 var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
 function armHold() {
   holdArmed = true; lightsTgt = 1; vyaw = vpitch = 0;
@@ -4264,6 +4265,8 @@ function beginRetract() {
   if (mode !== 'room') return;
 
   mode = 'toCube'; transT0 = performance.now(); vFrom = viewF;
+  lightsTgt = 1;   /* 11-5 Casey「反向熄灭」: 收拢时钻石再亮——反向的燃灯 */
+  clearTimeout(__relightT); __relightT = setTimeout(() => { lightsTgt = 0; }, 1100);   /* 成盒(750ms)后留一息·缓缓熄灭(τ220ms 渐暗) */
 
   const rax = axisOf(viewFace);   /* 10-28 外审九轮: 用 axisOf 派生——顶/底将来放开进面时自动正确(el=±EL_POLE), 一行除雷 */
 
