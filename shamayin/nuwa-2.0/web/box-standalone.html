@@ -1557,8 +1557,15 @@ function drawTexTri(p1, p2, p3, img, alpha, ts) {   /* 三角仿射贴画(全顶
 
 }
 
+function CRY_BOX() { return mode === 'cube' || mode === 'catch' || mode === 'toCube'; }   /* 11-6 Casey 定本: 盒子=透明晶体——颜色还给环境·呼吸时灯亮·亮起显剪影; 纸色退役 */
+
 function tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU) {   /* 色场纸底 v3: 透视正确网格·院真实投影走; flipU=外表面镜像(10-28 外审八轮②) */
 
+if (CRY_BOX()) {   /* 11-6 晶面: 环境色微染+晶棱亮线(晶莹剔透·盒体不再有颜色) */
+  ctx.fillStyle = 'rgba(226,233,238,.05)'; ctx.fill(path);
+  ctx.save(); ctx.strokeStyle = 'rgba(233,239,243,.30)'; ctx.lineWidth = 1.1; ctx.stroke(path); ctx.restore();
+  return;
+}
   if (!TD_ON) { ctx.fillStyle = PAPER_BASE; ctx.fill(path); return; }
 
   const flat = bi === 4 ? TD_C.sea : (bi === 5 ? TD_C.earth : tdField(0));
@@ -3065,7 +3072,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   /* 10-30 外审二轮黄(采 C 案): 星墙渲染序在墨纱后=在盒面之上——clip 排除盒投影区(盒=不透明器物·盆景范式定本;
      星在盒后语义细线战役已确认; 盒内过渡 mD>=0 不 clip——面内容满屏在其上自然覆盖) */
   let clipBox = null;
-  if (!noBoxClip && mD < 0 && lastHi.length && !qs.has('noclip')) {   /* 11-1 外审P2: 数组恒真改判长 */   /* ?noclip=1 调试: 关盒区排除(对照用) */
+if (!noBoxClip && mD < 0 && lastHi.length && !qs.has('noclip') && !CRY_BOX()) {   /* 11-6: 晶盒剔透——星透过盒可见(盒=不透明器旧语义退役) */
     clipBox = new Path2D();
     clipBox.rect(0, 0, W, H);
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
@@ -3397,7 +3404,7 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj, flipU
 
     tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU);    /* 天地水: 透视正确网格(v4); 外表面镜像透传(外审八轮②) */
 
-  if (TD_ON && bi !== 4 && bi !== 5) {   /* 10-29 六轮(Casey 图三: 左边缘锐利竖亮线): 侧面边缘内侧 2px 同渐变封边——盖住相邻面 AA 缝隙渗出的背景色(path 内 clip 不出面外; 顶/底面近均匀色不需要) */
+  if (TD_ON && !CRY_BOX() && bi !== 4 && bi !== 5) {   /* 10-29 六轮(Casey 图三: 左边缘锐利竖亮线): 侧面边缘内侧 2px 同渐变封边——盖住相邻面 AA 缝隙渗出的背景色(path 内 clip 不出面外; 顶/底面近均匀色不需要) */
 
     const qT = proj.raw(0, 1), qB2 = proj.raw(0, -1);
     /* 10-30 外审四+外审二轮红二: 掠射角 cz→0 时 raw 坐标爆炸(±1e5)——校验不过整体跳过封边;
@@ -3442,7 +3449,7 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj, flipU
 
   ctx.globalAlpha = Math.min(1, contentA);
 
-  ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面纸底: 过渡期底色缓冲(contentA<1 显影时不突兀; 仅当 paperCanvas 有透明区才成最终视觉)——勿删(外审🟡1) */
+if (!CRY_BOX()) { ctx.fillStyle = f.paper.base; ctx.fill(path); }   /* 面纸底(晶盒跳过——剪影直接加法显影) */
 
   ctx.globalAlpha = 1;
 
@@ -3457,6 +3464,7 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj, flipU
   const img = f.paperCanvas;
 
   ctx.save(); ctx.clip(path);
+if (CRY_BOX()) ctx.globalCompositeOperation = 'lighter';   /* 11-6 晶盒: 内容=光——暗部透过·亮部显影(剪影) */
 
   for (let k = 1; k + 1 < scr.length; k++) {
 
@@ -3562,7 +3570,7 @@ function contentAOf(bi) {
 
   }
 
-  return 0;
+return CRY_BOX() ? Math.max(0, lightsK - .06) * .5 : 0;   /* 11-6: 盒态剪影随灯——呼吸/摁住亮起时显影 */
 
 }
 
@@ -4415,6 +4423,10 @@ if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后�
       } else { unfoldPending = false; beginEnter(3); }   /* 无快照兜底 */
     }
   }
+}
+if (!holdArmed && !unfoldPending) {   /* 11-6 呼吸: 灯随息亮——息周期 7s·峰 .42·息间灯眠 */
+  const tB = ((cwT != null ? cwT : now) % 7000) / 7000;
+  lightsTgt = Math.pow(Math.max(0, Math.sin(tB * Math.PI * 2)), 1.6) * .42;
 }
     if (!dragging && SPIN_ON) { cyaw += SPIN_V * dt; }
 
