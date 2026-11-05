@@ -16,7 +16,7 @@
 
   html, body { height: 100%; overflow: hidden; background: #2e2f33; }
 
-  #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; }
+  #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* 11-4 复查②: 系统长按让路 */
 
   #cv.grabbing { cursor: grabbing; }
 
@@ -721,11 +721,30 @@ var lastTapT = -1e9, lastTapX = 0, lastTapY = 0;       /* 10-28 外审八轮: is
 
 var downT2 = 0;
 
+/* ── 11-5 器物化 Step A: 摁住双阈值(11-3 Casey 定本) ──
+   T1(≈350ms)=armed: 全量灯亮(六面剪影加亮)+摆正至定义方位(正面=萤火巷·面3·~400ms 缓动);
+   T2(T1+≈600ms)=击发: 进入萤火巷(Step A 占位——Step B 替换为「正方体张开→覆盖即浮现」);
+   T1T2 间松手/位移>8px=灯灭无痕; ?h1/?h2 可钉阈值(航天标准·检查单) ── */
+const HOLD_T1 = +(qs.get('h1') || 350), HOLD_T2 = +(qs.get('h2') || 600);
+var holdT1 = 0, holdT2 = 0, holdArmed = false, holdFired = false, settleTgt = null;
+var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
+function armHold() {
+  holdArmed = true; lightsTgt = 1; vyaw = vpitch = 0;
+  settleTgt = { az: axisOf(3).az, el: 0 };   /* 摆正: 正面=萤火巷(11-3 方位定本) */
+  if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('snap');
+  holdT2 = setTimeout(() => { if (holdArmed && mode === 'cube') fireHold(); }, HOLD_T2);
+}
+function abortHold() { holdArmed = false; settleTgt = null; lightsTgt = 0; clearTimeout(holdT2); }   /* 灯灭无痕 */
+function fireHold() {
+  holdArmed = false; holdFired = true; settleTgt = null;
+  if (mode === 'cube') beginEnter(3);   /* 萤火巷(占位·Step B 展开) */
+  setTimeout(() => { lightsTgt = 0; }, 250);
+}
+
 function tapDone(x, y) {                              /* 一记 tap 完成(onUp): 双击则进入正对面(30°锥·9-29 判据); 顶/底暂不进 */
 
   const now = performance.now();
 
-  const isDouble = (now - lastTapT < 320) && Math.hypot(x - lastTapX, y - lastTapY) < 12;   /* 外审八轮: 暂无消费方——保留(将来「双击=回到全局盆景」可复用), 不参与当前判定 */
 
   lastTapT = now; lastTapX = x; lastTapY = y;
 
@@ -2534,6 +2553,9 @@ function renderBox(d, dir) {
 
   const glassTgt = (mode === 'room' && qs.get('glass') !== '0') ? 1 : 0;   /* 11-1 外审八轮+Casey 模型: 进入小程序后背景才开始模糊(窗先就位·雾后漫上来); 过渡期锐利无混叠; ?glass=0 静帧对照 */
   const nG = performance.now();
+
+if (__lightsT < 0) { lightsK = lightsTgt; __lightsT = nG; }   /* 11-5 Step A: 全量灯亮度缓动(τ220ms·armed 升/abort 降) */
+else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)); __lightsT = nG; }
   if (__glassKt < 0) { __glassK = glassTgt; __glassKt = nG; }   /* 首帧即位(仍帧/直达不爬坡) */
   else { __glassK += (glassTgt - __glassK) * (1 - Math.exp(-(nG - __glassKt) / 1100)); __glassKt = nG; }   /* 11-1 Casey「慢慢起雾」: 雾与进面动画解耦(窗先就位, 雾在两三秒里漫上来) */
   const glassK = __glassK;
@@ -2790,6 +2812,18 @@ function renderBox(d, dir) {
      仅夜(tdN>0)·仅提供 __hiExtract 的面·随各面浮现度·加法叠加;
 
      重贴用各面主贴面同源的三角扇与仿射(视觉位置严格一致·零取样) */
+
+/* 11-5 Step A: 摁住全量灯——六面剪影加亮层(armed·暖白·加法·昼夜皆可); 灯的语义: 摁住=全量(11-3 定本) */
+if (lightsK > .004) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let gli = 0; gli < FACES_ORDER.length; gli++) {
+    const lhG = lastHi[gli];
+    if (!lhG || !lhG.vis || !lhG.path) continue;
+    ctx.fillStyle = 'rgba(236,228,206,' + (0.22 * lightsK).toFixed(3) + ')';
+    ctx.fill(lhG.path);
+  }
+  ctx.restore();
+}
 
   if (tdN > .003) {
 
@@ -3190,6 +3224,12 @@ function loop(now) {
 
        无人动=纯自转; 拖动中=手势覆盖(dragging 时本分支不走); 松手动量衰减尽回底速 */
 
+if (holdArmed && settleTgt) {   /* 11-5 Step A: armed 摆正——缓动至定义方位(正面=萤火巷)·动量清零 */
+  const dAzH = wrapPi(settleTgt.az - cyaw), dElH = settleTgt.el - cpitch;
+  const kH = 1 - Math.exp(-dt / 140);
+  cyaw += dAzH * kH; cpitch += dElH * kH; vyaw = vpitch = 0;
+  settledFace = -1;
+}
     if (!dragging && SPIN_ON) { cyaw += SPIN_V * dt; }
 
     if (!dragging) {
@@ -3334,6 +3374,10 @@ function onDown(x, y) {
 
     if (mode === 'cube') downT2 = performance.now();   /* 10-15: 记按下时刻(双击在 onUp 判定·外审③) */
 
+holdArmed = false; holdFired = false; settleTgt = null;   /* 11-5 Step A: 每次按下复位 */
+clearTimeout(holdT1); clearTimeout(holdT2);
+if (mode === 'cube') holdT1 = setTimeout(() => { if (mode === 'cube' && dragging && !moved) armHold(); }, HOLD_T1);   /* 不动 T1≈350ms→armed */
+
     settledFace = -1;
 
     dragging = true; moved = false; downX = lastX = x; downY = lastY = y; lastT2 = performance.now();
@@ -3364,6 +3408,7 @@ function onMove(x, y) {
 
   if (!woke) woke = true;
 
+if (holdArmed && Math.abs(x - downX) + Math.abs(y - downY) > 8) abortHold();   /* 11-4 复查①: armed 位移=灯灭 */
   if (mode === 'cube' && Math.abs(x - downX) + Math.abs(y - downY) > 12) moved = true;   /* tap 位移阈值(外审③) */
 
   const now = performance.now(), dt = Math.max(1, now - lastT2);
@@ -3400,6 +3445,9 @@ function onUp() {
 
   dragging = false; cv.classList.remove('grabbing');
 
+if (holdArmed) abortHold();   /* 11-5 Step A: T1T2 间松手=灯灭无痕 */
+clearTimeout(holdT1); clearTimeout(holdT2);
+
   clearTimeout(holdTimer);
 
 }
@@ -3417,6 +3465,8 @@ cv.addEventListener('touchstart', e => { lastTouchT = performance.now(); onDown(
 cv.addEventListener('touchmove', e => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
 
 cv.addEventListener('touchend', () => { lastTouchT = performance.now(); onUp(); });
+
+cv.addEventListener('contextmenu', e => e.preventDefault());   /* 11-4 复查②: 系统长按菜单让路 */
 
 /* 10-28 修(Casey 12:31): 盆景缩放——滚轮(桌面/触控板捏合) + 双指捏合(触屏); 只在盆景态生效 */
 
@@ -3437,6 +3487,7 @@ cv.addEventListener('touchstart', e => {
   if (e.touches.length === 2) {
 
     dragging = false; clearTimeout(holdTimer);                  /* 第二指落下: 退出拨动/长按, 交给捏合 */
+abortHold(); clearTimeout(holdT1);   /* 11-5 Step A: 捏合让路 */
 
     tPinchD0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
 
