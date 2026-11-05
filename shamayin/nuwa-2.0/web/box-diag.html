@@ -1857,7 +1857,7 @@ const HOLD_T1 = +(qs.get('h1') || 350), HOLD_T2 = +(qs.get('h2') || 600);
 var holdT1 = 0, holdT2 = 0, holdArmed = false, holdFired = false, settleTgt = null;
 var __relightT = 0;   /* 11-5 Casey「反向熄灭」: 收拢时的灯计时 */
 var unfoldK = 0, unfoldT0 = 0, unfoldSnap = null;   /* 11-5 Step B: 展开/收拢层——k=开合度(0 闭 1 开)·snap=击发时正面屏坐标 */
-const UNFOLD_MS = 950;   /* 展开时长(收拢同速) */
+const UNFOLD_MS = 2000;   /* 11-5 Casey 真机「太快看不到过程」: 950→2000·看得清帆板次第 */
 var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
 function armHold() {
   holdArmed = true; lightsTgt = 1; vyaw = vpitch = 0;
@@ -3981,7 +3981,8 @@ if (mode === 'unfold' || mode === 'fold') {
       ctx.lineTo(x0 + dxU * ext, y0 + dyU * ext);
       ctx.closePath(); ctx.clip();
       ctx.transform(pxU * sU / pU.w, pyU * sU / pU.w, dxU * ext / pU.h, dyU * ext / pU.h, x0, y0);   /* 面纸→面板仿射 */
-      if (gU && gU.canvas) ctx.drawImage(gU.canvas, 0, 0, pU.w, pU.h);
+      ctx.fillStyle = pU.base || '#2b2e33'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素面底 */
+      if (gU && gU.canvas && kp > .04) { ctx.globalAlpha = Math.min(1, kp * kp * 1.6); ctx.drawImage(gU.canvas, 0, 0, pU.w, pU.h); ctx.globalAlpha = 1; }   /* 11-5 修撕裂: 盒态素面→内容随面板放平渐显 */
       if (kp < 1) { ctx.fillStyle = 'rgba(15,17,22,' + ((1 - kp) * .55).toFixed(3) + ')'; ctx.fillRect(0, 0, pU.w, pU.h); }   /* 折起时背光暗 */
       ctx.restore();
       return ext;
@@ -3995,7 +3996,8 @@ if (mode === 'unfold' || mode === 'fold') {
     panel(cxU, cyU + sU / 2, 0, 1, 5, kpOf(.14));   /* 下: 如实 */
     /* 正面: 萤火巷——固定中心·放大至覆盖 */
     const f3 = FACES_ORDER[3], g3 = f3.__g, p3 = f3.paper;
-    if (g3 && g3.canvas) ctx.drawImage(g3.canvas, cxU - sU / 2, cyU - sU / 2, sU, sU);
+    ctx.fillStyle = f3.paper.base || '#2b2e33'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);   /* 11-5 修撕裂: 盒态素面起手 */
+    if (g3 && g3.canvas) { ctx.globalAlpha = Math.min(1, kU * 2.2); ctx.drawImage(g3.canvas, cxU - sU / 2, cyU - sU / 2, sU, sU); ctx.globalAlpha = 1; }   /* 内容随展开浮现 */
     if (kU < .3) { ctx.fillStyle = 'rgba(20,22,28,' + ((.3 - kU) * .8).toFixed(3) + ')'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU); }   /* 起步一瞬的暗→亮(灯之交棒) */
   }
 }
@@ -4414,9 +4416,11 @@ function loop(now) {
 
   } else if (mode === 'unfold' || mode === 'fold') {   /* 11-5 Step B: 展开/收拢——正方体张开(帆板)·覆盖即浮现 */
     const tU = Math.min(1, (now - unfoldT0) / UNFOLD_MS);
-    unfoldK = mode === 'unfold' ? 1 - Math.pow(1 - tU, 1.8) : 1 - Math.pow(tU, 1 / 1.8);   /* 开:快起缓收·收: 反向 */
+    const kPin = qs.has('unfold') ? Math.max(0, Math.min(1, +qs.get('unfold'))) : null;   /* 11-5 航天标准: ?unfold=K 逐帧钉住审看 */
+    unfoldK = kPin != null ? kPin : (mode === 'unfold' ? tU * tU * (3 - 2 * tU) : 1 - tU * tU * (3 - 2 * tU));   /* smoothstep: 缓起-匀伸-缓收(过程看得见) */
     draw();
-    if (mode === 'unfold' && (unfoldK >= .82 || tU >= 1)) finishUnfoldOpen();   /* k≥.82 时正面按构造已覆盖全屏(分辨率无关) */
+    if (kPin != null) { /* 钉住审看: 不推进不完成 */ }
+    else if (mode === 'unfold' && (unfoldK >= .82 || tU >= 1)) finishUnfoldOpen();   /* k≥.82 时正面按构造已覆盖全屏(分辨率无关) */
     else if (mode === 'fold' && tU >= 1) finishFoldClose();
   } else if (mode === 'cube') {
 
