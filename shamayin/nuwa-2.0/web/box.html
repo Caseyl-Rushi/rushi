@@ -2381,9 +2381,9 @@ function paintFacePaper(f, path, scr, poly, contentA, faceLight, bi, proj, flipU
 
   ctx.globalAlpha = Math.min(1, contentA);
 
-if (!CRY_BOX()) { ctx.fillStyle = f.paper.base; ctx.fill(path); }   /* 面纸底(晶盒跳过——剪影直接加法显影) */
+ctx.fillStyle = f.paper.base; ctx.fill(path);           /* 面纸底(11-6 修: 晶盒=背亮半透明窗格·普通混合——加法曾把白纸变白墙) */
 
-  ctx.globalAlpha = 1;
+  if (!CRY_BOX()) ctx.globalAlpha = 1;   /* 11-6 修: 晶盒窗格=底+内容同按 contentA 半透明(旧系统全透明直画·靠盒态恒0回避——呼吸显影捅破) */
 
   const xs = scr.map(s => s[0]), ys = scr.map(s => s[1]);
 
@@ -2396,7 +2396,6 @@ if (!CRY_BOX()) { ctx.fillStyle = f.paper.base; ctx.fill(path); }   /* 面纸底
   const img = f.paperCanvas;
 
   ctx.save(); ctx.clip(path);
-if (CRY_BOX()) ctx.globalCompositeOperation = 'lighter';   /* 11-6 晶盒: 内容=光——暗部透过·亮部显影(剪影) */
 
   for (let k = 1; k + 1 < scr.length; k++) {
 
@@ -2502,7 +2501,7 @@ function contentAOf(bi) {
 
   }
 
-return CRY_BOX() ? Math.max(0, lightsK - .06) * .5 : 0;   /* 11-6: 盒态剪影随灯——呼吸/摁住亮起时显影 */
+return 0;   /* 11-6 修: 盒态不贴内容(维持)——剪影待皮影素材(11-3 口子·Step C); 呼吸只呼吸光——多层光系统(窗格/自发光重贴/钻石)叠加会互相放大过曝 */
 
 }
 
@@ -2919,7 +2918,9 @@ if (lightsK > .004) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let gli = 0; gli < FACES_ORDER.length; gli++) {
     const lhG = lastHi[gli];
-    if (!lhG || !lhG.vis || !lhG.path) continue;
+    if (!lhG || !lhG.path) continue;   /* path 非空=本帧画过 */
+    const nG = FACES[gli].n;   /* 11-6 修「亮台」: 晶体透明后六面之光透过前壁全叠加=雾面亮块——钻石光只上朝相机的外表面(法线点积·绕向退化免疫) */
+    if (nG[0] * dir[0] + nG[1] * dir[1] + nG[2] * dir[2] >= -.08) continue;
     ctx.fillStyle = 'rgba(246,238,214,' + (0.42 * glB).toFixed(3) + ')';   /* 亮芯 */
     ctx.fill(lhG.path);
     ctx.lineJoin = 'round';
@@ -3356,9 +3357,9 @@ if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后�
     }
   }
 }
-if (!holdArmed && !unfoldPending) {   /* 11-6 呼吸: 灯随息亮——息周期 7s·峰 .42·息间灯眠 */
-  const tB = ((cwT != null ? cwT : now) % 7000) / 7000;
-  lightsTgt = Math.pow(Math.max(0, Math.sin(tB * Math.PI * 2)), 1.6) * .42;
+if (!holdArmed && !unfoldPending) {   /* 11-6 修(Casey「不是呼吸是闪烁」): 真呼吸——常明微光从不归零·8s 一息缓慢起伏(谷 .10 峰 .48) */
+  const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
+  lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
     if (!dragging && SPIN_ON) { cyaw += SPIN_V * dt; }
 
