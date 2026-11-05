@@ -2813,14 +2813,19 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
      重贴用各面主贴面同源的三角扇与仿射(视觉位置严格一致·零取样) */
 
-/* 11-5 Step A: 摁住全量灯——六面剪影加亮层(armed·暖白·加法·昼夜皆可); 灯的语义: 摁住=全量(11-3 定本) */
+/* 11-5 Step A·v2(Casey 真机「亮度再高·要有发光的感觉」): 发光三件套——亮芯 0.42+边缘溢光(三层描边·光越出剪影)+呼吸(灯是活的·1.6s); 灯的语义: 摁住=全量(11-3 定本) */
 if (lightsK > .004) {
+  const glB = lightsK * (0.88 + 0.12 * Math.sin((cwT != null ? cwT : performance.now()) * .004));   /* 呼吸(cwT 钉则冻结) */
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let gli = 0; gli < FACES_ORDER.length; gli++) {
     const lhG = lastHi[gli];
     if (!lhG || !lhG.vis || !lhG.path) continue;
-    ctx.fillStyle = 'rgba(236,228,206,' + (0.22 * lightsK).toFixed(3) + ')';
+    ctx.fillStyle = 'rgba(246,238,214,' + (0.42 * glB).toFixed(3) + ')';   /* 亮芯 */
     ctx.fill(lhG.path);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(246,238,214,' + (0.26 * glB).toFixed(3) + ')'; ctx.lineWidth = 5; ctx.stroke(lhG.path);   /* 溢光三层的近层 */
+    ctx.strokeStyle = 'rgba(246,238,214,' + (0.12 * glB).toFixed(3) + ')'; ctx.lineWidth = 13; ctx.stroke(lhG.path);
+    ctx.strokeStyle = 'rgba(246,238,214,' + (0.055 * glB).toFixed(3) + ')'; ctx.lineWidth = 24; ctx.stroke(lhG.path);   /* 远层——光晕漫出剪影 */
   }
   ctx.restore();
 }
