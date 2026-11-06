@@ -1617,8 +1617,15 @@ function drawTexTri(p1, p2, p3, img, alpha, ts) {   /* 三角仿射贴画(全顶
 
 }
 
+function CRY_BOX() { return mode === 'cube' || mode === 'catch' || mode === 'toCube'; }   /* 11-8 重落: 盒子=透明晶体(Casey 11-6 定本·自 a64d4ce 提纯) */
+
 function tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU) {   /* 色场纸底 v3: 透视正确网格·院真实投影走; flipU=外表面镜像(10-28 外审八轮②) */
 
+if (CRY_BOX()) {   /* 晶面: 环境色微染+晶棱亮线(颜色还给环境·星透盒) */
+  ctx.fillStyle = 'rgba(226,233,238,.05)'; ctx.fill(path);
+  ctx.save(); ctx.strokeStyle = 'rgba(233,239,243,.30)'; ctx.lineWidth = 1.1; ctx.stroke(path); ctx.restore();
+  return;
+}
   if (!TD_ON) { ctx.fillStyle = PAPER_BASE; ctx.fill(path); return; }
 
   const flat = bi === 4 ? TD_C.sea : (bi === 5 ? TD_C.earth : tdField(0));
@@ -3111,7 +3118,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   /* 10-30 外审二轮黄(采 C 案): 星墙渲染序在墨纱后=在盒面之上——clip 排除盒投影区(盒=不透明器物·盆景范式定本;
      星在盒后语义细线战役已确认; 盒内过渡 mD>=0 不 clip——面内容满屏在其上自然覆盖) */
   let clipBox = null;
-  if (!noBoxClip && mD < 0 && lastHi.length && !qs.has('noclip')) {   /* 11-1 外审P2: 数组恒真改判长 */   /* ?noclip=1 调试: 关盒区排除(对照用) */
+  if (!noBoxClip && mD < 0 && lastHi.length && !qs.has('noclip') && !CRY_BOX()) {   /* 11-1 外审P2: 数组恒真改判长 */   /* ?noclip=1 调试: 关盒区排除(对照用) */
     clipBox = new Path2D();
     clipBox.rect(0, 0, W, H);
     for (let bi2 = 0; bi2 < 6; bi2++) { const lh2 = lastHi[bi2]; if (lh2 && lh2.vis && lh2.path) clipBox.addPath(lh2.path); }   /* 10-30 外审三轮: 只加正面(vis)——evenodd 正背面重叠 3 覆盖=奇=剪影边缘漏星 */
@@ -3948,7 +3955,9 @@ if (lightsK > .004) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let gli = 0; gli < FACES_ORDER.length; gli++) {
     const lhG = lastHi[gli];
-    if (!lhG || !lhG.vis || !lhG.path) continue;
+    if (!lhG || !lhG.path) continue;   /* path 非空=本帧画过(正对时绕向 vis 翻假砍主面——修) */
+    const nG = FACES[gli].n;   /* 外表面法线门: 晶体透明后六面之光透过前壁全叠加=雾面亮台——只上朝相机的外表面 */
+    if (nG[0] * dir[0] + nG[1] * dir[1] + nG[2] * dir[2] >= -.08) continue;
     ctx.fillStyle = 'rgba(246,238,214,' + (0.42 * glB).toFixed(3) + ')';   /* 亮芯 */
     ctx.fill(lhG.path);
     ctx.lineJoin = 'round';
@@ -4365,6 +4374,10 @@ if (holdArmed && settleTgt) {   /* 11-5 Step A: armed 摆正——缓动至定�
   const kH = 1 - Math.exp(-dt / 140);
   cyaw += dAzH * kH; cpitch += dElH * kH; vyaw = vpitch = 0;
   settledFace = -1;
+}
+if (!holdArmed) {   /* 11-8 重落: 真呼吸——常明微光从不归零·8s 一息缓慢起伏(谷 .10 峰 .48·Casey「不是闪烁」修) */
+  const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
+  lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
     if (!dragging && SPIN_ON) { cyaw += SPIN_V * dt; }
 
