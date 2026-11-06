@@ -2854,7 +2854,7 @@ if (mode === 'unfold' || mode === 'fold') {
       if (ext3D < 1.5) return 0;
       const kpE = Math.max(0, Math.min(1, (kpC - .5) * 2));   /* 涌出段进度 */
       const depth = Math.sin(alpha) * sU;   /* 面板在正面之后的深度(90° 峰值→放平归零) */
-      const fCam = Math.max(W, H) * .9;   /* 11-5 三修: 焦距缩短——透视增强(外缘收窄可感知) */
+      const fCam = sU * .62;   /* 11-7 修(Casey「梯形长大至正方形」): 强透视(短焦)——涌出时外缘仅 ~38%·随放平长至足宽·梯形读数成立 */
       const pS = fCam / (fCam + depth);   /* 深度缩放<1·放平=1 */
       const ext = ext3D * pS;   /* 屏上伸出量(透视压缩) */
       const wHinge = sU, wTip = sU * pS;   /* 铰边全宽·外缘收窄——梯形 */
@@ -2870,12 +2870,15 @@ if (mode === 'unfold' || mode === 'fold') {
       ctx.save(); ctx.clip(pathP);
       const wMid = (wHinge + wTip) / 2;   /* 梯形均值宽(低透明度下近似·放平=精确) */
       ctx.transform(pxU * wMid / pU.w, pyU * wMid / pU.w, dxU * ext / pU.h, dyU * ext / pU.h, x0 - pxU * (wHinge - wMid) / 2, y0 - pyU * (wHinge - wMid) / 2);   /* 面纸→面板仿射 */
-      ctx.fillStyle = pU.base || '#2b2e33'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素面底 */
+      ctx.fillStyle = '#d3cec2'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 11-7 修: 展开面板=素纸(统一亮纸底——暗底色在夜空里读成背景块·梯形几何被埋) */
       if (gU && gU.canvas && kpE > .04) { ctx.globalAlpha = Math.min(1, kpE * kpE * 1.6); ctx.drawImage(gU.canvas, 0, 0, pU.w, pU.h); ctx.globalAlpha = 1; }   /* 内容随放平渐显 */
       ctx.restore();
       if (kpE < 1) {   /* 11-5 三修·光学翻转: 涌出时整板在盒影中(匀暗)·铰缝是亮折痕(光在折断处·与剪影光同语言)·放平受光 */
         ctx.save(); ctx.clip(pathP);
-        ctx.fillStyle = 'rgba(10,11,15,' + ((1 - kpE) * .45).toFixed(3) + ')';
+        const gD = ctx.createLinearGradient(hx, hy, hx + dxU * ext, hy + dyU * ext);   /* 11-7 修: 阴影突出——铰边受光·外缘(深处)渐暗 */
+        gD.addColorStop(0, 'rgba(10,11,15,' + ((1 - kpE) * .10).toFixed(3) + ')');
+        gD.addColorStop(1, 'rgba(10,11,15,' + ((1 - kpE) * .38).toFixed(3) + ')');
+        ctx.fillStyle = gD;
         const bx0 = Math.min(H1x, H2x, T1x, T2x) - 3, by0 = Math.min(H1y, H2y, T1y, T2y) - 3;
         ctx.fillRect(bx0, by0, Math.max(H1x, H2x, T1x, T2x) - bx0 + 3, Math.max(H1y, H2y, T1y, T2y) - by0 + 3);
         ctx.restore();
