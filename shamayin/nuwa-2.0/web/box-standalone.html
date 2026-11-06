@@ -3915,54 +3915,67 @@ if (mode === 'unfold' || mode === 'fold') {
     const sU = unfoldSnap.side + (sCov - unfoldSnap.side) * Math.max(0, Math.min(1, (kU - .5) / .32));   /* 11-5 Casey 修正②: 前半纯展开(大小不变)·中途起整体放大(剪影画面一起放)·k=.82 覆盖 */
     const cxU = unfoldSnap.cx, cyU = unfoldSnap.cy;
     /* 11-7 重写(Casey 定方·参考真实): 面绕棱线转出——正交投影=矩形伸出(s·sinφ)·无阴影·无锥度; 内容随开度浮现 */
-    /* 11-7 定稿(Casey: 翻出来=梯形变正方形·有景深所以形状变): 透视投影——外缘在深处(cosφ 未消)更窄·转平归方; 无阴影 */
-    const panel = (hx, hy, dxU, dyU, fi, ph) => {
+    /* 11-7 真投影定稿(Casey 红笔标注: 不规则四边形——真实相机下外缘被拉向灭点·歪斜): 展开面放回盒子 3D 空间, 经现有相机(p2s)投影——景深/歪斜/比例自动正确; 无阴影 */
+    const F3 = FACES[3], n3 = F3.n, r3 = F3.r, u3 = F3.u;   /* 正面(萤火巷)的盒空间基 */
+    const PR = (x3, y3, z3) => {   /* 盒空间→相机基→屏幕(与盒体同一投影链: -cam 后点积 r/u/g) */
+      const vx = x3 - cam[0], vy = y3 - cam[1], vz = z3 - cam[2];
+      return p2s(vx*rx + vy*ry + vz*rz, vx*ux + vy*uy + vz*uz, vx*gx + vy*gy + vz*gz);
+    };
+    const panelR = (hm, dO, eV, fi, ph) => {   /* hm:铰边中点(盒空间)·dO:面内展出向·eV:沿铰边向·ph:0 闭→1 平 */
       const phC = Math.max(0, Math.min(1, ph));
-      const ext3D = sU * Math.sin(phC * Math.PI / 2);   /* 外缘已荡出的水平距离 */
-      if (ext3D < 1.5) return 0;
-      const depth = sU * Math.cos(phC * Math.PI / 2);   /* 外缘尚在正面之后的深度——景深之源 */
-      const fC = sU * 1.15;   /* 透视焦距(中强) */
-      const pS = fC / (fC + depth);   /* 外缘透视缩放<1·转平=1 */
-      const ext = ext3D * pS;
-      const wTip = sU * pS;   /* 外缘更窄=梯形; 转平(深度归零)成方 */
-      const pxU = -dyU, pyU = dxU;
-      const H1x = hx - pxU * sU / 2, H1y = hy - pyU * sU / 2, H2x = hx + pxU * sU / 2, H2y = hy + pyU * sU / 2;
-      const T1x = hx + dxU * ext - pxU * wTip / 2, T1y = hy + dyU * ext - pyU * wTip / 2;
-      const T2x = hx + dxU * ext + pxU * wTip / 2, T2y = hy + dyU * ext + pyU * wTip / 2;
-      const x0 = H1x, y0 = H1y;
+      const so = 2 * Math.sin(phC * Math.PI / 2), co = 2 * Math.cos(phC * Math.PI / 2);   /* 盒单位面宽=2 */
+      if (so < .03) return null;
+      const off = [hm[0] + dO[0] * so - n3[0] * co, hm[1] + dO[1] * so - n3[1] * co, hm[2] + dO[2] * so - n3[2] * co];   /* 外缘位置: 展出 so·深处 co(景深之源) */
+      const q = [PR(hm[0] - eV[0], hm[1] - eV[1], hm[2] - eV[2]), PR(hm[0] + eV[0], hm[1] + eV[1], hm[2] + eV[2]), PR(off[0] + eV[0], off[1] + eV[1], off[2] + eV[2]), PR(off[0] - eV[0], off[1] - eV[1], off[2] - eV[2])];
+      if (!q.every(pt => pt && isFinite(pt[0]) && isFinite(pt[1]))) return null;
       const fU = FACES_ORDER[fi], gU = fU.__g, pU = fU.paper;
       ctx.beginPath();
-      ctx.moveTo(H1x, H1y); ctx.lineTo(H2x, H2y); ctx.lineTo(T2x, T2y); ctx.lineTo(T1x, T1y);
+      ctx.moveTo(q[0][0], q[0][1]); for (let k2 = 1; k2 < 4; k2++) ctx.lineTo(q[k2][0], q[k2][1]);
       ctx.closePath();
       ctx.save(); ctx.clip();
-      const wMid = (sU + wTip) / 2;   /* 梯形均值宽近似贴纸(转平=精确) */
-      ctx.transform(pxU * wMid / pU.w, pyU * wMid / pU.w, dxU * ext / pU.h, dyU * ext / pU.h, x0 - pxU * (sU - wMid) / 2, y0 - pyU * (sU - wMid) / 2);
-      ctx.fillStyle = '#d3cec2'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素纸底·无阴影 */
-      if (gU && gU.canvas && ext > sU * .08) { ctx.globalAlpha = Math.min(1, (ext / sU) * (ext / sU) * 1.6); ctx.drawImage(gU.canvas, 0, 0, pU.w, pU.h); ctx.globalAlpha = 1; }   /* 内容随开度浮现 */
+      /* 贴纸: 首尾边均值仿射(透视歪斜下近似·转平精确) */
+      const ax0 = (q[0][0] + q[3][0]) / 2, ay0 = (q[0][1] + q[3][1]) / 2;
+      const ex = (q[1][0] - q[0][0] + q[2][0] - q[3][0]) / 2, ey = (q[1][1] - q[0][1] + q[2][1] - q[3][1]) / 2;
+      const fx2 = (q[3][0] - q[0][0] + q[2][0] - q[1][0]) / 2, fy2 = (q[3][1] - q[0][1] + q[2][1] - q[1][1]) / 2;
+      ctx.transform(-ex / pU.w, -ey / pU.w, -fx2 / pU.h, -fy2 / pU.h, ax0 + ex, ay0 + ey);   /* 11-7 修: 角序与纸向反——基向量取负=180° 归正 */
+      ctx.fillStyle = '#d3cec2'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素纸·无阴影 */
+      /* 11-7 定: 面板中程纯素纸(内容终点浮现·免各面朝向坑) */
       ctx.restore();
-      return ext;
+      return off;   /* 外缘位置(链式用) */
     };
-    const ph4 = Math.max(0, Math.min(1, kU / .55));   /* 第二步: 四面沿各自棱线翻出(k 0→.55 转平) */
-    panel(cxU - sU / 2, cyU, -1, 0, 0, ph4);   /* 左: 契约壁 */
-    const extR = panel(cxU + sU / 2, cyU, 1, 0, 1, ph4);   /* 右一: 灯语墙 */
+    const ph4 = Math.max(0, Math.min(1, kU / .55));   /* 第二步: 四面沿各自棱线翻出 */
+    const hmL = [n3[0] - r3[0], n3[1] - r3[1], n3[2] - r3[2]], hmR = [n3[0] + r3[0], n3[1] + r3[1], n3[2] + r3[2]];
+    const hmT = [n3[0] + u3[0], n3[1] + u3[1], n3[2] + u3[2]], hmB = [n3[0] - u3[0], n3[1] - u3[1], n3[2] - u3[2]];
+    panelR(hmL, [-r3[0], -r3[1], -r3[2]], u3, 0, ph4);   /* 左: 契约壁 */
+    const offR = panelR(hmR, [r3[0], r3[1], r3[2]], u3, 1, ph4);   /* 右一: 灯语墙 */
     const phP = Math.max(0, Math.min(1, (ph4 - .72) / .28));   /* 第三步: 灯语墙转平大半·物候架链式翻出 */
-    if (phP > 0) panel(cxU + sU / 2 + extR, cyU, 1, 0, 2, phP);   /* 右二: 物候架(铰链挂灯语墙外缘) */
-    panel(cxU, cyU - sU / 2, 0, -1, 4, ph4);   /* 上: 时间海 */
-    panel(cxU, cyU + sU / 2, 0, 1, 5, ph4)   /* 下: 如实 */
-    /* 正面: 萤火巷——固定中心·放大至覆盖 */
-    const f3 = FACES_ORDER[3], g3 = f3.__g, p3 = f3.paper;
-    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (kU - .68) / .14));   /* 11-5 Casey 修正③: 放大足够后剪影消失——素面底淡出 */
-    ctx.fillStyle = f3.paper.base || '#2b2e33'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);
-    ctx.restore();   /* 内容在底之上·底退=内容浮现成主 */
-    if (g3 && g3.canvas) { ctx.globalAlpha = Math.min(1, kU * 2.2); ctx.drawImage(g3.canvas, cxU - sU / 2, cyU - sU / 2, sU, sU); ctx.globalAlpha = 1; }   /* 内容随展开浮现 */
-    const vgF = ctx.createRadialGradient(cxU, cyU, sU * .22, cxU, cyU, sU * .76);   /* 11-5 三修: 正面轻暗角——去「过曝平面」感·给体积 */
-    vgF.addColorStop(0, 'rgba(18,20,26,0)');
-    vgF.addColorStop(1, 'rgba(18,20,26,.15)');
-    ctx.fillStyle = vgF; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);
-    if (kU < .3) { ctx.fillStyle = 'rgba(20,22,28,' + ((.3 - kU) * .8).toFixed(3) + ')'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU); }   /* 起步一瞬的暗→亮(灯之交棒) */
-  }
-}
+    if (phP > 0 && offR) panelR(offR, [r3[0], r3[1], r3[2]], u3, 2, phP);   /* 右二: 物候架 */
+    panelR(hmT, [u3[0], u3[1], u3[2]], r3, 4, ph4);   /* 上: 时间海 */
+    panelR(hmB, [-u3[0], -u3[1], -u3[2]], r3, 5, ph4);   /* 下: 如实 */
+    /* 正面: 真投影四角·中途起放大至覆盖(覆盖编进参数·分辨率无关) */
+    const fq = [PR(n3[0] - r3[0] - u3[0], n3[1] - r3[1] - u3[1], n3[2] - r3[2] - u3[2]), PR(n3[0] + r3[0] - u3[0], n3[1] + r3[1] - u3[1], n3[2] + r3[2] - u3[2]), PR(n3[0] + r3[0] + u3[0], n3[1] + r3[1] + u3[1], n3[2] + r3[2] + u3[2]), PR(n3[0] - r3[0] + u3[0], n3[1] - r3[1] + u3[1], n3[2] - r3[2] + u3[2])];
+    if (fq.every(pt => pt && isFinite(pt[0]) && isFinite(pt[1]))) {
+      let fcx = 0, fcy = 0; for (const pt of fq) { fcx += pt[0]; fcy += pt[1]; } fcx /= 4; fcy /= 4;
+      let fSize = 0; for (const pt of fq) fSize = Math.max(fSize, Math.abs(pt[0] - fcx) * 2, Math.abs(pt[1] - fcy) * 2);
+      const gf = 1 + (Math.max(W, H) * 1.06 / Math.max(1, fSize) - 1) * Math.max(0, Math.min(1, (kU - .5) / .32));   /* k=.82 覆盖全屏 */
+      const fqS = fq.map(pt => [fcx + (pt[0] - fcx) * gf, fcy + (pt[1] - fcy) * gf]);
+      ctx.beginPath();
+      ctx.moveTo(fqS[0][0], fqS[0][1]); for (let k2 = 1; k2 < 4; k2++) ctx.lineTo(fqS[k2][0], fqS[k2][1]);
+      ctx.closePath();
+      ctx.save(); ctx.clip();
+      const f3o = FACES_ORDER[3], g3 = f3o.__g, p3 = f3o.paper;
+      const bx0 = Math.min(fqS[0][0], fqS[3][0]), by0 = Math.min(fqS[0][1], fqS[3][1]);
+      const bwx = ((fqS[1][0] - fqS[0][0]) + (fqS[2][0] - fqS[3][0])) / 2, bwy = ((fqS[1][1] - fqS[0][1]) + (fqS[2][1] - fqS[3][1])) / 2;
+      const bfx = ((fqS[3][0] - fqS[0][0]) + (fqS[2][0] - fqS[1][0])) / 2, bfy = ((fqS[3][1] - fqS[0][1]) + (fqS[2][1] - fqS[1][1])) / 2;
+      const e1x = fqS[3][0] - fqS[2][0], e1y = fqS[3][1] - fqS[2][1], e2x = fqS[1][0] - fqS[2][0], e2y = fqS[1][1] - fqS[2][1];   /* 11-7 修: 对角起点映射=真 180° */
+      ctx.fillStyle = f3o.paper.base; ctx.fillRect(0, 0, p3.w, p3.h);
+      if (g3 && g3.canvas) { ctx.globalAlpha = Math.min(1, kU * 2.2); ctx.drawImage(g3.canvas, 0, 0, p3.w, p3.h); ctx.globalAlpha = 1; }   /* 内容随展开浮现 */
+      ctx.restore();
+      if (kU < .3) { ctx.save(); ctx.globalAlpha = (.3 - kU) * .8; ctx.fillStyle = 'rgb(20,22,28)'; ctx.fill(); ctx.restore(); }   /* 起步一瞬的暗(灯之交棒) */
+    }
 
+}   /* 闭 if (unfoldSnap)——真投影不再需要快照·留壳 */
+}   /* 闭 mode-if(unfold/fold)——展开层绘制完毕 */
 /* 11-5 Step A·v2(Casey 真机「亮度再高·要有发光的感觉」): 发光三件套——亮芯 0.42+边缘溢光(三层描边·光越出剪影)+呼吸(灯是活的·1.6s); 灯的语义: 摁住=全量(11-3 定本) */
 if (lightsK > .004) {
   const glB = lightsK * (0.88 + 0.12 * Math.sin((cwT != null ? cwT : performance.now()) * .004));   /* 呼吸(cwT 钉则冻结) */
