@@ -3916,7 +3916,9 @@ if (mode === 'unfold' || mode === 'fold') {
     const cxU = unfoldSnap.cx, cyU = unfoldSnap.cy;
     /* 11-7 重写(Casey 定方·参考真实): 面绕棱线转出——正交投影=矩形伸出(s·sinφ)·无阴影·无锥度; 内容随开度浮现 */
     /* 11-7 真投影定稿(Casey 红笔标注: 不规则四边形——真实相机下外缘被拉向灭点·歪斜): 展开面放回盒子 3D 空间, 经现有相机(p2s)投影——景深/歪斜/比例自动正确; 无阴影 */
-    const F3 = FACES[3], n3 = F3.n, r3 = F3.r, u3 = F3.u;   /* 正面(萤火巷)的盒空间基 */
+    /* 11-7 修(Casey 截图实证: 布局歪斜成风车——FACES[3] 法线朝向约定错): 正面框架直接由相机构建——朝向=相机方向·左右上下=相机基; 屏幕对齐·四面对称·免一切约定 */
+    const n3 = (() => { const L = Math.hypot(cam[0], cam[1], cam[2]) || 1; return [cam[0] / L, cam[1] / L, cam[2] / L]; })();
+    const r3 = [rx, ry, rz], u3 = [ux, uy, uz];
     const PR = (x3, y3, z3) => {   /* 盒空间→相机基→屏幕(与盒体同一投影链: -cam 后点积 r/u/g) */
       const vx = x3 - cam[0], vy = y3 - cam[1], vz = z3 - cam[2];
       return p2s(vx*rx + vy*ry + vz*rz, vx*ux + vy*uy + vz*uz, vx*gx + vy*gy + vz*gz);
