@@ -2847,29 +2847,38 @@ if (mode === 'unfold' || mode === 'fold') {
     const sU = unfoldSnap.side + (sCov - unfoldSnap.side) * Math.max(0, Math.min(1, (kU - .5) / .32));   /* 11-5 Casey 修正②: 前半纯展开(大小不变)·中途起整体放大(剪影画面一起放)·k=.82 覆盖 */
     const cxU = unfoldSnap.cx, cyU = unfoldSnap.cy;
     /* 11-7 重写(Casey 定方·参考真实): 面绕棱线转出——正交投影=矩形伸出(s·sinφ)·无阴影·无锥度; 内容随开度浮现 */
+    /* 11-7 定稿(Casey: 翻出来=梯形变正方形·有景深所以形状变): 透视投影——外缘在深处(cosφ 未消)更窄·转平归方; 无阴影 */
     const panel = (hx, hy, dxU, dyU, fi, ph) => {
-      const ext = sU * Math.sin(Math.max(0, Math.min(1, ph)) * Math.PI / 2);   /* 伸出量: 闭合=0·转平=s */
-      if (ext < 1.5) return 0;
-      const pxU = -dyU, pyU = dxU;   /* 沿铰边方向 */
-      const x0 = hx - pxU * sU / 2, y0 = hy - pyU * sU / 2;
+      const phC = Math.max(0, Math.min(1, ph));
+      const ext3D = sU * Math.sin(phC * Math.PI / 2);   /* 外缘已荡出的水平距离 */
+      if (ext3D < 1.5) return 0;
+      const depth = sU * Math.cos(phC * Math.PI / 2);   /* 外缘尚在正面之后的深度——景深之源 */
+      const fC = sU * 1.15;   /* 透视焦距(中强) */
+      const pS = fC / (fC + depth);   /* 外缘透视缩放<1·转平=1 */
+      const ext = ext3D * pS;
+      const wTip = sU * pS;   /* 外缘更窄=梯形; 转平(深度归零)成方 */
+      const pxU = -dyU, pyU = dxU;
+      const H1x = hx - pxU * sU / 2, H1y = hy - pyU * sU / 2, H2x = hx + pxU * sU / 2, H2y = hy + pyU * sU / 2;
+      const T1x = hx + dxU * ext - pxU * wTip / 2, T1y = hy + dyU * ext - pyU * wTip / 2;
+      const T2x = hx + dxU * ext + pxU * wTip / 2, T2y = hy + dyU * ext + pyU * wTip / 2;
+      const x0 = H1x, y0 = H1y;
       const fU = FACES_ORDER[fi], gU = fU.__g, pU = fU.paper;
       ctx.beginPath();
-      ctx.moveTo(x0, y0); ctx.lineTo(x0 + pxU * sU, y0 + pyU * sU);
-      ctx.lineTo(x0 + pxU * sU + dxU * ext, y0 + pyU * sU + dyU * ext);
-      ctx.lineTo(x0 + dxU * ext, y0 + dyU * ext);
+      ctx.moveTo(H1x, H1y); ctx.lineTo(H2x, H2y); ctx.lineTo(T2x, T2y); ctx.lineTo(T1x, T1y);
       ctx.closePath();
       ctx.save(); ctx.clip();
-      ctx.transform(pxU * sU / pU.w, pyU * sU / pU.w, dxU * ext / pU.h, dyU * ext / pU.h, x0, y0);   /* 面纸→面板(矩形仿射) */
-      ctx.fillStyle = '#d3cec2'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素纸底 */
+      const wMid = (sU + wTip) / 2;   /* 梯形均值宽近似贴纸(转平=精确) */
+      ctx.transform(pxU * wMid / pU.w, pyU * wMid / pU.w, dxU * ext / pU.h, dyU * ext / pU.h, x0 - pxU * (sU - wMid) / 2, y0 - pyU * (sU - wMid) / 2);
+      ctx.fillStyle = '#d3cec2'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素纸底·无阴影 */
       if (gU && gU.canvas && ext > sU * .08) { ctx.globalAlpha = Math.min(1, (ext / sU) * (ext / sU) * 1.6); ctx.drawImage(gU.canvas, 0, 0, pU.w, pU.h); ctx.globalAlpha = 1; }   /* 内容随开度浮现 */
       ctx.restore();
       return ext;
     };
-    const ph4 = Math.max(0, Math.min(1, kU / .55));   /* 第二步: 四面沿各自棱线展开(k 0→.55 转平) */
+    const ph4 = Math.max(0, Math.min(1, kU / .55));   /* 第二步: 四面沿各自棱线翻出(k 0→.55 转平) */
     panel(cxU - sU / 2, cyU, -1, 0, 0, ph4);   /* 左: 契约壁 */
     const extR = panel(cxU + sU / 2, cyU, 1, 0, 1, ph4);   /* 右一: 灯语墙 */
-    const phP = Math.max(0, Math.min(1, (ph4 - .72) / .28));   /* 第三步: 灯语墙展开得差不多了·物候架链式出现 */
-    if (phP > 0) panel(cxU + sU / 2 + extR, cyU, 1, 0, 2, phP);   /* 右二: 物候架(铰链挂在灯语墙外缘) */
+    const phP = Math.max(0, Math.min(1, (ph4 - .72) / .28));   /* 第三步: 灯语墙转平大半·物候架链式翻出 */
+    if (phP > 0) panel(cxU + sU / 2 + extR, cyU, 1, 0, 2, phP);   /* 右二: 物候架(铰链挂灯语墙外缘) */
     panel(cxU, cyU - sU / 2, 0, -1, 4, ph4);   /* 上: 时间海 */
     panel(cxU, cyU + sU / 2, 0, 1, 5, ph4)   /* 下: 如实 */
     /* 正面: 萤火巷——固定中心·放大至覆盖 */
