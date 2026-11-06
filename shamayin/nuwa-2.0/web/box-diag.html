@@ -3201,13 +3201,12 @@ function paintBackdrop(g, C, sun, moon, noWeather) {   /* 背景层主入口: �
 
   bgSkyPaint(g, hY, sky.zen, sky.hor);
 
+  bgCelestial(g, C, sun, moon);   /* 11-8 修(Casey 红圈「山挡不住霞光」): 天体与晕画在山之前——山挡光(日月星同则·星本有脊线判定·日月体与晕今起同受山遮挡); 水面雾气晕透过水的半透明顶部仍在 */
   bgMountains(g, C, hY, sky.hor);
   bgSea(g, C, hY, sky.hor, tMs, sun, moon);   /* 11-1 远水 v1(审定·光道含) */
 
   bgClouds(g, C, tMs, sky.amb);
 
-
-  bgCelestial(g, C, sun, moon);
 
   if (!noWeather) bgWeather(g, tMs);   /* 11-1 外审八轮: 离屏毛玻璃层不画雨雪(全屏气氛·主画布单层防叠密) */
 
