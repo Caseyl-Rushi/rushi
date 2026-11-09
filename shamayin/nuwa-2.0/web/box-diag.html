@@ -2820,7 +2820,7 @@ function tdSatK() {   /* 11-9 浓淡轴(Casey「浓妆淡抹总相宜」·构想
   return Math.max(.1, Math.min(1, k));
 }
 function enrichRGB(c, k, dk) {   /* 浓: 本色饱和(离灰拉远·不洗纸白)+暗部加深(玄色级)——油画感之源 */
-  const g = (c[0] + c[1] + c[2]) / 3, f = 1 + k * 1.5, m = 1 - dk;
+  const g = (c[0] + c[1] + c[2]) / 3, f = 1 + k * 2.6, m = 1 - dk;   /* 11-9 三调(Casey「大胆点」·姜维油画 7-8/10): 饱和再加档 */
   return [Math.max(0, Math.min(255, (g + (c[0] - g) * f) * m)), Math.max(0, Math.min(255, (g + (c[1] - g) * f) * m)), Math.max(0, Math.min(255, (g + (c[2] - g) * f) * m))];
 }
 function bgSkyNow() {   /* 天光状态: 昼夜混合×四况(昼板 BG_SKY·夜板 BG_SKY_N 分况——11-1: 阴夜≠晴夜) + 换板缓变(τ8s 与盒同律) + 黄昏向暮山紫(锚真日落) */
@@ -2842,7 +2842,7 @@ function bgSkyNow() {   /* 天光状态: 昼夜混合×四况(昼板 BG_SKY·夜
   const d0 = SUNSET_H - 1.3, d1 = SUNSET_H + 0.2;   /* 黄昏窗·11-1 锚真日落(原 17.5-19 按 set=18.8 折算) */
 const satK = tdSatK(); __satK = satK;   /* 11-9 浓淡轴: 每帧取值缓存 */
 if (satK > .3 && h > d0 && h < SUNSET_H) {   /* 11-9 日落浓态: 日落前金相——地平线向藤黄系浓推·天顶保持深蓝=蓝金对撞(参照 Casey 图) */
-  const gp = Math.sin((h - d0) / (SUNSET_H - d0) * Math.PI) * satK * .85;
+  const gp = Math.min(1, Math.sin((h - d0) / (SUNSET_H - d0) * Math.PI) * satK * 1.05);   /* 金相顶格 */
   hor = [hor[0] + (224 - hor[0]) * gp, hor[1] + (136 - hor[1]) * gp, hor[2] + (42 - hor[2]) * gp];   /* 藤黄-朱红间·更浓 */
 }
 
@@ -2850,7 +2850,7 @@ if (satK > .3 && h > d0 && h < SUNSET_H) {   /* 11-9 日落浓态: 日落前金�
 
   const tk = window.__RS_TEMP != null ? Math.max(-1, Math.min(1, (window.__RS_TEMP - 12) / 20)) : 0;   /* 11-1 天光温度轴(9-30 校准案留位落地): 12°C 中性·±20°C 到顶·±3 阶冷暖 */
   if (tk !== 0) { zen = [zen[0] + 3 * tk, zen[1] + 1.5 * tk, zen[2] - 3 * tk]; hor = [hor[0] + 3 * tk, hor[1] + 1.5 * tk, hor[2] - 3 * tk]; }
-  return { zen: enrichRGB(zen, satK, satK * .30), hor: enrichRGB(hor, satK, satK * .06), amb: a };   /* 11-9: 天顶加深(真暗部)·地平线提饱和——浓轴出口(山与水皆派生自 hor·自动继承) */
+  return { zen: enrichRGB(zen, satK, satK * .42), hor: enrichRGB(hor, satK, satK * .05), amb: a };   /* 天顶暗至九成深·带色不灰(通道比保留=深海军蓝) */   /* 11-9: 天顶加深(真暗部)·地平线提饱和——浓轴出口(山与水皆派生自 hor·自动继承) */
 
 }
 
@@ -2870,9 +2870,21 @@ function bgSkyPaint(g, hY, zen, hor) {   /* ① 天光渐染: 竖向三档(天�
 
   grd.addColorStop(0, bgCss(zen));
 
-  grd.addColorStop(Math.max(.02, Math.min(.9, hy / H)), bgCss(hor));
+  /* 11-9 三调(视觉实证 banding): 3 档渐变在高饱和下断层——5 档加密; 中段偏冷(天青压得更低·对撞更强·姜维天空语法) */
 
-  grd.addColorStop(1, bgCss([hor[0] * .97, hor[1] * .97, hor[2] * .985]));   /* 10-30 弱化: 际下微沉幅度减半(0.94→0.97·际下与际几乎同色) */
+  const hSt = Math.max(.02, Math.min(.9, hy / H));
+
+  const mUp = [zen[0] + (hor[0] - zen[0]) * .42, zen[1] + (hor[1] - zen[1]) * .38, zen[2] + (hor[2] - zen[2]) * .34];   /* 42% 处偏冷 */
+
+  const mDn = [zen[0] + (hor[0] - zen[0]) * .74, zen[1] + (hor[1] - zen[1]) * .72, zen[2] + (hor[2] - zen[2]) * .70];
+
+  grd.addColorStop(hSt * .45, bgCss(mUp));
+
+  grd.addColorStop(hSt * .78, bgCss(mDn));
+
+  grd.addColorStop(hSt, bgCss(hor));
+
+  grd.addColorStop(1, bgCss([hor[0] * .97, hor[1] * .97, hor[2] * .985]));   /* 际下微沉(10-30 弱化版) */
 
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
 
@@ -2914,7 +2926,7 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
     /* 10-30 二稿: 半透明罩色(α0.19 只差 5 灰阶=脏)改「实色山体+雾带渐隐」——山是实体, 雾是遮罩(水墨做法) */
 
-    const satDk = 1 - __satK * .45;   /* 11-9 二调: 浓时山压真暗(近剪影·参照图) */
+    const satDk = 1 - __satK * .58;   /* 11-9 三调: 山近剪影·带色暗(派生自 hor·非灰黑) */
     const mc = [(hor[0] + (30 - hor[0]) * L.depth) * satDk, (hor[1] + (42 - hor[1]) * L.depth) * satDk, (hor[2] + (66 - hor[2]) * L.depth) * satDk];   /* 山色: 向黛青压深 */
 
 
