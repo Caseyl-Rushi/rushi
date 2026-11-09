@@ -2805,6 +2805,24 @@ const BG_CLOUDS = (() => {   /* 水云: 世界方位固定·极缓漂(时间函�
 
 const bgCss = (c) => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
 
+var __satK = .5;   /* 浓淡轴缓存(每帧 bgSkyNow 刷新·bgMountains 等下游读取) */
+function tdSatK() {   /* 11-9 浓淡轴(Casey「浓妆淡抹总相宜」·构想档 11-9): 跟随时辰天况——日落/破晓最浓·正午中浓·阴雨转淡; ?sat=0..1 可钉 */
+  if (qs.has('sat')) return Math.max(0, Math.min(1, +qs.get('sat')));
+  const h = nowH();
+  const d0 = SUNSET_H - 1.3, d1 = SUNSET_H + 0.2, r0 = SUNRISE_H - 0.9, r1 = SUNRISE_H + 0.6;
+  let k = .55;
+  if (h > d0 && h < d1) k = .55 + .40 * Math.sin((h - d0) / (d1 - d0) * Math.PI);
+  else if (h > r0 && h < r1) k = .55 + .35 * Math.sin((h - r0) / (r1 - r0) * Math.PI);
+  const w = WX.cur;
+  if (w.cloud != null) k *= 1 - w.cloud * .45;
+  if (w.rain) k *= 1 - w.rain * .5;
+  if (w.snow) k *= .8;
+  return Math.max(.1, Math.min(1, k));
+}
+function enrichRGB(c, k, dk) {   /* 浓: 本色饱和(离灰拉远·不洗纸白)+暗部加深(玄色级)——油画感之源 */
+  const g = (c[0] + c[1] + c[2]) / 3, f = 1 + k * 1.5, m = 1 - dk;
+  return [Math.max(0, Math.min(255, (g + (c[0] - g) * f) * m)), Math.max(0, Math.min(255, (g + (c[1] - g) * f) * m)), Math.max(0, Math.min(255, (g + (c[2] - g) * f) * m))];
+}
 function bgSkyNow() {   /* 天光状态: 昼夜混合×四况(昼板 BG_SKY·夜板 BG_SKY_N 分况——11-1: 阴夜≠晴夜) + 换板缓变(τ8s 与盒同律) + 黄昏向暮山紫(锚真日落) */
 
   const h = nowH(), a = Math.max(0, Math.min(1, ambientAt(h)));
@@ -2822,12 +2840,17 @@ function bgSkyNow() {   /* 天光状态: 昼夜混合×四况(昼板 BG_SKY·夜
   let zen = mx(zd, zn, a), hor = mx(hd, hn, a);
 
   const d0 = SUNSET_H - 1.3, d1 = SUNSET_H + 0.2;   /* 黄昏窗·11-1 锚真日落(原 17.5-19 按 set=18.8 折算) */
+const satK = tdSatK(); __satK = satK;   /* 11-9 浓淡轴: 每帧取值缓存 */
+if (satK > .3 && h > d0 && h < SUNSET_H) {   /* 11-9 日落浓态: 日落前金相——地平线向藤黄系浓推·天顶保持深蓝=蓝金对撞(参照 Casey 图) */
+  const gp = Math.sin((h - d0) / (SUNSET_H - d0) * Math.PI) * satK * .85;
+  hor = [hor[0] + (224 - hor[0]) * gp, hor[1] + (136 - hor[1]) * gp, hor[2] + (42 - hor[2]) * gp];   /* 藤黄-朱红间·更浓 */
+}
 
-  if (h > d0 && h < d1) { const k2 = Math.sin((h - d0) / (d1 - d0) * Math.PI) * .30; hor = mx(ENV_COL.dusk, hor, k2); }
+  if (h > SUNSET_H && h < d1) { const k2 = Math.sin((h - SUNSET_H) / (d1 - SUNSET_H) * Math.PI) * (.30 + satK * .30);   /* 11-9 二调: 暮紫只在日落后·随浓轴增强(金相管日前·紫相管日后·两窗分治) */ hor = mx(ENV_COL.dusk, hor, k2); }
 
   const tk = window.__RS_TEMP != null ? Math.max(-1, Math.min(1, (window.__RS_TEMP - 12) / 20)) : 0;   /* 11-1 天光温度轴(9-30 校准案留位落地): 12°C 中性·±20°C 到顶·±3 阶冷暖 */
   if (tk !== 0) { zen = [zen[0] + 3 * tk, zen[1] + 1.5 * tk, zen[2] - 3 * tk]; hor = [hor[0] + 3 * tk, hor[1] + 1.5 * tk, hor[2] - 3 * tk]; }
-  return { zen: zen, hor: hor, amb: a };
+  return { zen: enrichRGB(zen, satK, satK * .30), hor: enrichRGB(hor, satK, satK * .06), amb: a };   /* 11-9: 天顶加深(真暗部)·地平线提饱和——浓轴出口(山与水皆派生自 hor·自动继承) */
 
 }
 
@@ -2891,7 +2914,8 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
     /* 10-30 二稿: 半透明罩色(α0.19 只差 5 灰阶=脏)改「实色山体+雾带渐隐」——山是实体, 雾是遮罩(水墨做法) */
 
-    const mc = [hor[0] + (30 - hor[0]) * L.depth, hor[1] + (42 - hor[1]) * L.depth, hor[2] + (66 - hor[2]) * L.depth];   /* 山色: 向黛青压深 */
+    const satDk = 1 - __satK * .45;   /* 11-9 二调: 浓时山压真暗(近剪影·参照图) */
+    const mc = [(hor[0] + (30 - hor[0]) * L.depth) * satDk, (hor[1] + (42 - hor[1]) * L.depth) * satDk, (hor[2] + (66 - hor[2]) * L.depth) * satDk];   /* 山色: 向黛青压深 */
 
 
 
@@ -6758,7 +6782,27 @@ if (qs.has('test')) {
 
   mode = 'cube'; viewF = 0; mD = viewFToM(0); cyaw = 0; cpitch = 0;   /* 10-28 盆景①: 醒来=环境+盆景(微动力自转在 loop 里) */
 
-  loop(performance.now());
+  /* 11-9 修(Casey 日落灰白·浓轴金相不显的根因): SUNRISE/SUNSET 兜底 6.2/18.8 与天文模型(11 月实升落 ~7:12/17:25)错位——色彩弧慢真太阳 1h+; 无真源时用天文模型采样当日真值·色彩与画的太阳永远一致 */
+(function () {
+  if (window.__RS_SUNRISE && window.__RS_SUNSET) return;
+  try {
+    const base = skyClock();
+    let prevE = null, rise = null, set = null;
+    for (let hh = 3; hh <= 22; hh += .05) {
+      const st = sunState({ jd0: base.jd0, hf: hh });
+      const e = st ? st.elev : 0;
+      if (prevE != null) {
+        if (prevE < 0 && e >= 0 && rise == null) rise = hh;
+        if (prevE >= 0 && e < 0 && set == null) set = hh;
+      }
+      prevE = e;
+    }
+    if (rise != null) SUNRISE_H = rise;
+    if (set != null) SUNSET_H = set;
+  } catch (e2) {}   /* 采样失败留兜底 */
+})();
+
+loop(performance.now());
 
 }
 
