@@ -1804,6 +1804,22 @@ const HOLD_T1 = +(qs.get('h1') || 350), HOLD_T2 = +(qs.get('h2') || 600);
 var holdT1 = 0, holdT2 = 0, holdArmed = false, holdFired = false, settleTgt = null;
 var __relightT = 0;   /* 11-5 Casey「反向熄灭」: 收拢时的灯计时 */
 var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
+/* ── 11-10 Step B 重落(复述稿 Casey 已批·几何自 2d9d35d 平反): 展开/收拢层 ── */
+var unfoldK = 0, unfoldT0 = 0, unfoldSnap = null;   /* k=开合度(0 闭 1 开)·snap=起展帧正面屏坐标(四角包络·对正后新快照) */
+var __relightUntil = 0;   /* 成盒后钻石亮的窗口期(此间呼吸不覆写灯目标——「留一息」的账) */
+var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
+const UNFOLD_MS = 2000;   /* 11-5 Casey 真机「太快看不到过程」: 2000ms·翻出看得清 */
+function finishUnfoldOpen() {   /* 覆盖即浮现→子程序接管(萤火巷) */
+  mode = 'room'; viewFace = 3; enterFace = 3; viewF = 1; mD = viewFToM(1); woke = true;
+  roomNoGlass = true;   /* Casey 修正③: 背景虚化退役——光纸背景接管(光的效果·纸的感觉) */
+  const axU = axisOf(3); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
+}
+function finishFoldClose() {   /* 折回完成→盒子回来+反向熄灭的灯 */
+  mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1; roomNoGlass = false;
+  lightsTgt = 1;   /* 钻石再亮(Casey 11-5) */
+  __relightUntil = performance.now() + 1100;   /* 留一息窗口: 呼吸暂停覆写·钻石亮住 */
+  clearTimeout(__relightT); __relightT = setTimeout(() => { lightsTgt = 0; }, 1100);   /* 成盒留一息·缓缓熄灭(τ220ms 渐暗) */
+}
 function armHold() {
   holdArmed = true; lightsTgt = 1; vyaw = vpitch = 0;
   settleTgt = { az: axisOf(3).az, el: 0 };   /* 摆正: 正面=萤火巷(11-3 方位定本) */
@@ -1812,9 +1828,9 @@ function armHold() {
 }
 function abortHold() { holdArmed = false; settleTgt = null; lightsTgt = 0; clearTimeout(holdT2); }   /* 灯灭无痕 */
 function fireHold() {
-  holdArmed = false; holdFired = true; settleTgt = null;
-  if (mode === 'cube') beginEnter(3);   /* 萤火巷(占位·Step B 展开) */
-  setTimeout(() => { lightsTgt = 0; }, 250);
+  holdArmed = false; holdFired = true;   /* 11-5 修: settleTgt 保留——击发后转正段(最短路径·大小不变)继续用它; 灯由起展/兜底接管 */
+  if (mode === 'cube') { unfoldPending = true; unfoldWait0 = performance.now(); }   /* Casey 修正①: 对正后起展(起展帧取新快照) */
+  else { settleTgt = null; lightsTgt = 0; }
 }
 
 function tapDone(x, y) {                              /* 一记 tap 完成(onUp): 双击则进入正对面(30°锥·9-29 判据); 顶/底暂不进 */
@@ -3662,7 +3678,7 @@ function renderBox(d, dir) {
 
      盒子只被动受光(faceLight); 时间不归墙: 时辰驱动天光色/星月出没/面呼吸(留在每个角落); ?bg=0 AB 开关 */
 
-  const glassTgt = (mode === 'room' && qs.get('glass') !== '0') ? 1 : 0;   /* 11-1 外审八轮+Casey 模型: 进入小程序后背景才开始模糊(窗先就位·雾后漫上来); 过渡期锐利无混叠; ?glass=0 静帧对照 */
+  const glassTgt = (mode === 'room' && qs.get('glass') !== '0' && !roomNoGlass) ? 1 : 0;   /* 11-5: 展开进入的房=光纸背景(不虚化) */   /* 11-1 外审八轮+Casey 模型: 进入小程序后背景才开始模糊(窗先就位·雾后漫上来); 过渡期锐利无混叠; ?glass=0 静帧对照 */
   const nG = performance.now();
 
 if (__lightsT < 0) { lightsK = lightsTgt; __lightsT = nG; }   /* 11-5 Step A: 全量灯亮度缓动(τ220ms·armed 升/abort 降) */
@@ -3671,7 +3687,11 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
   else { __glassK += (glassTgt - __glassK) * (1 - Math.exp(-(nG - __glassKt) / 1100)); __glassKt = nG; }   /* 11-1 Casey「慢慢起雾」: 雾与进面动画解耦(窗先就位, 雾在两三秒里漫上来) */
   const glassK = __glassK;
   if (!(qs.get('bg') === '0')) {
-    if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
+    if (mode === 'room' && roomNoGlass) {   /* 11-5 Casey 修正③: 布景留下·剪影背景灯光接管——光的效果·纸的感觉 */
+    const gw = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .18, W / 2, H / 2, Math.max(W, H) * .75);
+    gw.addColorStop(0, '#211f1b'); gw.addColorStop(.55, '#191815'); gw.addColorStop(1, '#131210');
+    ctx.fillStyle = gw; ctx.fillRect(0, 0, W, H);   /* 暖纸光的暗底(内容纸在其上) */
+  } else if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
     if (glassK > 0.002) {
       const bw = Math.max(2, W / 6 | 0), bh = Math.max(2, H / 6 | 0);
       if (BGS.width !== bw || BGS.height !== bh) { BGS.width = bw; BGS.height = bh; }
@@ -3696,7 +3716,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
   const texFlip = d < 0;   /* 10-28 修正: 盒外视角看外表面——纹理 u 翻转(内容挂外面·从外看字才正) */
 
-  for (let bi = 0; bi < FACES.length; bi++) {
+  for (let bi = 0; !(mode === 'unfold' || mode === 'fold') && bi < FACES.length; bi++) {   /* 11-10 Step B: 展开/收拢不画盒体(order 空→绘制自然跳过) */
 
     const B = FACES[bi], f6 = FACES_ORDER[bi];
 
@@ -3924,6 +3944,60 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
      重贴用各面主贴面同源的三角扇与仿射(视觉位置严格一致·零取样) */
 
+/* 11-10 Step B 重落: 展开/收拢层——摆正后四面沿棱线翻出(透视梯形→正方·无阴影)·物候架链式(灯语墙 72% 后起)·正面固定放大(覆盖即浮现); 展开图: 左契约壁·右一灯语墙·右二物候架(链)·上时间海·下如实·正面萤火巷 */
+if (mode === 'unfold' || mode === 'fold') {
+  const kU = Math.max(0, Math.min(1, unfoldK));
+  if (unfoldSnap) {
+    const sCov = Math.max(W, H) * 1.06;
+    const sU = unfoldSnap.side + (sCov - unfoldSnap.side) * Math.max(0, Math.min(1, (kU - .5) / .32));   /* 11-5 Casey 修正②: 前半纯展开(大小不变)·中途起整体放大(剪影画面一起放)·k=.82 覆盖 */
+    const cxU = unfoldSnap.cx, cyU = unfoldSnap.cy;
+    /* 11-7 定稿(Casey: 翻出=梯形变正方形·景深使形状变)·11-10 平反: 透视投影——外缘深处更窄·转平归方; 无阴影 */
+    const panel = (hx, hy, dxU, dyU, fi, ph) => {
+      const phC = Math.max(0, Math.min(1, ph));
+      const ext3D = sU * Math.sin(phC * Math.PI / 2);   /* 外缘已荡出的水平距离 */
+      if (ext3D < 1.5) return 0;
+      const depth = sU * Math.cos(phC * Math.PI / 2);   /* 外缘尚在正面之后的深度——景深之源 */
+      const fC = sU * 1.15;   /* 透视焦距(中强) */
+      const pS = fC / (fC + depth);   /* 外缘透视缩放<1·转平=1 */
+      const ext = ext3D * pS;
+      const wTip = sU * pS;   /* 外缘更窄=梯形; 转平(深度归零)成方 */
+      const pxU = -dyU, pyU = dxU;
+      const H1x = hx - pxU * sU / 2, H1y = hy - pyU * sU / 2, H2x = hx + pxU * sU / 2, H2y = hy + pyU * sU / 2;
+      const T1x = hx + dxU * ext - pxU * wTip / 2, T1y = hy + dyU * ext - pyU * wTip / 2;
+      const T2x = hx + dxU * ext + pxU * wTip / 2, T2y = hy + dyU * ext + pyU * wTip / 2;
+      const x0 = H1x, y0 = H1y;
+      const fU = FACES_ORDER[fi], gU = fU.__g, pU = fU.paper;
+      ctx.beginPath();
+      ctx.moveTo(H1x, H1y); ctx.lineTo(H2x, H2y); ctx.lineTo(T2x, T2y); ctx.lineTo(T1x, T1y);
+      ctx.closePath();
+      ctx.save(); ctx.clip();
+      const wMid = (sU + wTip) / 2;   /* 梯形均值宽近似贴纸(转平=精确) */
+      ctx.transform(pxU * wMid / pU.w, pyU * wMid / pU.w, dxU * ext / pU.h, dyU * ext / pU.h, x0 - pxU * (sU - wMid) / 2, y0 - pyU * (sU - wMid) / 2);
+      ctx.fillStyle = '#d3cec2'; ctx.fillRect(0, 0, pU.w, pU.h);   /* 素纸底·无阴影 */
+      if (gU && gU.canvas && ext > sU * .08) { ctx.globalAlpha = Math.min(1, (ext / sU) * (ext / sU) * 1.6); ctx.drawImage(gU.canvas, 0, 0, pU.w, pU.h); ctx.globalAlpha = 1; }   /* 内容随开度浮现 */
+      ctx.restore();
+      return ext;
+    };
+    const ph4 = Math.max(0, Math.min(1, kU / .55));   /* 第二步: 四面沿各自棱线翻出(k 0→.55 转平) */
+    panel(cxU - sU / 2, cyU, -1, 0, 0, ph4);   /* 左: 契约壁 */
+    const extR = panel(cxU + sU / 2, cyU, 1, 0, 1, ph4);   /* 右一: 灯语墙 */
+    const phP = Math.max(0, Math.min(1, (ph4 - .72) / .28));   /* 第三步: 灯语墙转平大半·物候架链式翻出 */
+    if (phP > 0) panel(cxU + sU / 2 + extR, cyU, 1, 0, 2, phP);   /* 右二: 物候架(铰链挂灯语墙外缘) */
+    panel(cxU, cyU - sU / 2, 0, -1, 4, ph4);   /* 上: 时间海 */
+    panel(cxU, cyU + sU / 2, 0, 1, 5, ph4)   /* 下: 如实 */
+    /* 正面: 萤火巷——固定中心·放大至覆盖 */
+    const f3 = FACES_ORDER[3], g3 = f3.__g, p3 = f3.paper;
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, (kU - .68) / .14));   /* 11-5 Casey 修正③: 放大足够后剪影消失——素面底淡出 */
+    ctx.fillStyle = f3.paper.base || '#2b2e33'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);
+    ctx.restore();   /* 内容在底之上·底退=内容浮现成主 */
+    if (g3 && g3.canvas) { ctx.globalAlpha = Math.min(1, kU * 2.2); ctx.drawImage(g3.canvas, cxU - sU / 2, cyU - sU / 2, sU, sU); ctx.globalAlpha = 1; }   /* 内容随展开浮现 */
+    const vgF = ctx.createRadialGradient(cxU, cyU, sU * .22, cxU, cyU, sU * .76);   /* 11-5 三修: 正面轻暗角——去「过曝平面」感·给体积 */
+    vgF.addColorStop(0, 'rgba(18,20,26,0)');
+    vgF.addColorStop(1, 'rgba(18,20,26,.15)');
+    ctx.fillStyle = vgF; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU);
+    if (kU < .3) { ctx.fillStyle = 'rgba(20,22,28,' + ((.3 - kU) * .8).toFixed(3) + ')'; ctx.fillRect(cxU - sU / 2, cyU - sU / 2, sU, sU); }   /* 起步一瞬的暗→亮(灯之交棒) */
+  }
+}
 /* 11-5 Step A·v2(Casey 真机「亮度再高·要有发光的感觉」): 发光三件套——亮芯 0.42+边缘溢光(三层描边·光越出剪影)+呼吸(灯是活的·1.6s); 灯的语义: 摁住=全量(11-3 定本) */
 if (lightsK > .004) {
   const glB = lightsK * (0.88 + 0.12 * Math.sin((cwT != null ? cwT : performance.now()) * .004));   /* 呼吸(cwT 钉则冻结) */
@@ -4161,7 +4235,7 @@ function faceNow() {   /* 面内时钟(11-2 外审七轮P2 核销): 交互年龄
 
 function hudText() {
 
-  const st = mode === 'room' ? '墙前' : mode === 'cube' ? (settledFace >= 0 ? '停面' : '盒心') : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : '进入中';
+  const st = mode === 'room' ? '墙前' : mode === 'cube' ? (settledFace >= 0 ? '停面' : '盒心') : mode === 'catch' ? '抓住' : mode === 'toCube' ? '回缩中' : mode === 'unfold' ? '展开中' : mode === 'fold' ? '收拢中' : '进入中';
 
   let t = '六面体 骨架 · ' + st + ' · ambient ' + ambient.toFixed(2);
   if (qs.has('skydbg')) {
@@ -4248,9 +4322,9 @@ function beginRetract() {
 
   if (mode !== 'room') return;
 
-  mode = 'toCube'; transT0 = performance.now(); vFrom = viewF;
-  lightsTgt = 1;   /* 11-5 Casey「反向熄灭」: 收拢时钻石再亮——反向的燃灯 */
-  clearTimeout(__relightT); __relightT = setTimeout(() => { lightsTgt = 0; }, 1100);   /* 成盒(750ms)后留一息·缓缓熄灭(τ220ms 渐暗) */
+  /* 11-10 Step B 重落: 收拢=展开图折回(反向)·完成于 finishFoldClose(钻石在那里再亮) */
+  unfoldT0 = performance.now(); mode = 'fold';
+  if (!unfoldSnap) unfoldSnap = { cx: W / 2, cy: H / 2, side: Math.min(W, H) * .38 };   /* 兜底: 旧路径(轻点)进的房无快照 */
 
   const rax = axisOf(viewFace);   /* 10-28 外审九轮: 用 axisOf 派生——顶/底将来放开进面时自动正确(el=±EL_POLE), 一行除雷 */
 
@@ -4338,19 +4412,39 @@ function loop(now) {
 
   if (t >= 1) { mode = 'cube'; viewF = 0; mD = viewFToM(0); woke = true; }   /* 抓住拉回后同理: 停留盆景; 同上——?spin=0 恢复吸附(外审九轮·一) */
 
+  } else if (mode === 'unfold' || mode === 'fold') {   /* 11-10 Step B 重落: 展开/收拢——梯形翻出·覆盖即浮现 */
+    const tU = Math.min(1, (now - unfoldT0) / UNFOLD_MS);
+    const kPin = qs.has('unfold') ? Math.max(0, Math.min(1, +qs.get('unfold'))) : null;   /* 航天标准: ?unfold=K 逐帧钉住审看 */
+    unfoldK = kPin != null ? kPin : (mode === 'unfold' ? tU * tU * (3 - 2 * tU) : 1 - tU * tU * (3 - 2 * tU));   /* smoothstep: 缓起-匀伸-缓收(过程看得见) */
+    draw();
+    if (kPin != null) { /* 钉住审看: 不推进不完成 */ }
+    else if (mode === 'unfold' && (unfoldK >= .82 || tU >= 1)) finishUnfoldOpen();   /* k≥.82 正面按构造已覆盖全屏(分辨率无关) */
+    else if (mode === 'fold' && tU >= 1) finishFoldClose();
+
   } else if (mode === 'cube') {
 
     /* 10-28 盆景②: 微动力自转——无人拨动时永不停歇的底速(器物是活的);
 
        无人动=纯自转; 拖动中=手势覆盖(dragging 时本分支不走); 松手动量衰减尽回底速 */
 
-if (holdArmed && settleTgt) {   /* 11-5 Step A: armed 摆正——缓动至定义方位(正面=萤火巷)·动量清零 */
+if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后转正段共用(最短路径·wrapPi) */
   const dAzH = wrapPi(settleTgt.az - cyaw), dElH = settleTgt.el - cpitch;
   const kH = 1 - Math.exp(-dt / 140);
   cyaw += dAzH * kH; cpitch += dElH * kH; vyaw = vpitch = 0;
   settledFace = -1;
+  if (unfoldPending) {   /* Casey 修正①: 对正(或超时 2.5s)→取新快照·起展·灯交给展开 */
+    const dAzP = wrapPi(settleTgt.az - cyaw), dElP = settleTgt.el - cpitch;
+    if (Math.abs(dAzP) + Math.abs(dElP) < .012 || performance.now() - unfoldWait0 > 2500) {
+      const lhP = lastHi[3];
+      if (lhP && lhP.scr && lhP.scr.length >= 4 && lhP.scr.every(q => isFinite(q[0]) && isFinite(q[1]))) {
+        const xsP = lhP.scr.map(q => q[0]), ysP = lhP.scr.map(q => q[1]);
+        unfoldSnap = { cx: (Math.min(...xsP) + Math.max(...xsP)) / 2, cy: (Math.min(...ysP) + Math.max(...ysP)) / 2, side: Math.max(Math.max(...xsP) - Math.min(...xsP), Math.max(...ysP) - Math.min(...ysP)) };
+        unfoldT0 = performance.now(); unfoldK = 0; unfoldPending = false; lightsTgt = 0; mode = 'unfold';
+      } else { unfoldPending = false; beginEnter(3); }   /* 无快照兜底 */
+    }
+  }
 }
-if (!holdArmed) {   /* 11-8 重落: 真呼吸——常明微光从不归零·8s 一息缓慢起伏(谷 .10 峰 .48·Casey「不是闪烁」修) */
+if (!holdArmed && !unfoldPending && performance.now() > __relightUntil) {   /* 11-8 重落: 真呼吸——常明微光从不归零·8s 一息缓慢起伏(谷 .10 峰 .48·Casey「不是闪烁」修); 成盒亮灯窗口内不覆写 */
   const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
   lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
@@ -4463,6 +4557,10 @@ function fwdInput(type, x, y) {
 }
 
 function onDown(x, y) {
+
+  if (mode === 'unfold') { finishUnfoldOpen(); return; }   /* 11-5 Step B: 可打断——一触直达 */
+
+  if (mode === 'fold') { finishFoldClose(); return; }
 
   if (mode === 'room') {
 
