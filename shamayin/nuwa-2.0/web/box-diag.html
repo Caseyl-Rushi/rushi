@@ -1895,44 +1895,22 @@ function fireHold() {
   else { settleTgt = null; lightsTgt = 0; }
 }
 
-function tapHitFace(x, y) {   /* 11-11 修(Casey 真机「点空白也进面」): 命中=点在面的屏幕投影多边形内(NEAR 裁剪后真实形状·Path2D 精确判定; 多面含点取最正对·角度门 60°) */
-  let best = -1, bAng = 1e9;
-  const Gv = dirFrom(cyaw, cpitch);
+function hitOnBox(x, y) {   /* 11-11 Casey 定本①: 两段式只认盒子——按下点在六面体投影内(任一面·含顶底·Path2D 精确判定·无角度筛——只问在不在盒子上) */
   ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);   /* path=CSS 坐标·同变换下精确命中 */
-  for (let k = 0; k < 4; k++) {   /* 顶/底暂不进(10-28 定本) */
+  let hit = false;
+  for (let k = 0; k < 6 && !hit; k++) {
     const lh = lastHi[k];
-    if (!lh || !lh.path) continue;   /* 不用 vis——它是绕向标记随基手性翻转(实测正面可 false·背面可 true); 前后交给下面的 ang */
-    if (!ctx.isPointInPath(lh.path, x, y)) continue;
-    const n = FACES[k].n, ang = Math.acos(Math.max(-1, Math.min(1, -(Gv[0]*n[0]+Gv[1]*n[1]+Gv[2]*n[2]))));
-    if (ang < bAng) { bAng = ang; best = k; }
+    if (lh && lh.path && ctx.isPointInPath(lh.path, x, y)) hit = true;
   }
   ctx.restore();
-  return { k: best, ang: bAng };
+  return hit;
 }
-function beginBloom(k) {   /* 11-11: 轻点开花——与击发同路(中心开花·宣纸底)·从当前投影起花(无需转正)·点击点亮 */
-  if (mode !== 'cube') return;
-  if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('enter');
-  unfoldFace = k;
-  const lh = lastHi[k];
-  if (lh && lh.scr && lh.scr.length >= 4 && lh.scr.every(q2 => isFinite(q2[0]) && isFinite(q2[1]))) {
-    const xs = lh.scr.map(q2 => q2[0]), ys = lh.scr.map(q2 => q2[1]);
-    unfoldSnap = { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2, side: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) };
-    unfoldT0 = performance.now(); unfoldK = 0; unfoldPending = false; mode = 'unfold';
-    lightsTgt = 1;   /* 点击点亮→花开(灯的语言统一: 打开子程序=发亮) */
-  } else { beginEnter(k); }   /* 无快照兜底(旧路径) */
-}
-function tapDone(x, y) {                              /* 11-11 修: 一记 tap——投影命中才进(点空白不进·旧 30°锥从不看位置是 bug 根源); 顶/底暂不进 */
+function tapDone(x, y) {                              /* 11-11 Casey 定本②: 触发手势唯一=两段阈值——轻点不触发展开(摁住盒子才是门); tap 只留去抖记账 */
 
   const now = performance.now();
 
 
   lastTapT = now; lastTapX = x; lastTapY = y;
-
-  /* 轻点=点哪个面就开哪朵花(中心开花·宣纸底·与击发同路) */
-
-  const hit = tapHitFace(x, y);
-
-  if (hit.k >= 0 && hit.ang < 60 * DEG) { lastTapT = -1e9; beginBloom(hit.k); }
 
 }
 
@@ -4660,7 +4638,7 @@ function onDown(x, y) {
 
 holdArmed = false; holdFired = false; settleTgt = null;   /* 11-5 Step A: 每次按下复位 */
 clearTimeout(holdT1); clearTimeout(holdT2);
-if (mode === 'cube') holdT1 = setTimeout(() => { if (mode === 'cube' && dragging && !moved) armHold(); }, HOLD_T1);   /* 不动 T1≈350ms→armed */
+if (mode === 'cube' && hitOnBox(x, y)) holdT1 = setTimeout(() => { if (mode === 'cube' && dragging && !moved) armHold(); }, HOLD_T1);   /* 11-11 Casey 定本: 两段式只认盒子——摁空白不排 T1(不亮灯不击发); 不动 T1≈350ms→armed */
 
     settledFace = -1;
 
