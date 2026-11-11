@@ -489,7 +489,7 @@ function drawTexTri(p1, p2, p3, img, alpha, ts) {   /* 三角仿射贴画(全顶
 
 }
 
-function CRY_BOX() { return mode === 'cube' || mode === 'catch' || mode === 'toCube'; }   /* 11-8 重落: 盒子=透明晶体(Casey 11-6 定本·自 a64d4ce 提纯) */
+function CRY_BOX() { return mode === 'cube' || mode === 'catch' || mode === 'toCube'; }   /* 11-8 重落: 盒子=透明晶体(Casey 11-6 定本·自 a64d4ce 提纯); ⚠ toCube 已废(beginRetract 走 fold·全文无赋值点)——条件留着只为兜底语义·勿据此恢复旧路径(11-11 Casey 提醒) */
 
 function tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU) {   /* 色场纸底 v3: 透视正确网格·院真实投影走; flipU=外表面镜像(10-28 外审八轮②) */
 
@@ -1141,7 +1141,7 @@ function sunState(ck) {         /* 11-1 升格+外审五六轮: 真位置·整�
 
   const E = window.RUSHI_EPHEM; if (!E) return null;
 
-  const jdH = ck.jd0 + Math.floor(ck.h) / 24;   /* 时针走格定本保留 */
+  const jdH = ck.jd0 + (ck.noSnap ? ck.h : Math.floor(ck.h)) / 24;   /* 时针走格定本保留(渲染路径); noSnap=日出日落采样旁路——取连续真值·与真源口径一致(11-11 Casey 交拍板·如是裁·实证后改判) */
 
   const s = E.sunAt(jdH), m = starWorldMat(jdH), w = [0, 0, 0];
 
@@ -5764,8 +5764,8 @@ if (qs.has('test')) {
     const base = skyClock();
     let prevE = null, rise = null, set = null;
     for (let hh = 3; hh <= 22; hh += .05) {
-      const st = sunState({ jd0: base.jd0, h: Math.floor(hh * 60) / 60, hf: hh });   /* 11-11 外审P0: 补 h——缺 h 时 floor(undefined)=NaN·采样全落 try/catch·SUNRISE/SUNSET 永远兜底 6.2/18.8(11-9 天文对齐从未真正生效) */
-      const e = st ? st.elev : 0;
+      const st = sunState({ jd0: base.jd0, h: hh, hf: hh, noSnap: true });   /* 11-11 外审P0: 补 h(缺则 NaN·采样全废·永落兜底); noSnap 连续真值——与真源(7.08/17.35·Casey 真机验收的日落口径)一致·有网无网同观感; 画的太阳整点步进是渲染层观感定本·两者解耦 */
+      const e = st ? st.elev : -5;   /* 11-11 修: 夜间 null 映射 -5(地平下哨兵)——原映射 0 使 prevE<0 永不成立·rise/set 永远探测不到(第二枚雷) */
       if (prevE != null) {
         if (prevE < 0 && e >= 0 && rise == null) rise = hh;
         if (prevE >= 0 && e < 0 && set == null) set = hh;
