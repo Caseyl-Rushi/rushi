@@ -1861,7 +1861,7 @@ var downT2 = 0;
    T2(T1+≈600ms)=击发: 进入萤火巷(Step A 占位——Step B 替换为「正方体张开→覆盖即浮现」);
    T1T2 间松手/位移>8px=灯灭无痕; ?h1/?h2 可钉阈值(航天标准·检查单) ── */
 const HOLD_T1 = +(qs.get('h1') || 350), HOLD_T2 = +(qs.get('h2') || 600);
-var holdT1 = 0, holdT2 = 0, holdArmed = false, holdFired = false, settleTgt = null;
+var holdT1 = 0, holdT2 = 0, holdArmed = false, settleTgt = null;
 var __relightT = 0;   /* 11-5 Casey「反向熄灭」: 收拢时的灯计时 */
 var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
 /* ── 11-10 Step B 重落(复述稿 Casey 已批·几何自 2d9d35d 平反): 展开/收拢层 ── */
@@ -1887,7 +1887,7 @@ function armHold() {
 }
 function abortHold() { holdArmed = false; settleTgt = null; lightsTgt = 0; clearTimeout(holdT2); }   /* 灯灭无痕 */
 function fireHold() {
-  holdArmed = false; holdFired = true;   /* 11-5 修: settleTgt 保留——击发后转正段(最短路径·大小不变)继续用它; 灯由起展/兜底接管 */
+  holdArmed = false;   /* 11-5 修: settleTgt 保留——击发后转正段(最短路径·大小不变)继续用它; 灯由起展/兜底接管 */
   if (mode === 'cube') { unfoldFace = 3; unfoldPending = true; unfoldWait0 = performance.now(); }   /* 击发路径=萤火巷(定本)·对正后起展取新快照 */
   else { settleTgt = null; lightsTgt = 0; }
 }
@@ -4653,7 +4653,7 @@ function onDown(x, y) {
 
     if (mode === 'cube') downT2 = performance.now();   /* 10-15: 记按下时刻(双击在 onUp 判定·外审③) */
 
-holdArmed = false; holdFired = false; settleTgt = null;   /* 11-5 Step A: 每次按下复位 */
+holdArmed = false; settleTgt = null;   /* 11-5 Step A: 每次按下复位 */
 clearTimeout(holdT1); clearTimeout(holdT2);
 if (mode === 'cube' && hitOnBox(x, y)) holdT1 = setTimeout(() => { if (mode === 'cube' && dragging && !moved) armHold(); }, HOLD_T1);   /* 11-11 Casey 定本: 两段式只认盒子——摁空白不排 T1(不亮灯不击发); 不动 T1≈350ms→armed */
 
