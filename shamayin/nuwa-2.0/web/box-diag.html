@@ -3633,6 +3633,8 @@ function contentAOf(bi) {
 
   if (mode === 'room') return bi === viewFace ? 1 : 0;
 
+  if (mode === 'fold' && foldT <= .2) return bi === viewFace ? 1 : 0;   /* 11-11 修: 字隐段内容仍在(随纸盖过而淡去)——否则 fold 落到兜底 0·内容被瞬间换成素面(三色渐变=「插入帧」的真身) */
+
   if (mode === 'toRoom') {
 
     if (bi !== enterFace) return 0;
