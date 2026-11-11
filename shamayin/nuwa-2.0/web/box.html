@@ -2622,7 +2622,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
   else { __glassK += (glassTgt - __glassK) * (1 - Math.exp(-(nG - __glassKt) / 1100)); __glassKt = nG; }   /* 11-1 Casey「慢慢起雾」: 雾与进面动画解耦(窗先就位, 雾在两三秒里漫上来) */
   const glassK = __glassK;
   if (!(qs.get('bg') === '0')) {
-    if (mode === 'room' && roomNoGlass) {   /* 11-10 中心开花: 子程序桌面=正常亮度的宣纸(回归正常·不刺眼·视觉舒服)——一切 UI 浮在其上 */
+    if ((mode === 'room' && roomNoGlass) || (mode === 'fold' && foldT <= .2)) {   /* 11-11 修「插入帧」: 桌面=正常亮度宣纸——收拢字隐段(纸未盖满)仍是它(mode 翻转即换夜空·内容不满幅→露背景穿帮 600ms); 纸盖满后交还夜空(③收缩露夜空是本意) */
     ctx.fillStyle = PAPER_BASE; ctx.fillRect(0, 0, W, H);
     if (grainPat) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = grainPat; ctx.fillRect(0, 0, W, H); ctx.restore(); }   /* 纸的肌理(轻) */
   } else if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
