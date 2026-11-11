@@ -2984,7 +2984,7 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 const SEA_SPARK = (() => {
   const r = (a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; })(20261102);
   const base = [];
-  for (let i = 0; i < 2060; i++) base.push({ az: (i + r()) / 2060 * Math.PI * 2, el: -(0.15 + 53.85 * r()), ph: r() * 6.28, om: .001 + r() * .002 });   /* 11-11 修(Casey 竖屏「水应是整个下半图」): 俯角 -24°→-55°(竖屏屏底≈-27°·角部≈-30°·原场不够)·点数 900→2060(每度密度不变) */   /* 11-2: 深分布会全裁·深备+浅密两端通吃 */
+  for (let i = 0; i < 3340; i++) base.push({ az: (i + r()) / 3340 * Math.PI * 2, el: -(0.15 + 88.85 * r()), ph: r() * 6.28, om: .001 + r() * .002 });   /* 11-11 修(Casey「为什么不铺到 -89°」): 俯角铺到近天底——任何宽高比/俯仰都铺满到底·画框外自动裁剪(只耗循环); 点数 2060→3340(每度密度 37.5/°不变) */   /* 11-2: 深分布会全裁·深备+浅密两端通吃 */
   const fan = [];
   for (let i = 0; i < 220; i++) {
     const u = r();
@@ -3007,7 +3007,7 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-2 Casey 定�
   const gs = g.createLinearGradient(0, top, 0, H);
   gs.addColorStop(0, 'rgba(' + cl(sc[0]) + ',' + cl(sc[1]) + ',' + cl(sc[2]) + ',0)');
   gs.addColorStop(Math.min(.5, 26 / span), 'rgba(' + cl(sc[0]) + ',' + cl(sc[1]) + ',' + cl(sc[2]) + ',1)');
-  const deep = [sc[0] * .82, sc[1] * .85, sc[2] * .92];
+  const deep = [sc[0] * .87, sc[1] * .89, sc[2] * .95];   /* 11-11 Casey 竖屏: 深水端提亮一档——整个下半图都是水(不是深洞) */
   gs.addColorStop(1, 'rgba(' + cl(deep[0]) + ',' + cl(deep[1]) + ',' + cl(deep[2]) + ',1)');   /* 11-1 外审七轮P1: clamp(色板再暗不出非法 rgba) */
   g.fillStyle = gs; g.fillRect(0, top, W, H - top);
   /* 波光点场 v1(11-2 Casey 定案): 昼夜常亮泛泛点缀·夜略低·阴略低; 近处点稍大稍亮(唾手可得·透视); 出画自然裁切无夹取 */
@@ -3018,11 +3018,12 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-2 Casey 定�
     if (cE * cA * C.gx + Math.sin(elR) * C.gy + cE * sA * C.gz < .12) continue;   /* 视场粗剔 */
     const p = bgDirProj(C, cE * cA, Math.sin(elR), cE * sA); if (!p) continue;
     if (p[1] < top + 2 || p[1] > H - 2) continue;   /* 水带内只画带内点·出画不画 */
-    const fr = Math.min(1, (-d.el - 0.15) / 23.85);   /* 0=水线(远) 1=近带满档(11-11: -24° 以深钳 1——最近的水=最大最亮的近景波光·原带观感零变化) */
+    const frR = (-d.el - 0.15) / 54.85;   /* 连续深距: 0=水线→1@-55°→更深继续长(透视: 近处水纹更大) */
+    const fr = Math.min(1, frR);   /* 亮度用: -24° 以深不再加亮(11-2 调过的前峰不变) */
     const twk = .5 + .5 * Math.sin(tMs * d.om + d.ph);   /* 粼光闪烁(2-6s) */
     const a = (0.10 + 0.30 * fr) * (0.30 + 0.70 * twk) * amp;   /* 11-2 真机调②: 波光要亮得出(前峰≈.40·远处.10)——泛泛点缀中偶有亮闪 */
     if (a < .008) continue;
-    const sw = 2.5 + 6 * fr;   /* 小横线: 近处宽(唾手可得)远处窄 */
+    const sw = 2.5 + 6 * frR;   /* 小横线: 近处宽(唾手可得·随深距继续长大)远处窄 */
     g.fillStyle = 'rgba(226,236,238,' + a.toFixed(3) + ')';
     g.fillRect(p[0] - sw / 2, p[1] - .6, sw, 1.2);
   }
