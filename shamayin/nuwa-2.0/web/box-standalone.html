@@ -2215,7 +2215,7 @@ function sunState(ck) {         /* 11-1 升格+外审五六轮: 真位置·整�
 
   starWorld(m, s.ex, s.ey, s.ez, w);
 
-  if (w[1] <= .015) return null;                       /* 真地平线下(含轻蒙气差垫) */
+  if (w[1] <= -.087) return null;                      /* 地平线下 5° 才算不存在(11-11 Casey: 本体与晕留到 -5°·残影自然 linger·可见性归山脊遮挡) */
 
   const u = Math.max(0, Math.min(1, (ck.h - SUNRISE_H) / (SUNSET_H - SUNRISE_H)));   /* 兼容档位消费方 */
 
@@ -2233,7 +2233,7 @@ function moonState(ck, h) {     /* 11-1 升格+外审五六轮: 真位置(截断
 
   starWorld(m, s.ex, s.ey, s.ez, w);
 
-  if (w[1] <= .015) return null;
+  if (w[1] <= -.087) return null;                      /* 月同日: 地平线下 5°(11-11 Casey) */
 
   const strength = (.4 + .6 * Math.min(1, w[1] * 2)) * (.25 + .75 * s.illum);   /* 高度×真照亮比 */
 
@@ -3668,6 +3668,9 @@ function renderBox(d, dir) {
 
   const moonNow = qs.has('moon') ? (moonState(ck, 6) || moonState(ck, 20.2) || { dir: dirFrom(-.6, .3) }) : moonState(ck);
 
+  const sunLit = (sunNow && sunNow.elev > 0) ? sunNow : null;   /* 受光门: 天体在地平线上才有方向光——可见性归山脊遮挡·光照归物理(11-11 Casey 拍板) */
+  const moonLit = (moonNow && moonNow.elev > 0) ? moonNow : null;
+
   const dirStrength = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);   /* 1=晴(强方向)·~0.29=雨(近漫射) —— 复用 cloud 公式(10-13 Casey 二轮) */
 
   const lamps = [];
@@ -3791,7 +3794,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
     const activeElev = sunNow ? sunNow.elev : (moonNow ? moonNow.elev : 90);   /* 贴壁光: 当前天体高度角 */
 
-    const faceLight = faceLightOf(B.n, sunNow ? sunNow.dir : null, moonNow ? moonNow.dir : null, dirStrength, activeElev);   /* 天体: 面受光(方向光·随天况漫射化·贴壁增益) */
+    const faceLight = faceLightOf(B.n, sunLit ? sunLit.dir : null, moonLit ? moonLit.dir : null, dirStrength, activeElev);   /* 天体: 面受光(方向光·随天况漫射化·贴壁增益); 太阳/月亮用受光门(地平线上)·渲染本体仍到 -5° */
 
     const cA2 = contentAOf(bi);
 
