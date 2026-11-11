@@ -1867,13 +1867,14 @@ var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220
 /* ── 11-10 Step B 重落(复述稿 Casey 已批·几何自 2d9d35d 平反): 展开/收拢层 ── */
 var unfoldK = 0, unfoldT0 = 0, unfoldSnap = null;   /* k=开合度(0 闭 1 开)·snap=起展帧正面屏坐标(四角包络·对正后新快照) */
 var __relightUntil = 0;   /* 成盒后钻石亮的窗口期(此间呼吸不覆写灯目标——「留一息」的账) */
+var unfoldFace = 3;   /* 11-11: 开花目标面——fire 路径=3(萤火巷·摆正定本)·tap 路径=点中的面 */
 var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
-const UNFOLD_MS = +(qs.get('u') || 2400);   /* 11-10 Casey 真机「太快·看不到过程」: 1000→2400·过程看得清; ?u=ms 可钉(真机直接调速) */
-function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序接管(萤火巷)·亮度回归·UI 浮现 */
-  mode = 'room'; viewFace = 3; enterFace = 3; viewF = 1; mD = viewFToM(1); woke = true;
+const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较合适」); ?u=ms 可钉(真机直接调速) */
+function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序接管·亮度回归·UI 浮现(11-11 参数化 unfoldFace) */
+  mode = 'room'; viewFace = unfoldFace; enterFace = unfoldFace; viewF = 1; mD = viewFToM(1); woke = true;
   roomNoGlass = true;   /* 子程序桌面=正常亮度的宣纸(虚化退役·不刺眼) */
   lightsTgt = 0;   /* 发亮到此为止——τ220ms 光罩褪去=亮度回归·内容同时浮现 */
-  const axU = axisOf(3); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
+  const axU = axisOf(unfoldFace); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
 }
 function finishFoldClose() {   /* 折回完成→盒子回来+反向熄灭的灯 */
   mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1; roomNoGlass = false;
@@ -1890,22 +1891,48 @@ function armHold() {
 function abortHold() { holdArmed = false; settleTgt = null; lightsTgt = 0; clearTimeout(holdT2); }   /* 灯灭无痕 */
 function fireHold() {
   holdArmed = false; holdFired = true;   /* 11-5 修: settleTgt 保留——击发后转正段(最短路径·大小不变)继续用它; 灯由起展/兜底接管 */
-  if (mode === 'cube') { unfoldPending = true; unfoldWait0 = performance.now(); }   /* Casey 修正①: 对正后起展(起展帧取新快照) */
+  if (mode === 'cube') { unfoldFace = 3; unfoldPending = true; unfoldWait0 = performance.now(); }   /* 击发路径=萤火巷(定本)·对正后起展取新快照 */
   else { settleTgt = null; lightsTgt = 0; }
 }
 
-function tapDone(x, y) {                              /* 一记 tap 完成(onUp): 双击则进入正对面(30°锥·9-29 判据); 顶/底暂不进 */
+function tapHitFace(x, y) {   /* 11-11 修(Casey 真机「点空白也进面」): 命中=点在面的屏幕投影多边形内(NEAR 裁剪后真实形状·Path2D 精确判定; 多面含点取最正对·角度门 60°) */
+  let best = -1, bAng = 1e9;
+  const Gv = dirFrom(cyaw, cpitch);
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);   /* path=CSS 坐标·同变换下精确命中 */
+  for (let k = 0; k < 4; k++) {   /* 顶/底暂不进(10-28 定本) */
+    const lh = lastHi[k];
+    if (!lh || !lh.path) continue;   /* 不用 vis——它是绕向标记随基手性翻转(实测正面可 false·背面可 true); 前后交给下面的 ang */
+    if (!ctx.isPointInPath(lh.path, x, y)) continue;
+    const n = FACES[k].n, ang = Math.acos(Math.max(-1, Math.min(1, -(Gv[0]*n[0]+Gv[1]*n[1]+Gv[2]*n[2]))));
+    if (ang < bAng) { bAng = ang; best = k; }
+  }
+  ctx.restore();
+  return { k: best, ang: bAng };
+}
+function beginBloom(k) {   /* 11-11: 轻点开花——与击发同路(中心开花·宣纸底)·从当前投影起花(无需转正)·点击点亮 */
+  if (mode !== 'cube') return;
+  if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('enter');
+  unfoldFace = k;
+  const lh = lastHi[k];
+  if (lh && lh.scr && lh.scr.length >= 4 && lh.scr.every(q2 => isFinite(q2[0]) && isFinite(q2[1]))) {
+    const xs = lh.scr.map(q2 => q2[0]), ys = lh.scr.map(q2 => q2[1]);
+    unfoldSnap = { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2, side: Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) };
+    unfoldT0 = performance.now(); unfoldK = 0; unfoldPending = false; mode = 'unfold';
+    lightsTgt = 1;   /* 点击点亮→花开(灯的语言统一: 打开子程序=发亮) */
+  } else { beginEnter(k); }   /* 无快照兜底(旧路径) */
+}
+function tapDone(x, y) {                              /* 11-11 修: 一记 tap——投影命中才进(点空白不进·旧 30°锥从不看位置是 bug 根源); 顶/底暂不进 */
 
   const now = performance.now();
 
 
   lastTapT = now; lastTapX = x; lastTapY = y;
 
-  /* 10-28 盆景③: 双击退役——轻点即进入(点哪个面就进哪个面·30°锥命中=最正对的面) */
+  /* 轻点=点哪个面就开哪朵花(中心开花·宣纸底·与击发同路) */
 
-  const near = nearestFace();
+  const hit = tapHitFace(x, y);
 
-  if (near.k < 4 && near.ang < 30 * DEG) { lastTapT = -1e9; beginEnter(near.k); }
+  if (hit.k >= 0 && hit.ang < 60 * DEG) { lastTapT = -1e9; beginBloom(hit.k); }
 
 }
 
@@ -4470,7 +4497,7 @@ if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后�
   if (unfoldPending) {   /* Casey 修正①: 对正(或超时 2.5s)→取新快照·起展·灯交给展开 */
     const dAzP = wrapPi(settleTgt.az - cyaw), dElP = settleTgt.el - cpitch;
     if (Math.abs(dAzP) + Math.abs(dElP) < .012 || performance.now() - unfoldWait0 > 2500) {
-      const lhP = lastHi[3];
+      const lhP = lastHi[unfoldFace];   /* 11-11: 花心=目标面的投影 */
       if (lhP && lhP.scr && lhP.scr.length >= 4 && lhP.scr.every(q => isFinite(q[0]) && isFinite(q[1]))) {
         const xsP = lhP.scr.map(q => q[0]), ysP = lhP.scr.map(q => q[1]);
         unfoldSnap = { cx: (Math.min(...xsP) + Math.max(...xsP)) / 2, cy: (Math.min(...ysP) + Math.max(...ysP)) / 2, side: Math.max(Math.max(...xsP) - Math.min(...xsP), Math.max(...ysP) - Math.min(...ysP)) };
