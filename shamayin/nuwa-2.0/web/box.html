@@ -1868,6 +1868,7 @@ const SEA_SPARK = (() => {
 })();
 
 function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-2 Casey 定案·复述稿 v2): 天最后·山其间·水最前——最前端的唾手可得的波光; 波光点场(基场+扇形增密)·网巾纹/光道退役; 确定性纯函数(tMs) */
+  g.save();   /* 11-11 外审P0: 末尾孤立 restore 配平——此前靠调用方恰好无 save 才 no-op·任何外层 save 都会让它弹掉别人状态(潜伏雷) */
   const w = windNow(tMs), rain = WX.cur.rain, snow = WX.cur.snow, cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;
   const top = hY + 8; if (top >= H - 4) return;   /* 抬头时地平线出画下缘=无水可画 */
   /* 水面色: 地平天色压深(自动继承四况×昼夜)·雪后微亮·雨天压暗 */
@@ -2792,7 +2793,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
     if (mD >= 0) ctx.stroke(path);   /* 10-28 修正: 盒外不描棱线(会穿透近面) */
 
-    if (LAMP > 0) lamps.push({ path, pts: scr, idx: bi });
+    if (LAMP > 0 && !CRY_BOX()) lamps.push({ path, pts: scr, idx: bi });   /* 11-11 外审P1: 晶体态不进旧六面灯——通透语义·呼吸灯光由 lightsK 独自承担(两套灯系统不叠加) */
 
   /* 10-27 外审⑦-一: 盒内有星, 窗里没有——cube/catch/toCube 才画(toRoom 过渡也不画, 免星星盖在渐显的面上)
 
@@ -3152,7 +3153,7 @@ function draw() { renderBox(mD, dirFrom(cyaw, cpitch)); }
 
 function faceNow() {   /* 面内时钟(11-2 外审七轮P2 核销): 交互年龄统一走可钉时钟——cwT 钉=测试两帧全等·STILL=大常量(效果视为已完成)·live=实时刻 */
 
-  return cwT != null ? cwT : (STILL ? 1e12 : performance.now());
+  return cwT != null ? cwT : (STILL ? 1e12 : (qs.has('test') ? 123456 : performance.now()));   /* 11-11 外审P1: ?test=1 固定时钟——sinkAt/postedAt 有值后两帧仍全等(deterministic 不破) */
 
 }
 
@@ -5763,7 +5764,7 @@ if (qs.has('test')) {
     const base = skyClock();
     let prevE = null, rise = null, set = null;
     for (let hh = 3; hh <= 22; hh += .05) {
-      const st = sunState({ jd0: base.jd0, hf: hh });
+      const st = sunState({ jd0: base.jd0, h: Math.floor(hh * 60) / 60, hf: hh });   /* 11-11 外审P0: 补 h——缺 h 时 floor(undefined)=NaN·采样全落 try/catch·SUNRISE/SUNSET 永远兜底 6.2/18.8(11-9 天文对齐从未真正生效) */
       const e = st ? st.elev : 0;
       if (prevE != null) {
         if (prevE < 0 && e >= 0 && rise == null) rise = hh;
