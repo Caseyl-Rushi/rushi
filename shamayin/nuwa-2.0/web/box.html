@@ -738,8 +738,8 @@ var __relightT = 0;   /* 11-5 Casey「反向熄灭」: 收拢时的灯计时 */
 var lightsK = 0, lightsTgt = 0, __lightsT = -1;   /* 全量灯亮度(0..1·τ220ms 缓动) */
 /* ── 11-10 Step B 重落(复述稿 Casey 已批·几何自 2d9d35d 平反): 展开/收拢层 ── */
 var unfoldK = 0, unfoldT0 = 0, unfoldSnap = null;   /* k=开合度(0 闭 1 开)·snap=起展帧正面屏坐标(四角包络·对正后新快照) */
-var __relightUntil = 0;   /* 成盒后钻石亮的窗口期(此间呼吸不覆写灯目标——「留一息」的账) */
-var unfoldFace = 3;   /* 11-11: 开花目标面——fire 路径=3(萤火巷·摆正定本)·tap 路径=点中的面 */
+var unfoldFace = 3;   /* 11-11: 开花目标面——fire 路径=3(萤火巷·摆正定本) */
+var foldT = 1;   /* 11-11 收放分段: 收回的时间相位 0..1(四段驱动·探针可读 window.__foldT/__foldG) */
 var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
 const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较合适」); ?u=ms 可钉(真机直接调速) */
 function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序接管·亮度回归·UI 浮现(11-11 参数化 unfoldFace) */
@@ -748,11 +748,8 @@ function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序�
   lightsTgt = 0;   /* 发亮到此为止——τ220ms 光罩褪去=亮度回归·内容同时浮现 */
   const axU = axisOf(unfoldFace); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
 }
-function finishFoldClose() {   /* 折回完成→盒子回来+反向熄灭的灯 */
+function finishFoldClose() {   /* 11-11 收放定本: 折回完成→盒子回来(亮度已随④段回归)·呼吸继续·自转开始 */
   mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1; roomNoGlass = false;
-  lightsTgt = 1;   /* 钻石再亮(Casey 11-5) */
-  __relightUntil = performance.now() + 1100;   /* 留一息窗口: 呼吸暂停覆写·钻石亮住 */
-  clearTimeout(__relightT); __relightT = setTimeout(() => { lightsTgt = 0; }, 1100);   /* 成盒留一息·缓缓熄灭(τ220ms 渐暗) */
 }
 function armHold() {
   holdArmed = true; lightsTgt = 1; vyaw = vpitch = 0;
@@ -2653,7 +2650,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
   const texFlip = d < 0;   /* 10-28 修正: 盒外视角看外表面——纹理 u 翻转(内容挂外面·从外看字才正) */
 
-  for (let bi = 0; !((mode === 'unfold') || (mode === 'fold' && unfoldK <= .82)) && bi < FACES.length; bi++) {   /* 11-10 中心开花: 展开不画盒体; 收拢早期(k>.82)仍画房——纸淡入盖过即「字隐」 */
+  for (let bi = 0; !((mode === 'unfold') || (mode === 'fold' && foldT > .2)) && bi < FACES.length; bi++) {   /* 11-11 收放分段: 展开不画盒体; 收回字隐段(前 20%)仍画房——纸淡入盖过即「字隐」 */
 
     const B = FACES[bi], f6 = FACES_ORDER[bi];
 
@@ -2881,22 +2878,35 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
      重贴用各面主贴面同源的三角扇与仿射(视觉位置严格一致·零取样) */
 
-/* 11-10 中心开花(Casey 定稿): 正面为心·四邻面自正面后方展开——六面体展开且自适应屏幕一体(单参数驱动); 全程发亮(armed 灯延续·屏被发亮的宣纸色渐渐铺满); 满屏即成(接缝消隐·内容不参与过渡); 收拢反向: 纸淡入盖过房=字隐→纸收回→盒折回 */
+/* 11-11 收放分段定本(Casey·已复述获批): 展开侧六步一套(触发→摆正→发光→放大→铺面→浮现·不变);
+   收回四段·总长=UNFOLD_MS——①字隐 0-.2(内容淡出·纸正常亮度淡入接管) ②纸亮起 .2-.4(正常→发亮)
+   ③收缩 .4-.9(满屏→盒大小·保持亮·纸风) ④成盒回归 .9-1(发亮→正常·呼吸·自转); 亮度故事交给纸色 gB·灯层不参与收回 */
 if (mode === 'unfold' || mode === 'fold') {
-  const kU = Math.max(0, Math.min(1, unfoldK));
   if (unfoldSnap) {
-    const sEnd = Math.max(W, H) * 1.05;   /* 终态心边长: 心正方形已盖满屏(分辨率无关·四臂更在屏外) */
-    const sC = unfoldSnap.side + (sEnd - unfoldSnap.side) * kU;   /* 心边长: 快照→盖屏·展开与放大同一参数 */
     const cx0 = unfoldSnap.cx, cy0 = unfoldSnap.cy;
-    const a = sC / 2, b = a + sC * kU;   /* 心半宽·臂端(邻面自后方展开·满开与心同边) */
-    const aFx = (mode === 'fold') ? Math.max(0, Math.min(1, (1 - kU) / .18)) : 1;   /* 收拢起手: 纸淡入盖过房(字隐)·k≤.82 全遮 */
+    const sEnd = Math.max(W, H) * 1.05, s0 = unfoldSnap.side;   /* 心边长两极: 快照→盖屏(分辨率无关) */
+    let sC, b, aFx = 1, gB = 1;   /* gB: 纸亮度(0=正常 1=发亮) */
+    if (mode === 'unfold') {
+      const kU = Math.max(0, Math.min(1, unfoldK));
+      sC = s0 + (sEnd - s0) * kU; b = sC / 2 + sC * kU;   /* 展开: 心长大与臂同伸(同一参数) */
+    } else {
+      const tF = Math.max(0, Math.min(1, foldT));
+      const ph1 = Math.min(1, tF / .2), ph2 = Math.max(0, Math.min(1, (tF - .2) / .2)), ph3 = Math.max(0, Math.min(1, (tF - .4) / .5)), ph4 = Math.max(0, Math.min(1, (tF - .9) / .1));
+      aFx = ph1; gB = Math.min(ph2, 1 - ph4);   /* ①纸淡入(正常亮度)·②升亮·④回落 */
+      const sh = EASE_RETRACT(ph3);   /* ③收缩走纸风(起手快收尾缓) */
+      sC = sEnd + (s0 - sEnd) * sh; b = sC / 2 + sC * (1 - sh);   /* 满屏→盒大小·臂随缩收回 */
+      window.__foldT = +tF.toFixed(3); window.__foldG = +gB.toFixed(3);   /* 探针仪表(航天标准) */
+    }
+    const a = sC / 2;
     if (aFx > .003) {
+      const lerpC = (c1, c2, t) => 'rgb(' + Math.round(c1[0] + (c2[0] - c1[0]) * t) + ',' + Math.round(c1[1] + (c2[1] - c1[1]) * t) + ',' + Math.round(c1[2] + (c2[2] - c1[2]) * t) + ')';
+      const gw = ctx.createRadialGradient(cx0, cy0, sC * .1, cx0, cy0, b);   /* 纸色随 gB: 正常(#efece3→#ddd8c6)→发亮(#f6f0dc→#e7e0ca)·心亮缘沉 */
+      gw.addColorStop(0, lerpC([239, 236, 227], [246, 240, 220], gB));
+      gw.addColorStop(1, lerpC([221, 216, 198], [231, 224, 202], gB));
       ctx.save();
       ctx.globalAlpha = aFx;
-      const gw = ctx.createRadialGradient(cx0, cy0, sC * .1, cx0, cy0, b);   /* 发亮的宣纸: 心亮缘沉(灯的语言延续·非白光特效) */
-      gw.addColorStop(0, '#f6f0dc'); gw.addColorStop(1, '#e7e0ca');
       ctx.fillStyle = gw;
-      ctx.beginPath();   /* 十字一体(单路径单填充——接缝消隐·不读作六块拼图) */
+      ctx.beginPath();   /* 十字一体(单路径单填充——接缝消隐) */
       ctx.moveTo(cx0 - a, cy0 - b); ctx.lineTo(cx0 + a, cy0 - b); ctx.lineTo(cx0 + a, cy0 - a);
       ctx.lineTo(cx0 + b, cy0 - a); ctx.lineTo(cx0 + b, cy0 + a); ctx.lineTo(cx0 + a, cy0 + a);
       ctx.lineTo(cx0 + a, cy0 + b); ctx.lineTo(cx0 - a, cy0 + b); ctx.lineTo(cx0 - a, cy0 + a);
@@ -3098,7 +3108,7 @@ function updateFaces() {
 
   if (mode === 'toRoom') { for (let i = 0; i < 6; i++) setFace(i, i === enterFace); return; }
 
-  if (mode === 'fold' && unfoldK > .82) { for (let i = 0; i < 6; i++) setFace(i, i === viewFace); return; }   /* 11-10 中心开花: 收拢早期房面仍醒(纸淡入盖过=字隐) */
+  if (mode === 'fold' && foldT <= .2) { for (let i = 0; i < 6; i++) setFace(i, i === viewFace); return; }   /* 11-11 收放分段: 字隐段(前 20%)房面仍醒(纸淡入盖过=字隐) */
 
   if (mode === 'toCube' || mode === 'catch') { for (let i = 0; i < 6; i++) setFace(i, false); return; }
 
@@ -3233,9 +3243,8 @@ function beginRetract() {
 
   if (mode !== 'room') return;
 
-  /* 11-10 中心开花: 收拢=反向(字隐→纸收回→盒折回)·完成于 finishFoldClose */
-  unfoldT0 = performance.now(); mode = 'fold';
-  lightsTgt = 1;   /* 收拢中亮起——反向的燃灯(1a95ce1 验证语义)·成盒时钻石正亮 */
+  /* 11-11 收放分段定本: 收回四段(字隐→纸亮起→收缩→成盒回归)·亮度故事交给纸色·灯层不参与 */
+  unfoldT0 = performance.now(); mode = 'fold'; foldT = 0;
   if (!unfoldSnap) unfoldSnap = { cx: W / 2, cy: H / 2, side: Math.min(W, H) * .38 };   /* 兜底: 旧路径(轻点)进的房无快照 */
 
   const rax = axisOf(viewFace);   /* 10-28 外审九轮: 用 axisOf 派生——顶/底将来放开进面时自动正确(el=±EL_POLE), 一行除雷 */
@@ -3328,6 +3337,7 @@ function loop(now) {
     const tU = Math.min(1, (now - unfoldT0) / UNFOLD_MS);
     const kPin = qs.has('unfold') ? Math.max(0, Math.min(1, +qs.get('unfold'))) : null;   /* 航天标准: ?unfold=K 逐帧钉住审看 */
     unfoldK = kPin != null ? kPin : (mode === 'unfold' ? EASE_RETURN(tU) : 1 - EASE_RETRACT(tU));   /* 11-10: 宪法曲线——开=浮出(起手快收尾缓)·收=纸风 */
+    foldT = (mode === 'fold') ? tU : 1;   /* 11-11 收放分段: 收回相位供绘制/面门/探针 */
     draw();
     if (kPin != null) { /* 钉住审看: 不推进不完成 */ }
     else if (mode === 'unfold' && (unfoldK >= .82 || tU >= 1)) finishUnfoldOpen();   /* k≥.82 正面按构造已覆盖全屏(分辨率无关) */
@@ -3356,7 +3366,7 @@ if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后�
     }
   }
 }
-if (mode === 'cube' && !holdArmed && !unfoldPending && performance.now() > __relightUntil) {   /* 11-8 重落: 真呼吸——常明微光从不归零·8s 一息缓慢起伏(谷 .10 峰 .48); mode 门: 起展帧分支中途已改 mode·挡住同帧覆写(灯延续到满屏)+成盒窗口内不覆写 */
+if (mode === 'cube' && !holdArmed && !unfoldPending) {   /* 11-8 重落: 真呼吸——常明微光从不归零·8s 一息缓慢起伏(谷 .10 峰 .48); mode 门: 起展帧分支中途已改 mode·挡住同帧覆写(灯延续到满屏) */
   const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
   lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
