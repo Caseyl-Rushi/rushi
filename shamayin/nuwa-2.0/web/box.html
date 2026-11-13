@@ -742,14 +742,47 @@ var unfoldFace = 3;   /* 11-11: 开花目标面——fire 路径=3(萤火巷·�
 var foldT = 1;   /* 11-11 收放分段: 收回的时间相位 0..1(四段驱动·探针可读 window.__foldT/__foldG) */
 var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
 const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较合适」); ?u=ms 可钉(真机直接调速) */
+
+/* ══ 11-13 Casey 定本三改: ②版式——房态内容页舍正方形·自适应屏幕(打印留边·尺规);
+   ③呼吸面——房态灯芯舍方形·全屏微呼吸; ①质感——纸肌理加深(?grain=0..1 可调) ══ */
+const PHI_C = (1 + Math.sqrt(5)) / 2;   /* φ(尺规基准) */
+var GRAIN_Q = (function () { const g = parseFloat(qs.get('grain')); return qs.has('grain') && !isNaN(g) ? Math.min(1, Math.max(0, g)) : .5; })();   /* 肌理强度(默认 .5=加深档); 不用 || 兜底——0 合法(教训: || 会吃掉 0) */
+function pageRect() {   /* 尺规: 左右=短边/11(φ⁵≈11.09)·天头=左右×φ·地脚=左右×φ²(书页古法地脚最宽托字) */
+  const mSide = Math.min(W, H) / 11, mTop = mSide * PHI_C, mBot = mSide * PHI_C * PHI_C;
+  return { x: mSide, y: mTop, w: Math.max(60, W - mSide * 2), h: Math.max(60, H - mTop - mBot) };
+}
+function PAGE_ON() { return mode === 'room' || (mode === 'fold' && foldT <= .2); }   /* 页路径生效: 房态+收回字隐段(内容随纸盖过而淡去)——方形面投影在这些态退役 */
+function fitPageCanvas() {   /* 11-13 ②: 活动面的纸按版式长宽比重出(宽 1024·高随屏)+同步重绘(无空窗帧); 回盒时 restorePageCanvas 还原方形 */
+  if (mode !== 'room' || viewFace == null) return;
+  const f = FACES_ORDER[viewFace]; if (!f || !f.paperCanvas || !f.paper) return;
+  const R = pageRect(); if (R.w < 40 || R.h < 40) return;
+  const pw = 1024, ph = Math.max(256, Math.round(1024 * R.h / R.w));
+  if (f.paperCanvas.width !== pw || f.paperCanvas.height !== ph) {
+    f.paperCanvas.width = pw; f.paperCanvas.height = ph;
+    f.paper.w = pw; f.paper.h = ph;
+    f.__pageFit = true;
+    f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位 */
+    try { f.draw(f.__g, { t: performance.now(), ambient: ambient, focus: 1, wind: windNow(0) }); } catch (e) {}   /* 同步补一帧——防尺寸变更清画布后闪空页 */
+  }
+}
+function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(盒面贴画几何仍方) */
+  for (let i = 0; i < FACES_ORDER.length; i++) {
+    const f = FACES_ORDER[i]; if (!f || !f.__pageFit || !f.paperCanvas || !f.paper) continue;
+    f.paperCanvas.width = 1024; f.paperCanvas.height = 1024; f.paper.w = 1024; f.paper.h = 1024;
+    f.__pageFit = false; f.__drawn = false; if (f.wake) f.wake();
+    try { f.draw(f.__g, { t: performance.now(), ambient: ambient, focus: 1, wind: windNow(0) }); } catch (e) {}
+  }
+}
 function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序接管·亮度回归·UI 浮现(11-11 参数化 unfoldFace) */
   mode = 'room'; viewFace = unfoldFace; enterFace = unfoldFace; viewF = 1; mD = viewFToM(1); woke = true;
   roomNoGlass = true;   /* 子程序桌面=正常亮度的宣纸(虚化退役·不刺眼) */
+  fitPageCanvas();   /* 11-13 ②版式: 活动面的纸按版式幅面重出+同步重绘 */
   lightsTgt = 0;   /* 发亮到此为止——τ220ms 光罩褪去=亮度回归·内容同时浮现 */
   const axU = axisOf(unfoldFace); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
 }
 function finishFoldClose() {   /* 11-11 收放定本: 折回完成→盒子回来(亮度已随④段回归)·呼吸继续·自转开始 */
   mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1; roomNoGlass = false;
+  restorePageCanvas();   /* 11-13 ②版式: 纸还原方形(盒面贴画几何仍方) */
 }
 function armHold() {
   holdArmed = true; lightsTgt = 1; vyaw = vpitch = 0;
@@ -795,6 +828,8 @@ function resize() {
   computeFHC();
 
   if (mode === 'room') mD = faceM();   /* 10-28 修正: 面内=贴目标面外侧(盒外视角); 窗口变了重算 */
+
+  if (mode === 'room') fitPageCanvas();   /* 11-13 ②版式: 窗口变→边距/纸幅重算(竖转横即换页) */
 
   if (mode === 'cube') { mD = viewFToM(0); }   /* 10-28 盆景①: 盆景距随窗口重算 */
 
@@ -2321,23 +2356,37 @@ const grainC = document.createElement('canvas'); grainC.width = grainC.height = 
 
 { const gg = grainC.getContext('2d');
 
+  const gk = .6 + 1.2 * GRAIN_Q;   /* 11-13 ①质感: 纤维浓度系数; 硬性要求=亮度中性(尘点均值恒 128·暗丝配亮丝) */
+
   const id = gg.createImageData(256, 256);
 
   for (let j = 0; j < id.data.length; j += 4) {
 
     const v = (frand()*255) | 0;
 
-    id.data[j] = id.data[j+1] = id.data[j+2] = v; id.data[j+3] = 3;
+    id.data[j] = id.data[j+1] = id.data[j+2] = v; id.data[j+3] = Math.round(3 + 5 * GRAIN_Q);   /* 11-13: 尘点 3→3+5Q(默认≈5.5)——纸的颗粒显出来 */
 
   }
 
   gg.putImageData(id, 0, 0);
 
-  for (let j = 0; j < 60; j++) {
+  const nf = Math.round(60 + 160 * GRAIN_Q);   /* 11-13: 暗纤维 60→60+160Q(默认 140 根) */
+
+  for (let j = 0; j < nf; j++) {
 
     const x = frand()*256, y = frand()*256, ang = frand()*Math.PI, L = 5 + frand()*5;
 
-    gg.strokeStyle = 'rgba(120,110,94,' + (.016 + frand()*.016).toFixed(3) + ')'; gg.lineWidth = .8;
+    gg.strokeStyle = 'rgba(120,110,94,' + ((.016 + frand()*.016) * gk).toFixed(3) + ')'; gg.lineWidth = .8;
+
+    gg.beginPath(); gg.moveTo(x, y); gg.lineTo(x + Math.cos(ang)*L, y + Math.sin(ang)*L); gg.stroke();
+
+  }
+
+  for (let j = 0; j < Math.round(50 * GRAIN_Q); j++) {   /* 11-13: 亮纤维(配平——加深而不加暗) */
+
+    const x = frand()*256, y = frand()*256, ang = frand()*Math.PI, L = 4 + frand()*6;
+
+    gg.strokeStyle = 'rgba(255,250,240,' + ((.02 + frand()*.02) * gk).toFixed(3) + ')'; gg.lineWidth = .7;
 
     gg.beginPath(); gg.moveTo(x, y); gg.lineTo(x + Math.cos(ang)*L, y + Math.sin(ang)*L); gg.stroke();
 
@@ -2631,7 +2680,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
   if (!(qs.get('bg') === '0')) {
     if ((mode === 'room' && roomNoGlass) || (mode === 'fold' && foldT <= .2)) {   /* 11-11 修「插入帧」: 桌面=正常亮度宣纸——收拢字隐段(纸未盖满)仍是它(mode 翻转即换夜空·内容不满幅→露背景穿帮 600ms); 纸盖满后交还夜空(③收缩露夜空是本意) */
     ctx.fillStyle = PAPER_BASE; ctx.fillRect(0, 0, W, H);
-    if (grainPat) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = grainPat; ctx.fillRect(0, 0, W, H); ctx.restore(); }   /* 纸的肌理(轻) */
+    /* 11-13 ①质感: 桌面纸的肌理不再在此层叠打——页区与边距统一由帧尾 paintGrain 一次成纹(GRAIN_Q 档·跨页连续无页界) */
   } else if (glassK < 0.998) paintBackdrop(ctx, camB, sunNow, moonNow);   /* 锐利底(全毛玻璃时省一次) */
     if (glassK > 0.002) {
       const bw = Math.max(2, W / 6 | 0), bh = Math.max(2, H / 6 | 0);
@@ -2657,7 +2706,23 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
 
   const texFlip = d < 0;   /* 10-28 修正: 盒外视角看外表面——纹理 u 翻转(内容挂外面·从外看字才正) */
 
-  for (let bi = 0; !((mode === 'unfold') || (mode === 'fold' && foldT > .2)) && bi < FACES.length; bi++) {   /* 11-11 收放分段: 展开不画盒体; 收回字隐段(前 20%)仍画房——纸淡入盖过即「字隐」 */
+  /* ══ 11-13 ②版式: 房态内容页——舍正方形·自适应屏幕; 页=活动面纸按版式幅面直贴(无透视)
+       浮现度=contentA; 字隐段(fold≤.2)内容随纸盖过而淡去; 幅面不符自愈(无论从哪条路进房) ══ */
+  if (PAGE_ON() && viewFace != null) {
+    const fPg = FACES_ORDER[viewFace];
+    if (fPg && fPg.paperCanvas) {
+      const R = pageRect(), aPg = contentAOf(viewFace);
+      if (Math.abs(fPg.paperCanvas.width / Math.max(1, fPg.paperCanvas.height) - R.w / Math.max(1, R.h)) > .02) fitPageCanvas();
+      faceProj[viewFace] = [[R.x, R.y], [R.x + R.w, R.y], [R.x + R.w, R.y + R.h], [R.x, R.y + R.h]];   /* fwdInput 反算用(页路径自然序·无镜像) */
+      if (aPg > .003) {
+        ctx.save(); ctx.globalAlpha = aPg; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(fPg.paperCanvas, R.x, R.y, R.w, R.h);
+        ctx.restore();
+      }
+    }
+  }
+
+  for (let bi = 0; !((mode === 'unfold') || PAGE_ON() || (mode === 'fold' && foldT > .2)) && bi < FACES.length; bi++) {   /* 11-13 ②版式: 房态/字隐段改走内容页路径(方形面投影退役); 展开不画盒体 */
 
     const B = FACES[bi], f6 = FACES_ORDER[bi];
 
@@ -3069,11 +3134,36 @@ if (lightsK > .004) {
 
   }
 
+  /* ══ 11-13 ③呼吸面: 房态(含字隐段)舍方形灯芯——全屏微呼吸径向(暖·加法·面呼吸节律);
+       盒态六面灯芯各自眨不变; 随子程序显隐——进房即显·字隐随纸盖过同退 ══ */
+  if (PAGE_ON() && LAMP > 0 && !CRY_BOX()) {
+    const fadeG = (mode === 'fold') ? Math.max(0, 1 - foldT / .2) : (viewFace != null ? contentAOf(viewFace) : 0);
+    if (fadeG > .003) {
+      const idxG = ((viewFace != null ? viewFace : 0) % BREATH.length + BREATH.length) % BREATH.length;
+      const brG = BREATH[idxG];
+      const bhG = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2) : Math.sin((cwT != null ? cwT : performance.now()) * brG[0] + brG[1]);
+      const aG = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * (.70 + .30 * bhG) * lampDim * (moonNow ? 1.06 : 1) * fadeG;
+      if (aG > .002) {
+        const rG = Math.hypot(W, H) / 2;
+        const grG = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, rG);
+        grG.addColorStop(0, 'rgba(' + LAMP_RGB + ',' + aG.toFixed(3) + ')');
+        grG.addColorStop(.45, 'rgba(' + LAMP_RGB + ',' + (aG * .55).toFixed(3) + ')');
+        grG.addColorStop(.75, 'rgba(' + LAMP_RGB + ',' + (aG * .22).toFixed(3) + ')');
+        grG.addColorStop(1, 'rgba(' + LAMP_RGB + ',0)');
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = grG; ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+    }
+  }
+
   if (mD >= 0) { drawCelestial(ctx, camB, sunNow, moonNow); drawWeather(ctx, camB); }   /* 盒内视角(窗里看天): 原路径不动 */
 
   /* 10-29(Casey 截图「面上细线不美观」): grain=纸的毛絮感, 归面内阅读态(room/toRoom); 盆景态器物表面光滑平整 */
 
-  if (mode === 'room' || mode === 'toRoom') paintGrain(ctx, W, H);
+  if (mode === 'room' || mode === 'toRoom' || (mode === 'fold' && foldT <= .2)) {   /* 11-13 ①: 字隐段同纹(页淡去时肌理不断档)·强度归 GRAIN_Q */
+    ctx.save(); ctx.globalAlpha = GRAIN_Q; paintGrain(ctx, W, H); ctx.restore();
+  }
 
 }
 
@@ -3459,6 +3549,16 @@ function fwdInput(type, x, y) {
 
     try {
 
+      if (PAGE_ON()) {   /* 11-13 ②版式: 页=轴对齐矩形直贴(无镜像)——u,v 直接线性反算 */
+
+        const R = pageRect(), PF0 = f.paper;
+
+        u = PF0.w * (x - R.x) / Math.max(1, R.w);
+
+        v = PF0.h * (y - R.y) / Math.max(1, R.h);
+
+      } else {
+
       /* 10-27 外审⑥注: 此反算仅 room 正对面板时成立(四角≈矩形); 将来 room 内摆头需换真仿射 */
 
       const fp = faceProj[viewFace];
@@ -3474,6 +3574,8 @@ function fwdInput(type, x, y) {
         u = PF_.w * (1 - (x - x0) / Math.max(1, x1 - x0));   /* 10-28 修正: 贴面在面外侧·纹理已镜像——u 同步翻转 */
 
         v = PF_.h * (y - y0) / Math.max(1, y1 - y0);
+
+      }
 
       }
 

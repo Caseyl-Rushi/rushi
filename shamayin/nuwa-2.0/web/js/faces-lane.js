@@ -84,61 +84,62 @@
 
   function paint(env) {
     const P = window.RSPAL; if (!P) return;
-    g.fillStyle = P.hex('paper'); g.fillRect(0, 0, PW, PH);
+    const pw = paper.width, ph = paper.height;   /* 11-13 版式定本: 纸幅随房态版式动态(宽 1024·高随屏)——排版全按比例自适应 */
+    g.fillStyle = P.hex('paper'); g.fillRect(0, 0, pw, ph);
     g.textBaseline = 'middle';
     if (view === 'gate') {
       /* 巷口: 巷名 + 木牌四块(φ 纵组) + 今日在聊 */
       g.textAlign = 'center';
       g.fillStyle = P.hex('ink1');
       g.font = '56px "Songti SC","STSong","SimSun",serif';
-      g.fillText('萤 火 巷', PW / 2, PH * .11);
+      g.fillText('萤 火 巷', pw / 2, ph * .11);
       g.font = '15px Consolas,monospace';
       g.fillStyle = P.hex('ink4');
-      g.fillText('读是敞开的 · 写要入巷', PW / 2, PH * .155);
+      g.fillText('读是敞开的 · 写要入巷', pw / 2, ph * .155);
       const gy = window.RSPHI;
       const slots = gy ? gy.group(BOARDS.length, .28, .72) : BOARDS.map((_, i) => .3 + i * .14);
       BOARDS.forEach((b, i) => {
-        const y = slots[i] * PH;
+        const y = slots[i] * ph;
         const n = threads.filter(t => t.board === b.key).length;
         g.fillStyle = P.rgba('paperHi', .92);
-        g.fillRect(PW * .30, y - 46, PW * .40, 92);
+        g.fillRect(pw * .30, y - 46, pw * .40, 92);
         g.strokeStyle = P.rgba('ink4', .55); g.lineWidth = 1;
-        g.strokeRect(PW * .30, y - 46, PW * .40, 92);
+        g.strokeRect(pw * .30, y - 46, pw * .40, 92);
         g.fillStyle = P.hex('ink1');
         g.font = '38px "Songti SC","STSong","SimSun",serif';
-        g.fillText(b.label + ' · ' + b.sub, PW * .50, y - 8);
+        g.fillText(b.label + ' · ' + b.sub, pw * .50, y - 8);
         g.fillStyle = P.hex('ink4');
         g.font = '15px Consolas,monospace';
-        g.fillText('纸 ' + n + ' 张', PW * .50, y + 26);
+        g.fillText('纸 ' + n + ' 张', pw * .50, y + 26);
       });
       g.fillStyle = P.hex('ink3');
       g.font = '20px "Songti SC","STSong","SimSun",serif';
-      g.fillText('今日巷里在聊：' + todayLine(), PW / 2, PH * .88);
+      g.fillText('今日巷里在聊：' + todayLine(), pw / 2, ph * .88);
       g.font = '15px Consolas,monospace';
       g.fillStyle = P.hex('ink4');
-      g.fillText('当日报 · 见巷口邮袋', PW / 2, PH * .93);
+      g.fillText('当日报 · 见巷口邮袋', pw / 2, ph * .93);
     } else {
       /* 版内: 帖列表(一行一条·最新回复浮起) */
       const b = boardOf(curBoard);
       g.textAlign = 'left';
       g.fillStyle = P.hex('ink1');
       g.font = '40px "Songti SC","STSong","SimSun",serif';
-      g.fillText(b.label + ' · ' + b.sub, PW * .08, PH * .10);
+      g.fillText(b.label + ' · ' + b.sub, pw * .08, ph * .10);
       g.font = '15px Consolas,monospace';
       g.fillStyle = P.hex('ink4');
-      g.fillText('← 回巷口', PW * .08, PH * .15);
+      g.fillText('← 回巷口', pw * .08, ph * .15);
       const list = threads.filter(t => t.board === curBoard).sort((a, b2) => lastReplyTs(b2) - lastReplyTs(a));
-      const rowH = PH * .115, y0 = PH * .22;
+      const rowH = ph * .115, y0 = ph * .22;
       list.slice(0, 5).forEach((t, i) => {
         const y = y0 + i * rowH;
         const isAI = !!t.ai;
         const col = colorOf(t.author);
         /* 左侧色边=信纸色(AI 同族色) */
         g.fillStyle = P.rgba(col, .8);
-        g.fillRect(PW * .08, y - 8, 8, rowH - 30);
+        g.fillRect(pw * .08, y - 8, 8, rowH - 30);
         g.fillStyle = P.hex('ink1');
         g.font = '30px "Songti SC","STSong","SimSun",serif';
-        g.fillText(t.title.slice(0, 18), PW * .11, y + 14);
+        g.fillText(t.title.slice(0, 18), pw * .11, y + 14);
         g.fillStyle = P.hex('ink3');
         g.font = '18px "Songti SC","STSong","SimSun",serif';
         const n = countAll(t);
@@ -147,13 +148,13 @@
       if (!list.length) {
         g.textAlign = 'center'; g.fillStyle = P.hex('ink4');
         g.font = '26px "Songti SC","STSong","SimSun",serif';
-        g.fillText('这一版还空着', PW / 2, PH * .5);
+        g.fillText('这一版还空着', pw / 2, ph * .5);
       }
       /* 版内底部: 发帖入口(已入巷·本地版) */
       g.textAlign = 'center';
       g.fillStyle = P.hex('ink4');
       g.font = '19px "Songti SC","STSong","SimSun",serif';
-      g.fillText('＋ 把一张纸贴上来', PW / 2, PH * .93);
+      g.fillText('＋ 把一张纸贴上来', pw / 2, ph * .93);
     }
     needsPaint = false;
   }
@@ -299,23 +300,25 @@
 
   /* ── 命中 ── */
   function hitGate(u, v) {
+    const pw = paper.width, ph = paper.height;   /* 11-13: 命中域同步动态纸幅 */
     const gy = window.RSPHI;
     const slots = gy ? gy.group(BOARDS.length, .28, .72) : BOARDS.map((_, i) => .3 + i * .14);
     for (let i = 0; i < BOARDS.length; i++) {
-      const y = slots[i] * PH;
-      if (v > y - 55 && v < y + 55 && u > PW * .28 && u < PW * .72) return BOARDS[i].key;
+      const y = slots[i] * ph;
+      if (v > y - 55 && v < y + 55 && u > pw * .28 && u < pw * .72) return BOARDS[i].key;
     }
-    if (v > PH * .90 && v < PH * .97) return '__paper__';
+    if (v > ph * .90 && v < ph * .97) return '__paper__';
     return null;
   }
   function hitBoard(u, v) {
-    if (v > PH * .12 && v < PH * .18 && u < PW * .3) return '__gate__';
-    if (v > PH * .89 && v < PH * .965) return '__new__';
+    const pw = paper.width, ph = paper.height;   /* 11-13: 命中域同步动态纸幅 */
+    if (v > ph * .12 && v < ph * .18 && u < pw * .3) return '__gate__';
+    if (v > ph * .89 && v < ph * .965) return '__new__';
     const list = threads.filter(t => t.board === curBoard).sort((a, b) => lastReplyTs(b) - lastReplyTs(a));
-    const rowH = PH * .115, y0 = PH * .22;
+    const rowH = ph * .115, y0 = ph * .22;
     for (let i = 0; i < list.length && i < 5; i++) {
       const y = y0 + i * rowH;
-      if (v > y - 10 && v < y + rowH - 22 && u > PW * .07 && u < PW * .93) return list[i].id;
+      if (v > y - 10 && v < y + rowH - 22 && u > pw * .07 && u < pw * .93) return list[i].id;
     }
     return null;
   }
