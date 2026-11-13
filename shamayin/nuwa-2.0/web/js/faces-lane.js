@@ -73,89 +73,126 @@
   /* ── 纸面(皮): 巷口 ── */
   const paper = document.createElement('canvas'); paper.width = PW; paper.height = PH;
   const g = paper.getContext('2d');
+  const paperMeta = { w: PW, h: PH, base: '#ECEAE2' };   /* 11-13 全场景自适应: 纸元数据独立(host 版式/滚动读 h=内容高; paint 同步) */
   let view = 'gate';            /* gate=巷口 | board=版内 | thread 由 DOM 承担 */
   let curBoard = 'well';
   let needsPaint = true;
+  let lanePos = null, lastEnv = null;   /* 11-13: 布局缓存(paint 产出·hit 同源消费——命中域与画面永不漂) */
 
   function todayLine() {        /* 「今日在聊」一句话(AI 整理·唯一一处·点进不跳) */
     const well = threads.filter(t => t.board === 'well').sort((a, b) => lastReplyTs(b) - lastReplyTs(a));
     return well.length ? well[0].title : '巷子安静，井水照旧。';
   }
 
+  /* 11-13 全场景自适应(Casey 定本): 横轴=版心——窄屏近全幅·宽屏舒适栏宽居中(host 给 pageWc);
+     竖轴=文档流——内容长于页→纸加长(host 拖动/滚轮滚动), 短于页→等距分布(头仍顶·脚仍底·中区摊开)。
+     尺寸一律自然量(不再按屏分数摊), 换屏只改版心与行距。 */
+  function laneLayout(pagePh, pageWc) {
+    const pw = paper.width;
+    const wc = Math.round(Math.max(340, Math.min(pageWc || pw * .86, pw)));
+    const x0 = (pw - wc) / 2;
+    if (view === 'gate') {
+      const n = BOARDS.length, plH = 132, padT = 96, padB = 96;
+      const titleY = padT + 50, subY = titleY + 56;
+      const headBlock = (subY - padT) + 76;
+      const midNat = n * plH + (n - 1) * 40;
+      const footBlock = 26 + 12 + 18 + 44;
+      const contentH = padT + headBlock + midNat + footBlock + padB;
+      const pageH = Math.max(pagePh, Math.round(contentH));
+      const spread = pageH - contentH, step = plH + (n > 1 ? spread / n : 0);
+      const midTop = padT + headBlock;
+      const ys = []; for (let i = 0; i < n; i++) ys.push(Math.round(midTop + i * step));
+      return { view: 'gate', pw: pw, pageH: pageH, wc: wc, x0: x0, titleY: titleY, subY: subY, plH: plH, ys: ys,
+               foot1Y: pageH - padB - 40, foot2Y: pageH - padB - 14 };
+    }
+    const list = threads.filter(t => t.board === curBoard).sort((a, b2) => lastReplyTs(b2) - lastReplyTs(a)).slice(0, 5);
+    const padT = 88, padB = 88, rowH = 168;
+    const headY = padT + 34, backY = headY + 56, rowsTop = backY + 64;
+    const midNat = list.length ? list.length * rowH : 150;
+    const contentH = rowsTop + midNat + 30 + 46 + padB;
+    const pageH = Math.max(pagePh, Math.round(contentH));
+    const spread = pageH - contentH, step = rowH + (list.length > 1 ? spread / list.length : 0);
+    const ys = []; for (let i = 0; i < list.length; i++) ys.push(Math.round(rowsTop + i * step));
+    return { view: 'board', pw: pw, pageH: pageH, wc: wc, x0: x0, headY: headY, backY: backY, rowH: rowH, ys: ys, list: list,
+             emptyY: Math.round(rowsTop + midNat / 2), footY: pageH - padB - 16 };
+  }
+
   function paint(env) {
     const P = window.RSPAL; if (!P) return;
-    const pw = paper.width, ph = paper.height;   /* 11-13 版式定本: 纸幅随房态版式动态(宽 1024·高随屏)——排版全按比例自适应 */
+    lastEnv = env;
+    const pagePh = Math.round((env && env.pagePh) || PH);
+    const L = laneLayout(pagePh, (env && env.pageWc) || 0);
+    if (paper.height !== L.pageH) paper.height = L.pageH;   /* 纸高=内容高(短页=页高)——host 据此滚动 */
+    paperMeta.h = L.pageH;
+    const pw = paper.width, ph = paper.height, wc = L.wc, x0 = L.x0;
     g.fillStyle = P.hex('paper'); g.fillRect(0, 0, pw, ph);
     g.textBaseline = 'middle';
-    if (view === 'gate') {
-      /* 巷口: 巷名 + 木牌四块(φ 纵组) + 今日在聊 */
+    if (L.view === 'gate') {
+      /* 巷口: 巷名 + 木牌四块(版心等距) + 今日在聊 */
       g.textAlign = 'center';
       g.fillStyle = P.hex('ink1');
-      g.font = '56px "Songti SC","STSong","SimSun",serif';
-      g.fillText('萤 火 巷', pw / 2, ph * .11);
+      g.font = '58px "Songti SC","STSong","SimSun",serif';
+      g.fillText('萤 火 巷', pw / 2, L.titleY);
       g.font = '15px Consolas,monospace';
       g.fillStyle = P.hex('ink4');
-      g.fillText('读是敞开的 · 写要入巷', pw / 2, ph * .155);
-      const gy = window.RSPHI;
-      const slots = gy ? gy.group(BOARDS.length, .28, .72) : BOARDS.map((_, i) => .3 + i * .14);
+      g.fillText('读是敞开的 · 写要入巷', pw / 2, L.subY);
       BOARDS.forEach((b, i) => {
-        const y = slots[i] * ph;
+        const y = L.ys[i];
         const n = threads.filter(t => t.board === b.key).length;
         g.fillStyle = P.rgba('paperHi', .92);
-        g.fillRect(pw * .30, y - 46, pw * .40, 92);
+        g.fillRect(x0, y, wc, L.plH);
         g.strokeStyle = P.rgba('ink4', .55); g.lineWidth = 1;
-        g.strokeRect(pw * .30, y - 46, pw * .40, 92);
+        g.strokeRect(x0, y, wc, L.plH);
         g.fillStyle = P.hex('ink1');
-        g.font = '38px "Songti SC","STSong","SimSun",serif';
-        g.fillText(b.label + ' · ' + b.sub, pw * .50, y - 8);
+        g.font = '36px "Songti SC","STSong","SimSun",serif';
+        g.fillText(b.label + ' · ' + b.sub, pw / 2, y + L.plH * .36);
         g.fillStyle = P.hex('ink4');
         g.font = '15px Consolas,monospace';
-        g.fillText('纸 ' + n + ' 张', pw * .50, y + 26);
+        g.fillText('纸 ' + n + ' 张', pw / 2, y + L.plH * .70);
       });
       g.fillStyle = P.hex('ink3');
       g.font = '20px "Songti SC","STSong","SimSun",serif';
-      g.fillText('今日巷里在聊：' + todayLine(), pw / 2, ph * .88);
+      g.fillText('今日巷里在聊：' + todayLine(), pw / 2, L.foot1Y);
       g.font = '15px Consolas,monospace';
       g.fillStyle = P.hex('ink4');
-      g.fillText('当日报 · 见巷口邮袋', pw / 2, ph * .93);
+      g.fillText('当日报 · 见巷口邮袋', pw / 2, L.foot2Y);
     } else {
-      /* 版内: 帖列表(一行一条·最新回复浮起) */
+      /* 版内: 帖列表(一行一条·版心等距; 长则滚动) */
       const b = boardOf(curBoard);
       g.textAlign = 'left';
       g.fillStyle = P.hex('ink1');
-      g.font = '40px "Songti SC","STSong","SimSun",serif';
-      g.fillText(b.label + ' · ' + b.sub, pw * .08, ph * .10);
+      g.font = '44px "Songti SC","STSong","SimSun",serif';
+      g.fillText(b.label + ' · ' + b.sub, x0 + 6, L.headY);
       g.font = '15px Consolas,monospace';
       g.fillStyle = P.hex('ink4');
-      g.fillText('← 回巷口', pw * .08, ph * .15);
-      const list = threads.filter(t => t.board === curBoard).sort((a, b2) => lastReplyTs(b2) - lastReplyTs(a));
-      const rowH = ph * .115, y0 = ph * .22;
-      list.slice(0, 5).forEach((t, i) => {
-        const y = y0 + i * rowH;
+      g.fillText('← 回巷口', x0 + 6, L.backY);
+      L.list.forEach((t, i) => {
+        const y = L.ys[i];
         const isAI = !!t.ai;
         const col = colorOf(t.author);
         /* 左侧色边=信纸色(AI 同族色) */
         g.fillStyle = P.rgba(col, .8);
-        g.fillRect(pw * .08, y - 8, 8, rowH - 30);
+        g.fillRect(x0 + 6, y + 10, 8, L.rowH - 44);
         g.fillStyle = P.hex('ink1');
-        g.font = '30px "Songti SC","STSong","SimSun",serif';
-        g.fillText(t.title.slice(0, 18), pw * .11, y + 14);
+        g.font = '32px "Songti SC","STSong","SimSun",serif';
+        g.fillText(t.title.slice(0, 18), x0 + 34, y + 44);
         g.fillStyle = P.hex('ink3');
         g.font = '18px "Songti SC","STSong","SimSun",serif';
         const n = countAll(t);
-        g.fillText((t.author === '匿名' ? '匿名' : t.author) + (isAI ? '（硅基）' : '') + ' · 批注 ' + n + ' · ' + ageWord(t.ts), PW * .11, y + 50);
+        g.fillText((t.author === '匿名' ? '匿名' : t.author) + (isAI ? '（硅基）' : '') + ' · 批注 ' + n + ' · ' + ageWord(t.ts), x0 + 34, y + 92);
       });
-      if (!list.length) {
+      if (!L.list.length) {
         g.textAlign = 'center'; g.fillStyle = P.hex('ink4');
         g.font = '26px "Songti SC","STSong","SimSun",serif';
-        g.fillText('这一版还空着', pw / 2, ph * .5);
+        g.fillText('这一版还空着', pw / 2, L.emptyY);
       }
-      /* 版内底部: 发帖入口(已入巷·本地版) */
+      /* 版内底部: 发帖入口(在内容末尾——滚到底才见; 短页即页底) */
       g.textAlign = 'center';
       g.fillStyle = P.hex('ink4');
       g.font = '19px "Songti SC","STSong","SimSun",serif';
-      g.fillText('＋ 把一张纸贴上来', pw / 2, ph * .93);
+      g.fillText('＋ 把一张纸贴上来', pw / 2, L.footY);
     }
+    lanePos = L;
     needsPaint = false;
   }
   function ageWord(ts) {
@@ -179,7 +216,7 @@
       '#laneCard.on{display:block}',
       '.ln-dim{position:absolute;inset:0;background:' + P.rgba('xuan', .30) + ';opacity:0;transition:opacity .5s}',
       '#laneCard.on .ln-dim{opacity:1}',
-      '.ln-paper{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,90vw);max-height:80vh;overflow:auto;background:' + P.rgba('paperHi', .97) + ';border-radius:3px;padding:30px 36px 44px;box-shadow:0 0 0 1px ' + P.rgba('xuan', .10) + ',0 22px 70px ' + P.rgba('xuan', .26) + '}',
+      '.ln-paper{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--rushi-wc,640px),92vw);max-height:78vh;overflow:auto;background:' + P.rgba('paperHi', .97) + ';border-radius:3px;padding:30px 36px 44px;box-shadow:0 0 0 1px ' + P.rgba('xuan', .10) + ',0 22px 70px ' + P.rgba('xuan', .26) + '}',   /* 11-13: 看帖卡跟随版心(host 写入 --rushi-wc) */
       '.ln-title{font-size:25px;color:' + P.hex('ink1') + ';margin-bottom:6px}',
       '.ln-meta{font:12px/1 Consolas,monospace;letter-spacing:.15em;color:' + P.hex('ink3') + ';margin-bottom:18px}',
       '.ln-body{font-size:18px;line-height:2;color:' + P.hex('ink1') + ';white-space:pre-wrap;border-bottom:1px solid ' + P.rgba('ink4', .5) + ';padding-bottom:18px}',
@@ -298,27 +335,21 @@
   function openThreadById(tid) { const t = threads.find(x => x.id === tid); if (t) { ensureDom(); wrap.classList.add('on'); renderThread(t); } }
   function closeLane() { if (wrap) wrap.classList.remove('on'); }
 
-  /* ── 命中 ── */
+  /* ── 命中(11-13: 与 paint 同源布局——命中域跟画面走, 不再独立算) ── */
   function hitGate(u, v) {
-    const pw = paper.width, ph = paper.height;   /* 11-13: 命中域同步动态纸幅 */
-    const gy = window.RSPHI;
-    const slots = gy ? gy.group(BOARDS.length, .28, .72) : BOARDS.map((_, i) => .3 + i * .14);
+    if (!lanePos || lanePos.view !== 'gate') return null;
     for (let i = 0; i < BOARDS.length; i++) {
-      const y = slots[i] * ph;
-      if (v > y - 55 && v < y + 55 && u > pw * .28 && u < pw * .72) return BOARDS[i].key;
+      if (v > lanePos.ys[i] && v < lanePos.ys[i] + lanePos.plH && u > lanePos.x0 && u < lanePos.x0 + lanePos.wc) return BOARDS[i].key;
     }
-    if (v > ph * .90 && v < ph * .97) return '__paper__';
+    if (Math.abs(v - lanePos.foot2Y) < 26) return '__paper__';
     return null;
   }
   function hitBoard(u, v) {
-    const pw = paper.width, ph = paper.height;   /* 11-13: 命中域同步动态纸幅 */
-    if (v > ph * .12 && v < ph * .18 && u < pw * .3) return '__gate__';
-    if (v > ph * .89 && v < ph * .965) return '__new__';
-    const list = threads.filter(t => t.board === curBoard).sort((a, b) => lastReplyTs(b) - lastReplyTs(a));
-    const rowH = ph * .115, y0 = ph * .22;
-    for (let i = 0; i < list.length && i < 5; i++) {
-      const y = y0 + i * rowH;
-      if (v > y - 10 && v < y + rowH - 22 && u > pw * .07 && u < pw * .93) return list[i].id;
+    if (!lanePos || lanePos.view !== 'board') return null;
+    if (Math.abs(v - lanePos.backY) < 30 && u < lanePos.x0 + 320) return '__gate__';
+    if (Math.abs(v - lanePos.footY) < 32) return '__new__';
+    for (let i = 0; i < lanePos.list.length; i++) {
+      if (v > lanePos.ys[i] && v < lanePos.ys[i] + lanePos.rowH - 24 && u > lanePos.x0 && u < lanePos.x0 + lanePos.wc) return lanePos.list[i].id;
     }
     return null;
   }
@@ -326,7 +357,7 @@
   const bus = { emit() {}, on() {} };
   const face = {
     id: id, name: name,
-    paper: { w: PW, h: PH, base: '#ECEAE2' },
+    paper: paperMeta,
     paperCanvas: paper, __g: g,
     __i: -1, __state: 'sleep', __drawn: false,
     init(host, busRef) {
@@ -340,6 +371,7 @@
     draw(g2, env) { if (needsPaint || !this.__drawn) { paint(env); this.__drawn = true; } g2.drawImage(paper, 0, 0); },
     input(evt) {
       if (!evt) return;
+      if (needsPaint && lastEnv) paint(lastEnv);   /* 11-13: 命中前保证布局与画面同源(换版/换屏后立即重排) */
       if (evt.type === 'retract') { closeLane(); return; }
       if (evt.type !== 'down' || evt.u == null) return;
       const u = evt.u, v = evt.v;

@@ -751,32 +751,35 @@ function pageRect() {   /* 尺规: 左右=短边/11(φ⁵≈11.09)·天头=左�
   const mSide = Math.min(W, H) / 11, mTop = mSide * PHI_C, mBot = mSide * PHI_C * PHI_C;
   return { x: mSide, y: mTop, w: Math.max(60, W - mSide * 2), h: Math.max(60, H - mTop - mBot) };
 }
+var roomScroll = 0;   /* 11-13 长页: 房态文档流滚动(内容长于页时)——拖动/滚轮; 短页等距分布归面排版 */
+function pagePhNow() { const R = pageRect(); return Math.round(1024 * R.h / Math.max(1, R.w)); }   /* 页高(纸px) */
+function pageWcNow() { const R = pageRect(); const wcs = Math.min(R.w * .86, Math.max(640, R.h * 1.25)); return Math.round(wcs * 1024 / Math.max(1, R.w)); }   /* 版心宽(纸px): 屏侧定栏——窄屏 86% 全幅·宽屏 min(86%, max(640px, 页高×1.25)) 居中(通用 max-width 做法) */
 function PAGE_ON() { return mode === 'room' || (mode === 'fold' && foldT <= .2); }   /* 页路径生效: 房态+收回字隐段(内容随纸盖过而淡去)——方形面投影在这些态退役 */
-function fitPageCanvas() {   /* 11-13 ②: 活动面的纸按版式长宽比重出(宽 1024·高随屏)+同步重绘(无空窗帧); 回盒时 restorePageCanvas 还原方形 */
+function fitPageCanvas() {   /* 11-13 全场景: 宽恒 1024·首 fit 定页高; 面可加长(内容高>页高→host 滚动); pagePh 变(改窗)则唤醒重排 */
   if (mode !== 'room' || viewFace == null) return;
   const f = FACES_ORDER[viewFace]; if (!f || !f.paperCanvas || !f.paper) return;
   const R = pageRect(); if (R.w < 40 || R.h < 40) return;
-  const pw = 1024, ph = Math.max(256, Math.round(1024 * R.h / R.w));
-  if (f.paperCanvas.width !== pw || f.paperCanvas.height !== ph) {
-    f.paperCanvas.width = pw; f.paperCanvas.height = ph;
-    f.paper.w = pw; f.paper.h = ph;
-    f.__pageFit = true;
+  const pw = 1024, php = pagePhNow();
+  if (f.paperCanvas.width !== pw || f.__pageFit !== true || f.__lastPagePh !== php) {
+    if (f.paperCanvas.width !== pw || f.__pageFit !== true) { f.paperCanvas.width = pw; f.paperCanvas.height = php; }
+    f.paper.w = pw;
+    f.__pageFit = true; f.__lastPagePh = php;
     f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位 */
-    try { f.draw(f.__g, { t: performance.now(), ambient: ambient, focus: 1, wind: windNow(0) }); } catch (e) {}   /* 同步补一帧——防尺寸变更清画布后闪空页 */
+    try { f.draw(f.__g, { t: performance.now(), ambient: ambient, focus: 1, wind: windNow(0), pagePh: php, pageWc: pageWcNow() }); } catch (e) {}   /* 同步补一帧(带版式上下文)——防闪空页 */
   }
 }
-function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(盒面贴画几何仍方) */
+function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(盒态不贴内容·画布空白无害; 下次进房 fit 会重画)——不同步重绘: 免得 paint 按自然内容高又把纸加长 */
   for (let i = 0; i < FACES_ORDER.length; i++) {
     const f = FACES_ORDER[i]; if (!f || !f.__pageFit || !f.paperCanvas || !f.paper) continue;
     f.paperCanvas.width = 1024; f.paperCanvas.height = 1024; f.paper.w = 1024; f.paper.h = 1024;
-    f.__pageFit = false; f.__drawn = false; if (f.wake) f.wake();
-    try { f.draw(f.__g, { t: performance.now(), ambient: ambient, focus: 1, wind: windNow(0) }); } catch (e) {}
+    f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位·下次进房重画 */
   }
 }
 function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序接管·亮度回归·UI 浮现(11-11 参数化 unfoldFace) */
   mode = 'room'; viewFace = unfoldFace; enterFace = unfoldFace; viewF = 1; mD = viewFToM(1); woke = true;
   roomNoGlass = true;   /* 子程序桌面=正常亮度的宣纸(虚化退役·不刺眼) */
   fitPageCanvas();   /* 11-13 ②版式: 活动面的纸按版式幅面重出+同步重绘 */
+  roomScroll = 0;   /* 11-13 长页: 进房回页顶 */
   lightsTgt = 0;   /* 发亮到此为止——τ220ms 光罩褪去=亮度回归·内容同时浮现 */
   const axU = axisOf(unfoldFace); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
 }
@@ -2712,13 +2715,19 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
     const fPg = FACES_ORDER[viewFace];
     if (fPg && fPg.paperCanvas) {
       const R = pageRect(), aPg = contentAOf(viewFace);
-      if (Math.abs(fPg.paperCanvas.width / Math.max(1, fPg.paperCanvas.height) - R.w / Math.max(1, R.h)) > .02) fitPageCanvas();
+      fitPageCanvas();   /* 幅面/版心自愈(幂等): 宽 1024·页高同步——无论从哪条路进房 */
+      const php = pagePhNow(), maxSc = Math.max(0, fPg.paper.h - php);
+      if (roomScroll > maxSc) roomScroll = maxSc;
+      if (roomScroll < 0) roomScroll = 0;
       faceProj[viewFace] = [[R.x, R.y], [R.x + R.w, R.y], [R.x + R.w, R.y + R.h], [R.x, R.y + R.h]];   /* fwdInput 反算用(页路径自然序·无镜像) */
       if (aPg > .003) {
+        const vh = Math.min(php, fPg.paper.h - roomScroll);
         ctx.save(); ctx.globalAlpha = aPg; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(fPg.paperCanvas, R.x, R.y, R.w, R.h);
+        ctx.drawImage(fPg.paperCanvas, 0, roomScroll, fPg.paperCanvas.width, vh, R.x, R.y, R.w, R.h * vh / php);   /* 长页: 只贴可视窗(源窗口随滚动) */
         ctx.restore();
       }
+      try { document.documentElement.style.setProperty('--rushi-wc', (pageWcNow() * R.w / 1024).toFixed(1) + 'px'); } catch (e) {}   /* DOM 卡跟随版心 */
+      window.__pagePh = php; window.__pageWc = pageWcNow(); window.__roomScroll = +roomScroll.toFixed(1); window.__pageMax = +maxSc.toFixed(1);   /* 仪表(航天标准) */
     }
   }
 
@@ -3388,7 +3397,7 @@ function loop(now) {
 
   const envT = cwT != null ? cwT : now;
 
-  const env = { t: envT, ambient: ambient * WX.cur.amb, focus: 1, wind: windNow(envT) };
+  const env = { t: envT, ambient: ambient * WX.cur.amb, focus: 1, wind: windNow(envT), pagePh: pagePhNow(), pageWc: pageWcNow() };   /* 11-13: 面可读版式上下文(页高/版心) */
 
   for (const f of FACES_ORDER) if (f.__state === 'awake') f.draw(f.__g, env);
 
@@ -3549,13 +3558,13 @@ function fwdInput(type, x, y) {
 
     try {
 
-      if (PAGE_ON()) {   /* 11-13 ②版式: 页=轴对齐矩形直贴(无镜像)——u,v 直接线性反算 */
+      if (PAGE_ON()) {   /* 11-13 ②版式+长页: 页=轴对齐矩形直贴(无镜像)——u 线性·v 含滚动偏移 */
 
-        const R = pageRect(), PF0 = f.paper;
+        const R = pageRect(), PF0 = f.paper, php0 = pagePhNow();
 
         u = PF0.w * (x - R.x) / Math.max(1, R.w);
 
-        v = PF0.h * (y - R.y) / Math.max(1, R.h);
+        v = roomScroll + php0 * (y - R.y) / Math.max(1, R.h);
 
       } else {
 
@@ -3651,6 +3660,10 @@ function onMove(x, y) {
 
     if (Math.hypot(x - downX, y - downY) > 24) { moved = true; clearTimeout(holdTimer); }   /* 10-17 修: 9px(曼哈顿)太严——真手/触屏/指点杆按住时微抖即取消计时器→退不出去; 改为 24px 欧氏容差, 真拖动(通常>90px/300ms)仍能打断 */
 
+    if (moved) roomScroll -= (y - lastY) * 1024 / Math.max(1, pageRect().w);   /* 11-13 长页: 拖动=滚动(摁住不动=收回·两判并存) */
+
+    lastX = x; lastY = y;
+
     fwdInput('move', x, y);
 
     return;
@@ -3724,6 +3737,16 @@ cv.addEventListener('contextmenu', e => e.preventDefault());   /* 11-4 复查②
 /* 10-28 修(Casey 12:31): 盆景缩放——滚轮(桌面/触控板捏合) + 双指捏合(触屏); 只在盆景态生效 */
 
 addEventListener('wheel', e => {
+
+  if (mode === 'room' || (mode === 'fold' && foldT <= .2)) {   /* 11-13 长页: 房态滚轮=滚动(桌面/触控板) */
+
+    e.preventDefault();
+
+    roomScroll += e.deltaY * 1024 / Math.max(1, pageRect().w);
+
+    return;
+
+  }
 
   if (mode !== 'cube') return;
 
