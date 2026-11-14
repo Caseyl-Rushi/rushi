@@ -1,4 +1,4 @@
-# Rushi backup script (v1, 2026-11-15) - one command backup of the whole project.
+﻿# Rushi backup script (v1, 2026-11-15) - one command backup of the whole project.
 # Usage:  powershell -ExecutionPolicy Bypass -File backup.ps1 [-Target 'S:\RushiAI-backup\2026-11-15']
 # Includes: git bundle (full history, single file) + full mirror of working tree (incl .git).
 param([string]$Target = '')
