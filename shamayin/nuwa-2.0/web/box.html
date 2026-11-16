@@ -489,13 +489,13 @@ function drawTexTri(p1, p2, p3, img, alpha, ts) {   /* 三角仿射贴画(全顶
 
 }
 
-function CRY_BOX() { return mode === 'cube' || mode === 'catch' || mode === 'toCube'; }   /* 11-8 重落: 盒子=透明晶体(Casey 11-6 定本·自 a64d4ce 提纯); ⚠ toCube 已废(beginRetract 走 fold·全文无赋值点)——条件留着只为兜底语义·勿据此恢复旧路径(11-11 Casey 提醒) */
+function CRY_BOX() { return qs.get('cry') !== '0' && (mode === 'cube' || mode === 'catch' || mode === 'toCube'); }   /* 11-8 重落: 盒子=透明晶体(Casey 11-6 定本·自 a64d4ce 提纯); ⚠ toCube 已废(beginRetract 走 fold·全文无赋值点)——条件留着只为兜底语义·勿据此恢复旧路径(11-11 Casey 提醒); 11-16 P2: ?cry=0 关晶体(静帧截正常盒) */
 
 function tdPaintFace(f, path, scr, poly, bi, proj, contentA, flipU) {   /* 色场纸底 v3: 透视正确网格·院真实投影走; flipU=外表面镜像(10-28 外审八轮②) */
 
 if (CRY_BOX()) {   /* 晶面: 环境色微染+晶棱亮线(颜色还给环境·星透盒) */
-  ctx.fillStyle = 'rgba(226,233,238,.05)'; ctx.fill(path);
-  ctx.save(); ctx.strokeStyle = 'rgba(233,239,243,.30)'; ctx.lineWidth = 1.1; ctx.stroke(path); ctx.restore();
+  ctx.save(); ctx.fillStyle = 'rgba(226,233,238,.05)'; ctx.fill(path);   /* 11-16 P2: fill 移入 save 内(原 fillStyle 泄漏——save 只包了 stroke) */
+  ctx.strokeStyle = 'rgba(233,239,243,.30)'; ctx.lineWidth = 1.1; ctx.stroke(path); ctx.restore();
   return;
 }
   if (!TD_ON) { ctx.fillStyle = PAPER_BASE; ctx.fill(path); return; }
@@ -780,11 +780,13 @@ function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序�
   roomNoGlass = true;   /* 子程序桌面=正常亮度的宣纸(虚化退役·不刺眼) */
   fitPageCanvas();   /* 11-13 ②版式: 活动面的纸按版式幅面重出+同步重绘 */
   roomScroll = 0;   /* 11-13 长页: 进房回页顶 */
+  unfoldSnap = null;   /* 11-16 P2: 收放完清空——下次 fold/fire 重取(旧快照跨改窗会跳) */
   lightsTgt = 0;   /* 发亮到此为止——τ220ms 光罩褪去=亮度回归·内容同时浮现 */
   const axU = axisOf(unfoldFace); cyaw = axU.az; cpitch = axU.el; vyaw = vpitch = 0;
 }
 function finishFoldClose() {   /* 11-11 收放定本: 折回完成→盒子回来(亮度已随④段回归)·呼吸继续·自转开始 */
   mode = 'cube'; viewF = 0; mD = viewFToM(0); vyaw = vpitch = 0; woke = true; settledFace = -1; roomNoGlass = false;
+  unfoldSnap = null;   /* 11-16 P2: 收放完清空——下次 fire 重取 */
   restorePageCanvas();   /* 11-13 ②版式: 纸还原方形(盒面贴画几何仍方) */
 }
 function armHold() {
@@ -833,6 +835,8 @@ function resize() {
   if (mode === 'room') mD = faceM();   /* 10-28 修正: 面内=贴目标面外侧(盒外视角); 窗口变了重算 */
 
   if (mode === 'room') fitPageCanvas();   /* 11-13 ②版式: 窗口变→边距/纸幅重算(竖转横即换页) */
+
+  if (mode === 'unfold' || mode === 'fold') { const rr2 = faceSnapCalc(unfoldFace); if (rr2) unfoldSnap = rr2; }   /* 11-16 P2: 转场中改窗→快照重算(边角情况·3 秒窗口内 resize) */
 
   if (mode === 'cube') { mD = viewFToM(0); }   /* 10-28 盆景①: 盆景距随窗口重算 */
 
@@ -1902,7 +1906,9 @@ function bgMountains(g, C, hY, hor) {   /* ② 远山淡影: 世界固定脊线�
 
     const pts = [];
 
-    for (let k = -67; k <= 67; k++) {
+    const aHalfM = Math.max(50 * DEG, Math.min(84 * DEG, Math.atan(2 * W / Math.max(1, C.f || 1)) + 2 * DEG));   /* 11-16 P2: 采样带按视窗自适应(收集窗 x∈[-W,2W] 的角域+2° 裕量·夹在 50-84°)——带外点本就投影在收集窗外·纯省算力(约省一半 bgDirProj 调用·视觉零变化) */
+    const kN = Math.max(16, Math.round(67 * aHalfM / (178 * DEG)));
+    for (let k = -kN; k <= kN; k++) {
 
       const th = az0 + k / 67 * (178 * DEG);   /* 11-1 v4(Casey 左上角斜边): 采样带 ±89°(135 点)——切线投影在 ±60° 处已拉伸 2 倍·边缘高峰斜投进画框角落(左上淡三角根因); ±89° 让边缘点永远投影在画框外 */
 
@@ -3408,13 +3414,31 @@ function beginCatch() {                /* 浮出中途: 按下即抓住 → 快�
 
 }
 
+function faceSnapCalc(bi) {   /* 11-16 P2: 面四角屏幕投影包络(收放 snap 专用·不依赖绘制路径——房态/展开态 lastHi 为空也能算) */
+  const B = FACES[bi];
+  const g0 = dirFrom(cyaw, cpitch), gL = Math.hypot(g0[0], g0[1], g0[2]) || 1;
+  const gx = g0[0]/gL, gy = g0[1]/gL, gz = g0[2]/gL;
+  const rL0 = Math.hypot(gz, gx) || 1, rx = gz/rL0, rz = -gx/rL0;   /* R = normalize(cross(up, G))·ry=0 */
+  const ux = gy*rz, uy = gz*rx - gx*rz, uz = -gy*rx;               /* U = cross(G, R) */
+  const cam2 = [gx*mD, gy*mD, gz*mD], f2 = (W / 2) / Math.tan(FHC / 2);
+  const xs2 = [], ys2 = [];
+  for (const [o1, o2] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
+    const vx = B.n[0]+B.r[0]*o1+B.u[0]*o2 - cam2[0], vy = B.n[1]+B.r[1]*o1+B.u[1]*o2 - cam2[1], vz = B.n[2]+B.r[2]*o1+B.u[2]*o2 - cam2[2];
+    const cz2 = vx*gx + vy*gy + vz*gz;
+    if (cz2 < NEAR) return null;
+    xs2.push(W/2 + (vx*rx + vz*rz)/cz2*f2); ys2.push(H/2 - (vx*ux + vy*uy + vz*uz)/cz2*f2);
+  }
+  if (!xs2.every(q => isFinite(q))) return null;
+  const side2 = Math.max(Math.max(...xs2)-Math.min(...xs2), Math.max(...ys2)-Math.min(...ys2));
+  return side2 > 40 ? { cx: (Math.min(...xs2)+Math.max(...xs2))/2, cy: (Math.min(...ys2)+Math.max(...ys2))/2, side: side2 } : null;
+}
 function beginRetract() {
 
   if (mode !== 'room') return;
 
   /* 11-11 收放分段定本: 收回四段(字隐→纸亮起→收缩→成盒回归)·亮度故事交给纸色·灯层不参与 */
   unfoldT0 = performance.now(); mode = 'fold'; foldT = 0;
-  if (!unfoldSnap) unfoldSnap = { cx: W / 2, cy: H / 2, side: Math.min(W, H) * .38 };   /* 兜底: 旧路径(轻点)进的房无快照 */
+  unfoldSnap = faceSnapCalc(viewFace) || { cx: W / 2, cy: H / 2, side: Math.min(W, H) * .38 };   /* 11-16 P2: 每次收回重取快照(旧快照跨改窗会跳·无快照兜底仍留) */
 
   const rax = axisOf(viewFace);   /* 10-28 外审九轮: 用 axisOf 派生——顶/底将来放开进面时自动正确(el=±EL_POLE), 一行除雷 */
 
@@ -3527,11 +3551,17 @@ if ((holdArmed || unfoldPending) && settleTgt) {   /* 11-5: armed 与击发后�
     const dAzP = wrapPi(settleTgt.az - cyaw), dElP = settleTgt.el - cpitch;
     if (Math.abs(dAzP) + Math.abs(dElP) < .012 || performance.now() - unfoldWait0 > 2500) {
       const lhP = lastHi[unfoldFace];   /* 11-11: 花心=目标面的投影 */
+      let snapOk = false;
       if (lhP && lhP.scr && lhP.scr.length >= 4 && lhP.scr.every(q => isFinite(q[0]) && isFinite(q[1]))) {
         const xsP = lhP.scr.map(q => q[0]), ysP = lhP.scr.map(q => q[1]);
-        unfoldSnap = { cx: (Math.min(...xsP) + Math.max(...xsP)) / 2, cy: (Math.min(...ysP) + Math.max(...ysP)) / 2, side: Math.max(Math.max(...xsP) - Math.min(...xsP), Math.max(...ysP) - Math.min(...ysP)) };
-        unfoldT0 = performance.now(); unfoldK = 0; unfoldPending = false; mode = 'unfold';   /* 11-10: 灯不灭——发亮延续到满屏(finish 才交棒) */
-      } else { unfoldPending = false; beginEnter(3); }   /* 无快照兜底 */
+        const sideP = Math.max(Math.max(...xsP) - Math.min(...xsP), Math.max(...ysP) - Math.min(...ysP));   /* 11-16 P2: 边长下限守卫(不用 vis——vis=绕向标记非前后判定·11-11 实证)·退化投影(<40px)走兜底 */
+        if (sideP > 40) {
+          unfoldSnap = { cx: (Math.min(...xsP) + Math.max(...xsP)) / 2, cy: (Math.min(...ysP) + Math.max(...ysP)) / 2, side: sideP };
+          unfoldT0 = performance.now(); unfoldK = 0; unfoldPending = false; mode = 'unfold';   /* 11-10: 灯不灭——发亮延续到满屏(finish 才交棒) */
+          snapOk = true;
+        }
+      }
+      if (!snapOk) { unfoldPending = false; beginEnter(3); }   /* 无快照/退化投影兜底 */
     }
   }
 }
