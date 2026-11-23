@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-moon-1124</title>
+<!-- 11-24 月盘探针: 阶段1 跑帧读 __moonOcc 方向; 阶段2 ?still&cube=1&az&el 对准月亮(el-18° 让月盘避开盒)重载出图; ?v=1 可视 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:764px;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+if (new URLSearchParams(location.search).get('v') === '1') { document.getElementById('f').style.left = '0px'; }
+var R = { phase: 1, moonAz: null, moonEl: null, moonOcc: null, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').src = '../box.html?wx=clear&time=23:30';
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(function () {
+  var w = document.getElementById('f').contentWindow;
+  try {
+    w.requestAnimationFrame = function () { return 0; };
+    var t0 = w.performance.now();
+    for (var i = 0; i < 60; i++) { try { w.loop(t0 + 4000 + i * 33); } catch (e) {} }
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    var mo = w.__moonOcc;
+    if (!mo) { R.verdict = 'FAIL(moon not in front)'; dump(); return; }
+    var D = Math.PI / 180;
+    var az = Math.atan2(mo.dz, mo.dx) / D, el = Math.asin(Math.max(-1, Math.min(1, mo.dy))) / D;
+    R.moonAz = +az.toFixed(1); R.moonEl = +el.toFixed(1); R.moonOcc = true;
+    /* 阶段2: 镜头对准月亮(El-18° 让月盘移到盒上方) 静帧重载 */
+    document.getElementById('f').src = '../box.html?wx=clear&time=23:30&still&cube=1&az=' + az.toFixed(2) + '&el=' + (el - 18).toFixed(2);
+    document.getElementById('f').addEventListener('load', function () {
+      R.phase = 2;
+      setTimeout(function () { R.verdict = 'AIMED'; dump(); }, 1200);
+    });
+  } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; dump(); }
+}, 2500);
+</script>
+</html>

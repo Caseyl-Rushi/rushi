@@ -10,7 +10,7 @@
 <script>
 if (new URLSearchParams(location.search).get('v') === '1') { document.getElementById('f').style.left = '0px'; document.getElementById('out').style.top = '764px'; }   /* ?v=1: 可视档(截屏亲判用) */
 var T = new URLSearchParams(location.search).get('t') || 'night';
-var SRC = T === 'day' ? '../box.html?wx=partly&time=13:00' : (T === 'night0' ? '../box.html?wx=clear&time=23:30&mw=1' : (T === 'cloudn' ? '../box.html?wx=partly&time=23:30' : '../box.html?wx=clear&time=23:30'));   /* 11-24: 默认银河关(搁置)·night0=mw=1 开档·cloudn=夜云 */
+var SRC = T === 'day' ? '../box.html?wx=partly&time=13:00' : (T === 'night0' ? '../box.html?wx=clear&time=23:30&mw=0' : (T === 'cloudn' ? '../box.html?wx=partly&time=23:30' : '../box.html?wx=clear&time=23:30'));   /* 11-24 晚: 微点银河默认开·night0=mw=0 关档 */
 document.getElementById('f').src = SRC;
 var R = { t: T, mwDrawn: -1, cloudDrawn: -1, namedMaxBoost: 0, skyDrawn: -1, errs: null };
 function run() {
@@ -20,7 +20,9 @@ function run() {
     w.requestAnimationFrame = function () { return 0; };
     var t0 = w.performance.now();
     for (var i = 0; i < 90; i++) { try { w.loop(t0 + 4000 + i * 33); } catch (e) {} }
-    R.mwDrawn = w.__mwDrawn != null ? w.__mwDrawn : -1;
+    R.mwDrawn = w.__mwStat ? w.__mwStat.pts : -1;   /* 11-24 微点板: 板上点数+重算毫秒 */
+    R.mwMs = w.__mwStat ? w.__mwStat.ms : -1;
+    R.moonOcc = !!w.__moonOcc;
     R.cloudDrawn = w.__cloudDrawn != null ? w.__cloudDrawn : -1;   /* 夜态覆盖昼态计数(同一探针口) */
     R.skyDrawn = w.__skyDrawn != null ? w.__skyDrawn : -1;
     /* 命名星大小: 断言 named 不再有 +0.4 (s ≤ 公式值+0.01) */
@@ -33,9 +35,9 @@ function run() {
     R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
     var ok;
     if (T === 'day') ok = (R.cloudDrawn === -1 && (R.errs && R.errs.length === 0));   /* 11-24 云概念退役: 计数口应不存在 */
-    else if (T === 'cloudn') ok = (R.cloudDrawn === -1 && R.mwDrawn === 0 && (R.errs && R.errs.length === 0));
-    else if (T === 'night0') ok = (R.mwDrawn > 50 && R.skyDrawn > 500 && (R.errs && R.errs.length === 0));   /* 银河开档留验(代码留档) */
-    else ok = (R.mwDrawn === 0 && R.skyDrawn > 500 && R.namedMaxBoost <= 0.01 && (R.errs && R.errs.length === 0));   /* 11-24 默认: 银河关·星正常 */
+    else if (T === 'cloudn') ok = (R.cloudDrawn === -1 && R.mwDrawn > 1000 && (R.errs && R.errs.length === 0));
+    else if (T === 'night0') ok = (R.mwDrawn === -1 && R.skyDrawn > 500 && (R.errs && R.errs.length === 0));   /* 关档: 无板 */
+    else ok = (R.mwDrawn > 3000 && R.skyDrawn > 500 && R.namedMaxBoost <= 0.01 && (R.errs && R.errs.length === 0));   /* 11-24 默认: 微点银河在墙上 */
     R.verdict = ok ? 'PASS' : 'FAIL';
     document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
   } catch (e) {

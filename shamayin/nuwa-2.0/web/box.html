@@ -1273,9 +1273,13 @@ function moonState(ck, h) {     /* 11-1 升格+外审五六轮: 真位置(截断
 
   if (w[1] <= -.087) return null;                      /* 月同日: 地平线下 5°(11-11 Casey) */
 
+  let sunDir = null;
+
+  { const sd = E.sunAt(jdH), w2 = [0, 0, 0]; starWorld(m, sd.ex, sd.ey, sd.ez, w2); sunDir = [w2[0], w2[1], w2[2]]; }   /* 11-24 月相朝向: 月面向太阳的切向(太阳在地平下也照给) */
+
   const strength = (.4 + .6 * Math.min(1, w[1] * 2)) * (.25 + .75 * s.illum);   /* 高度×真照亮比 */
 
-  return { dir: [w[0], w[1], w[2]], strength: strength, elev: Math.asin(Math.min(1, w[1])) / DEG, illum: s.illum };
+  return { dir: [w[0], w[1], w[2]], strength: strength, elev: Math.asin(Math.min(1, w[1])) / DEG, illum: s.illum, sunDir: sunDir };
 
 }
 
@@ -1530,7 +1534,7 @@ const RUSHI_SKY = (() => {
 
   }
 
-  for (const s of arr) { starVisual(s); if (s.named) { s.a = Math.min(1, s.a * 1.25); } }   /* 著名星(中国星官名·10-30 Casey): 提亮一档; 11-23 Casey 真机定: 大小放大退役(失真)——太阳系外之星恢复正常大小(太阳系天体走 RUSHI_PLANETS 不受影响) */
+  for (const s of arr) { starVisual(s); if (s.named) { s.a = Math.min(1, s.a * 2); } }   /* 著名星(中国星官名·10-30 Casey): 提亮; 11-24 Casey: ×2; 11-23 Casey 真机定: 大小放大退役(失真)——太阳系外之星恢复正常大小(太阳系天体走 RUSHI_PLANETS 不受影响) */
 
   return arr;
 
@@ -1592,50 +1596,56 @@ function bgDirProj(C, dx, dy, dz) {   /* 方向投影(无穷远·无视差·不�
 
 }
 
-function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 与盒内光球同参数同语言(三层晕·无亮核), 但无穷远投影+固定像素尺寸(缩放不变) */
-
+function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 三层晕(与盒内光球同语言) + 11-24 日月升格(Casey): 太阳光心略实+低仰角转暖变大·月亮真月盘(真月相+月海+薄晕环·朝向太阳切向·盘挡星) */
+  MOON_OCC = null;
   const bodies = [];
-
   const mS = Math.min(W, H);
-
-  if (sun) bodies.push({ isSun: true, dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r1: mS*.17, r2: mS*.31 });
-
-  if (moon) bodies.push({ isSun: false, dir: moon.dir, k: moon.strength, rgb: MOONRGB, halo: MOONRGB, r1: mS*.105, r2: mS*.19 });
-
-  const cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;   /* 云量(11-1: 直取天况缓变值·阴/雨=1) */
-
+  if (sun) bodies.push({ isSun: true, dir: sun.dir, k: sun.strength, rgb: SUNRGB, halo: SUNHALO, r1: mS*.17, r2: mS*.31, elev: sun.elev });
+  if (moon) bodies.push({ isSun: false, dir: moon.dir, k: moon.strength, rgb: MOONRGB, halo: MOONRGB, r1: mS*.105, r2: mS*.19, illum: moon.illum, sunDir: moon.sunDir });
+  const cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;
   const diff = cloudK;
-
   for (const b of bodies) {
-
     const q = bgDirProj(C, b.dir[0], b.dir[1], b.dir[2]); if (!q) continue;
-
-    const vis = b.k * (b.isSun ? (.15 + .85 * (1 - cloudK)) : (WX.cur.star != null ? WX.cur.star : 1)) * .92;   /* 11-1 定本: 云遮日(雨日近消失)·月随星系数(阴夜月隐·雨雪夜无月) */
-
+    const vis = b.k * (b.isSun ? (.15 + .85 * (1 - cloudK)) : (WX.cur.star != null ? WX.cur.star : 1)) * .92;
     const spread = b.isSun ? (1 + .85 * diff) : 1;
-
     if (vis < .04) continue;
-
     g.save(); g.globalCompositeOperation = 'lighter';
-
-    let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r2 * spread);   /* 11-1: 毛玻璃盘退役(Casey)——玻璃感改由「窗内看窗外」整层承担 */
-
-    gr.addColorStop(0, 'rgba(' + b.rgb + ',' + (.09 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + b.rgb + ',0)');
-
+    let halo = b.halo, rgb = b.rgb, r1 = b.r1;
+    if (b.isSun) {   /* 11-24: 低仰角(日出日落)偏暖偏大——大气消光的样子; 光心略实=「那里有一个东西」 */
+      const lowK = Math.max(0, Math.min(1, 1 - (b.elev != null ? b.elev : 30) / 18));
+      const mix = (a2, c2, t2) => Math.round(a2 + (c2 - a2) * t2);
+      rgb = mix(255, 255, lowK) + ',' + mix(214, 186, lowK) + ',' + mix(140, 116, lowK);
+      halo = rgb; r1 = b.r1 * (1 + .4 * lowK);
+      const gr0 = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], mS * .028);
+      gr0.addColorStop(0, 'rgba(255,246,222,' + (.6 * vis).toFixed(3) + ')'); gr0.addColorStop(.7, 'rgba(255,240,210,' + (.3 * vis).toFixed(3) + ')'); gr0.addColorStop(1, 'rgba(255,240,210,0)');
+      g.fillStyle = gr0; g.fillRect(q[0] - mS * .028, q[1] - mS * .028, mS * .056, mS * .056);
+    }
+    let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r2 * spread);
+    gr.addColorStop(0, 'rgba(' + rgb + ',' + (.09 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
     g.fillStyle = gr; g.fillRect(q[0] - b.r2 * spread, q[1] - b.r2 * spread, b.r2 * spread * 2, b.r2 * spread * 2);
-
-    gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r1 * spread);
-
-    gr.addColorStop(0, 'rgba(' + b.halo + ',' + (.22 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + b.halo + ',0)');
-
-    g.fillStyle = gr; g.fillRect(q[0] - b.r1 * spread, q[1] - b.r1 * spread, b.r1 * spread * 2, b.r1 * spread * 2);
-
+    gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r1 * spread);
+    gr.addColorStop(0, 'rgba(' + halo + ',' + (.22 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + halo + ',0)');
+    g.fillStyle = gr; g.fillRect(q[0] - r1 * spread, q[1] - r1 * spread, r1 * spread * 2, r1 * spread * 2);
     g.restore();
-
+    if (!b.isSun && b.illum != null) {   /* 11-24 真月盘: 盘在晕上(本体)·朝向太阳切向·照亮比驱动圆缺 */
+      const R = mS * .045;
+      const spr = moonDiscSprite(R, b.illum);
+      let ang = 0;
+      if (b.sunDir) {
+        const sd = b.sunDir, dotSM = sd[0] * b.dir[0] + sd[1] * b.dir[1] + sd[2] * b.dir[2];
+        const tx = sd[0] - dotSM * b.dir[0], ty = sd[1] - dotSM * b.dir[1], tz = sd[2] - dotSM * b.dir[2];
+        const Rx = tx * C.rx + ty * C.ry + tz * C.rz, Ux = tx * C.ux + ty * C.uy + tz * C.uz;
+        if (Rx * Rx + Ux * Ux > 1e-9) ang = Math.atan2(-Ux, Rx);
+      }
+      g.save(); g.translate(q[0], q[1]); g.rotate(ang);
+      g.globalAlpha = Math.min(1, vis * 1.15);
+      g.drawImage(spr, -R, -R, R * 2, R * 2);
+      g.restore();
+      MOON_OCC = { dx: b.dir[0], dy: b.dir[1], dz: b.dir[2], cosR: Math.cos(Math.atan(R / C.f * 1.12)) };
+      window.__moonOcc = MOON_OCC;
+    }
   }
-
 }
-
 function bgWeather(g, tMs) {   /* 天候上墙: 屏空间三档景深笔触(世界大于盒·铺满画框); 风漂与盒内同源(和风同一阵) */
 
   const ri = WX.cur.rain, si = WX.cur.snow;
@@ -2100,32 +2110,6 @@ const BG_MILKY = (() => {
      亮度沿银经: 银心(l≈0)最亮·天鹅段(l≈80°)次亮·反心(l≈180°)最淡;
      大暗隙=银道尘暗缝(人马→天鹰段·中心线随银经缓摆)把河劈出黑缝; 确定性种子 */
 
-  const glow = [];
-
-  for (let i = 0; i < 130; i++) {
-
-    const l = i / 130 * Math.PI * 2;
-
-    const bright = .13 + .26 * Math.pow(Math.max(0, Math.cos(l - .26)), 1.1) + .08 * Math.pow(Math.max(0, Math.cos(l - 1.40)), 2);
-
-    for (let rb = -1; rb <= 1; rb++) {
-
-      const b = rb * 2.9 * D + (r() - .5) * 1.4 * D;
-
-      const riftB = (1.2 + 1.1 * Math.sin(l * 2)) * D;   /* 暗隙中心线 */
-
-      const riftK = Math.exp(-Math.pow((b - riftB) / (2.2 * D), 2));   /* 缝内深·缝外明 */
-
-      const inRift = (l < 1.55 && l > -.12) ? (1 - .8 * riftK) : 1;   /* 人马→天鹅段才有隙; 11-23 亲判调: 加深(冬季夜此段在地下——夏季才见) */
-
-      const q = g2e(l, b);
-
-      glow.push({ ex: q[0], ey: q[1], ez: q[2], a: Math.min(.38, bright * (rb === 0 ? .95 : .55) * inRift * (.8 + .4 * r())), th: (7.5 + 2.5 * r()) * D, ph: r() * 6.2832 });   /* 11-23 亲判调: 峰值封顶 .38(最亮区不过曝) */
-
-    }
-
-  }
-
   const dust = [];
 
   for (let i = 0; i < 4200; i++) {   /* 11-23 亲判二调: 2600→4200·收窄 ±8°→±5°——河心星砂加密(河的颗粒感) */
@@ -2147,7 +2131,7 @@ const BG_MILKY = (() => {
   }
 
   /* 10-30 外审四轮: 墨雾段心(veil)删——dust 即全部 */
-return { glow, dust };
+return { dust };
 
 })();
 
@@ -2175,25 +2159,107 @@ const DUST_SPRITE = (() => {   /* 11-1 外审③: 银河尘光斑(色沿尘本�
   return c;
 })();
 
-const MW_GLOW_SPRITE = (() => {   /* 11-23 银河 v2: 光带底光斑——月白偏天青·极软(柔光河的一离) */
-
-  const c = document.createElement('canvas'); c.width = c.height = 96;
-
-  const x = c.getContext('2d'), r2 = 48;
-
-  const gr = x.createRadialGradient(r2, r2, 0, r2, r2, r2);
-
-  gr.addColorStop(0, 'rgba(212,226,238,1)');
-
-  gr.addColorStop(.35, 'rgba(208,222,236,.55)');
-
-  gr.addColorStop(1, 'rgba(206,218,232,0)');   /* 11-23 亲判调: 边缘收陡——去喷枪感(颗粒交给尘粒) */
-
-  x.fillStyle = gr; x.beginPath(); x.arc(r2, r2, r2, 0, 6.2832); x.fill();
-
+let MOON_OCC = null;   /* 11-24: 月盘挡星(星墙/尘流/行星共用·bgCelestial 每帧先置 null) */
+const MOON_SPR_CACHE = { key: '', cv: null };
+function moonDiscSprite(R, k) {   /* 11-24 Casey「日月增强」: 真月盘——真月相(明暗界线椭圆·照亮比驱动)+月海+边缘; lit 朝 +x·画时旋向太阳切向 */
+  const key = Math.round(R) + '|' + Math.round(k * 40);
+  if (MOON_SPR_CACHE.key === key) return MOON_SPR_CACHE.cv;
+  const S = Math.max(64, Math.round(R * 4));   /* 4x 超采样(真机 2.5DPR 仍细腻) */
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), r = S / 2;
+  const LIT = 'rgba(228,234,242,1)';
+  x.fillStyle = 'rgba(214,224,234,.10)'; x.beginPath(); x.arc(r, r, r - 1, 0, 6.2832); x.fill();   /* 新月抱旧月(地照) */
+  x.fillStyle = LIT; x.beginPath(); x.arc(r, r, r - 1, -Math.PI / 2, Math.PI / 2); x.closePath(); x.fill();   /* 亮半盘(朝 +x) */
+  const a = r * Math.abs(1 - 2 * k);   /* 明暗界线椭圆横半轴 */
+  x.beginPath(); x.ellipse(r, r, a, r - 1, 0, 0, 6.2832);
+  if (k > .5) { x.fillStyle = LIT; x.fill(); }
+  else { x.globalCompositeOperation = 'destination-out'; x.fill(); x.globalCompositeOperation = 'source-over'; }
+  x.save(); x.beginPath(); x.arc(r, r, r - 1, 0, 6.2832); x.clip();   /* 月海(真月海大致位置·淡青灰) */
+  const mare = [[-.5, -.42, .30], [-.13, -.5, .19], [-.18, -.08, .17], [.32, .12, .21], [-.52, .10, .24], [.42, -.3, .12]];
+  for (const m of mare) {
+    const mx = r + m[0] * r, my = r + m[1] * r, mr = m[2] * r;
+    const gr = x.createRadialGradient(mx, my, 0, mx, my, mr);
+    gr.addColorStop(0, 'rgba(186,198,212,.22)'); gr.addColorStop(1, 'rgba(186,198,212,0)');
+    x.fillStyle = gr; x.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+  }
+  const gT = x.createRadialGradient(r - .28 * r, r + .5 * r, 0, r - .28 * r, r + .5 * r, .07 * r);   /* 一点亮斑(第谷样) */
+  gT.addColorStop(0, 'rgba(242,246,252,.25)'); gT.addColorStop(1, 'rgba(242,246,252,0)');
+  x.fillStyle = gT; x.fillRect(r - .35 * r, r + .43 * r, .14 * r, .14 * r);
+  x.restore();
+  x.strokeStyle = 'rgba(190,204,218,.28)'; x.lineWidth = Math.max(1, S * .008); x.beginPath(); x.arc(r, r, r - 1, 0, 6.2832); x.stroke();   /* 薄晕环 */
+  MOON_SPR_CACHE.key = key; MOON_SPR_CACHE.cv = c;
   return c;
-
+}
+/* ══ 11-24 银河微点星图板(Casey 裁「用微点做」): 36000 微点沿银道带(多尺度团块噪声+大暗隙) → 离屏板(CSS 的 2/3 分辨率·颗粒 1.5px);
+     相机或时桶(20s)变动才重投影(静置=1 次 drawImage·零成本); 实测裸画 5k 点/帧=16ms 软渲染——不可每帧画 ══ */
+const MW_PTS = (() => {
+  const mk = a2 => () => { a2 |= 0; a2 = a2 + 0x6D2B79F5 | 0; let t = Math.imul(a2 ^ a2 >>> 15, 1 | a2); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const r = mk(0x9E3779B9); const D = Math.PI / 180;
+  const A = [[-.054876, -.873437, -.483835], [.494109, -.444830, .746982], [-.867666, -.198076, .455984]];   /* equ↔gal(同 BG_MILKY) */
+  const ex = [], ey = [], ez = [], ab = [], sz = [];
+  let guard = 0;
+  while (ex.length < 36000 && guard++ < 400000) {
+    const l = r() * Math.PI * 2;
+    const b = (r() + r() + r() - 1.5) / 1.5 * 6 * D;   /* 近高斯 ±6° */
+    const band = .42 + .55 * Math.pow(Math.max(0, Math.cos(l - .26)), 1.2) + .08 * Math.pow(Math.max(0, Math.cos(l - 1.40)), 2);
+    const lb = b / D;
+    const n = .55 + .25 * Math.sin(l * 9.1 + Math.sin(lb * 11) * 1.7) + .2 * Math.sin(l * 23.3 + lb * 37.1);   /* 团块: 多尺度 */
+    if (r() > band * Math.max(.18, n)) continue;
+    if (l < 1.55 && l > -.12) {   /* 大暗隙(人马→天鹅) */
+      const riftB = (1.2 + 1.1 * Math.sin(l * 2)) * D, riftK = Math.exp(-Math.pow((b - riftB) / (2.2 * D), 2));
+      if (r() < .75 * riftK) continue;
+    }
+    const gx = Math.cos(b) * Math.cos(l), gy = Math.cos(b) * Math.sin(l), gz = Math.sin(b);
+    ex.push(A[0][0] * gx + A[1][0] * gy + A[2][0] * gz);
+    ey.push(A[0][1] * gx + A[1][1] * gy + A[2][1] * gz);
+    ez.push(A[0][2] * gx + A[1][2] * gy + A[2][2] * gz);
+    const br = Math.min(1, .16 + .5 * band * Math.max(.18, n)) * (.7 + .6 * r());
+    ab.push(br < .3 ? 0 : br < .5 ? 1 : br < .75 ? 2 : 3);
+    sz.push(r() < .85 ? 1 : 2);
+  }
+  return { ex: Float32Array.from(ex), ey: Float32Array.from(ey), ez: Float32Array.from(ez), ab: Uint8Array.from(ab), sz: Uint8Array.from(sz), n: ex.length, w: new Float32Array(ex.length * 3) };
 })();
+let MW_PLATE = null, MW_KEY = '', MW_TB = -1, MW_FR = 0;
+function mwPlateDraw(g, C, sA, mwK, jd) {   /* 星图板: 命中缓存=1 次 drawImage; 未命中=重投影(拖动帧·几 ms 级) */
+  const k = 1 / 1.5, PW = Math.max(2, Math.round(W * k)), PH = Math.max(2, Math.round(H * k));
+  const tb = Math.floor(jd * 4320);   /* 时桶: 20s(星空自转 1px 级才换) */
+  const key = [C.gx, C.gy, C.gz, C.rx, C.ry, C.rz, C.ux, C.uy, C.uz, C.f, W, H, tb].map(v2 => Math.round(v2 * 500) / 500).join('|');
+  if (MW_PLATE && MW_KEY === key) {
+    g.globalAlpha = Math.min(1, .9 * mwK) * sA; g.drawImage(MW_PLATE, 0, 0, W, H); g.globalAlpha = 1; return;
+  }
+  const t0 = performance.now(); MW_FR++;
+  if (tb !== MW_TB) {   /* 时桶变: 世界坐标重算(星随时间转·一次 36k 变换 ~1ms) */
+    MW_TB = tb;
+    const m = starWorldMat(jd), P = MW_PTS, w = P.w;
+    for (let j = 0; j < P.n; j++) {
+      const cl = m.cL * P.ex[j] + m.sL * P.ez[j];
+      const N = m.cP * P.ey[j] - m.sP * cl, E = m.cL * P.ez[j] - m.sL * P.ex[j], U = m.sP * P.ey[j] + m.cP * cl;
+      const o = j * 3; w[o] = -N; w[o + 1] = U; w[o + 2] = E;
+    }
+  }
+  if (!MW_PLATE || MW_PLATE.width !== PW || MW_PLATE.height !== PH) { MW_PLATE = document.createElement('canvas'); MW_PLATE.width = PW; MW_PLATE.height = PH; }
+  const px = MW_PLATE.getContext('2d');
+  px.setTransform(1, 0, 0, 1, 0, 0); px.clearRect(0, 0, PW, PH);
+  px.globalCompositeOperation = 'lighter'; px.fillStyle = 'rgb(206,218,232)';
+  const P = MW_PTS, w = P.w, cW = PW / 2, cH = PH / 2, kf = C.f * k;
+  let drawn = 0;
+  for (let bk = 0; bk < 4; bk++) {
+    px.globalAlpha = [.16, .26, .40, .58][bk];
+    for (let j = 0; j < P.n; j++) {
+      if (P.ab[j] !== bk) continue;
+      const o = j * 3, wx = w[o], wy = w[o + 1], wz = w[o + 2];
+      if (wy < -.009) continue;
+      const cz = wx * C.gx + wy * C.gy + wz * C.gz; if (cz < .12) continue;
+      const x = cW + (wx * C.rx + wy * C.ry + wz * C.rz) / cz * kf, y = cH - (wx * C.ux + wy * C.uy + wz * C.uz) / cz * kf;
+      if (x < -4 || y < -4 || x > PW + 4 || y > PH + 4) continue;
+      if (wy < ridgeAt(Math.atan2(wz, wx))) continue;   /* 山脊遮挡(同星) */
+      px.fillRect(x, y, P.sz[j], P.sz[j]); drawn++;
+    }
+  }
+  window.__mwStat = { pts: drawn, ms: +(performance.now() - t0).toFixed(1), frames: MW_FR };
+  MW_KEY = key;
+  g.globalAlpha = Math.min(1, .9 * mwK) * sA; g.drawImage(MW_PLATE, 0, 0, W, H); g.globalAlpha = 1;
+}
 
 function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外审六轮); noBoxClip: 毛玻璃离屏层免盒区裁剪(外审七轮P0——离屏相机=面法线, 主相机的盒投影不适用) */   /* 10-30 外审: hY 死参数删 */   /* 星墙(10-30 真实星图): RUSHI_SKY 8920 颗·恒星时旋转(太原·时间在星上); window.__skyFrame++ 每帧;
 
@@ -2220,45 +2286,19 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
 
   window.__skyDrawn = 0;   /* 调试口: 本帧绘制数 */
 
-  /* 银河 v2(11-23 Casey「找不到银河」): 柔光河垫底——尘粒之下; ?mw=0 全关·?mwk= 强度(真机调) */
+  /* 银河微点星图板(11-24 Casey「用微点做」): 静置零成本·拖动帧重投影; ?mw=0 关·?mwk= 强度 */
 
-  const mwOn = qs.get('mw') === '1', mwK = +(qs.get('mwk') || 1);   /* 11-24 Casey 裁: 搁置——默认关·?mw=1 才开(代码留档) */
+  const mwOn = qs.get('mw') !== '0', mwK = +(qs.get('mwk') || 1);
 
-  window.__mwDrawn = 0;
-
-  if (mwOn && BG_MILKY.glow.length) {
-
-    g.save(); g.globalCompositeOperation = 'lighter';
-
-    for (const d of BG_MILKY.glow) {
-
-      starWorld(m, d.ex, d.ey, d.ez, w);
-
-      if (w[1] < -.009) continue;
-
-      const cz = w[0] * C.gx + w[1] * C.gy + w[2] * C.gz; if (cz < .12) continue;
-
-      const p = bgDirProj(C, w[0], w[1], w[2]); if (!p) continue;
-
-      if (w[1] < ridgeAt(Math.atan2(w[2], w[0]))) continue;   /* 山脊遮挡(同星) */
-
-      g.globalAlpha = Math.min(1, d.a * mwK) * sA * (.9 + .1 * Math.sin(tMs * .0002 + d.ph));
-
-      const px = d.th * C.f;   /* 角直径→像素 */
-
-      g.drawImage(MW_GLOW_SPRITE, p[0] - px / 2, p[1] - px / 2, px, px); window.__mwDrawn++;
-
-    }
-
-    g.restore(); g.globalAlpha = 1;
-
-  }
+  if (mwOn) mwPlateDraw(g, C, sA, mwK, jd);
 
   /* 银河: 尘流(光带之上的星砂) */
 
   if (mwOn) for (const d of BG_MILKY.dust) {
 
     starWorld(m, d.ex, d.ey, d.ez, w);
+
+    if (MOON_OCC && w[0] * MOON_OCC.dx + w[1] * MOON_OCC.dy + w[2] * MOON_OCC.dz > MOON_OCC.cosR) continue;   /* 11-24: 尘不穿月 */
 
     if (w[1] < -.009) continue;   /* 地平线下不画 */
 
@@ -2279,6 +2319,8 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   for (const s of RUSHI_SKY) {
 
     starWorld(m, s.ex, s.ey, s.ez, w);
+
+    if (MOON_OCC && w[0] * MOON_OCC.dx + w[1] * MOON_OCC.dy + w[2] * MOON_OCC.dz > MOON_OCC.cosR) continue;   /* 11-24: 星不穿月 */
 
     if (w[1] < -.009) continue;
 
@@ -2301,6 +2343,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   for (const P of RUSHI_PLANETS) {
     const qp = pmap[P.name]; if (!qp) continue;
     starWorld(m, qp.ex, qp.ey, qp.ez, pw);
+    if (MOON_OCC && pw[0] * MOON_OCC.dx + pw[1] * MOON_OCC.dy + pw[2] * MOON_OCC.dz > MOON_OCC.cosR) continue;   /* 11-24: 行星不穿月 */
     if (pw[1] < ridgeAt(Math.atan2(pw[2], pw[0]))   /* 11-1 v2 同上: 行星遮挡约定翻正 */) continue;
     const pp = bgDirProj(C, pw[0], pw[1], pw[2]); if (!pp) continue;
     g.globalAlpha = P.a * sA * (.97 + .03 * Math.sin(tMs * .00025 + P.ph));
