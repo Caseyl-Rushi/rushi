@@ -2309,49 +2309,6 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
   }
   if (clipBox) g.restore();   /* 10-30 外审三轮红: restore 必须在循环外(首版在星循环内——首星后 clip 全失效·穿透照旧) */
 }
-/* ══ 11-23 笔触的云(Casey「造些些云彩」·11-15 定本第二层): 量少 3 朵·世界锚定·随风慢移·同色系亮度差(白蒙版低 α 提亮天色);
-     多云才显(峰 cloudK≈.55)·晴几乎无(×.12)·阴雨雪退场(天色接管)·夜归星月(昼间才有); 须过「空与静」的关 ══ */
-const SKY_CLOUDS = (() => {
-  const mk = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const r = mk(0x5CA7D5);
-  const mkCloud = () => {   /* 一朵=5-8 瓣横向软斑(笔触·宽>高·疏密不匀) */
-    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
-    const x = c.getContext('2d');
-    const n = 5 + Math.floor(r() * 4);
-    for (let i = 0; i < n; i++) {
-      const cx = 46 + r() * 164, cy = 30 + r() * 34, rw = 36 + r() * 56, rh = rw * (.30 + r() * .18);
-      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rw);
-      gr.addColorStop(0, 'rgba(255,255,255,.30)'); gr.addColorStop(.6, 'rgba(255,255,255,.15)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      x.save(); x.translate(cx, cy); x.scale(1, rh / rw); x.translate(-cx, -cy);
-      x.fillStyle = gr; x.beginPath(); x.arc(cx, cy, rw, 0, 6.2832); x.fill(); x.restore();
-    }
-    return c;
-  };
-  const clouds = [];
-  for (let i = 0; i < 3; i++) clouds.push({ az: r() * 6.2832, el: (17 + r() * 16) * DEG, w: (11 + r() * 7) * DEG, drift: (r() < .5 ? -1 : 1) * (.5 + r()), sp: mkCloud(), ph: r() * 6.2832 });
-  return { clouds };
-})();
-function bgSkyClouds(g, C, tMs, amb, night) {   /* night(11-24 Casey「晚上没看到云」): 夜态=画在星墙之后——云是遮星的一缕薄纱(月白极淡); 昼夜同一套云位(连续·不跳) */
-  const dayness = Math.max(0, Math.min(1, (amb - .14) / .30));
-  const nightK = Math.max(0, Math.min(1, (.14 - amb) / .10));
-  if (night ? nightK <= .02 : dayness <= .02) return;
-  const cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;
-  if (WX.cur.rain > .2 || WX.cur.snow > .2) return;   /* 雨雪: 粒子与天色接管 */
-  const gate = cloudK <= .001 ? .12 : Math.max(0, Math.min(1, 1 - Math.abs(cloudK - .55) / .45));   /* 峰在多云·阴归零 */
-  if (gate <= .02) return;
-  const driftK = .35 + .65 * windNow(tMs);
-  window.__cloudDrawn = 0;
-  for (const c of SKY_CLOUDS.clouds) {
-    const az = c.az + tMs * 2.2e-7 * driftK * c.drift;   /* 慢移: 满风一天≈19°——几乎察觉不到在动, 久看知道在走 */
-    const vx = Math.cos(c.el) * Math.cos(az), vy = Math.sin(c.el), vz = Math.cos(c.el) * Math.sin(az);
-    if (vx * C.gx + vy * C.gy + vz * C.gz < .18) continue;
-    const p = bgDirProj(C, vx, vy, vz); if (!p) continue;
-    const pw = c.w * C.f, ph2 = pw * 96 / 256;
-    g.globalAlpha = gate * (night ? nightK * (.075 + .035 * Math.sin(tMs * .00012 + c.ph)) : dayness * (.17 + .09 * Math.sin(tMs * .00012 + c.ph)));   /* 云自己极缓的明暗呼吸 */
-    g.drawImage(c.sp, p[0] - pw / 2, p[1] - ph2 / 2, pw, ph2);
-    g.globalAlpha = 1; window.__cloudDrawn++;
-  }
-}
 function paintBackdrop(g, C, sun, moon, noWeather) {   /* 背景层主入口: 天光→远山→远水→水云→天体(全在盒后; 星墙在墨纱后另画); noWeather=离屏毛玻璃层(雨雪由主画布单层画·外审八轮) */
 
   if (!C) return;
@@ -2367,7 +2324,6 @@ function paintBackdrop(g, C, sun, moon, noWeather) {   /* 背景层主入口: �
   bgSkyPaint(g, hY, sky.zen, sky.hor);
 
   bgCelestial(g, C, sun, moon);   /* 11-8 修(Casey 红圈「山挡不住霞光」): 天体与晕画在山之前——山挡光(日月星同则·星本有脊线判定·日月体与晕今起同受山遮挡); 水面雾气晕透过水的半透明顶部仍在 */
-  bgSkyClouds(g, C, tMs, sky.amb);   /* 11-23 笔触的云: 天体之后·山之前(云可柔柔遮日·山剪影干净) */
   bgMountains(g, C, hY, sky.hor);
   bgSea(g, C, hY, sky.hor, tMs, sun, moon);   /* 11-1 远水 v1(审定·光道含) */
 
@@ -3206,7 +3162,6 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
   /* 10-30 修(Casey 实看「只一颗星」): 星墙移到墨纱之后——氛围纱是空气透视, 不该减星(发光体)的光 */
 
   if (mode !== 'room' && glassK < 0.998) bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);   /* 11-1 外审六轮+七轮: 过渡期星走毛玻璃层渐显 */
-  if (mode !== 'room') bgSkyClouds(ctx, camB, cwT != null ? cwT : performance.now(), bgSkyNow().amb, true);   /* 11-24 夜云: 星墙之后(遮星薄纱)·房内不画(窗的领地)·盒态同星墙不设 mD 门 */
 
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
 
