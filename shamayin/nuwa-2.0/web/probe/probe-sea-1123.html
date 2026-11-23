@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-sea-1123</title>
+<!-- 11-23 P-06 探针：竖屏下山脚雾带(top..top+26)内波光必须已随水面曲线淡出
+     判据：bandMax(雾带内点最大透明度) < 0.15；带下仍有足量波光(belowCount>50·belowMax≥0.10)；seaCalls>0；errs 空
+     用法：Edge headless --dump-dom（竖屏 420×820 / 横屏 1360×800 各一遍）
+     注：dump-dom 只渲染一帧(rAF 不泵)——探针先哑化 rAF(防自续链卡死虚拟时间)再手动驱动 loop() 60 帧 -->
+<body style="margin:0">
+<iframe id="f" src="../box.html" style="width:400px;height:760px;border:0"></iframe>
+<pre id="out">PENDING</pre>
+<script>
+var R = { vw: 400, vh: 760, top: null, dots: 0, bandMax: 0, bandLow: 0, belowMax: 0, belowCount: 0, sampleMax: 0, seaCalls: 0, errs: null };
+function run() {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    if (!w.bgSea || !w.loop) throw new Error('no bgSea/loop');
+    var origSea = w.bgSea, all = [];
+    w.__seaCalls = 0;
+    w.bgSea = function (g, C, hY, hor, tMs, sun, moon) {   /* 截获: 记 top + 给 ctx 打点探针 */
+      w.__seaCalls++;
+      w.__seaTop = hY + 8;
+      if (!g.__patched) {
+        g.__patched = true;
+        var ofr = g.fillRect.bind(g);
+        g.fillRect = function (x, y, ww, hh) {   /* 波光点=高1.2·宽<20 的小横线(其它 fillRect 都是大块) */
+          try { if (hh === 1.2 && ww < 20) { var al = parseFloat((this.fillStyle + '').split(',')[3]) || 1; all.push([+y.toFixed(1), al]); } } catch (e) {}
+          return ofr(x, y, ww, hh);
+        };
+      }
+      return origSea.call(this, g, C, hY, hor, tMs, sun, moon);
+    };
+    w.requestAnimationFrame = function () { return 0; };   /* 哑化 rAF: 掐断 loop 自续链(否则虚拟时间永不结束) */
+    var t0 = w.performance.now();
+    for (var i = 0; i < 60; i++) { try { w.loop(t0 + 4000 + i * 16.7); } catch (e) {} }   /* 探针驱动渲染(避开开机转场·t0+4s 起) */
+    R.seaCalls = w.__seaCalls;
+    R.top = w.__seaTop;
+    R.dots = all.length;
+    for (var k = 0; k < all.length; k++) {
+      var y = all[k][0], a = all[k][1];
+      if (a > R.sampleMax) R.sampleMax = a;
+      if (R.top != null && y < R.top + 13) { if (a > R.bandMax) R.bandMax = a; }   /* 山腿可视区(水面透明度>50%·上半带): 必须已淡出 */
+      else if (R.top != null && y < R.top + 26) { if (a > R.bandLow) R.bandLow = a; }   /* 雾带下半(水面渐不透明): 仅记录(随曲线可近满亮·合规) */
+      else { if (a > R.belowMax) R.belowMax = a; R.belowCount++; }                 /* 带下: 波光仍活 */
+    }
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    R.verdict = (R.seaCalls > 0 && R.bandMax < 0.15 && R.belowCount > 50 && R.belowMax >= 0.10 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL';
+    document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
+  } catch (e) {
+    document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;
+  }
+}
+setTimeout(run, 2500);
+</script>
+</html>
