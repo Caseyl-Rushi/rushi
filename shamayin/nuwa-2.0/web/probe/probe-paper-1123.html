@@ -9,7 +9,7 @@
 <canvas id="z" width="800" height="500" style="position:fixed;left:0;top:40px"></canvas>
 <script>
 var TEX = new URLSearchParams(location.search).get('tex') || '1';
-document.getElementById('f').src = '../box.html' + (TEX === '0' ? '?tex=0' : '');
+document.getElementById('f').src = '../box.html' + (TEX === '1' ? '?tex=1' : '');   /* 11-24: 贴图默认关·?tex=1 对照 */
 var R = { tex: TEX, mode: null, std: -1, mean: -1, pat: null, errs: null };
 function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
 function judge2(w) {
@@ -29,7 +29,7 @@ function judge2(w) {
     var z = document.getElementById('z'), zx = z.getContext('2d');
     zx.imageSmoothingEnabled = false;
     zx.drawImage(cv, Math.round(R2.x * d), Math.round(R2.y * d), Math.round(R2.w * .5 * d), Math.round(R2.h * .33 * d), 0, 0, 800, 500);
-    R.verdict = (TEX === '0') ? ((R.pat === false ? 'PASS' : 'CHECK') + '(std=' + R.std + ')') : ((R.pat === true && R.std > 2.2 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL');
+    R.verdict = (TEX === '1') ? ((R.pat === true && R.std > 2.2 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL') : ((R.pat === false && R.mode === 'room' && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL');   /* 11-24: 默认档=贴图关·对照档=tex=1 */
   } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; }
   dump();
 }

@@ -2222,7 +2222,7 @@ function bgStarsDraw(g, C, sA, tMs, ck, noBoxClip) {   /* ck: 单帧采样(外�
 
   /* 银河 v2(11-23 Casey「找不到银河」): 柔光河垫底——尘粒之下; ?mw=0 全关·?mwk= 强度(真机调) */
 
-  const mwOn = qs.get('mw') !== '0', mwK = +(qs.get('mwk') || 1);
+  const mwOn = qs.get('mw') === '1', mwK = +(qs.get('mwk') || 1);   /* 11-24 Casey 裁: 搁置——默认关·?mw=1 才开(代码留档) */
 
   window.__mwDrawn = 0;
 
@@ -2331,9 +2331,10 @@ const SKY_CLOUDS = (() => {
   for (let i = 0; i < 3; i++) clouds.push({ az: r() * 6.2832, el: (17 + r() * 16) * DEG, w: (11 + r() * 7) * DEG, drift: (r() < .5 ? -1 : 1) * (.5 + r()), sp: mkCloud(), ph: r() * 6.2832 });
   return { clouds };
 })();
-function bgSkyClouds(g, C, tMs, amb) {
+function bgSkyClouds(g, C, tMs, amb, night) {   /* night(11-24 Casey「晚上没看到云」): 夜态=画在星墙之后——云是遮星的一缕薄纱(月白极淡); 昼夜同一套云位(连续·不跳) */
   const dayness = Math.max(0, Math.min(1, (amb - .14) / .30));
-  if (dayness <= .02) return;   /* 夜里云归星与月 */
+  const nightK = Math.max(0, Math.min(1, (.14 - amb) / .10));
+  if (night ? nightK <= .02 : dayness <= .02) return;
   const cloudK = WX.cur.cloud != null ? WX.cur.cloud : 0;
   if (WX.cur.rain > .2 || WX.cur.snow > .2) return;   /* 雨雪: 粒子与天色接管 */
   const gate = cloudK <= .001 ? .12 : Math.max(0, Math.min(1, 1 - Math.abs(cloudK - .55) / .45));   /* 峰在多云·阴归零 */
@@ -2346,7 +2347,7 @@ function bgSkyClouds(g, C, tMs, amb) {
     if (vx * C.gx + vy * C.gy + vz * C.gz < .18) continue;
     const p = bgDirProj(C, vx, vy, vz); if (!p) continue;
     const pw = c.w * C.f, ph2 = pw * 96 / 256;
-    g.globalAlpha = gate * dayness * (.17 + .09 * Math.sin(tMs * .00012 + c.ph));   /* 云自己极缓的明暗呼吸 */
+    g.globalAlpha = gate * (night ? nightK * (.075 + .035 * Math.sin(tMs * .00012 + c.ph)) : dayness * (.17 + .09 * Math.sin(tMs * .00012 + c.ph)));   /* 云自己极缓的明暗呼吸 */
     g.drawImage(c.sp, p[0] - pw / 2, p[1] - ph2 / 2, pw, ph2);
     g.globalAlpha = 1; window.__cloudDrawn++;
   }
@@ -2645,7 +2646,7 @@ window.__grainC = grainC; window.__cloudC = cloudC;   /* 11-23 D-01: 探针诊�
      贴图画在面纸底(内容之下·纸空间锚定——纹随纸走天然成立); ?tex=0 回退程序肌理; 加载失败静默回退(独立运行红线) ══ */
 let RUSHI_PAPER_PAT = null;
 (function () {
-  if (qs.get('tex') === '0') return;
+  if (qs.get('tex') !== '1') return;   /* 11-24 Casey 真机「像一张背景图」: 默认关·?tex=1 对照(待新案裁决) */
   const im = new Image();
   im.onload = function () { try { RUSHI_PAPER_PAT = ctx.createPattern(im, 'repeat'); } catch (e) {} };
   im.src = 'assets/paper-rushi.png';
@@ -3205,6 +3206,7 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
   /* 10-30 修(Casey 实看「只一颗星」): 星墙移到墨纱之后——氛围纱是空气透视, 不该减星(发光体)的光 */
 
   if (mode !== 'room' && glassK < 0.998) bgStarsDraw(ctx, camB, tdStarA(), cwT != null ? cwT : performance.now(), ck);   /* 11-1 外审六轮+七轮: 过渡期星走毛玻璃层渐显 */
+  if (mode !== 'room') bgSkyClouds(ctx, camB, cwT != null ? cwT : performance.now(), bgSkyNow().amb, true);   /* 11-24 夜云: 星墙之后(遮星薄纱)·房内不画(窗的领地)·盒态同星墙不设 mD 门 */
 
   /* 星: 夜幕之上(乘法与夜纱都不压星) */
 
