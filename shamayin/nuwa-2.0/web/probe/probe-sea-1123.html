@@ -10,7 +10,7 @@
 <iframe id="f" src="../box.html" style="width:400px;height:760px;border:0"></iframe>
 <pre id="out">PENDING</pre>
 <script>
-var R = { vw: 400, vh: 760, top: null, dots: 0, bandMax: 0, bandLow: 0, belowMax: 0, belowCount: 0, sampleMax: 0, seaCalls: 0, errs: null };
+var R = { vw: 400, vh: 760, top: null, dots: 0, bandA: 0, bandMax: 0, bandLow: 0, belowMax: 0, belowCount: 0, sampleMax: 0, seaCalls: 0, errs: null };
 function run() {
   try {
     var w = document.getElementById('f').contentWindow;
@@ -39,12 +39,13 @@ function run() {
     for (var k = 0; k < all.length; k++) {
       var y = all[k][0], a = all[k][1];
       if (a > R.sampleMax) R.sampleMax = a;
-      if (R.top != null && y < R.top + 13) { if (a > R.bandMax) R.bandMax = a; }   /* 山腿可视区(水面透明度>50%·上半带): 必须已淡出 */
-      else if (R.top != null && y < R.top + 26) { if (a > R.bandLow) R.bandLow = a; }   /* 雾带下半(水面渐不透明): 仅记录(随曲线可近满亮·合规) */
-      else { if (a > R.belowMax) R.belowMax = a; R.belowCount++; }                 /* 带下: 波光仍活 */
+      if (R.top != null && y < R.top + 26) { R.bandA++; }                                        /* 雾带(山腿可见区): 必须零点 */
+      else if (R.top != null && y < R.top + 39) { if (a > R.bandMax) R.bandMax = a; }           /* 淡入上半(26..39·因子<0.5): 必须≤.15 */
+      else if (R.top != null && y < R.top + 52) { if (a > R.bandLow) R.bandLow = a; }           /* 淡入下半(39..52·近满亮合规): 仅记录 */
+      else { if (a > R.belowMax) R.belowMax = a; R.belowCount++; }                              /* 带下: 波光满亮 */
     }
     R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
-    R.verdict = (R.seaCalls > 0 && R.bandMax < 0.15 && R.belowCount > 50 && R.belowMax >= 0.10 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL';
+    R.verdict = (R.seaCalls > 0 && R.bandA === 0 && R.bandMax < 0.15 && R.belowCount > 50 && R.belowMax >= 0.10 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL';
     document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
   } catch (e) {
     document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;

@@ -2006,7 +2006,7 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-2 Casey 定�
     const fr = Math.min(1, frR);   /* 亮度用: -24° 以深不再加亮(11-2 调过的前峰不变) */
     const twk = .5 + .5 * Math.sin(tMs * d.om + d.ph);   /* 粼光闪烁(2-6s) */
     const a = (0.10 + 0.30 * fr) * (0.30 + 0.70 * twk) * amp;   /* 11-2 真机调②: 波光要亮得出(前峰≈.40·远处.10)——泛泛点缀中偶有亮闪 */
-    const aF = p[1] < top + 26 ? a * Math.max(0, (p[1] - top) / 26) : a;   /* 11-23 修(P-06 Casey 竖屏「波光爬上山」): 山脚雾带(top..top+26·水面渐变的透明段)里山腿可见——波光随水面同一条曲线从雾里淡出(近岸光隐·无硬边·横竖屏同律) */
+    const aF = p[1] < top + 52 ? a * Math.max(0, (p[1] - top - 26) / 26) : a;   /* 11-23 修(P-06 二轮·Casey「问题还在」): 雾带(top..top+26·山腿可见区)内完全不画——雾里本就看不见近岸波光; top+26→52 从零淡入(无硬边)——山脚与第一粒波光之间永远隔一整段净水; 基场与扇点同律·横竖屏同律 */
     if (aF < .008) continue;
     const sw = 2.5 + 6 * frR;   /* 小横线: 近处宽(唾手可得·随深距继续长大)远处窄 */
     g.fillStyle = 'rgba(226,236,238,' + aF.toFixed(3) + ')';
@@ -2026,7 +2026,7 @@ function bgSea(g, C, hY, hor, tMs, sun, moon) {   /* ④ 远水(11-2 Casey 定�
       const soft = 1 - d.k * d.k;   /* 角距渐减(无硬边) */
       const twk = .5 + .5 * Math.sin(tMs * d.om + d.ph);
       const a = (0.10 + 0.26 * d.u) * soft * (0.30 + 0.70 * twk) * amp * fanK;
-      const aF = p[1] < top + 26 ? a * Math.max(0, (p[1] - top) / 26) : a;   /* 11-23(P-06): 扇点同律——雾带内随水面曲线淡出 */
+      const aF = p[1] < top + 52 ? a * Math.max(0, (p[1] - top - 26) / 26) : a;   /* 11-23(P-06 二轮): 扇点同律——雾带内不画·26→52 淡入 */
       if (aF < .008) continue;
       const sw = 2.5 + 5.5 * d.u;
       g.fillStyle = 'rgba(' + rgb + ',' + aF.toFixed(3) + ')';
