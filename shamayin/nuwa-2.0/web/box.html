@@ -841,7 +841,7 @@ function resize() {
 
   if (mode === 'room') fitPageCanvas();   /* 11-13 ②版式: 窗口变→边距/纸幅重算(竖转横即换页) */
 
-  if (mode === 'unfold' || mode === 'fold') { const rr2 = faceSnapCalc(unfoldFace); if (rr2) unfoldSnap = rr2; }   /* 11-16 P2: 转场中改窗→快照重算(边角情况·3 秒窗口内 resize) */
+  if (mode === 'unfold' || mode === 'fold') { const rr2 = faceSnapCalc(unfoldFace, mode === 'fold' ? viewFToM(0) : undefined); if (rr2) unfoldSnap = rr2; }   /* 11-24: fold 刷新也按盆景相机(与 beginRetract 同口径) */   /* 11-16 P2: 转场中改窗→快照重算(边角情况·3 秒窗口内 resize) */
 
   if (mode === 'cube') { mD = viewFToM(0); }   /* 10-28 盆景①: 盆景距随窗口重算 */
 
@@ -2192,13 +2192,13 @@ function moonDiscSprite(R, k) {   /* 11-24 Casey「日月增强」: 真月盘—
 }
 /* ══ 11-24 银河微点星图板(Casey 裁「用微点做」): 36000 微点沿银道带(多尺度团块噪声+大暗隙) → 离屏板(CSS 的 2/3 分辨率·颗粒 1.5px);
      相机或时桶(20s)变动才重投影(静置=1 次 drawImage·零成本); 实测裸画 5k 点/帧=16ms 软渲染——不可每帧画 ══ */
-const MW_PTS = (() => {
+const MW_PTS = (() => {   /* 11-24 密度降档: 24000 微点 */
   const mk = a2 => () => { a2 |= 0; a2 = a2 + 0x6D2B79F5 | 0; let t = Math.imul(a2 ^ a2 >>> 15, 1 | a2); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const r = mk(0x9E3779B9); const D = Math.PI / 180;
   const A = [[-.054876, -.873437, -.483835], [.494109, -.444830, .746982], [-.867666, -.198076, .455984]];   /* equ↔gal(同 BG_MILKY) */
   const ex = [], ey = [], ez = [], ab = [], sz = [];
   let guard = 0;
-  while (ex.length < 36000 && guard++ < 400000) {
+  while (ex.length < 24000 && guard++ < 400000) {   /* 11-24 Casey: 密度降一档(36k->24k) */
     const l = r() * Math.PI * 2;
     const b = (r() + r() + r() - 1.5) / 1.5 * 6 * D;   /* 近高斯 ±6° */
     const band = .42 + .55 * Math.pow(Math.max(0, Math.cos(l - .26)), 1.2) + .08 * Math.pow(Math.max(0, Math.cos(l - 1.40)), 2);
@@ -3241,7 +3241,7 @@ if (mode === 'unfold' || mode === 'fold') {
       aFx = ph1; gB = Math.min(ph2, 1 - ph4);   /* ①纸淡入(正常亮度)·②升亮·④回落 */
       const sh = EASE_RETRACT(ph3);   /* ③收缩走纸风(起手快收尾缓) */
       sC = sEnd + (s0 - sEnd) * sh; b = sC / 2 + sC * (1 - sh);   /* 满屏→盒大小·臂随缩收回 */
-      window.__foldT = +tF.toFixed(3); window.__foldG = +gB.toFixed(3);   /* 探针仪表(航天标准) */
+      window.__foldT = +tF.toFixed(3); window.__foldG = +gB.toFixed(3); window.__snapS = Math.round(unfoldSnap.side);   /* 探针仪表(航天标准·__snapS=收缩目标边长) */
     }
     const a = sC / 2;
     if (aFx > .003) {
@@ -3610,13 +3610,13 @@ function beginCatch() {                /* 浮出中途: 按下即抓住 → 快�
 
 }
 
-function faceSnapCalc(bi) {   /* 11-16 P2: 面四角屏幕投影包络(收放 snap 专用·不依赖绘制路径——房态/展开态 lastHi 为空也能算) */
+function faceSnapCalc(bi, mD2) {   /* mD2=指定相机距离(缺省=当前 mD·11-24 收回目标按盆景相机算); 11-16 P2: 面四角屏幕投影包络(收放 snap 专用·不依赖绘制路径——房态/展开态 lastHi 为空也能算) */
   const B = FACES[bi];
   const g0 = dirFrom(cyaw, cpitch), gL = Math.hypot(g0[0], g0[1], g0[2]) || 1;
   const gx = g0[0]/gL, gy = g0[1]/gL, gz = g0[2]/gL;
   const rL0 = Math.hypot(gz, gx) || 1, rx = gz/rL0, rz = -gx/rL0;   /* R = normalize(cross(up, G))·ry=0 */
   const ux = gy*rz, uy = gz*rx - gx*rz, uz = -gy*rx;               /* U = cross(G, R) */
-  const cam2 = [gx*mD, gy*mD, gz*mD], f2 = (W / 2) / Math.tan(FHC / 2);
+  const mDq = mD2 != null ? mD2 : mD, cam2 = [gx*mDq, gy*mDq, gz*mDq], f2 = (W / 2) / Math.tan(FHC / 2);
   const xs2 = [], ys2 = [];
   for (const [o1, o2] of [[-1,-1],[1,-1],[1,1],[-1,1]]) {
     const vx = B.n[0]+B.r[0]*o1+B.u[0]*o2 - cam2[0], vy = B.n[1]+B.r[1]*o1+B.u[1]*o2 - cam2[1], vz = B.n[2]+B.r[2]*o1+B.u[2]*o2 - cam2[2];
@@ -3634,7 +3634,7 @@ function beginRetract() {
 
   /* 11-11 收放分段定本: 收回四段(字隐→纸亮起→收缩→成盒回归)·亮度故事交给纸色·灯层不参与 */
   unfoldT0 = performance.now(); mode = 'fold'; foldT = 0;
-  unfoldSnap = faceSnapCalc(viewFace) || { cx: W / 2, cy: H / 2, side: Math.min(W, H) * .38 };   /* 11-16 P2: 每次收回重取快照(旧快照跨改窗会跳·无快照兜底仍留) */
+  unfoldSnap = faceSnapCalc(viewFace, viewFToM(0)) || { cx: W / 2, cy: H / 2, side: Math.min(W, H) * .38 };   /* 11-24 修(Casey 报「缩到固定大小再跳到盆景盒大小」): 收回目标=盆景相机下面四角包络(viewFToM(0))——纸缩到哪·盒子就在哪出现(无缝); 11-16 P2 旧病: 按当前相机(房内站距·面满屏)取快照→目标≈屏大→末帧跳变 */
 
   const rax = axisOf(viewFace);   /* 10-28 外审九轮: 用 axisOf 派生——顶/底将来放开进面时自动正确(el=±EL_POLE), 一行除雷 */
 
