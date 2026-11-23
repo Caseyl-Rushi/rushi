@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-sky-1123</title>
+<!-- 11-23 三合探针: 银河(?time=23:30 夜) / 云(?time=13:00 多云昼) / 命名星大小(数据断言)
+     用法 ?t=night|night0|day ; dump-dom 出数, --screenshot 出图亲判 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#dff;background:#0008;z-index:9">PENDING</pre>
+<script>
+if (new URLSearchParams(location.search).get('v') === '1') { document.getElementById('f').style.left = '0px'; document.getElementById('out').style.top = '764px'; }   /* ?v=1: 可视档(截屏亲判用) */
+var T = new URLSearchParams(location.search).get('t') || 'night';
+var SRC = T === 'day' ? '../box.html?wx=partly&time=13:00' : (T === 'night0' ? '../box.html?wx=clear&time=23:30&mw=0' : '../box.html?wx=clear&time=23:30');
+document.getElementById('f').src = SRC;
+var R = { t: T, mwDrawn: -1, cloudDrawn: -1, namedMaxBoost: 0, skyDrawn: -1, errs: null };
+function run() {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    if (!w.loop) throw new Error('no loop');
+    w.requestAnimationFrame = function () { return 0; };
+    var t0 = w.performance.now();
+    for (var i = 0; i < 90; i++) { try { w.loop(t0 + 4000 + i * 33); } catch (e) {} }
+    R.mwDrawn = w.__mwDrawn != null ? w.__mwDrawn : -1;
+    R.cloudDrawn = w.__cloudDrawn != null ? w.__cloudDrawn : -1;
+    R.skyDrawn = w.__skyDrawn != null ? w.__skyDrawn : -1;
+    /* 命名星大小: 断言 named 不再有 +0.4 (s ≤ 公式值+0.01) */
+    var worst = 0;
+    if (w.RUSHI_SKY) for (var k2 = 0; k2 < w.RUSHI_SKY.length; k2++) {
+      var s2 = w.RUSHI_SKY[k2];
+      if (s2.named) { var f2 = Math.max(2.5, Math.min(6.8, 5.4 - s2.mag * .52)); var d3 = s2.s - f2; if (d3 > worst) worst = d3; }
+    }
+    R.namedMaxBoost = +worst.toFixed(3);
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    var ok;
+    if (T === 'day') ok = (R.cloudDrawn >= 1 && (R.errs && R.errs.length === 0));
+    else if (T === 'night0') ok = (R.mwDrawn === 0 && R.skyDrawn > 100 && (R.errs && R.errs.length === 0));
+    else ok = (R.mwDrawn > 50 && R.skyDrawn > 500 && R.namedMaxBoost <= 0.01 && (R.errs && R.errs.length === 0));   /* 11-23 23:30 冬季夜: 银河大半在地平线下→91 粒合理(阈值 >50) */
+    R.verdict = ok ? 'PASS' : 'FAIL';
+    document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
+  } catch (e) {
+    document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;
+  }
+}
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(run, 2500);
+</script>
+</html>

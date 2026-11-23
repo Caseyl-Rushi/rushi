@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-paper-1123</title>
+<!-- 11-23 D-02 探针: 进萤火巷(fireHold→异步节拍驱动 unfold)后页区像素方差——贴图档 std 显著高于 ?tex=0 纯色档; 附放大出图亲判 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<canvas id="z" width="800" height="500" style="position:fixed;left:0;top:40px"></canvas>
+<script>
+var TEX = new URLSearchParams(location.search).get('tex') || '1';
+document.getElementById('f').src = '../box.html' + (TEX === '0' ? '?tex=0' : '');
+var R = { tex: TEX, mode: null, std: -1, mean: -1, pat: null, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+function judge2(w) {
+  try {
+    R.mode = w.mode;
+    R.pat = !!w.__paperPat();
+    if (w.mode !== 'room') { R.verdict = 'FAIL(not room)'; dump(); return; }
+    var cv = w.document.querySelector('canvas');
+    var cx = cv.getContext('2d'), d = w.DPR || 1;
+    var R2 = w.pageRect ? w.pageRect() : { x: 40, y: 120, w: 320, h: 400 };
+    var im = cx.getImageData(Math.round((R2.x + R2.w * .1) * d), Math.round((R2.y + R2.h * .35) * d), Math.round(R2.w * .8 * d), Math.round(R2.h * .3 * d));
+    var s = 0, s2 = 0, n = 0;
+    for (var p2 = 0; p2 < im.data.length; p2 += 4) { var l2 = .299 * im.data[p2] + .587 * im.data[p2+1] + .114 * im.data[p2+2]; s += l2; s2 += l2 * l2; n++; }
+    var m2 = s / n;
+    R.mean = +m2.toFixed(1); R.std = +Math.sqrt(Math.max(0, s2 / n - m2 * m2)).toFixed(2);
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    var z = document.getElementById('z'), zx = z.getContext('2d');
+    zx.imageSmoothingEnabled = false;
+    zx.drawImage(cv, Math.round(R2.x * d), Math.round(R2.y * d), Math.round(R2.w * .5 * d), Math.round(R2.h * .33 * d), 0, 0, 800, 500);
+    R.verdict = (TEX === '0') ? ((R.pat === false ? 'PASS' : 'CHECK') + '(std=' + R.std + ')') : ((R.pat === true && R.std > 2.2 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL');
+  } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; }
+  dump();
+}
+function run() {
+  var w;
+  try { w = document.getElementById('f').contentWindow; } catch (e) { document.getElementById('out').textContent = 'PROBE_FAIL no iframe'; return; }
+  if (!w || !w.loop || !w.fireHold) { document.getElementById('out').textContent = 'PROBE_FAIL no loop/fireHold'; return; }
+  w.requestAnimationFrame = function () { return 0; };
+  var t0 = w.performance.now(), step = 0;
+  function tick() {
+    step++;
+    try { w.loop(t0 + 4000 + step * 25); } catch (e) {}
+    if (step === 24) { try { w.armHold(); w.fireHold(); } catch (e) {} }   /* 盒稳后: 先武装(设 settleTgt 对正目标)再击发——fireHold 不自设对正目标(11-5 链设计) */
+    if (step % 20 === 0) document.getElementById('out').textContent = 'TICK ' + step + ' mode=' + w.mode;
+    if (step < 180) { setTimeout(tick, 25); return; }   /* 异步节拍——弹簧/对正需要时间流逝 */
+    judge2(w);
+  }
+  setTimeout(tick, 16);
+}
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(run, 2500);
+</script>
+</html>

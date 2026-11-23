@@ -126,6 +126,8 @@
     paperMeta.h = L.pageH;
     const pw = paper.width, ph = paper.height, wc = L.wc, x0 = L.x0;
     g.fillStyle = P.hex('paper'); g.fillRect(0, 0, pw, ph);
+    const pat = window.__paperPat && window.__paperPat();   /* 11-23 乙案(D-02): 如是专有宣纸底——纸空间锚定(纹随纸走天然成立); ?tex=0 回退纯色 */
+    if (pat) { g.save(); g.globalAlpha = .9; g.fillStyle = pat; g.fillRect(0, 0, pw, ph); g.restore(); }
     g.textBaseline = 'middle';
     if (L.view === 'gate') {
       /* 巷口: 巷名 + 木牌四块(版心等距) + 今日在聊 */
