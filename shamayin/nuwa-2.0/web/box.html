@@ -802,15 +802,20 @@ function fireHold() {
   else { settleTgt = null; lightsTgt = 0; }
 }
 
-function hitOnBox(x, y) {   /* 11-11 Casey 定本①: 两段式只认盒子——按下点在六面体投影内(任一面·含顶底·Path2D 精确判定·无角度筛——只问在不在盒子上) */
-  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);   /* path=CSS 坐标·同变换下精确命中 */
-  let hit = false;
-  for (let k = 0; k < 6 && !hit; k++) {
+function hitOnBox(x, y) {   /* 11-11 Casey 定本①: 两段式只认盒子——按下点在六面体投影内(任一面·含顶底·无角度筛——只问在不在盒子上)
+   11-23 修(P-02 Casey 真机·竖屏「临近盒子也开」): isPointInPath 的坐标语义在 DPR≠1 真机上不可靠——改纯 JS 点在多边形判定(面投影 poly/scr·CSS 坐标·与 DPR 无关) */
+  for (let k = 0; k < 6; k++) {
     const lh = lastHi[k];
-    if (lh && lh.path && ctx.isPointInPath(lh.path, x, y)) hit = true;
+    const P = (lh && lh.scr && lh.scr.length >= 3) ? lh.scr : null;   /* scr=p2s 投影后的屏幕点([x,y]·CSS 坐标·含近裁剪); poly 是相机空间 3D 点({c:..})——不能用 */
+    if (!P) continue;
+    let inside = false;   /* 射线法奇偶内含(任意简单多边形·凸凹皆可) */
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    if (inside) return true;
   }
-  ctx.restore();
-  return hit;
+  return false;
 }
 function tapDone(x, y) {                              /* 11-11 Casey 定本②: 触发手势唯一=两段阈值——轻点不触发展开(摁住盒子才是门); tap 只留去抖记账 */
 
@@ -958,7 +963,7 @@ const LAMP = qs.has('lamp') ? (+qs.get('lamp') || .11) : .11;
 
 const LAMP_RGB = '255,236,196';
 
-const BREATH = [[.0007,0],[.00113,2.1],[.00088,4.2],[.00131,1.2],[.00079,5.1],[.00101,3.3]];
+const BREATH = [.001, 0];   /* 11-23 Casey 真机定本修订(P-03「呼吸不同步·短时独亮」): 六灯同步呼吸——一具身体一次呼吸(周期≈6.3s); 旧「各频各相各自眨」(9-30)退役: 相位漂移会周期性聚成独亮 */
 
 
 
@@ -3184,7 +3189,7 @@ if (lightsK > .004) {
 
       r2 = Math.max(r2, 40);
 
-      const br = BREATH[idx % BREATH.length];
+      const br = BREATH;   /* 11-23(P-03): 六灯同一节律——同步呼吸 */
 
       const bh = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2)
 
@@ -3217,8 +3222,7 @@ if (lightsK > .004) {
   if (PAGE_ON() && LAMP > 0 && !CRY_BOX()) {
     const fadeG = (mode === 'fold') ? Math.max(0, 1 - foldT / .2) : (viewFace != null ? contentAOf(viewFace) : 0);
     if (fadeG > .003) {
-      const idxG = ((viewFace != null ? viewFace : 0) % BREATH.length + BREATH.length) % BREATH.length;
-      const brG = BREATH[idxG];
+      const brG = BREATH;   /* 11-23(P-03): 呼吸面与六灯同一节律(一体一息) */
       const bhG = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2) : Math.sin((cwT != null ? cwT : performance.now()) * brG[0] + brG[1]);
       const aG = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * (.70 + .30 * bhG) * lampDim * (moonNow ? 1.06 : 1) * fadeG;
       if (aG > .002) {
@@ -3701,7 +3705,7 @@ function onDown(x, y) {
 
     clearTimeout(holdTimer);
 
-    holdTimer = setTimeout(() => { if (dragging && !moved) beginRetract(); }, 300);
+    holdTimer = setTimeout(() => { if (dragging && Math.hypot(lastX - downX, lastY - downY) < 40) beginRetract(); }, 300);   /* 11-23 修(P-05 Casey 折叠屏真机「很难收缩」): 判据改为「到点(300ms)时位移<40px」——微抖不杀长按; 真拖动越 40px 即 clearTimeout(见 onMove); 历史注: 10-17 由 9px 曼哈顿改 24px 欧氏 */
 
     cv.classList.add('grabbing');
 
@@ -3751,7 +3755,9 @@ function onMove(x, y) {
 
   if (mode === 'room') {
 
-    if (Math.hypot(x - downX, y - downY) > 24) { moved = true; clearTimeout(holdTimer); }   /* 10-17 修: 9px(曼哈顿)太严——真手/触屏/指点杆按住时微抖即取消计时器→退不出去; 改为 24px 欧氏容差, 真拖动(通常>90px/300ms)仍能打断 */
+    const dispR = Math.hypot(x - downX, y - downY);
+    if (dispR > 12) moved = true;                    /* 11-23(P-04): 滚动起判 12px——与巷内 tap 判定同 slop(12..40px 之间: 只滚不点·收回仍待判) */
+    if (dispR > 40) clearTimeout(holdTimer);         /* 11-23(P-05): 真拖动(>40px)才取消收回计时——24px 一票否决对折叠屏微抖太紧 */
 
     if (moved) roomScroll -= (y - lastY) * 1024 / Math.max(1, pageRect().w);   /* 11-13 长页: 拖动=滚动(摁住不动=收回·两判并存) */
 

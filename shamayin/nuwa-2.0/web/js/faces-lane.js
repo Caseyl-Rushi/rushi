@@ -354,6 +354,7 @@
     return null;
   }
 
+  let tapPend = null;   /* 11-23(P-04): 待成 tap 的按下(落下不动作——tap=抬起仍在落点附近且时长适中) */
   const bus = { emit() {}, on() {} };
   const face = {
     id: id, name: name,
@@ -372,8 +373,22 @@
     input(evt) {
       if (!evt) return;
       if (needsPaint && lastEnv) paint(lastEnv);   /* 11-13: 命中前保证布局与画面同源(换版/换屏后立即重排) */
-      if (evt.type === 'retract') { closeLane(); return; }
-      if (evt.type !== 'down' || evt.u == null) return;
+      if (evt.type === 'retract') { closeLane(); tapPend = null; return; }
+      /* 11-23 修(P-04 Casey 真机「碰一下即进层·过于敏感」): 落下不动作;
+         tap=「抬起时仍在落点 12px 内·时长 40..450ms」——轻擦(太快/滑走)不进层, 长按交宿主收回(300ms retract 会清 tapPend) */
+      if (evt.type === 'down') {
+        if (evt.u == null) return;
+        tapPend = { x: evt.x, y: evt.y, t: evt.t };
+        return;
+      }
+      if (evt.type === 'move') {
+        if (tapPend && Math.hypot(evt.x - tapPend.x, evt.y - tapPend.y) > 12) tapPend = null;
+        return;
+      }
+      if (evt.type !== 'up' || evt.u == null) return;
+      const p = tapPend; tapPend = null;
+      if (!p) return;
+      if (evt.t - p.t < 40 || evt.t - p.t > 450 || Math.hypot(evt.x - p.x, evt.y - p.y) > 12) return;
       const u = evt.u, v = evt.v;
       if (view === 'gate') {
         const k = hitGate(u, v);
