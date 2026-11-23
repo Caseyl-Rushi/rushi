@@ -2443,13 +2443,13 @@ const grainC = document.createElement('canvas'); grainC.width = grainC.height = 
 
     const v = (frand()*255) | 0;
 
-    id.data[j] = id.data[j+1] = id.data[j+2] = v; id.data[j+3] = Math.round(3 + 5 * GRAIN_Q);   /* 11-13: 尘点 3→3+5Q(默认≈5.5)——纸的颗粒显出来 */
+    id.data[j] = id.data[j+1] = id.data[j+2] = v; id.data[j+3] = GRAIN_Q <= 0 ? 0 : Math.round(3 + 5 * GRAIN_Q);   /* 11-13: 尘点 3→3+5Q(默认≈5.5)——纸的颗粒显出来; 11-23 D-01: Q=0 全关 */
 
   }
 
   gg.putImageData(id, 0, 0);
 
-  const nf = Math.round(60 + 160 * GRAIN_Q);   /* 11-13: 暗纤维 60→60+160Q(默认 140 根) */
+  const nf = GRAIN_Q <= 0 ? 0 : Math.round(60 + 160 * GRAIN_Q);   /* 11-13: 暗纤维 60→60+160Q(默认 140 根); 11-23 D-01: Q=0 归零(Casey 0 档见暗纹的根＝60 根地板) */
 
   for (let j = 0; j < nf; j++) {
 
@@ -2471,13 +2471,68 @@ const grainC = document.createElement('canvas'); grainC.width = grainC.height = 
 
   }
 
+  /* ══ 11-23 D-01 帘纹(Casey 点头): 竹帘捞纸痕迹——手工纸的身份指纹; 16px 间距×16 行(256/16 整除→无缝续接); 
+     整周正弦缓波(x 向一波长)保证左右拼接连续; 暗线(帘痕)+亮伴线(帘脊·配平); 「找不到时看不见，找到后一直在」 ══ */
+  if (GRAIN_Q > 0) for (let r = 0; r < 16; r++) {
+    const y0 = r * 16 + 7, ph = frand() * 6.2832, amp = .9 + frand() * .5, ph2 = frand() * 6.2832;
+    const aL = (0.013 + frand() * .009) * gk;
+    const yyAt = (x2) => y0 + amp * Math.sin(x2 / 256 * 6.2832 + ph);
+    gg.strokeStyle = 'rgba(120,110,94,' + aL.toFixed(3) + ')'; gg.lineWidth = 1;
+    gg.beginPath();
+    for (let x2 = 0; x2 <= 256; x2 += 8) { const yy = yyAt(x2); if (x2 === 0) gg.moveTo(x2, yy); else gg.lineTo(x2, yy); }
+    gg.stroke();
+    gg.strokeStyle = 'rgba(255,250,240,' + (aL * .5).toFixed(3) + ')'; gg.lineWidth = 1;
+    gg.beginPath();
+    for (let x2 = 0; x2 <= 256; x2 += 8) { const yy = yyAt(x2) + 1.3 + .3 * Math.sin(x2 / 256 * 6.2832 + ph2); if (x2 === 0) gg.moveTo(x2, yy); else gg.lineTo(x2, yy); }
+    gg.stroke();
+  }
+
 }
 
 const grainPat0 = ctx.createPattern(grainC, 'repeat');
 
 let grainPat = grainPat0;
 
-function paintGrain(g, w, h) { if (grainPat) { g.fillStyle = grainPat; g.fillRect(0, 0, w, h); } }
+/* ══ 11-23 D-01 云絮: 纤维聚散的大尺度透光差(±≈1.5 色阶)——独立 512 平铺(整周期正弦场→无缝);
+     亮暗对称→亮度中性; 深浅分别制(纸上的云暗易见亮难见→亮取大 α 补偿) ══ */
+const cloudC = document.createElement('canvas'); cloudC.width = cloudC.height = 512;
+{
+  const cg = cloudC.getContext('2d'), TAU = 6.2832;
+  const p1 = frand()*TAU, p2 = frand()*TAU, p3 = frand()*TAU, p4 = frand()*TAU;
+  const fAt = (x2, y2) => Math.sin(x2/512*TAU + p1) * Math.cos(y2/512*TAU + p2)
+                      + 0.7 * Math.sin((x2 + y2)/512*TAU + p3) * Math.cos((x2 - y2)/512*TAU + p4);
+  const mk = (sign, rgb, aK) => {   /* sign=+1 亮云 / -1 暗云 */
+    const tc = document.createElement('canvas'); tc.width = tc.height = 512;
+    const t2 = tc.getContext('2d'), im = t2.createImageData(512, 512);
+    for (let y2 = 0; y2 < 512; y2++) for (let x2 = 0; x2 < 512; x2++) {
+      const f = fAt(x2, y2) * sign;
+      if (f > 0) { const k2 = (y2*512 + x2) * 4; im.data[k2] = rgb[0]; im.data[k2+1] = rgb[1]; im.data[k2+2] = rgb[2]; im.data[k2+3] = Math.min(255, Math.round(f * aK * 255 / 1.7)); }
+    }
+    t2.putImageData(im, 0, 0);
+    cg.drawImage(tc, 0, 0);
+  };
+  if (GRAIN_Q > 0) { mk(-1, [108, 102, 88], 0.024); mk(1, [255, 252, 244], 0.10); }   /* 暗云 α·024 / 亮云 α·10(补偿)·eff≈Q×α */
+}
+const cloudPat0 = ctx.createPattern(cloudC, 'repeat');
+
+let cloudPat = cloudPat0;
+
+window.__grainC = grainC; window.__cloudC = cloudC;   /* 11-23 D-01: 探针诊断口(同 __lastHi 例) */
+
+function paintGrain(g, w, h, oy) {   /* 11-23 D-01: oy=纸竖滚的屏幕像素偏移——帘纹云絮随纸走(纹不动纸动=一眼假); 各层按各自周期取模 */
+  if (grainPat) {
+    g.save();
+    if (oy) { const o2 = ((oy % 256) + 256) % 256; g.translate(0, -o2); g.fillStyle = grainPat; g.fillRect(0, o2, w, h); }
+    else { g.fillStyle = grainPat; g.fillRect(0, 0, w, h); }
+    g.restore();
+  }
+  if (cloudPat && GRAIN_Q > 0) {
+    g.save();
+    if (oy) { const o3 = ((oy % 512) + 512) % 512; g.translate(0, -o3); g.fillStyle = cloudPat; g.fillRect(0, o3, w, h); }
+    else { g.fillStyle = cloudPat; g.fillRect(0, 0, w, h); }
+    g.restore();
+  }
+}
 
 
 
@@ -3246,7 +3301,8 @@ if (lightsK > .004) {
   /* 10-29(Casey 截图「面上细线不美观」): grain=纸的毛絮感, 归面内阅读态(room/toRoom); 盆景态器物表面光滑平整 */
 
   if (mode === 'room' || mode === 'toRoom' || (mode === 'fold' && foldT <= .2)) {   /* 11-13 ①: 字隐段同纹(页淡去时肌理不断档)·强度归 GRAIN_Q */
-    ctx.save(); ctx.globalAlpha = GRAIN_Q; paintGrain(ctx, W, H); ctx.restore();
+    const Rg = pageRect(), phpG = pagePhNow();   /* 11-23 D-01: 纸竖滚→屏幕像素(帘纹随纸走) */
+    ctx.save(); ctx.globalAlpha = GRAIN_Q; paintGrain(ctx, W, H, roomScroll * Rg.h / Math.max(1, phpG)); ctx.restore();
   }
 
 }
