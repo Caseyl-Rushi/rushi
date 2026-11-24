@@ -59,6 +59,7 @@ function run() {
       if (oldHit !== inside) R.mism_old++;
     }
     R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    R.verdict = (R.mism_new === 0 && R.polys >= 5 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL';   /* 11-24 地基: 补自判(纯JS命中与多边形真值零误差) */
     document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
   } catch (e) {
     document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;

@@ -58,6 +58,7 @@
 <script src="js/faces-lane.js"></script>
 
 <script src="js/stars-catalog.js"></script>
+<script src="js/idb.js"></script>   <!-- 11-24 第1步地基: IndexedDB 镜像仓(七键入仓·备份·双读) -->
 <script src="js/planets.js"></script>   <!-- 11-1 行星月亮升格: 开普勒历算·五星五色 -->   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
 
 <script>
@@ -94,7 +95,8 @@
 
 window.__errs = window.__errs || [];
 
-addEventListener('error', e => __errs.push((e.message || '') + ' L' + (e.lineno || 0)));
+addEventListener('error', e => { __errs.push((e.message || '') + ' L' + (e.lineno || 0));
+  try { const L2 = JSON.parse(localStorage.getItem('rushi.errlog') || '[]'); L2.push({ m: (e.message || '').slice(0, 200), u: location.search, t: Date.now() }); localStorage.setItem('rushi.errlog', JSON.stringify(L2.slice(-50))); } catch (er) {} });   /* 11-24 地基: 错误日志本地化(上限50·工记可附) */
 
 
 
@@ -627,7 +629,7 @@ function setBonsaiFracTarget(v) {            /* 滚轮: 目标步进(实际大�
 
   fracTarget = Math.max(.22, Math.min(1.05, v));
 
-  try { localStorage.setItem('rushi.bonsai.frac', fracTarget.toFixed(3)); } catch (e) {}
+  try { window.RSData.set('rushi.bonsai.frac', fracTarget.toFixed(3)); } catch (e) {}
 
 }
 
@@ -635,7 +637,7 @@ function setBonsaiFrac(v) {                  /* 捏合/复位: 立即生效(手�
 
   fracTarget = BONSAI_FRAC = Math.max(.22, Math.min(1.05, v));
 
-  try { localStorage.setItem('rushi.bonsai.frac', BONSAI_FRAC.toFixed(3)); } catch (e) {}
+  try { window.RSData.set('rushi.bonsai.frac', BONSAI_FRAC.toFixed(3)); } catch (e) {}
 
   if (mode === 'cube') mD = viewFToM(0);
 
@@ -1194,7 +1196,7 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
       const e2 = ctx2();
       if (panel.querySelector('#wl-shot').checked) e2.shot = shot();
       const all = readAll(); all.push({ txt: txt, ...e2 });
-      try { localStorage.setItem(KEY, JSON.stringify(all.slice(-200))); } catch (er) {}
+      try { window.RSData.set(KEY, JSON.stringify(all.slice(-200))); } catch (er) {}   /* 11-24 地基: 双写(LS+IDB) */
       panel.remove(); panel = null;
     });
     panel.querySelector('#wl-arc').addEventListener('click', () => {
@@ -1209,6 +1211,8 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
   }
   dot.addEventListener('click', openPanel);
 })();
+
+if (window.RSIDB) RSIDB.migrate();   /* 11-24 第1步地基: 七键入仓(一次性·备份先行) */
 
 /* ═══ 真源天气 wxSource(2026-11-01 Casey 开工·节律=每半小时): Open-Meteo 驱动四况+真日出日落
    信安四问: 不收用户数据(固定太原观测点·与星图同源)/本地一条缓存/只读拉取·超时3s静默/零输入面;
@@ -1278,7 +1282,7 @@ const WX_SRC = (() => {
           sunrise: hhmm2h((dy.sunrise || [])[0]), sunset: hhmm2h((dy.sunset || [])[0])
         });
         const d = window.__RS_WX.last;
-        if (d) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign({ ts: Date.now() }, d))); } catch (e) {} }
+        if (d) { try { window.RSData.set(KEY, JSON.stringify(Object.assign({ ts: Date.now() }, d))); } catch (e) {} }
       })
       .catch(() => {                                     /* 断网/超时: 先试备份源(wttr.in·无钥·11-14 Casey 问「真源备份」), 再静默保持现状 */
 

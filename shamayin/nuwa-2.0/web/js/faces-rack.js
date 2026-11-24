@@ -43,7 +43,7 @@
       if (!raw) save();
     } catch (e) { docs = seedDocs(); }
   }
-  function save() { try { localStorage.setItem(LS, JSON.stringify(docs)); } catch (e) {} }
+  function save() { try { (window.RSData || { set: function (k, v) { try { localStorage.setItem(k, v); } catch (e2) {} } }).set(LS, JSON.stringify(docs)); } catch (e) {} }   /* 11-24 地基: 双写(LS+IDB) */
 
   /* ── 风化三档 ── */
   function ageWord(ts) {
