@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-grain-1123</title>
+<!-- 11-23 D-01 探针(单 iframe·?g=0|默认): ①帘纹行亮度剖面自相关峰 lag16 ②云絮覆盖 2-60% ③g=0 双贴图全透 ④paintGrain oy=8 位移峰 lag8
+     页面下方同时放大渲染贴图(--screenshot 亲判)。rAF 加载即哑化(防虚拟时间卡死) -->
+<body style="margin:0;background:#d8d2c4">
+<iframe id="f1" style="position:absolute;left:-9999px;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#111;background:#fff8;z-index:9">PENDING</pre>
+<div style="position:absolute;left:0;top:60px">
+  <div id="lbl" style="color:#111;font:13px monospace">grainC ×2.5</div>
+  <canvas id="vg" width="640" height="640"></canvas>
+  <div id="lbl2" style="color:#111;font:13px monospace">cloudC ×1</div>
+  <canvas id="vc" width="512" height="512"></canvas>
+</div>
+<script>
+var gMode = new URLSearchParams(location.search).get('g') || '.5';
+document.getElementById('f1').src = '../box.html?grain=' + gMode;
+document.getElementById('lbl').textContent = 'grainC ×2.5 (grain=' + gMode + ')';
+var R = { g: gMode, corr: {}, bestLag: null, cloudCov: 0, zeroG: null, zeroC: null, errs: null };
+function prof(cv, x) {
+  var c2 = cv.getContext('2d'), n = cv.width, d = c2.getImageData(0, 0, n, n).data, out = [];
+  for (var y = 0; y < n; y++) { var s = 0; for (var i2 = 0; i2 < n; i2++) { var k2 = (y * n + ((x + i2) % n)) * 4; s += d[k2] + d[k2+1] + d[k2+2]; } out.push(s / (n * 3)); }
+  return out;
+}
+function mean(p) { var s = 0; for (var i3 = 0; i3 < p.length; i3++) s += p[i3]; return s / p.length; }
+function corrAt(p, lag) {
+  var m = mean(p), num = 0, d1 = 0, d2 = 0, n = p.length;
+  for (var i4 = 0; i4 + lag < n; i4++) { var a2 = p[i4] - m, b2 = p[i4 + lag] - m; num += a2 * b2; d1 += a2 * a2; d2 += b2 * b2; }
+  return num / Math.sqrt(Math.max(1e-9, d1 * d2));
+}
+function corr2(a4, b4, lag) {
+  var m1 = mean(a4), m2 = mean(b4), num = 0, d1 = 0, d2 = 0;
+  for (var i5 = Math.max(0, -lag); i5 < a4.length && i5 + lag < b4.length; i5++) { var x3 = a4[i5] - m1, y3 = b4[i5 + lag] - m2; num += x3 * y3; d1 += x3 * x3; d2 += y3 * y3; }
+  return num / Math.sqrt(Math.max(1e-9, d1 * d2));
+}
+function alphaCount(cv) { var d3 = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, z = 0; for (var j3 = 3; j3 < d3.length; j3 += 4) if (d3[j3] > 0) z++; return z; }
+function run() {
+  try {
+    var w1 = document.getElementById('f1').contentWindow;
+    if (!w1.__grainC) throw new Error('no grainC');
+    var p = prof(w1.__grainC, 40);
+    [8, 11, 16, 21, 24].forEach(function (L) { R.corr['lag' + L] = +corrAt(p, L).toFixed(3); });
+    var cc = w1.__cloudC.getContext('2d').getImageData(0, 0, 512, 512).data, cov = 0, asum = 0;
+    for (var j2 = 3; j2 < cc.length; j2 += 4) { if (cc[j2] > 0) cov++; asum += cc[j2]; }
+    R.cloudCov = +(cov / (512 * 512)).toFixed(3);
+    R.cloudMeanA = +(asum / (512 * 512)).toFixed(2);   /* 平均 α(0-255): 目标 1..6(±≈1.5 色阶·过强会花) */
+    R.zeroG = alphaCount(w1.__grainC) === 0 ? 0 : alphaCount(w1.__grainC);
+    R.zeroC = alphaCount(w1.__cloudC) === 0 ? 0 : alphaCount(w1.__cloudC);
+    if (gMode === '0') {
+      R.verdict = (R.zeroG === 0 && R.zeroC === 0) ? 'PASS(zero)' : 'FAIL(zero)';
+    } else {
+      var t1 = document.createElement('canvas'); t1.width = 300; t1.height = 300;
+      var t2 = document.createElement('canvas'); t2.width = 300; t2.height = 300;
+      w1.paintGrain(t1.getContext('2d'), 300, 300, 0);
+      w1.paintGrain(t2.getContext('2d'), 300, 300, 8);
+      var q1 = prof(t1, 130), q2 = prof(t2, 130), best = -2, bestL = -99;
+      for (var L2 = -14; L2 <= -2; L2++) { var c3 = corr2(q1, q2, L2); if (c3 > best) { best = c3; bestL = L2; } }   /* canvas8=canvas0 上移 8→真峰在 lag -8 */
+      R.bestLag = bestL; R.bestCorr = +best.toFixed(3);
+      R.errs = (w1.__errs && w1.__errs.slice) ? w1.__errs.slice(0, 5) : null;
+      R.verdict = (R.corr.lag16 > 0.2 && R.corr.lag16 > R.corr.lag11 && R.corr.lag16 > R.corr.lag21 && R.cloudMeanA >= 1 && R.cloudMeanA <= 6 && Math.abs(R.bestLag + 8) <= 2 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL';
+      var vg = document.getElementById('vg'), vx = vg.getContext('2d');
+      vx.fillStyle = '#e8e2d2'; vx.fillRect(0, 0, 640, 640);
+      vx.imageSmoothingEnabled = false; vx.drawImage(w1.__grainC, 0, 0, 640, 640);
+      var vc2 = document.getElementById('vc'), vx2 = vc2.getContext('2d');
+      vx2.fillStyle = '#e8e2d2'; vx2.fillRect(0, 0, 512, 512);
+      vx2.imageSmoothingEnabled = false; vx2.drawImage(w1.__cloudC, 0, 0, 512, 512);
+    }
+    document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
+  } catch (e) {
+    document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;
+  }
+}
+document.getElementById('f1').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(run, 2500);
+</script>
+</html>

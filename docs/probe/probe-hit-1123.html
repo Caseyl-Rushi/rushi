@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-hit-1123</title>
+<!-- 11-23 P-02 探针：竖屏(400×760)下 hitOnBox 命中域与面投影多边形的逐点一致性
+     用法：Edge headless --dump-dom --force-device-scale-factor=2.5（真机 DPR 档）与 =1 各跑一遍
+     判据：mism_new 必须为 0（新纯 JS 判定与几何完全一致·任何 DPR）；
+           mism_old 在 DPR≠1 预期 >0（旧 isPointInPath 法的坐标语义缺陷·P-02 证据）；
+           errs 为空数组（页面零报错） -->
+<body style="margin:0">
+<iframe id="f" src="../box.html" style="width:400px;height:760px;border:0"></iframe>
+<pre id="out">PENDING</pre>
+<script>
+var R = { dpr: devicePixelRatio, samples: 0, inside: 0, hitNew: 0, hitOld: 0, mism_new: 0, mism_old: 0, polys: 0, bbox: null, errs: null };
+function pip(P, x, y) {   /* 独立实现：射线法点在多边形内（探针自带·不依赖被测代码） */
+  var s = false;
+  for (var i = 0, j = P.length - 1; i < P.length; j = i++) {
+    var xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) s = !s;
+  }
+  return s;
+}
+function run() {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    var lastHi = w.__lastHi;
+    if (!lastHi) throw new Error('no __lastHi');
+    var polys = [], minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (var k = 0; k < 6; k++) {
+      var lh = lastHi[k];
+      var P = (lh.scr && lh.scr.length >= 3) ? lh.scr : null;   /* scr=[x,y] 屏幕点(与被测代码同源数据); poly 是 3D 相机空间点——不可用 */
+      if (P) {
+        polys.push(P);
+        for (var q = 0; q < P.length; q++) {
+          if (P[q][0] < minX) minX = P[q][0]; if (P[q][0] > maxX) maxX = P[q][0];
+          if (P[q][1] < minY) minY = P[q][1]; if (P[q][1] > maxY) maxY = P[q][1];
+        }
+      }
+    }
+    R.polys = polys.length;
+    R.bbox = [+minX.toFixed(1), +minY.toFixed(1), +maxX.toFixed(1), +maxY.toFixed(1)];
+    var cv2 = document.createElement('canvas'); cv2.width = 400 * R.dpr; cv2.height = 760 * R.dpr;
+    var c2 = cv2.getContext('2d');
+    for (var y = 0; y <= 760; y += 8) for (var x = 0; x <= 400; x += 8) {
+      var inside = false;
+      for (var p2 = 0; p2 < polys.length && !inside; p2++) if (pip(polys[p2], x, y)) inside = true;
+      R.samples++;
+      if (inside) R.inside++;
+      var hNew = w.hitOnBox(x, y);
+      if (hNew) R.hitNew++;
+      if (hNew !== inside) R.mism_new++;
+      var oldHit = false;
+      c2.setTransform(R.dpr, 0, 0, R.dpr, 0, 0);
+      for (var k2 = 0; k2 < 6 && !oldHit; k2++) {
+        var lh2 = lastHi[k2];
+        if (lh2.path && c2.isPointInPath(lh2.path, x, y)) oldHit = true;
+      }
+      if (oldHit) R.hitOld++;
+      if (oldHit !== inside) R.mism_old++;
+    }
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
+  } catch (e) {
+    document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;
+  }
+}
+setTimeout(run, 2500);
+</script>
+</html>

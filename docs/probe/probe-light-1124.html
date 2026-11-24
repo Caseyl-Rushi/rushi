@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-light-1124</title>
+<!-- 11-24 卡005(纸=光)探针: 进萤火巷后 ①#cv 有 rsReveal 类(字浮现) ②光场: 面心亮度>角落(呼吸径向·vignette 反向) ③零报错 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+document.getElementById('f').src = '../box.html';
+var R = { reveal: false, cLum: -1, eLum: -1, delta: -1, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(function () {
+  var w = document.getElementById('f').contentWindow;
+  if (!w.loop || !w.armHold) { document.getElementById('out').textContent = 'PROBE_FAIL no loop'; return; }
+  w.requestAnimationFrame = function () { return 0; };
+  var t0 = w.performance.now(), step = 0;
+  function tick() {
+    step++;
+    try { w.loop(t0 + 4000 + step * 25); } catch (e) {}
+    if (step === 24) { try { w.armHold(); w.fireHold(); } catch (e) {} }
+    var cv = w.document.getElementById('cv');
+    if (w.mode === 'room' && cv.classList.contains('rsReveal')) R.reveal = true;
+    if (step % 40 === 0) document.getElementById('out').textContent = 'TICK ' + step + ' mode=' + w.mode;
+    if (step < 220) { setTimeout(tick, 25); return; }
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    if (w.mode !== 'room') { R.verdict = 'FAIL(not room)'; dump(); return; }
+    try {
+      var cx2 = cv.getContext('2d'), d = w.DPR || 1;
+      var im1 = cx2.getImageData(Math.round(cv.width / 2 - 4 * d), Math.round(cv.height / 2 - 4 * d), Math.round(8 * d), Math.round(8 * d));
+      var im2 = cx2.getImageData(Math.round(14 * d), Math.round(14 * d), Math.round(8 * d), Math.round(8 * d));
+      function lum(im) { var s2 = 0; for (var i = 0; i < im.data.length; i += 4) s2 += .299 * im.data[i] + .587 * im.data[i + 1] + .114 * im.data[i + 2]; return s2 / (im.data.length / 4); }
+      R.cLum = +lum(im1).toFixed(1); R.eLum = +lum(im2).toFixed(1); R.delta = +(R.cLum - R.eLum).toFixed(2);
+    } catch (e) { R.delta = -2; }
+    R.verdict = (R.reveal && R.delta > 0.4 && R.errs && R.errs.length === 0) ? 'PASS' : 'FAIL';
+    dump();
+  }
+  setTimeout(tick, 16);
+}, 2500);
+</script>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-boot-1124</title>
+<!-- 11-24 显影幕探针: 无 ?wx 载入→开场应有 boot-blur 类·在 0.6~3.5s 内移除·零报错; ?noblur=1 应无类 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:0;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:764px;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var MODE = new URLSearchParams(location.search).get('m') || 'boot';
+document.getElementById('f').src = '../box.html' + (MODE === 'noblur' ? '?noblur=1' : '');
+var R = { m: MODE, sawBlur: false, tReveal: -1, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+  var t0 = performance.now(), n = 0;
+  (function poll() {
+    n++;
+    var w = document.getElementById('f').contentWindow, cv = w.document.getElementById('cv');
+    if (cv && cv.classList.contains('boot-blur')) R.sawBlur = true;
+    if (w.__bootState && w.__bootState.revealed && R.tReveal < 0) R.tReveal = (w.__bootState.revealAt != null) ? +(w.__bootState.revealAt - w.__bootState.start).toFixed(0) : 0;   /* 页内时钟; noblur 档无 revealAt→0 */
+    if (n % 20 === 0) document.getElementById('out').textContent = 'TICK ' + n + ' blur=' + R.sawBlur + ' t=' + R.tReveal;
+    if (R.tReveal < 0 && n < 400) { setTimeout(poll, 25); return; }
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    var ok = MODE === 'noblur' ? (!R.sawBlur && R.tReveal === 0 && (R.errs && R.errs.length === 0))
+                               : (R.sawBlur && R.tReveal >= 680 && R.tReveal <= 3500 && (R.errs && R.errs.length === 0));
+    R.verdict = ok ? 'PASS' : 'FAIL';
+    dump();
+  })();
+});
+</script>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>全景屋 · 概念验证</title>
+<style>
+  :root { --paper: #edeae2; --ink: #3a3b3e; --dim: #8a8478; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: var(--paper); }
+  #stage { position: fixed; inset: 0; }
+  #hud { position: fixed; left: 12px; top: 12px; z-index: 10; font: 13px/1.7 Consolas, monospace; color: var(--ink); background: rgba(243,240,233,.92); border: 1px solid rgba(93,127,150,.4); padding: 10px 14px; white-space: pre; }
+  .hint { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--dim); font: 13px/1 "Songti SC", serif; letter-spacing: .2em; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv"></canvas></div>
+<div id="hud">烘焙中…</div>
+<div class="hint">拖 动 转 屋 · 松 手 归 位</div>
+<script>
+/* ═══════════════════════════════════════════════════════════
+   全景屋 · 概念验证(v0.17 前置 · 2026-09-28 夜)
+   管线: 墙面(渐变+纹理+墨线) → 离屏 canvas 烘焙成位图(每面 1024²)
+       → 主 canvas 每帧按 yaw 做透视投影(条带法)
+   证明目标: ①烘焙管线成立 ②核显上满帧 ③构图由烘焙图固定
+   ═══════════════════════════════════════════════════════════ */
+(function () {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const hud = document.getElementById('hud');
+  const N = 4;                       // 四面墙
+  const BAKE = 1024;                 // 烘焙尺寸(成熟做法: 千像素级小纹理, GPU 手机都绰绰有余)
+  const WALLS = [];                  // { img, name }
+
+  // ── 第一步: 烘焙。每面墙 = 纸底 + 受光渐变 + 纸纹 + 墨线内容 ──
+  function bakeOne(faceIdx) {
+    const c = document.createElement('canvas');
+    c.width = BAKE; c.height = BAKE;
+    const g = c.getContext('2d');
+    const k = BAKE / 4250;           // 世界坐标 → 烘焙坐标
+    // 纸底
+    g.fillStyle = '#edeae2';
+    g.fillRect(0, 0, BAKE, BAKE);
+    // 受光渐变(每面方向不同——沿用现有 CSS 的受光语言)
+    const dirs = [[.28, .22], [.72, .22], [.72, .22], [.28, .22]];
+    const [lx, ly] = dirs[faceIdx];
+    const grad = g.createRadialGradient(lx * BAKE, ly * BAKE, 0, lx * BAKE, ly * BAKE, BAKE * 0.95);
+    grad.addColorStop(0, 'rgba(255,253,246,.55)');
+    grad.addColorStop(.32, 'rgba(255,253,246,.12)');
+    grad.addColorStop(.62, 'rgba(255,253,246,0)');
+    grad.addColorStop(1, 'rgba(120,105,85,.11)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, BAKE, BAKE);
+    // 纸纹(噪声平铺, 沿用 --tex 的思路, 直接在烘焙时画好——运行时零成本)
+    for (let i = 0; i < 2600; i++) {
+      const x = Math.random() * BAKE, y = Math.random() * BAKE;
+      const v = 40 + Math.random() * 30;
+      g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (0.016 + Math.random() * 0.02) + ')';
+      g.fillRect(x, y, 1.6, 1.6);
+    }
+    // 墨线内容(示意: 工作面的案台/终端线用几何近似——真管线里从现有 SVG 逐元素转绘)
+    const ink = 'rgba(58,59,62,.66)';
+    g.strokeStyle = ink; g.fillStyle = ink;
+    g.lineWidth = 5;
+    if (faceIdx === 1) {
+      // 案面(变宽弧笔近似)
+      g.beginPath();
+      g.moveTo(977 * k, 2636 * k); g.quadraticCurveTo(2125 * k, 2694 * k, 3272 * k, 2636 * k);
+      g.lineWidth = 14; g.stroke();
+      // 桌腿
+      g.lineWidth = 9;
+      g.beginPath(); g.moveTo(1478 * k, 2654 * k); g.lineTo(1478 * k, 3189 * k); g.stroke();
+      g.beginPath(); g.moveTo(2822 * k, 2654 * k); g.lineTo(2822 * k, 3189 * k); g.stroke();
+      // 终端(天青矩形)
+      g.strokeStyle = 'rgba(93,127,150,.8)'; g.lineWidth = 5;
+      g.strokeRect(1535 * k, 2086 * k, 181 * k, 540 * k);
+      // 茶盏
+      g.strokeStyle = ink; g.lineWidth = 6;
+      g.beginPath(); g.moveTo(2328 * k, 2604 * k); g.quadraticCurveTo(2395 * k, 2588 * k, 2462 * k, 2604 * k); g.stroke();
+      g.beginPath(); g.moveTo(2345 * k, 2608 * k); g.quadraticCurveTo(2395 * k, 2790 * k, 2445 * k, 2608 * k); g.stroke();
+    } else if (faceIdx === 0) {
+      // 契约壁: 三条轨道 + 呼吸句
+      g.fillStyle = 'rgba(58,59,62,.75)';
+      g.font = (26) + 'px "Songti SC", serif';
+      g.fillText('慢慢来，讲心意。', 1150 * k, 1420 * k);
+      g.strokeStyle = 'rgba(58,59,62,.35)'; g.lineWidth = 2.5;
+      [1900, 2600, 3300].forEach(function (y) { g.beginPath(); g.moveTo(600 * k, y * k); g.lineTo(3650 * k, y * k); g.stroke(); });
+    } else if (faceIdx === 3) {
+      // 留白角落: 极简, 只有一方印的位置感
+      g.strokeStyle = 'rgba(58,59,62,.2)'; g.lineWidth = 3;
+      g.strokeRect(2000 * k, 2000 * k, 200 * k, 200 * k);
+    } else {
+      // 阳台面: 地平线
+      g.strokeStyle = 'rgba(58,59,62,.6)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(700 * k, 2625 * k); g.lineTo(3550 * k, 2625 * k); g.stroke();
+    }
+    // 墙名(右上小字)
+    g.fillStyle = 'rgba(58,59,62,.5)';
+    g.font = '22px "Songti SC", serif';
+    g.fillText(['契约壁', '工作面', '阳台面', '留白角落'][faceIdx], BAKE - 130, 40);
+    return c;
+  }
+
+  let baked = 0;
+  const t0 = performance.now();
+  for (let i = 0; i < N; i++) WALLS.push(bakeOne(i));
+  baked = performance.now() - t0;
+
+  // ── 第二步: 投影。条带法透视(全景馆): 每竖条按 yaw 差投影像高 ──
+  let W = 0, H = 0, DPR = 1;
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const FOV = Math.PI / 3;           // 60° 视场(人眼舒适区)
+  const YAW0 = -Math.PI / 2;         // 初始朝向: 契约壁
+  let yaw = YAW0, vyaw = 0;
+  let dragging = false, lastX = 0, lastT = 0;
+
+  // 全景公式: 屏幕 x → 偏航角θ = yaw + (x/W - .5)*FOV; 高度按 1/cos 缩放
+  const STRIPS = 96;                 // 条带数(96 条: 每条 ~13px @1280, 足够平滑)
+  function draw(ts) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    // 底色(盒外: 入夜的纸)
+    ctx.fillStyle = '#2b2c30';
+    ctx.fillRect(0, 0, W, H);
+    const stripW = W / STRIPS;
+    for (let s = 0; s < STRIPS; s++) {
+      const th = yaw + (s + 0.5) / STRIPS * FOV - FOV / 2;
+      // 墙索引 + 墙内水平位置(每墙占 π/2)
+      let a = th;
+      while (a < 0) a += Math.PI * 2;
+      while (a >= Math.PI * 2) a -= Math.PI * 2;
+      const wallF = a / (Math.PI / 2);
+      const wi = Math.floor(wallF) % N;
+      const u = wallF - Math.floor(wallF);      // 0..1 墙内位置
+      // 透视: 正对正中最大, 边缘按 cos 衰减(全景投影的标准缩放)
+      const c = (s + 0.5) / STRIPS * FOV - FOV / 2;
+      const persp = 1 / Math.max(0.38, Math.cos(c));
+      const sh = H * 1.06 * persp;              // 条带高度
+      const sy = (H - sh) / 2;
+      const img = WALLS[wi];
+      // 源: 墙内位置 u → 烘焙图 x(注意: 墙图从房间内看是反的, 翻转 u)
+      const sx = (1 - u) * BAKE;
+      ctx.drawImage(img, sx, 0, BAKE / STRIPS + 1, BAKE,
+        s * stripW, sy, stripW + 0.7, sh);
+    }
+    // 夜纱(概念验证: 简化为均匀暗化; 真管线接 --ambient)
+    ctx.fillStyle = 'rgba(23,25,33,0.55)';
+    ctx.fillRect(0, 0, W, H);
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // ── 手势: 拖动转屋 + 动量 + 边界阻尼(借街道已验证的手感) ──
+  let anim = null;
+  function onDown(x) { dragging = true; lastX = x; lastT = performance.now(); vyaw = 0; if (anim) { cancelAnimationFrame(anim); anim = null; } }
+  function onMove(x) {
+    if (!dragging) return;
+    const now = performance.now();
+    const dx = x - lastX;
+    const dth = -dx / W * FOV * 0.9;
+    yaw += dth;
+    if (now > lastT) vyaw = vyaw * 0.6 + (dth / (now - lastT)) * 0.4;
+    lastX = x; lastT = now;
+  }
+  function onUp() {
+    if (!dragging) return;
+    dragging = false;
+    // 动量衰减
+    function glide() {
+      vyaw *= 0.94;
+      yaw += vyaw * 16.7;
+      if (Math.abs(vyaw) > 0.00002) { anim = requestAnimationFrame(glide); }
+      else snapBack();
+    }
+    function snapBack() {
+      // 归位到最近墙面朝向(轻弹簧)
+      const target = Math.round(yaw / (Math.PI / 2)) * (Math.PI / 2);
+      function spring() {
+        const d = (target - yaw) * 0.14;
+        yaw += d;
+        if (Math.abs(d) > 0.0004) anim = requestAnimationFrame(spring);
+      }
+      anim = requestAnimationFrame(spring);
+    }
+    anim = requestAnimationFrame(glide);
+  }
+  window.addEventListener('mousedown', function (e) { onDown(e.clientX); });
+  window.addEventListener('mousemove', function (e) { onMove(e.clientX); });
+  window.addEventListener('mouseup', onUp);
+  window.addEventListener('touchstart', function (e) { onDown(e.touches[0].clientX); }, { passive: true });
+  window.addEventListener('touchmove', function (e) { onMove(e.touches[0].clientX); }, { passive: true });
+  window.addEventListener('touchend', onUp);
+
+  // 帧率统计
+  let frames = 0, ft0 = performance.now();
+  function fps() {
+    frames++;
+    const el = performance.now() - ft0;
+    if (el > 500) {
+      var f = (frames * 1000 / el).toFixed(1);
+      hud.textContent = '全景屋 POC · 烘焙 ' + baked.toFixed(0) + 'ms · ' + f + ' fps · yaw ' + (yaw * 180 / Math.PI).toFixed(0) + '°';
+      frames = 0; ft0 = performance.now();
+    }
+    requestAnimationFrame(fps);
+  }
+  requestAnimationFrame(fps);
+  hud.textContent = '全景屋 POC · 烘焙完成 ' + baked.toFixed(0) + 'ms';
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>冒烟测试 · 六面体环境五关</title>
+<style>
+  body { font: 14px/1.7 monospace; background: #16171b; color: #d8d4c8; padding: 16px; margin: 0; }
+  h1 { font-size: 15px; color: #e8e4d8; margin: 0 0 4px; }
+  p.tip { color: #8a877e; margin: 0 0 14px; font-size: 12px; }
+  .row { padding: 10px 12px; margin: 0 0 8px; border-left: 4px solid #555; background: #1d1f24; white-space: pre-wrap; word-break: break-all; }
+  .ok { border-color: #4a8f5c; } .bad { border-color: #b43e3e; background: #2a1d1d; } .wait { border-color: #b49a3e; }
+  .k { color: #9a968a; }
+</style>
+</head>
+<body>
+<h1>冒烟测试 — 环境五关(独立于盒子全部代码)</h1>
+<p class="tip">每关绿=过、红=挂。哪关红, 问题就在哪一层。把每行文字拍给如是。</p>
+<div id="r1" class="row wait">第1关 JS 执行: <span class="k">检测中…</span></div>
+<div id="r2" class="row wait">第2关 canvas 2D: <span class="k">检测中…</span></div>
+<div id="r3" class="row wait">第3关 requestAnimationFrame: <span class="k">检测中…</span></div>
+<div id="r4" class="row wait">第4关 星表加载: <span class="k">检测中…</span></div>
+<div id="r5" class="row wait">第5关 环境: <span class="k">检测中…</span></div>
+<div id="err" class="row bad" style="display:none"></div>
+<script>
+/* 第1关: 本行 script 能执行=JS 引擎工作 */
+var g1 = document.getElementById('r1');
+g1.className = 'row ok';
+g1.innerHTML = '第1关 <b>JS 执行</b>: ✅ 本脚本已运行 — JS 引擎正常';
+</script>
+<script>
+/* 第2关: 建 canvas 并真实画一个点再读回像素 — 完整验证 2D 管线 */
+(function () {
+  var g2 = document.getElementById('r2');
+  try {
+    var c = document.createElement('canvas'); c.width = 8; c.height = 8;
+    var g = c.getContext('2d');
+    if (!g) throw new Error('getContext("2d") 返回空 — 浏览器禁用/不支持 canvas');
+    g.fillStyle = '#fff'; g.fillRect(3, 3, 2, 2);
+    var d = g.getImageData(3, 3, 1, 1).data;
+    if (d[0] < 200) throw new Error('画了白点但读回 r=' + d[0] + ' — 像素管线异常');
+    g2.className = 'row ok';
+    g2.innerHTML = '第2关 <b>canvas 2D</b>: ✅ 建笔·画点·读回 全通过';
+  } catch (e) {
+    g2.className = 'row bad';
+    g2.innerHTML = '第2关 <b>canvas 2D</b>: ❌ ' + e.message;
+  }
+})();
+</script>
+<script>
+/* 第3关: rAF 心跳 1.5s 计数 — 渲染循环的引擎 */
+(function () {
+  var g3 = document.getElementById('r3'), n = 0;
+  var id = requestAnimationFrame(function tick() { n++; if (n < 3) requestAnimationFrame(tick); });
+  setTimeout(function () {
+    if (n > 0) { g3.className = 'row ok'; g3.innerHTML = '第3关 <b>requestAnimationFrame</b>: ✅ 1.5s 跳动 ' + (n + 1) + ' 帧 — 动画引擎正常'; }
+    else { g3.className = 'row bad'; g3.innerHTML = '第3关 <b>requestAnimationFrame</b>: ❌ 0 帧 — 浏览器暂停了动画(省电模式/后台标签?)'; }
+  }, 1500);
+})();
+</script>
+<script>
+/* 第4关: 星表 script(相对路径 js/stars-catalog.js) — file:// 与 http 下都可加载 */
+(function () {
+  var g4 = document.getElementById('r4');
+  var s = document.createElement('script');
+  var failed = false;
+  s.onerror = function () {
+    if (failed) return; failed = true;
+    g4.className = 'row bad';
+    g4.innerHTML = '第4关 <b>星表加载</b>: ❌ js/stars-catalog.js 加载失败 — 文件不在此页同目录的 js/ 下?';
+  };
+  s.onload = function () {
+    if (failed) return; failed = true;
+    var n = (typeof RUSHI_STARS !== 'undefined') ? RUSHI_STARS.length : 0;
+    if (n > 0) { g4.className = 'row ok'; g4.innerHTML = '第4关 <b>星表加载</b>: ✅ RUSHI_STARS ' + n + ' 颗 · 命名 ' + ((typeof RUSHI_STARNAMES !== 'undefined') ? RUSHI_STARNAMES.length : 0); }
+    else { g4.className = 'row bad'; g4.innerHTML = '第4关 <b>星表加载</b>: ❌ 文件载入但 RUSHI_STARS 为空/未定义'; }
+  };
+  s.src = 'js/stars-catalog.js';
+  document.body.appendChild(s);
+  setTimeout(function () {
+    if (!failed) {
+      failed = true;
+      g4.className = 'row bad';
+      g4.innerHTML = '第4关 <b>星表加载</b>: ❌ 3s 无响应 — js/stars-catalog.js 路径不可达';
+    }
+  }, 3000);
+})();
+</script>
+<script>
+/* 第5关: 环境信息 + 页面级错误收集 */
+(function () {
+  var g5 = document.getElementById('r5'), gE = document.getElementById('err');
+  window.onerror = function (m, f, l) {
+    gE.style.display = 'block';
+    gE.textContent = '页面错误: ' + m + ' @ ' + String(f).split('/').pop() + ':' + l;
+  };
+  setTimeout(function () {
+    g5.className = 'row ok';
+    g5.innerHTML = '第5关 <b>环境</b>: UA ' + (navigator.userAgent || '').slice(0, 120) +
+      '\nDPR ' + (window.devicePixelRatio || 1) + ' · 视口 ' + innerWidth + 'x' + innerHeight +
+      '\n协议 ' + location.protocol + ' · URL ' + location.href.slice(0, 90);
+  }, 1800);
+})();
+</script>
+</body>
+</html>

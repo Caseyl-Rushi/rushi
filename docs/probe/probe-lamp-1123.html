@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-lamp-1123</title>
+<!-- 11-23 B2/P-03 验证: 盒态六灯是否已统一眨——截获每帧全部径向渐变的首停靠(灯芯=rgba 小半径), 逐帧算六灯 α 离散度
+     判据: 每帧六灯 spread ≤ 0.006(同一呼吸)·帧间均值随呼吸起伏(幅>0.02)·errs 空 -->
+<body style="margin:0">
+<iframe id="f" src="../box.html" style="position:absolute;left:-9999px;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0">PENDING</pre>
+<script>
+var R = { frames: 0, lampFrames: 0, maxSpread: 0, amp: 0, means: [], errs: null };
+function run() {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    if (!w.loop) throw new Error('no loop');
+    var cv = w.document.querySelector('canvas');
+    var cx = cv.getContext('2d');
+    var recs = [], frameStarts = [];
+    var ograd = cx.createRadialGradient.bind(cx);
+    cx.createRadialGradient = function (x0, y0, r0, x1, y1, r1) {
+      var g = ograd(x0, y0, r0, x1, y1, r1);
+      var rec = { x: x1, y: y1, r: r1, a: null };
+      var oacs = g.addColorStop.bind(g);
+      g.addColorStop = function (off, c) {
+        try { if (off === 0 && /^rgba\(/.test(c)) rec.a = parseFloat(c.split(',')[3]) || 0; } catch (e) {}
+        return oacs(off, c);
+      };
+      recs.push(rec);
+      return g;
+    };
+    var origLoop = w.loop;
+    w.loop = function (now) { frameStarts.push(recs.length); return origLoop.call(this, now); };
+    w.requestAnimationFrame = function () { return 0; };
+    var t0 = w.performance.now();
+    for (var i = 0; i < 90; i++) { try { w.loop(t0 + 4000 + i * 33); } catch (e) {} }   /* 33ms/帧≈3s: 呼吸周期6.3s 看半程起伏 */
+    /* 逐帧分析: 灯芯=r≤300·α<0.6 的径向渐明 */
+    var cnt = {};
+    for (var f2 = 0; f2 < frameStarts.length; f2++) {
+      var s = frameStarts[f2], e2 = (f2 + 1 < frameStarts.length) ? frameStarts[f2 + 1] : recs.length;
+      var lamps = [];
+      for (var j = s; j < e2; j++) { var q = recs[j]; if (q.a != null && q.r <= 300 && q.a < 0.6) lamps.push(q); }
+      R.frames++;
+      var key = String(lamps.length); cnt[key] = (cnt[key] || 0) + 1;
+      if (lamps.length >= 6) {   /* 诊断宽松版: ≥6 也计入(多余项另计) */
+        R.lampFrames++;
+        var mn = 1, mx = 0, sum = 0;
+        for (var k2 = 0; k2 < lamps.length; k2++) { var a2 = lamps[k2].a; if (a2 < mn) mn = a2; if (a2 > mx) mx = a2; sum += a2; }
+        if (mx - mn > R.maxSpread) R.maxSpread = mx - mn;
+        R.means.push(sum / lamps.length);
+      }
+    }
+    R.cnt = cnt;
+    R.sample = recs.slice(0, 12).map(function (q) { return [+q.r.toFixed(0), +q.a.toFixed(3)]; });
+    var mMin = 1, mMax = 0;
+    for (var m2 = 0; m2 < R.means.length; m2++) { if (R.means[m2] < mMin) mMin = R.means[m2]; if (R.means[m2] > mMax) mMax = R.means[m2]; }
+    R.amp = mMax - mMin;
+    R.means = R.means.length ? [+R.means[0].toFixed(3), +R.means[R.means.length - 1].toFixed(3)] : [];
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    R.verdict = (R.lampFrames >= 40 && R.maxSpread <= 0.006 && R.amp > 0.02 && (R.errs && R.errs.length === 0)) ? 'PASS' : 'FAIL';
+    document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
+  } catch (e) {
+    document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;
+  }
+}
+setTimeout(run, 2500);
+</script>
+</html>

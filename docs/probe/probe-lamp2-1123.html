@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-lamp2-1123</title>
+<!-- 11-23 B2 二验: 盒态逐面亮度时间序列——每帧采样各可见面心像素亮度, 判六面微光是否同息
+     判据: 各面亮度序列 z-score 后两两平均偏差 ≤ 0.6(同息); 报各面波动幅度 σ 供判读; errs 空 -->
+<body style="margin:0">
+<iframe id="f" src="../box.html" style="position:absolute;left:-9999px;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0">PENDING</pre>
+<script>
+var R = { frames: 0, faces: [], syncErr: null, errs: null };
+function run() {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    if (!w.loop) throw new Error('no loop');
+    var cv = w.document.querySelector('canvas');
+    var cx = cv.getContext('2d');
+    var d = w.DPR || 1;
+    var series = {};   /* face -> [brightness...] */
+    w.requestAnimationFrame = function () { return 0; };
+    var origLoop = w.loop;
+    var t0 = w.performance.now();
+    for (var i = 0; i < 120; i++) {
+      try { origLoop.call(w, t0 + 4000 + i * 50); } catch (e) {}   /* 6s·覆盖1.6s呼吸×4 */
+      var lh = w.__lastHi;
+      if (!lh) continue;
+      R.frames++;
+      for (var g2 = 0; g2 < 6; g2++) {
+        var q = lh[g2];
+        if (!q || !q.path || !q.vis || !q.scr || q.scr.length < 3) continue;
+        var mx = 0, my = 0;
+        for (var p2 = 0; p2 < q.scr.length; p2++) { mx += q.scr[p2][0]; my += q.scr[p2][1]; }
+        mx = Math.round(mx / q.scr.length * d); my = Math.round(my / q.scr.length * d);
+        if (mx < 1 || my < 1 || mx >= cv.width - 1 || my >= cv.height - 1) continue;
+        var px = cx.getImageData(mx, my, 1, 1).data;
+        var b = (px[0] + px[1] + px[2]) / 3;
+        (series[g2] = series[g2] || []).push(b);
+      }
+    }
+    /* 分析: z-score 后两两平均偏差 */
+    var keys = [], stats = [];
+    for (var k2 in series) if (series[k2].length >= R.frames * 0.8) keys.push(+k2);
+    for (var a3 = 0; a3 < keys.length; a3++) {
+      var s2 = series[keys[a3]], n = s2.length, m = 0, v = 0;
+      for (var i3 = 0; i3 < n; i3++) m += s2[i3];
+      m /= n;
+      for (var i4 = 0; i4 < n; i4++) v += (s2[i4] - m) * (s2[i4] - m);
+      v = Math.sqrt(v / n);
+      var z = s2.map(function (x2) { return v > 0.01 ? (x2 - m) / v : 0; });
+      stats.push({ face: keys[a3], n: n, mean: +m.toFixed(1), sigma: +v.toFixed(2), z: z });
+      R.faces.push({ face: keys[a3], n: n, mean: +m.toFixed(1), sigma: +v.toFixed(2) });
+    }
+    var worst = 0;
+    for (var p3 = 0; p3 < stats.length; p3++) for (var p4 = p3 + 1; p4 < stats.length; p4++) {
+      var e2 = 0, nn = Math.min(stats[p3].z.length, stats[p4].z.length);
+      for (var i5 = 0; i5 < nn; i5++) e2 += Math.abs(stats[p3].z[i5] - stats[p4].z[i5]);
+      e2 /= nn;
+      if (e2 > worst) worst = e2;
+    }
+    R.syncErr = +worst.toFixed(2);
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    R.verdict = (R.frames > 100 && R.faces.length >= 2 && R.syncErr <= 0.6 && (R.errs && R.errs.length === 0)) ? 'PASS(同息)' : 'CHECK';
+    document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R);
+  } catch (e) {
+    document.getElementById('out').textContent = 'PROBE_FAIL ' + e.message;
+  }
+}
+setTimeout(run, 2500);
+</script>
+</html>

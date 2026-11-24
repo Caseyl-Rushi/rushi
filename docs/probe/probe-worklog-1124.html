@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-worklog-1124</title>
+<!-- 11-24 卡008 工记探针: 默认档=角点存在→开面板→写→存→localStorage 1 条且带上下文(ver=dev·face·wx·errs 数组); nodev 档=无角点 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:0;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:764px;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var MODE = new URLSearchParams(location.search).get('m') || 'on';
+document.getElementById('f').src = '../box.html' + (MODE === 'nodev' ? '?nodev=1' : '');
+var R = { m: MODE, dot: null, saved: -1, entry: null, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+  setTimeout(function () {
+    var w = document.getElementById('f').contentWindow, d = w.document;
+    try {
+      R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+      var dot = d.querySelector('div[title="工记"]');
+      R.dot = !!dot;
+      if (MODE === 'nodev') {
+        R.verdict = (!R.dot && R.errs && R.errs.length === 0) ? 'PASS' : 'FAIL';
+        dump(); return;
+      }
+      if (!dot || !w.__worklog) { R.verdict = 'FAIL(no dot/api)'; dump(); return; }
+      w.__worklog.clear();
+      dot.click();                                   /* 开面板 */
+      var p = w.__worklog.panel;
+      if (!p) { R.verdict = 'FAIL(no panel)'; dump(); return; }
+      p.querySelector('#wl-txt').value = '探针写入: 月亮颜色发灰';   /* 写一句 */
+      p.querySelector('#wl-shot').checked = false;                   /* 不附图(省时) */
+      p.querySelector('#wl-save').click();                           /* 记下 */
+      var all = w.__worklog.list();
+      R.saved = all.length;
+      R.entry = all[0] ? { txt: all[0].txt, ver: all[0].ver, face: all[0].face, mode: all[0].mode, wx: all[0].wx, errs: Array.isArray(all[0].errs), hasT: !!all[0].t } : null;
+      var ok = (R.saved === 1 && R.entry && R.entry.txt === '探针写入: 月亮颜色发灰' && R.entry.ver === 'dev' &&
+                R.entry.mode === 'cube' && typeof R.entry.wx === 'string' && R.entry.errs && R.entry.hasT &&
+                R.errs && R.errs.length === 0);
+      R.verdict = ok ? 'PASS' : 'FAIL';
+      dump();
+    } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; dump(); }
+  }, 3000);
+});
+</script>
+</html>

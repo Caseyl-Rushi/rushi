@@ -1,0 +1,709 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>如是 · 六面体</title>
+<style>
+  /* ═══════════════════════════════════════════
+     如是 · 六面体 v0.15 — 光与终端
+     v0.16b 六区块复制(9-22): 试验段×6 拼满 108 列——三段式骨架(贯通层: 河道/主街一笔贯通全卷 /
+             块层×6: 格位·空场·地标·码头·影子 / 端层: 呼吸边收边只在卷轴两端)/多码头吸附
+             (窗口内最近者, 微光点亮目标)/未开卷区退役(全卷皆为内容)
+     v0.16.1 评审三修: RS.reveal 显隐纪律工具(终端/签/街道三处统一) + onUp 街上门控补口(双击穿盒) +
+             .sfigure 作用域/street-sfig 前缀 + 墨纱语义注(户外全暗)
+     v0.16 街道长卷·试验段(9-22 Casey 定调: 先一段后六块): 点呼吸句入街/108列卷轴(首块=最右18列)/
+           尺规笔墨骨架(河61.8%脊线/主街/建筑格位/地标/码头/影子)/拖动滑卷+动量/码头吸附靠岸/入口端收卷
+     v0.15.3 走半步(9-22 评审二): 收字留白(4%/5%) + 面板生长原点=终端矩形中心(31%/63%)
+     v0.15.2 评审整改(9-22 Casey 反馈): 终端面板移出内容层(墙固定层, 不受 pan/zoom)/
+              hidden 归真+开合强制落定(过渡必触发——单帧 rAF 会被批量合并)/夜字色过渡+兼容降级/脚本次序
+     v0.15.1 紧急修(9-22 Casey实测): 测试钉视口白名单化(严禁误伤 #time= 等用户参数——曾致大屏只渲染左上角+点击映射错位)/wallXY双模式中心
+     v0.15: 时间系统v1(真实时钟→--ambient/--wall-light/--night 三变量; 时辰墨纱
+              只暗墙面不暗物——银河屋的底; 天暗字亮如星光——心象卡13/14/15/17/21直译)
+             + 全息终端v1(点击案台→月白面板: 日记写/落款/回看; 檐下·集市留位)
+     如是 · 六面体 v0.14(收口版) — 笔墨·光·空间
+     v0.14.6 反馈修+测试钉视口: 空气层CSS兜底/三元素z-index分层(
+              空气1<地平线2<回响3)/--paper-side变量/锚模式钉视口 1280×800
+              (headless内视口漂移根治——测试跑道找平)
+     v0.14.5 性能: 纹理去 multiply 混合/.inner 的 will-change 降为拖动时启用/
+              --p 写入去重(旋转每帧不再触发全局样式失效)/通道文字改 transform 动画
+     本版跨度: 五刀换笔/淡墨归色 → SVG运笔+变宽笔提按 → 每墙受光+包浆+地板天花光斑
+     → 茶盏坐案+反光同步 → 三通道循环 → 空气层窄亮带/呼吸句φ位/留白更空
+     → 联动A(落墨→地平线回响)·D(三连叩→天花板呼吸)
+     架构: R1+R2 拆分(8模块RS命名空间) + R3 契约壁三通道
+     测试铁律: 可见性断言一律内联驱动或两帧对比(学费40: vtb 不驱动类切换 transition)
+     模型(Casey 13:45 规范):
+       默认: 一面墙铺满屏幕, 正面写着「契约壁」, 无其他面的痕迹
+       按住 ~0.3s: 墙向外推开, 左右隐约露出别的墙——"我在盒子里"
+       按住 + 滑动: 盒子绕你转。向左滑=右墙转到面前, 继续滑后墙/左墙依次经过
+       松手: 吸附最近 90° → 墙向内收回 → 面前是新墙
+     修复: ①mousemove 无按键门控(hover 乱动) ②旋转方向按规范(左滑→右墙来前)
+     几何: p=0.8mx, a=3.32mx, δ=0.72mx(视点严格盒内, 后墙永在脑后)
+     ═══════════════════════════════════════════ */
+  :root {
+    --p: 1024px;
+    --a: 4250px;
+    --stroke: calc(var(--a) * 0.0042);   /* 笔锋线厚: 从基准 a 生(学费25) */
+    --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='11'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");   /* 宣纸纹理: 明度微扰<4%, 不占色 */
+    --paper: #edeae2;         /* 月白纸 */
+    --paper-side: #e9e5db;    /* 侧墙纸(右/左) */
+    --paper-floor: #e6e2d8;
+    --paper-top: #f3f0e9;
+    --line: rgba(93, 127, 150, .4);   /* 天青细线 */
+    --ink: #3a3b3e;           /* 玄 */
+    --dim: #8a8478;
+    --朱红: #b23a2e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  /* hidden 必须真隐藏(9-22 反馈): 作者样式的 display:flex 会压过 UA 的 [hidden]{display:none},
+     实测 hidden 曾是死参数(元素照常渲染, 仅靠 opacity 装看不见)——此处归真;
+     配套: 终端/签的开合由"单帧 rAF"改为"强制落定"(openPanel/openSlip), 过渡必触发 */
+  [hidden] { display: none !important; }
+  html, body {
+    height: 100%;
+    background: var(--paper);
+    overflow: hidden;
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    color: var(--ink);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+
+  .viewport {
+    position: fixed; inset: 0;
+    perspective: var(--p);
+    transition: perspective .5s cubic-bezier(0.25, 0.8, 0.35, 1);
+    perspective-origin: 50% 50%;
+    overflow: hidden;
+    cursor: grab;
+  }
+  /* 测试锚时视口钉死(2026-09-22): headless 窗内视口尺寸逐次漂移(实测 1256x712),
+     锚模式下把 .viewport 钉为基准 1280×800 → 世界中心恒为(640,400), 截图可复现 */
+  html.testpin .viewport { position: fixed; inset: auto; top: 0; left: 0; width: 1280px; height: 800px; }
+  html.testpin .street { position: fixed; inset: auto; top: 0; left: 0; width: 1280px; height: 800px; }
+  .viewport.grabbing { cursor: grabbing; }
+
+  .world {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    transform-style: preserve-3d;
+    transform: translateZ(0px) rotateY(0deg);
+    will-change: transform;
+  }
+  .world.anim { transition: transform .5s cubic-bezier(0.25, 0.8, 0.35, 1); }
+
+  /* ── 六面(法线朝内; 后墙在脑后) ──
+     光(v0.14): 每面墙自带受光——主光暖从窗外来(墙向定左上/右上), 包浆 vignette
+     四周略深中心浅, 底色最后。转身时光向不变=房间感。
+     契约壁左上 / 工作面右上 / 阳台面右上 / 留白左上 */
+  .face {
+    position: absolute;
+    left: calc(var(--a) / -2);
+    top: calc(var(--a) / -2);
+    width: var(--a); height: var(--a);
+    background:
+      radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper);
+    border: 1px solid var(--line);
+    /* 时辰墨纱已移至独立子层 .face-veil(9-23 Casey 方案): box-shadow 挂本元素引用 var(--ambient)——
+       变量每分钟一变=本面 4250px 整体失效重绘(含背景+纹理+内容), 旋转中撞上=撕裂/白块主源;
+       子层提升为合成层后变量步进=纯合成器 alpha 更新, 零重绘 */
+    backface-visibility: hidden;
+    /* ⚠ overflow:hidden 已移除(9-24 破案): 3D 变换元素上的 overflow 裁剪会整个破坏其子树的命中测试 */
+    /* (elementFromPoint/elementsFromPoint 只返回 .viewport, 面板/输入框均不可点——终端"能开不能用"的真因, 自 v0.15 存在);
+       clip-path / contain / 内层裁剪均不能替代。内容溢出面外的部分落在屏幕之外(面投影 a×projS 恒大于视口), 无需裁剪 */
+  }
+  .face.front { transform: translateZ(calc(var(--a) / -2)); }
+  .face.back    { transform: rotateY(180deg) translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper); }
+  .face.right   { transform: rotateY(-90deg) translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse 120% 90% at 72% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      var(--paper-side); }
+  .face.left    { transform: rotateY(90deg)  translateZ(calc(var(--a) / -2)); background:
+      radial-gradient(ellipse 120% 90% at 28% 22%, rgba(255,253,246,.55) 0%, rgba(255,253,246,.12) 32%, transparent 62%),
+      radial-gradient(ellipse at center, transparent 46%, rgba(139,125,105,.05) 78%, rgba(120,105,85,.11) 100%),
+      radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,253,246,.5) 0%, rgba(255,253,246,.15) 60%, transparent 100%),
+      var(--paper-side); }   /* 最后一层: 中心更亮——腾空的白纸(留白比别的墙更空) */
+  .face.floor   { transform: rotateX(-90deg) translateZ(calc(var(--a) / -2));
+    background: rgb(233, 229, 219);   /* 纯色单层(9-28 夜间竖纹根治第一步: tile 接缝无内容可错位; 
+       渐变+纹理多层在核显高 DPR 合成下, tile 边界产生 30px 暗纹——Casey 三张截图实测 86-90 vs 墙 113) */
+  }
+  .face.ceiling { transform: rotateX(90deg)  translateZ(calc(var(--a) / -2));
+    background: rgb(236, 233, 224);   /* 纯色单层(同 floor; 顶面常被裁切, 视觉损失极小) */
+  }
+
+  /* 时辰墨纱·纱层(9-23 Casey 方案): 独立子层纯色+opacity——变量步进=纯合成器 alpha 更新, 零重绘;
+     首子元素=在背景上、内容下(同 inset shadow 语义: 只暗墙不暗物); 白天 opacity=0 合成器跳过零成本 */
+  .face-veil {
+    position: absolute; inset: 0; pointer-events: none;
+    background: rgb(23, 25, 33);
+    /* 0.75=观感对齐补偿: box-shadow 版实测欠暗(隐含 alpha≈0.64, 大 spread 阴影渲染细节),
+       veil 理论值(0.82)比已验收的夜间观感深——系数对齐后夜间墙亮度与旧版一致(探针 100.7 校准) */
+    opacity: calc((1 - var(--ambient, 1)) * 0.75);
+    will-change: opacity;
+  }
+
+  /* 墙内容层(①层平移/缩放作用于此)
+     性能(v0.14.5): will-change 只在拖动时启用(.live)——常驻会导致四大层占显存 */
+  .inner {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    transform: translate(0px, 0px) scale(1);
+    transition: transform .18s ease-out;
+  }
+  .inner.live { transition: none; will-change: transform; }
+
+  /* 墙名(写在墙上, 随墙平移缩放; 浮现内容时淡出让位)
+     题字感: 中黑字重+宽字距+略淡——不是标签 */
+  .name {
+    font-size: calc(var(--a) * .016);
+    font-weight: 500;
+    letter-spacing: .6em;
+    text-indent: .6em;
+    color: rgba(58, 59, 62, .72);
+    opacity: .82;
+    transition: opacity .5s ease;
+  }
+
+  /* 顶部当前面题字 */
+  .caption {
+    position: fixed; top: max(3.4vmin, 18px); left: 0; right: 0;
+    text-align: center; font-size: max(1.9vmin, 13px);
+    letter-spacing: .5em; text-indent: .5em;
+    color: rgba(58, 59, 62, .66);
+    transition: opacity .3s ease;
+    pointer-events: none;
+  }
+
+  /* 底部指示器: 四点(四面墙), 当前=朱红(全屏唯一心跳) */
+  .dots {
+    position: fixed; bottom: max(3.6vmin, 20px); left: 0; right: 0;
+    display: flex; justify-content: center; gap: max(2.4vmin, 13px);
+    pointer-events: none;
+  }
+  .dots i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(93, 127, 150, .4);
+    transition: transform .3s ease, background .3s ease;
+  }
+  .dots i.on { background: var(--朱红); transform: scale(1.55); }
+
+  .hint {
+    position: fixed;
+    bottom: max(8.5vmin, 52px);
+    left: 50%; transform: translateX(-50%);
+    font-size: max(1.4vmin, 10px);
+    color: var(--dim);
+    letter-spacing: .3em;
+    pointer-events: none;
+    transition: opacity .4s;
+    white-space: nowrap;
+  }
+  body.room .hint { opacity: 0; }
+
+  /* ═══ 契约壁 · 叩壁书写(v0.10) ═══ */
+  /* 呼吸句: 一句完整的话, 若隐若现——坐在 φ 线上(61.8%), 流动文字经过时在此相遇 */
+  .breath {
+    position: absolute; left: 50%; top: 61.8%;
+    transform: translate(-50%, -50%);
+    font-size: calc(var(--a) * 0.016);
+    letter-spacing: .42em; text-indent: .42em;
+    white-space: nowrap;
+    /* 天暗字亮: 如点点星光(心象卡13); 旧浏览器降级=墨色(白昼态) */
+    color: #3a3b3e;
+    color: color-mix(in srgb, #3a3b3e, #f2ead8 calc(var(--wall-light, 0) * 100%));
+    text-shadow: 0 0 calc(var(--wall-light, 0) * 22px) rgba(242, 234, 216, calc(var(--wall-light, 0) * .5));
+    transition: color 2s ease;   /* 只保 color: 变量微变→平滑(9-22 反馈); text-shadow 过渡已除(9-23 卡顿: 
+      变量更新触发 2s 的带模糊文字重绘窗口——步进<1% 瞬变无感, 不值得 2 秒的重绘) */
+    animation: breath 6.4s ease-in-out infinite;
+    will-change: opacity;   /* 呼吸提升为独立合成小层(9-23 卡顿二轮): 无此, 夜间 text-shadow 的 opacity 动画
+      每帧重光栅化文字区+整面失效; 小层仅数十 KB, GPU 合成零重绘。
+      (Casey 提醒 9-23: 常驻 will-change 若将来 .breath 变大块内容需重评——现在层小, 保留) */
+    pointer-events: none;
+  }
+  .breath span { transition: opacity .6s ease; }
+  @keyframes breath { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+
+  /* 作图态: unit 网格浮现(辅助线是图纸的一部分; 线厚从基准 a 生——投影后仍可见) */
+  .face.front::before {
+    content: ''; position: absolute; inset: 0;
+    opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3)),
+      repeating-linear-gradient(90deg, transparent, transparent calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3 - var(--a)*0.0038), rgba(93,127,150,.22) calc(var(--a)/3));
+  }
+  .face.front.drawing::before { opacity: 1; }
+
+  /* 叩点涟漪: 三环, 半径比 φ⁻²:φ⁻¹:1, 环间隔按 φ 递增 */
+  .ripple { position: absolute; pointer-events: none; }
+  .ripple i {
+    position: absolute; left: 0; top: 0;
+    border: calc(var(--a) * 0.0038) solid rgba(58, 59, 62, .5);   /* 墨点: 洇开的是墨不是光 */
+    border-radius: 50%; opacity: 0;
+    animation: ringOut 1.1s cubic-bezier(.22, .61, .36, 1) forwards;
+  }
+  @keyframes ringOut {
+    0%   { transform: translate(-50%, -50%) scale(.25); opacity: 0; }
+    12%  { opacity: .62; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+
+  /* 定位线(圆规的腿): 叩点 → 签心, 落定后淡出 */
+  .guide {
+    position: absolute; height: 0;
+    border-top: calc(var(--a) * 0.0035) dashed rgba(93, 127, 150, .55);
+    transform-origin: 0 0;
+    transform: rotate(var(--ga, 0rad)) scaleX(0);
+    transition: transform .38s ease-out, opacity .55s ease;
+    opacity: .85; pointer-events: none;
+  }
+  .guide.drawn { transform: rotate(var(--ga, 0rad)) scaleX(1); }
+
+  /* 书写签: 宽=unit×φ⁻¹, 高=unit×φ⁻², 柔边=unit×φ⁻⁶(皆从基准单位生) */
+  .slipwrap {
+    position: absolute;
+    width: calc(var(--a) / 3 / 1.618);
+    height: calc(var(--a) / 3 / 2.618);
+    background:
+      radial-gradient(ellipse at center, rgba(255,253,246,.6) 0%, transparent 70%),
+      var(--paper-top);
+    border: var(--stroke) solid rgba(58, 59, 62, .72);   /* 签框归墨 */
+    border-radius: calc(var(--a) / 3 / 46.98);   /* 圆角=unit×φ⁻⁸: 几乎直角(古典的签) */
+    display: flex; align-items: center;
+    opacity: 0; transform: translate(-50%, -47%) scale(.96);
+    transition: opacity .26s ease-out, transform .26s ease-out;
+    touch-action: auto;
+  }
+  .slipwrap.open { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .slipwrap input {
+    flex: 1; min-width: 0;
+    background: transparent; border: none; outline: none;
+    font-family: inherit;
+    font-size: calc(var(--a) * 0.0178);
+    letter-spacing: .18em;
+    color: var(--ink);
+    padding: 0 calc(var(--a) * 0.058) 0 .5em;
+    touch-action: auto;
+    user-select: text; -webkit-user-select: text;
+  }
+  .slipwrap input::placeholder { color: rgba(138, 132, 120, .7); }
+
+  /* 落墨章: 方章, 边=签高×0.30, 朱红(全屏唯一心跳) */
+  .stamp {
+    position: absolute; right: 5%; bottom: 6%;
+    width: calc(var(--a) * 0.0382); height: calc(var(--a) * 0.0382);
+    background: var(--朱红); color: #f3efe6;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--a) * 0.0106);
+    letter-spacing: .1em; text-indent: .1em;
+    border-radius: 3px; cursor: pointer;
+    transition: transform .18s ease;
+  }
+  .stamp:active { transform: scale(.9); }
+  .stamp.sealed { animation: sealPulse .55s ease-out; }
+  @keyframes sealPulse { 0% { transform: scale(1); } 30% { transform: scale(1.24); } 100% { transform: scale(1); } }
+
+  /* 注入通道: 墙高 61.8%(φ线)处的墨线带, 仅注入进行时可见(笔锋线上下夹) */
+  .channel {
+    position: absolute; left: 0; width: 100%;
+    opacity: 0; transition: opacity .4s ease;
+    pointer-events: none;
+  }
+  .channel::before, .channel::after {
+    content: ''; position: absolute; left: 0; width: 100%;
+    height: var(--stroke);
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.45) 12%, rgba(58,59,62,.45) 88%, transparent 100%);
+    border-radius: 999px;
+  }
+  .channel::before { top: 0; }
+  .channel::after { bottom: 0; }
+  .channel.on { opacity: 1; }
+  .flowtext {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: calc(var(--a) * 0.0178);
+    letter-spacing: .42em; white-space: nowrap;
+    color: var(--ink); pointer-events: none;
+  }
+
+  /* ═══ 契约壁 · 三通道(R3) ═══ */
+  /* 轨道线: 常驻极淡——若隐若现的琴弦(横竖皆可, 贯通全壁) */
+  /* 轨道线: 常驻极淡——琴弦感(中段略深两端极淡, 轻轻绷着的弦) */
+  .trackline {
+    position: absolute;
+    /* 旧浏览器降级: 无 color-mix 时的常色琴弦(下面一条覆盖) */
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.10) 15%, rgba(58,59,62,.18) 50%, rgba(58,59,62,.10) 85%, transparent 100%);
+    background: linear-gradient(90deg,
+      transparent 0,
+      color-mix(in srgb, rgba(58,59,62,.08), rgba(242,234,216,.16) calc(var(--wall-light,0) * 100%)) 15%,
+      color-mix(in srgb, rgba(58,59,62,.15), rgba(242,234,216,.30) calc(var(--wall-light,0) * 100%)) 50%,
+      color-mix(in srgb, rgba(58,59,62,.08), rgba(242,234,216,.16) calc(var(--wall-light,0) * 100%)) 85%,
+      transparent 100%);
+    pointer-events: none;
+    opacity: 0;                              /* 无留痕时全隐(空墙不预支存在感) */
+    transition: opacity 1.2s ease;
+  }
+  .trackline.h { height: calc(var(--a) * 0.003); width: 100%; left: 0; }
+  .trackline.v { width: calc(var(--a) * 0.003); height: 100%; top: 0; }
+  body.hasmarks .trackline { opacity: 1; }
+
+  /* 通道文字: 沿轨道流动(注入态 opacity 高, 待复用) */
+  .chtext {
+    position: absolute;
+    font-size: calc(var(--a) * 0.0178);
+    letter-spacing: .42em; text-indent: .42em;
+    white-space: nowrap;
+    color: rgba(58,58,62,.88);
+    color: color-mix(in srgb, rgba(58,58,62,.88), rgba(242,234,218,.92) calc(var(--wall-light,0) * 100%));
+    transition: color 2s ease;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .chtext.h { writing-mode: horizontal-tb; }
+  .chtext.v { writing-mode: vertical-rl; }   /* 竖排: 从右到左, 古籍的方向 */
+
+  /* ═══ 全息终端 v0.15: 月白面板(灰白荧光如月光——心象卡14; 墙固定层: 不随内容 pan/zoom——9-22 评审修订) ═══ */
+  .term-panel {
+    position: absolute; left: 19%; top: 24%; width: 62%; height: 50%;
+    display: flex; flex-direction: column;
+    padding: 3.2% 4%; box-sizing: border-box;
+    background: #e9edf0;                       /* 月白 */
+    box-shadow:
+      0 0 0 1px rgba(120, 130, 140, .38),
+      0 0 calc(70px + var(--night, 0) * 130px) calc(14px + var(--night, 0) * 46px) rgba(233, 237, 240, calc(.42 + var(--night, 0) * .42));
+    opacity: 0; transform: scale(.965);
+    transform-origin: 31% 63%;                 /* 终端矩形几何中心(9-22 评审: 由路径起点28%/50%精确到中心) */
+    /* v0.16d 手感(9-28 Casey: 原0.28s太快/无感): 换果厂曲线+如是节奏——
+       开=reveal(appleEase 0.25,0.8,0.35,1 ×1.5慢≈0.9s 浮出), 收=soft-close(paperWind≈0.75s 纸放下);
+       时长与 transitions.js 目录对应(wall-terminal 状态机 openDur/closeDur 同步), 曲线单一事实源 */
+    transition: opacity .9s cubic-bezier(.25, .8, .35, 1), transform .9s cubic-bezier(.25, .8, .35, 1);
+    pointer-events: none;
+  }
+  /* 收合时长用类切换(9-28 Casey 评审方案 2: CSS 保留所有权, JS 只切类——单一事实源在 CSS 内自洽,
+     不靠 JS 内联覆盖的隐形契约): 收=soft-close 纸风 0.75s */
+  .term-panel.closing { transition: opacity .75s cubic-bezier(.22, .68, .32, 1), transform .75s cubic-bezier(.22, .68, .32, 1); }
+  .term-panel.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+  .term-panel .tabs { display: flex; gap: .9em; font-size: calc(var(--a) * 0.0165); letter-spacing: .3em; margin-bottom: 2.6%; }
+  .term-panel .tab { padding-bottom: 14px; }
+  .term-panel .tab.on { color: var(--ink); border-bottom: 4px solid var(--朱红); }
+  .term-panel .tab.mute { color: rgba(138, 132, 120, .5); }
+  .term-panel textarea {
+    width: 100%; height: 30%; resize: none; outline: none;
+    background: transparent; border: none;
+    border-bottom: 2px solid rgba(93, 127, 150, .35);
+    font-family: inherit; font-size: calc(var(--a) * 0.0148);
+    line-height: 1.8; letter-spacing: .1em;
+    color: var(--ink);
+  }
+  .term-panel textarea::placeholder { color: rgba(138, 132, 120, .65); }
+  .term-panel .trow { display: flex; justify-content: flex-end; margin: 1.6% 0 2.4%; }
+  .term-panel .tbtn {
+    font-size: calc(var(--a) * 0.0145);
+    letter-spacing: .3em; text-indent: .3em;
+    padding: 10px 34px 12px;
+    border: 2px solid rgba(58, 59, 62, .5);
+    color: var(--ink); cursor: pointer;
+    user-select: none;
+  }
+  .term-panel .tbtn:active { background: rgba(58, 59, 62, .08); }
+  .term-panel .tlist { flex: 1; overflow-y: auto; border-top: 1px solid rgba(93, 127, 150, .3); }
+  .term-panel .titem {
+    padding: 2.2% 0; border-bottom: 1px solid rgba(93, 127, 150, .22);
+    font-size: calc(var(--a) * 0.0145); line-height: 1.85; letter-spacing: .08em;
+    white-space: pre-wrap;
+  }
+  .term-panel .tclose {
+    position: absolute; top: 4%; right: 5%;   /* 留白呼吸(9-22 评审: 原3%/3.6%太贴边) */
+    font-size: calc(var(--a) * 0.0135); letter-spacing: .2em;
+    color: rgba(138, 132, 120, .75); cursor: pointer; user-select: none;
+  }
+
+  /* ═══ 街道长卷 v0.16: 卷轴场景层(入街自右滑入/离街向左收卷; 骨架=尺规笔墨) ═══ */
+  .street {
+    position: fixed; inset: 0; z-index: 40;
+    background: var(--paper);
+    transform: translateX(100%);
+    transition: transform .55s cubic-bezier(0.25, 0.8, 0.35, 1);
+    overflow: hidden; cursor: grab;
+  }
+  .street.on { transform: translateX(0); }
+  .street.off { transform: translateX(-102%); }
+  .street.grabbing { cursor: grabbing; }
+  .street-scroll {
+    position: absolute; top: 0; left: 0;
+    transform: translateZ(0);   /* 强制 GPU 合成(9-23 Casey: Edge 下撕裂——3D 变换层降级 CPU 合成时帧内不同步) */
+    /* v0.16d(9-28): 吸附/回弹接果厂曲线——settle=appleSpring(轻过冲落定, 慢世界×1.5≈0.72s), 与 transitions.js 目录同源; 拖动态(.live)仍无过渡(跟手) */
+    transition: transform .72s cubic-bezier(.5, 1.2, .35, 1);
+  }
+  /* will-change 仅拖动期启用(.live 控制)——v0.14.5 纪律: 常驻会永久提升合成层, 全卷 SVG 会吃大量显存(9-22 Casey P1-1) */
+  .street-scroll.live { transition: none; will-change: transform; }
+  .street-scroll svg { display: block; width: 100%; height: 100%; }
+  /* 时辰墨纱(街道·9-23 同墙面改为纯色+opacity 合成): 户外全暗, 物也入夜;
+     未来夜间灯火挂纱之上的新层 */
+  .street-veil {
+    position: absolute; inset: 0; pointer-events: none;
+    background: rgb(23, 25, 33);
+    /* 全屏小层无大 spread 截断问题: 实测 0.82 理论值即与旧 box-shadow 夜色一致(85.3 基线),
+     与墙面(4250px 大面, 需 0.75 补偿)不同——两处分别校准 */
+    opacity: calc((1 - var(--ambient, 1)) * 0.82);
+    will-change: opacity;
+  }
+  /* 宣纸纹理(与墙面同源; 在纱之上=纸的质地恒定, 同 v0.15 既定) */
+  .street::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: var(--tex); pointer-events: none; opacity: .8;
+  }
+  /* 码头微光(到岸): 月白; 多码头=每块自持, .hot 标吸附目标(v0.16b) */
+  .dock-glow { opacity: 0; transition: opacity .8s ease; }
+  .street.docked .dock-glow.hot { opacity: .55; }
+  /* 影子微呼吸(与呼吸句同律; 作用域限定在街上——防将来撞名) */
+  .street .sfigure { animation: street-sfig 6.4s ease-in-out infinite; }
+  @keyframes street-sfig { 0%, 100% { opacity: .62; } 50% { opacity: .88; } }
+  /* 街上时收起盒内浮层 */
+  body.street-on .caption, body.street-on .dots, body.street-on .hint { opacity: 0; }
+
+  /* ═══ 四面轻交互(v0.11) ═══ */
+  /* 宣纸纹理: 纸的质地——普通叠加(2026-09-22 性能: multiply 在大面上合成开销高, 视觉差异极小) */
+  .face::after {
+    content: ''; position: absolute; inset: 0;
+    background-image: var(--tex);
+    pointer-events: none;
+    opacity: .8;
+  }
+  /* 工作面 · SVG 运笔(v0.13a): 转身到位自动画出——加载即生成, 生成即运笔(阵元:
+     注视中展开)。笔序: 案面(微弧)→左腿→右腿→终端; 墨色成形/天青科技
+     pathLength=1 + dashoffset 动画 = 笔沿着路运走 */
+  .paint {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible;
+  }
+  .paint .pk {
+    fill: none;
+    stroke-width: 18;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .paint .ink {
+    stroke: rgba(58,59,62,.66);
+    filter: drop-shadow(0 0 29 rgba(58,59,62,.16));
+  }
+  .paint .leg {
+    transform: scaleY(0); transform-origin: center top;
+    filter: drop-shadow(0 0 24 rgba(58,59,62,.12));
+    /* 柱头收口 rx 已改为 rect 属性(CSS 几何属性兼容性差——9-21 反馈) */
+  }
+  .paint .term {
+    stroke: rgba(93,127,150,.8);   /* 旧浏览器降级=天青原色 */
+    stroke: color-mix(in srgb, rgba(93,127,150,.8), rgba(216,230,240,.95) calc(var(--night, 0) * 100%));
+    /* 不加 stroke transition: 运笔占用内联 transition(engine-paint), 内联覆盖整条; 色的微变由每分钟步进承担 */
+    /* 发光滤镜已全部移除(9-23 卡顿二轮): 夜间 96px blur 的晕实测不可见(晕区 86.1 vs 远处 84.7),
+       但它让 term 成为独立 filter 层——旋转时多一层纹理参与 3D 合成, 纯成本; 天暗字亮由 color-mix 承担,
+       月白线本身即星光(心象卡13)。严禁在此元素加 opacity 动画(SVG 子元素动画无法提升合成器,
+       曾致夜间旋转卡顿+白块——9-22 报障); 呼吸留给将来的独立光晕层 */
+  }
+  /* 终端待机微光(9-24 回看反馈 ①: 入口无揭示——Casey 只偶然打开过一次):
+     运笔画完(.drawn)后, 终端矩形内叠一层极淡月白呼吸——"它在待机, 等你";
+     几何发光(填充非滤镜), 呼吸幅度小, 无滤镜无重绘风险 */
+  .paint .termglow { fill: rgba(216, 230, 240, .16); opacity: 0; }
+  .paint path.term.drawn ~ .termglow, .paint.drawn .termglow { animation: termGlow 6.4s ease-in-out infinite; }
+  /* 注: .drawn 加在各 path 上(engine-paint), ~ 兄弟选择器: 终端线画完(.term.drawn)后微光启动 */
+  @keyframes termGlow { 0%, 100% { opacity: .5; } 50% { opacity: .1; } }
+  /* (9-28 Casey 评审: 原注释块未闭合吞掉 @keyframes——微光自 9-24 起从未生效, 静默失效无报错;
+     呼吸幅度同时改为 .1↔.5: 待机的克制, 呼吸感在但不抢戏——若真机仍嫌亮再降底色) */
+  /* 悬停增强(9-24 ①C): JS 动态监测命中区, 挂 html.termhover 时线亮一档+光标 pointer */
+  html.termhover .paint .term {
+    stroke: rgba(216, 230, 240, .98);
+  }
+  html.termhover .viewport:not(.grabbing), html.termhover .viewport:not(.grabbing) * { cursor: pointer !important; }   /* 悬停命中区: 光标提示可点(!important 压过基础 grab; :not(.grabbing) 拖动优先于悬停提示——9-28 Casey 评审) */
+  /* 看墙模式(9-24 ②): 双击进入/退出——凑近看墙细节; 进入后光标 grab, 平移可用; 物在墙上, 默认固定 */
+  html.viewmode .viewport { cursor: grab; }
+  html.viewmode .viewport.grabbing { cursor: grabbing; }
+  /* .drawn 仅作状态标记(墙名让位/探针识别); 运笔动画由 JS 内联驱动(学费33) */
+  /* 变宽笔(v0.13c): d 由 JS 按提按关键帧实时生成(双轨闭合填充); mask 白线揭示运笔 */
+  .paint .vw { fill: rgba(58,59,62,.66); filter: drop-shadow(0 0 29 rgba(58,59,62,.16)); }
+  .paint .rev { stroke: #fff; stroke-width: 90; }   /* mask 揭示线: 比墨带宽, 运笔走到哪显到哪 */
+  .paint .fade {                     /* 气质件淡入(茶汤): opacity 由 JS 驱动 */
+    fill: rgba(93, 97, 102, .30);
+  }
+
+  /* 阳台面 · 地平线: 同一条 0.618 线; 平直+两端长渐隐(看不尽), 恒常微呼吸 */
+  .horizon {
+    position: absolute; left: 0; width: 100%;
+    top: calc(var(--a)*0.618);
+    height: var(--stroke);
+    background: linear-gradient(90deg, transparent 0, rgba(58,59,62,.7) 38.2%, rgba(58,59,62,.7) 61.8%, transparent 100%);   /* 长渐隐 φ⁻² */
+    border-radius: 999px;
+    /* 墨晕 drop-shadow 已移除(9-22 夜间卡顿修复: filter+hbreath 动画=每帧重光栅化全宽 blur 条);
+       线的发光感由 .horizon-echo(联动A)与本线呼吸承担, 视觉差<1 */
+    z-index: 2;
+    transform: scaleX(0); transform-origin: center;
+    transition: transform .6s ease-out;
+  }
+  .horizon.on { transform: scaleX(1); animation: hbreath 6.4s ease-in-out .6s infinite; will-change: opacity; }
+  @keyframes hbreath { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* 空气层(真 DOM): 贴线窄亮带——线附近水汽最浓, 高处散尽
+     位置/背景 CSS 几何常量兜底(JS 挂了也在正确位置), JS 内联仅覆盖 position 校准 */
+  .airband {
+    position: absolute; left: 0; width: 100%;
+    top: calc(var(--a) * 0.568);       /* 61.8% - 5%: 贴线 */
+    height: calc(var(--a) * 0.05);
+    background: linear-gradient(180deg,
+      transparent 0,
+      rgba(255,253,246,.22) 55%,
+      rgba(255,253,246,.5) 100%);
+    pointer-events: none;
+    z-index: 1;   /* 层叠: 空气1 < 地平线2 < 回响3 */
+    opacity: 0; transition: opacity .6s ease;
+  }
+
+  /* 联动A: 落墨→阳台面地平线微亮(世界在回应)
+     与墨线完全同形(同高/同渐隐/同圆角)——点亮=「线本身发光」, 不多出白带
+     (注: 白光源+半透明时 screen 与普通叠加数学等价, 故不用 mix-blend-mode) */
+  .horizon-echo {
+    position: absolute; left: 0; width: 100%;
+    top: calc(var(--a) * 0.618);
+    height: var(--stroke);
+    background: linear-gradient(90deg, transparent 0, rgba(255,253,246,.55) 38.2%, rgba(255,253,246,.55) 61.8%, transparent 100%);
+    border-radius: 999px;
+    z-index: 3;   /* 亮在线上(层叠最上) */
+    opacity: 0; pointer-events: none;
+    transition: opacity 1s ease;
+  }
+
+  /* 联动D: 三连叩契约壁→天花板光斑微亮(房间在呼吸) */
+  .ceilglow {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 70% 50% at 50% 90%, rgba(255,253,246,.5) 0%, transparent 70%);
+    opacity: 0; transition: opacity 1.2s ease;
+  }
+  .ceilglow.on { opacity: 1; }
+
+  /* 留白角落 · 慢涟漪 + 微亮归零 */
+  .blankflash {
+    position: absolute; inset: 0; background: #fdfcf8;
+    opacity: 0; pointer-events: none;
+  }
+  .blankflash.on { animation: blankpulse 1.3s ease-out; }
+  @keyframes blankpulse { 0% { opacity: 0; } 38% { opacity: .5; } 100% { opacity: 0; } }
+
+  /* 截图自检: 冻结动画到目标态(blankflash 冻结在脉冲峰值; 造型件冻结在绘制终态) */
+  .noanim *, .noanim *::before, .noanim *::after { transition: none !important; animation: none !important; }
+  .noanim .blankflash.on { opacity: .5; }
+  .noanim .paint .pk { stroke-dashoffset: 0 !important; }
+  .noanim .paint .pr { transform: scaleY(1) !important; }
+  .noanim .paint .fade { opacity: 1 !important; }
+  .noanim .horizon { transform: scaleX(1); }
+
+  /* ── 单变量关断开关(9-23 性能排障用, 非产品功能; 由 test-harness 解析 off= 加类) ── */
+  html.off-veil .face-veil, html.off-veil .street-veil { display: none; }
+  html.off-tex .face::after, html.off-tex .street::after { display: none; }
+  html.off-svg .paint { display: none; }
+  html.off-chan .trackline, html.off-chan .chtext, html.off-chan .channel { display: none; }
+  html.off-grad .face { background: var(--paper); }
+  html.off-breath .breath { animation: none; }
+</style>
+</head>
+<body>
+
+<div class="bgveil"></div>
+<div class="viewport" id="viewport">
+  <div class="world" id="world">
+    <div class="face front"><div class="face-veil"></div><div class="inner">
+      <div class="breath"><span id="breathText">慢慢来，讲心意。</span></div>
+      <div class="slipwrap" id="slipwrap" hidden>
+        <input id="slipInput" type="text" maxlength="24" placeholder="一句话，落在墙上" autocomplete="off">
+        <div class="stamp" id="stamp">落墨</div>
+      </div>
+    </div></div>
+    <div class="face right"><div class="face-veil"></div><div class="inner">
+      <div class="name">工作面</div>
+      <svg class="paint" viewBox="0 0 4250 4250" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="cyl" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#3a3b3e" stop-opacity="0"/>
+            <stop offset=".382" stop-color="#3a3b3e" stop-opacity=".5"/>
+            <stop offset=".618" stop-color="#3a3b3e" stop-opacity=".5"/>
+            <stop offset="1" stop-color="#3a3b3e" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <!-- 运笔序: 案面(变宽弧笔)→左腿→右腿→终端(天青留青)→盏口沿→盏身→茶汤淡入
+             变宽笔: 双轨闭合填充(.vw, 提按关键帧) + mask 白线揭示运笔(复用 .pk 引擎)
+             腿: 渐变填充柱(fill+mask 出锋) -->
+        <mask id="mk-desk"><path class="pk rev" pathLength="1" data-dur="520" d="M 977 2636 Q 2125 2694 3272 2636"/></mask>
+        <path class="vw" id="vw-desk" mask="url(#mk-desk)"/>
+        <rect class="pr leg" x="1416" y="2654" width="124" height="535" rx="62" fill="url(#cyl)" data-dur="180"/>
+        <rect class="pr leg" x="2760" y="2654" width="124" height="535" rx="62" fill="url(#cyl)" data-dur="220"/>
+        <path class="pk term" pathLength="1" data-dur="340" data-delay="60" d="M 1535 2086 h 181 v 540 h -181 z"/>
+        <rect class="termglow" x="1536" y="2087" width="179" height="538"/>
+        <!-- 茶盏: 案上第一件器物(人间烟火); 坐在案面上(x2395处案面y≈2680, 碗底2699沉线19) -->
+        <path class="pk ink" pathLength="1" data-dur="180" style="stroke-width:32" d="M 2328 2604 Q 2395 2588 2462 2604"/>
+        <path class="pk ink" pathLength="1" data-dur="260" d="M 2345 2608 Q 2395 2790 2445 2608"/>
+        <ellipse class="fade" cx="2395" cy="2622" rx="26" ry="7" data-dur="900"/>
+        <path class="fade" style="fill:none" d="M 2372 2618 Q 2395 2614 2418 2618" stroke="rgba(255,253,246,.55)" stroke-width="3" data-dur="900" data-delay="0"/>
+      </svg>
+    </div>
+    <!-- 终端面板(9-22 评审): 墙固定层——不随内容层 pan/zoom 移动, 与 .horizon 同理;
+         点案台终端展开; 面板内交互不被转盒手势捕获(engine-box onPanel) -->
+    <div class="term-panel" id="termPanel" hidden>
+      <span class="tclose" id="termClose">收</span>
+      <div class="tabs"><span class="tab on">日记</span><span class="tab mute">檐下</span><span class="tab mute">集市</span></div>
+      <textarea id="diaryInput" placeholder="写一句，留在屋里" maxlength="300"></textarea>
+      <div class="trow"><span class="tbtn" id="diarySave">落 款</span></div>
+      <div class="tlist" id="diaryList"></div>
+    </div>
+    </div>
+    <div class="face back">
+      <div class="face-veil"></div>
+      <div class="inner"><div class="name">阳台面</div></div>   <!-- 内容层: 随 pan/zoom -->
+      <div class="horizon" id="horizon"></div>   <!-- 墙固定层: 不随 pan/zoom -->
+      <div class="airband" id="airband"></div>
+      <div class="horizon-echo" id="hzEcho"></div>
+    </div>
+    <div class="face left"><div class="face-veil"></div><div class="inner">
+      <div class="name">留白角落</div>
+      <div class="blankflash" id="blankflash"></div>
+    </div></div>
+    <div class="face floor"><div class="face-veil"></div></div>
+    <div class="face ceiling"><div class="face-veil"></div><div class="ceilglow" id="ceilGlow"></div></div>
+  </div>
+</div>
+
+<!-- 街道长卷 v0.16: 卷轴场景层(点契约壁呼吸句入街; 骨架由 engine-street.js 生成) -->
+<div class="street" id="street" hidden>
+  <div class="street-scroll" id="streetScroll"></div>
+  <div class="street-veil"></div>
+</div>
+
+<div class="caption" id="cap">契约壁</div>
+<div id="dbg" style="position:fixed;top:64px;left:0;right:0;text-align:center;font-size:14px;color:#b23a2e;letter-spacing:.2em;pointer-events:none;opacity:0;z-index:9">…</div>
+<div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="hint" id="hint">拖动看墙 · 按住转盒 · 叩壁两下可书写</div>
+
+<script src="js/config.js"></script>
+<script src="js/transitions.js"></script>
+<script src="js/hittest.js"></script>
+<script src="js/gesture.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/store.js"></script>
+<script src="js/data-faces.js"></script>
+<script src="js/engine-paint.js"></script>
+<script src="js/engine-box.js"></script>
+<script src="js/wall-contract.js"></script>
+<script src="js/faces-respond.js"></script>
+<script src="js/wall-terminal.js"></script>
+<script src="js/data-street.js"></script>
+<script src="js/engine-street.js"></script>
+<script src="js/engine-time.js"></script>
+<script src="js/test-harness.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
