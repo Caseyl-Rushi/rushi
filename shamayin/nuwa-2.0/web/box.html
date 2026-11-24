@@ -17,7 +17,9 @@
   html, body { height: 100%; overflow: hidden; background: #2e2f33; }
 
   #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: filter 1.05s cubic-bezier(.22,.61,.21,1), transform 1.05s cubic-bezier(.22,.61,.21,1); }   /* 11-4 复查②: 系统长按让路 */
-   #cv.boot-blur { filter: blur(15px) brightness(1.05) saturate(.94); transform: scale(1.02); }   /* 11-24 加载画面: 模糊盖住真源即位那一跳·到位后显影; scale 补 blur 边缘 */
+   #cv.boot-blur { filter: blur(15px) brightness(1.05) saturate(.94); transform: scale(1.02); }
+   @keyframes rsReveal { from { filter: blur(9px) brightness(1.06); } to { filter: blur(0) brightness(1); } }
+   #cv.rsReveal { animation: rsReveal .55s cubic-bezier(.2,.7,.2,1) both; }   /* 11-24 卡005: 字浮现——进面=屏点亮+聚焦显影(果里果气) */   /* 11-24 加载画面: 模糊盖住真源即位那一跳·到位后显影; scale 补 blur 边缘 */
 
   #cv.grabbing { cursor: grabbing; }
 
@@ -776,9 +778,15 @@ function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(�
     f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位·下次进房重画 */
   }
 }
+function revealFocus() {   /* 11-24 卡005(纸=光): 字浮现——进面那一刻整屏聚焦显影(与开机显影幕同一语言); ?noblur 同关 */
+  if (qs.get('noblur') === '1') return;
+  const cvR = document.getElementById('cv');
+  cvR.classList.remove('rsReveal'); void cvR.offsetWidth; cvR.classList.add('rsReveal');
+}
 function finishUnfoldOpen() {   /* 11-10 中心开花: 满屏即成→子程序接管·亮度回归·UI 浮现(11-11 参数化 unfoldFace) */
   mode = 'room'; viewFace = unfoldFace; enterFace = unfoldFace; viewF = 1; mD = viewFToM(1); woke = true;
   roomNoGlass = true;   /* 子程序桌面=正常亮度的宣纸(虚化退役·不刺眼) */
+  revealFocus();   /* 11-24 卡005: 进面=屏点亮·字浮现(聚焦显影 550ms) */
   fitPageCanvas();   /* 11-13 ②版式: 活动面的纸按版式幅面重出+同步重绘 */
   roomScroll = 0;   /* 11-13 长页: 进房回页顶 */
   unfoldSnap = null;   /* 11-16 P2: 收放完清空——下次 fold/fire 重取(旧快照跨改窗会跳) */
@@ -2673,7 +2681,8 @@ let RUSHI_PAPER_PAT = null;
 })();
 window.__paperPat = function () { return RUSHI_PAPER_PAT; };   /* 探针/面模块取用口 */
 
-function paintGrain(g, w, h, oy) {   /* 11-23 D-01: oy=纸竖滚的屏幕像素偏移——帘纹云絮随纸走(纹不动纸动=一眼假); 各层按各自周期取模 */
+function paintGrain(g, w, h, oy) {   /* 11-24 卡005(纸=光)退役: 肌理线归档(D-01 帘纹云絮/D-02 贴图·?tex=1 留档)——底=合成器的光层, 不再模拟物质纸 */
+  return;   /* 11-23 D-01: oy=纸竖滚的屏幕像素偏移——帘纹云絮随纸走(纹不动纸动=一眼假); 各层按各自周期取模 */
   if (RUSHI_PAPER_PAT) return;   /* 11-23 乙案: 真纸底片生效→程序肌理整体退役(替换不叠加·Casey「最直接最干净」) */
   if (grainPat) {
     g.save();
@@ -3453,12 +3462,7 @@ if (lightsK > .004) {
 
   if (mD >= 0) { drawCelestial(ctx, camB, sunNow, moonNow); drawWeather(ctx, camB); }   /* 盒内视角(窗里看天): 原路径不动 */
 
-  /* 10-29(Casey 截图「面上细线不美观」): grain=纸的毛絮感, 归面内阅读态(room/toRoom); 盆景态器物表面光滑平整 */
-
-  if (mode === 'room' || mode === 'toRoom' || (mode === 'fold' && foldT <= .2)) {   /* 11-13 ①: 字隐段同纹(页淡去时肌理不断档)·强度归 GRAIN_Q */
-    const Rg = pageRect(), phpG = pagePhNow();   /* 11-23 D-01: 纸竖滚→屏幕像素(帘纹随纸走) */
-    ctx.save(); ctx.globalAlpha = GRAIN_Q; paintGrain(ctx, W, H, roomScroll * Rg.h / Math.max(1, phpG)); ctx.restore();
-  }
+  /* 11-24 卡005: 肌理退役——paintGrain 调用移除(纸=光重定义) */
 
 }
 
