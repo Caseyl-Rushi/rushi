@@ -7,6 +7,12 @@
 <meta charset="UTF-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ECEAE2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="如是">
+    <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+    <link rel="manifest" href="manifest.webmanifest">
 
 <title>六面体 · 骨架</title>
 
@@ -1144,6 +1150,64 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
   };
   if (qs.has('wx')) setTimeout(window.__bootReady, 700);   /* 手动天况: 无真源可等·只留最短显影 */
   else setTimeout(window.__bootReady, 2300);               /* 兜底: 断网/慢网也进(2.3s) */
+})();
+
+/* ══ 11-24 卡008 工记(Casey: 随处测如是·如是记如是): 角上朱红小点(测试期常驻·?nodev=1 藏) → 浮层写一句 →
+     自动附上下文(面/模式/时刻/天况/参数/像素比/版本/近3条报错·黑匣子) + 可附当前画面(缩420px) →
+     本地 localStorage append-only(本地即全部·上限200) → 归档走系统分享(JSON·http 环境退化为下载) ══ */
+(function () {
+  fetch('build.json').then(r => r.ok ? r.json() : null).then(j => { window.__BUILD = j; }).catch(() => {});   /* 版本戳: 发布脚本写入·devserver 404=dev */
+  if (qs.get('nodev') === '1') return;
+  const KEY = 'rushi.worklog';
+  const readAll = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  window.__worklog = { list: readAll, clear: () => { try { localStorage.removeItem(KEY); } catch (e) {} }, panel: null };   /* 探针口 */
+  const dot = document.createElement('div');
+  dot.style.cssText = 'position:fixed;right:12px;top:12px;width:26px;height:26px;z-index:99;cursor:pointer;border-radius:50%;background:radial-gradient(circle,rgba(176,58,46,.9) 0 3.5px,rgba(176,58,46,.16) 4px,rgba(176,58,46,0) 6px)';
+  dot.title = '工记';
+  document.body.appendChild(dot);
+  let panel = null;
+  const ctx2 = () => ({ t: new Date().toISOString(), face: (typeof viewFace === 'number' ? viewFace : null), mode: mode,
+    wx: (typeof WX !== 'undefined' ? WX.name : null), url: location.search, dpr: (window.DPR || window.devicePixelRatio || 1),
+    ver: (window.__BUILD && window.__BUILD.ver) || 'dev', errs: (window.__errs || []).slice(-3) });
+  const shot = () => { try {
+    const cv = document.getElementById('cv'), w2 = 420, h2 = Math.round(cv.height * w2 / cv.width);
+    const o = document.createElement('canvas'); o.width = w2; o.height = h2;
+    o.getContext('2d').drawImage(cv, 0, 0, w2, h2);
+    return o.toDataURL('image/jpeg', .55);
+  } catch (e) { return null; } };
+  function openPanel() {
+    if (panel) { panel.remove(); panel = null; return; }
+    panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,86vw);z-index:100;background:rgba(238,235,227,.97);color:#3a372f;border-radius:10px;box-shadow:0 8px 40px rgba(40,36,28,.25);padding:14px;font:14px/1.6 -apple-system,PingFang SC,Microsoft YaHei,sans-serif';
+    panel.innerHTML = '<div style="font-size:12px;color:#8a857a;margin-bottom:8px">工记 · 一句话现象，其余自动附</div>' +
+      '<textarea id="wl-txt" rows="3" style="width:100%;box-sizing:border-box;border:1px solid #d8d2c2;border-radius:6px;background:rgba(255,253,247,.8);padding:8px;font:inherit;resize:none"></textarea>' +
+      '<label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#6a6558;margin:8px 0"><input type="checkbox" id="wl-shot" checked>附此刻画面</label>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button id="wl-save" style="font:inherit;border:none;border-radius:6px;padding:6px 14px;background:#b03a2e;color:#f6f2e8;cursor:pointer">记下</button>' +
+      '<button id="wl-arc" style="font:inherit;border:1px solid #c9c2b0;border-radius:6px;padding:6px 14px;background:transparent;color:#5a564c;cursor:pointer">归档</button></div>';
+    document.body.appendChild(panel);
+    window.__worklog.panel = panel;
+    panel.querySelector('#wl-txt').focus();
+    panel.querySelector('#wl-save').addEventListener('click', () => {
+      const txt = panel.querySelector('#wl-txt').value.trim();
+      if (!txt) return;
+      const e2 = ctx2();
+      if (panel.querySelector('#wl-shot').checked) e2.shot = shot();
+      const all = readAll(); all.push({ txt: txt, ...e2 });
+      try { localStorage.setItem(KEY, JSON.stringify(all.slice(-200))); } catch (er) {}
+      panel.remove(); panel = null;
+    });
+    panel.querySelector('#wl-arc').addEventListener('click', () => {
+      const all = readAll();
+      if (!all.length) return;
+      const blob = new Blob([JSON.stringify(all, null, 1)], { type: 'application/json' });
+      const name = 'rushi-worklog-' + new Date().toISOString().slice(0, 10) + '.json';
+      const f = new File([blob], name, { type: 'application/json' });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: '如是工记' }).catch(() => {});   /* PWA(https): 系统分享 */
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }   /* http: 退化为下载 */
+    });
+  }
+  dot.addEventListener('click', openPanel);
 })();
 
 /* ═══ 真源天气 wxSource(2026-11-01 Casey 开工·节律=每半小时): Open-Meteo 驱动四况+真日出日落
