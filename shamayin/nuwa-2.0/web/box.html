@@ -16,7 +16,8 @@
 
   html, body { height: 100%; overflow: hidden; background: #2e2f33; }
 
-  #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* 11-4 复查②: 系统长按让路 */
+  #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: filter 1.05s cubic-bezier(.22,.61,.21,1), transform 1.05s cubic-bezier(.22,.61,.21,1); }   /* 11-4 复查②: 系统长按让路 */
+   #cv.boot-blur { filter: blur(15px) brightness(1.05) saturate(.94); transform: scale(1.02); }   /* 11-24 加载画面: 模糊盖住真源即位那一跳·到位后显影; scale 补 blur 边缘 */
 
   #cv.grabbing { cursor: grabbing; }
 
@@ -1118,6 +1119,25 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
 
 
 
+/* ══ 11-24 显影幕(Casey: 刷新后默认场景半秒~1s 后真源跳变——进入六面体前该有个过程·从模糊到清晰):
+     开机画布模糊(真源即位那一跳藏在幕后); 真源落定(或兜底 2.3s·独立运行红线)后移除模糊类→1.05s 显影;
+     最短 700ms(过程感); ?noblur=1 关; ?wx= 手动档(本就无跳)走最短显影 ══ */
+(function () {
+  const cvEl = document.getElementById('cv');
+  window.__bootState = { start: performance.now(), revealed: false };
+  if (qs.get('noblur') === '1') { window.__bootState.revealed = true; window.__bootReady = function () {}; return; }
+  cvEl.classList.add('boot-blur');
+  let fired = false;
+  window.__bootReady = function () {
+    if (fired) return;
+    const go = () => { fired = true; window.__bootState.revealed = true; window.__bootState.revealAt = performance.now(); cvEl.classList.remove('boot-blur'); };
+    const wait = 700 - (performance.now() - window.__bootState.start);
+    if (wait > 40) setTimeout(go, wait); else go();
+  };
+  if (qs.has('wx')) setTimeout(window.__bootReady, 700);   /* 手动天况: 无真源可等·只留最短显影 */
+  else setTimeout(window.__bootReady, 2300);               /* 兜底: 断网/慢网也进(2.3s) */
+})();
+
 /* ═══ 真源天气 wxSource(2026-11-01 Casey 开工·节律=每半小时): Open-Meteo 驱动四况+真日出日落
    信安四问: 不收用户数据(固定太原观测点·与星图同源)/本地一条缓存/只读拉取·超时3s静默/零输入面;
    独立运行红线: 断网照常活——失败回落缓存→本地默认, 无任何提示骚扰; ?wx= 手动指定永远最高优先 */
@@ -1164,6 +1184,7 @@ const WX_SRC = (() => {
     if (window.__cwSet) window.__cwSet(d.name);          /* 契约壁同源联动(预留口子 3742) */
     window.__RS_WX.last = d;
     if (snapNow) { WX.cur = Object.assign({}, WX.target, { bg: WX.target.bg.slice(), veilC: WX.target.veilC.slice() }); WX._palFrom = WX.name; WX._palK = 1; firstApply = false; }   /* 开机: 即位·不爬坡 */
+    if (window.__bootReady) window.__bootReady();   /* 11-24 显影幕: 真源落定(缓存或首拉)即开始显影 */
   }
 
   const cache = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
