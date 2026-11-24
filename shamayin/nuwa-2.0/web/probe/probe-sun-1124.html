@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-sun-1124</title>
+<!-- 11-24 甲案日盘探针: sunState 取日向 → ?still&cube=1 对准(el-18 让盘避开盒) → 像素扫描日盘亮芯平台宽度(期望 ~2R*.7..2R*1.1·R=.045*mS=18px) ; ?v=1 可视 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:764px;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+if (new URLSearchParams(location.search).get('v') === '1') { document.getElementById('f').style.left = '0px'; }
+var R = { phase: 1, sunAz: null, sunEl: null, discW: -1, peakY: -1, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').src = '../box.html?wx=clear&time=13:00';
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(function () {
+  var w = document.getElementById('f').contentWindow;
+  try {
+    w.requestAnimationFrame = function () { return 0; };
+    var t0 = w.performance.now();
+    for (var i = 0; i < 40; i++) { try { w.loop(t0 + 4000 + i * 33); } catch (e) {} }
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    var ck = w.skyClock(), st = w.sunState(ck);
+    if (!st) { R.verdict = 'FAIL(sun down)'; dump(); return; }
+    var D = Math.PI / 180;
+    var az = Math.atan2(st.dir[2], st.dir[0]) / D, el = Math.asin(Math.max(-1, Math.min(1, st.dir[1]))) / D;
+    R.sunAz = +az.toFixed(1); R.sunEl = +el.toFixed(1);
+    document.getElementById('f').src = '../box.html?wx=clear&time=13:00&still&cube=1&az=' + az.toFixed(2) + '&el=' + (el - 18).toFixed(2);
+    document.getElementById('f').addEventListener('load', function () {
+      setTimeout(function () {
+        try {
+          var cv = w.document.getElementById('cv'), cx = cv.getContext('2d');
+          var d = w.DPR || 1, im = cx.getImageData(0, 0, cv.width, Math.min(cv.height, Math.round(760 * d)));
+          /* 找最亮像素(日盘近白核) */
+          var best = -1, bx = 0, by = 0, Wd = im.width;
+          for (var y = 0; y < im.height; y += 2) for (var x = 0; x < Wd; x += 2) {
+            var k = (y * Wd + x) * 4, l = im.data[k] + im.data[k + 1] + im.data[k + 2];
+            if (l > best) { best = l; bx = x; by = y; }
+          }
+          R.peakY = by; R.peakRGB = [im.data[(by * Wd + bx) * 4], im.data[(by * Wd + bx) * 4 + 1], im.data[(by * Wd + bx) * 4 + 2]];
+          /* 半亮度宽度法: 从峰值点左右走·亮度跌落超过 25 即边 */
+          var pk = (im.data[(by * Wd + bx) * 4] + im.data[(by * Wd + bx) * 4 + 1] + im.data[(by * Wd + bx) * 4 + 2]) / 3;
+          var xl = bx, xr = bx;
+          for (var x3 = bx; x3 >= 0; x3--) { var k3 = (by * Wd + x3) * 4, l3 = (im.data[k3] + im.data[k3 + 1] + im.data[k3 + 2]) / 3; if (pk - l3 > 25) { xl = x3; break; } }
+          for (var x4 = bx; x4 < Wd; x4++) { var k4 = (by * Wd + x4) * 4, l4 = (im.data[k4] + im.data[k4 + 1] + im.data[k4 + 2]) / 3; if (pk - l4 > 25) { xr = x4; break; } }
+          R.discW = +((xr - xl) / d).toFixed(1);
+          var expect = 2 * 400 * .045;
+          R.verdict = (R.discW >= expect * .6 && R.discW <= expect * 1.15 && R.errs && R.errs.length === 0) ? 'PASS' : 'FAIL';
+          dump();
+        } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; dump(); }
+      }, 1200);
+    });
+  } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; dump(); }
+}, 2500);
+</script>
+</html>

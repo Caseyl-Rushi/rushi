@@ -1639,15 +1639,12 @@ function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 三层晕(与盒内�
     const spread = b.isSun ? (1 + .85 * diff) : 1;
     if (vis < .04) continue;
     g.save(); g.globalCompositeOperation = 'lighter';
-    let halo = b.halo, rgb = b.rgb, r1 = b.r1;
-    if (b.isSun) {   /* 11-24: 低仰角(日出日落)偏暖偏大——大气消光的样子; 光心略实=「那里有一个东西」 */
-      const lowK = Math.max(0, Math.min(1, 1 - (b.elev != null ? b.elev : 30) / 18));
+    let halo = b.halo, rgb = b.rgb, r1 = b.r1, lowK = 0;
+    if (b.isSun) {   /* 11-24: 低仰角(日出日落)偏暖偏大——大气消光的样子 */
+      lowK = Math.max(0, Math.min(1, 1 - (b.elev != null ? b.elev : 30) / 18));
       const mix = (a2, c2, t2) => Math.round(a2 + (c2 - a2) * t2);
       rgb = mix(255, 255, lowK) + ',' + mix(214, 186, lowK) + ',' + mix(140, 116, lowK);
       halo = rgb; r1 = b.r1 * (1 + .4 * lowK);
-      const gr0 = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], mS * .028);
-      gr0.addColorStop(0, 'rgba(255,246,222,' + (.6 * vis).toFixed(3) + ')'); gr0.addColorStop(.7, 'rgba(255,240,210,' + (.3 * vis).toFixed(3) + ')'); gr0.addColorStop(1, 'rgba(255,240,210,0)');
-      g.fillStyle = gr0; g.fillRect(q[0] - mS * .028, q[1] - mS * .028, mS * .056, mS * .056);
     }
     let gr = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], b.r2 * spread);
     gr.addColorStop(0, 'rgba(' + rgb + ',' + (.09 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
@@ -1656,6 +1653,14 @@ function bgCelestial(g, C, sun, moon) {   /* 天体上墙: 三层晕(与盒内�
     gr.addColorStop(0, 'rgba(' + halo + ',' + (.22 * vis).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + halo + ',0)');
     g.fillStyle = gr; g.fillRect(q[0] - r1 * spread, q[1] - r1 * spread, r1 * spread * 2, r1 * spread * 2);
     g.restore();
+    if (b.isSun) {   /* 11-24 甲案: 日盘——与月同径·画在晕上(本体); 旧「光心略实」柔核退役(被盘覆盖) */
+      const R = mS * .045;
+      const spr = sunDiscSprite(R, lowK);
+      g.save(); g.globalAlpha = Math.min(1, vis * 1.1);
+      g.drawImage(spr, q[0] - R, q[1] - R, R * 2, R * 2);
+      g.restore();
+      window.__sunOcc = { dx: b.dir[0], dy: b.dir[1], dz: b.dir[2] };
+    }
     if (!b.isSun && b.illum != null) {   /* 11-24 真月盘: 盘在晕上(本体)·朝向太阳切向·照亮比驱动圆缺 */
       const R = mS * .045;
       const spr = moonDiscSprite(R, b.illum);
@@ -2189,6 +2194,24 @@ const DUST_SPRITE = (() => {   /* 11-1 外审③: 银河尘光斑(色沿尘本�
 })();
 
 let MOON_OCC = null;   /* 11-24: 月盘挡星(星墙/尘流/行星共用·bgCelestial 每帧先置 null) */
+const SUN_SPR_CACHE = { key: '', cv: null };
+function sunDiscSprite(R, lowK) {   /* 11-24 甲案(Casey 裁·日月同大): 日盘——与月同径(.045 mS)·月白偏金·低空转暖(拓黄向朱)·临边微暗(有身); 天体「无亮核」定本就此修订为「有身」(纯光大晕保留) */
+  const key = Math.round(R) + '|' + Math.round(lowK * 20);
+  if (SUN_SPR_CACHE.key === key) return SUN_SPR_CACHE.cv;
+  const S = Math.max(64, Math.round(R * 4));
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), r = S / 2;
+  const mix = (a2, b2, t2) => Math.round(a2 + (b2 - a2) * t2);
+  const cIn = [255, mix(250, 255, lowK), mix(240, 214, lowK)], cMid = [255, mix(244, 214, lowK), mix(214, 150, lowK)], cEdge = [mix(252, 250, lowK), mix(232, 190, lowK), mix(186, 120, lowK)];
+  const gr = x.createRadialGradient(r, r, 0, r, r, r);
+  gr.addColorStop(0, 'rgba(' + cIn + ',1)');
+  gr.addColorStop(.8, 'rgba(' + cMid + ',1)');
+  gr.addColorStop(.95, 'rgba(' + cEdge + ',.96)');
+  gr.addColorStop(1, 'rgba(' + cEdge + ',0)');
+  x.fillStyle = gr; x.beginPath(); x.arc(r, r, r - 1, 0, 6.2832); x.fill();
+  SUN_SPR_CACHE.key = key; SUN_SPR_CACHE.cv = c;
+  return c;
+}
 const MOON_SPR_CACHE = { key: '', cv: null };
 function moonDiscSprite(R, k) {   /* 11-24 Casey「日月增强」: 真月盘——真月相(明暗界线椭圆·照亮比驱动)+月海+边缘; lit 朝 +x·画时旋向太阳切向 */
   const key = Math.round(R) + '|' + Math.round(k * 40);
