@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-store-1124</title>
+<!-- 11-24 第1步工程地基探针: idb.js 七键入仓——迁移旗标/备份键/双写双读回路/零报错 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+document.getElementById('f').src = '../box.html';
+var R = { idb: null, state: null, keys: -1, backup: false, mirrorW: false, mirrorR: null, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+  setTimeout(function () {
+    var w = document.getElementById('f').contentWindow;
+    try {
+      R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+      R.idb = !!w.RSIDB;
+      R.state = w.__idbState || null;
+      R.keys = w.__idbKeys != null ? w.__idbKeys : -1;
+      R.backup = !!w.localStorage.getItem('rushi.idb.backup');
+      w.RSData.set('rushi.idbtest', 'mirror-ok');   /* 双写: LS+IDB */
+      w.RSIDB.get('rushi.idbtest').then(function (v) {
+        R.mirrorR = v;
+        try { w.localStorage.removeItem('rushi.idbtest'); } catch (e) {}
+        var ok = (R.idb && (R.state === 'migrated' || R.state === 'already') && R.backup && R.mirrorR === 'mirror-ok' && R.errs && R.errs.length === 0);
+        R.verdict = ok ? 'PASS' : 'FAIL';
+        dump();
+      });
+    } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; dump(); }
+  }, 4500);
+});
+</script>
+</html>

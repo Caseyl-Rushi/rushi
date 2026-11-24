@@ -57,7 +57,7 @@
     try { const raw = localStorage.getItem(LS); threads = raw ? JSON.parse(raw) : seedThreads(); if (!raw) save(); }
     catch (e) { threads = seedThreads(); }
   }
-  function save() { try { localStorage.setItem(LS, JSON.stringify(threads)); } catch (e) {} }
+  function save() { try { (window.RSData || { set: function (k, v) { try { localStorage.setItem(k, v); } catch (e2) {} } }).set(LS, JSON.stringify(threads)); } catch (e) {} }   /* 11-24 地基: 双写(LS+IDB) */
   function boardOf(k) { return BOARDS.find(b => b.key === k); }
   function lastReplyTs(t) {
     let m = t.ts;
