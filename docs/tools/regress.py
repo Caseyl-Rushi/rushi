@@ -27,11 +27,13 @@ CASES = [
     ("worklog",      "probe/probe-worklog-1124.html",       "PASS"),
     ("worklog-nodev","probe/probe-worklog-1124.html?m=nodev","PASS"),
     ("store",        "probe/probe-store-1124.html",         "PASS"),
+    ("dial",         "probe/probe-dial-1127.html",        "PASS"),
+    ("dial-off",     "probe/probe-dial-1127.html?m=off",  "PASS"),
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off"}
 
 def alive():
     try:
