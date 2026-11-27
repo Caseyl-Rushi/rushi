@@ -153,9 +153,10 @@
       /* 拨杆态：小盒是大盒的方向盘——姿态用**弹簧**回正到宿主相机（11-27 Casey 真机①：要「很快但可视」的转回正过程·轻微过冲一次·约 0.35s 停稳；
          初速=正在自转的速度(连·无断点)；最短路径 */
       const h = host(); const a = h && h.angles ? h.angles() : { cyaw: S.ry, cpitch: 0 };
-      /* 相机→物体的镜像要**两根轴都取负**（11-27 Casey 真机：上下对、左右仍反——根因= yaw 未镜像：
-         cyaw 是相机方位角，物体自转角与之反向；pitch 原本已负镜像所以上下读着对，yaw 没镜像所以小盒表面与手指/大画面反向） */
-      const tRy = -a.cyaw, tRx = -a.cpitch;
+      /* 相机→物体姿态映射（本项目投影约定下实测定本，11-27 两次真机往返后定）：
+         yaw 同向（tRy=+cyaw）——左扳 cyaw 减小，小盒表面随手指向左、与大画面同向；
+         pitch 取负（tRx=-cpitch）——贴面进入角约定。教训：此处两次用头推算代替测量各错一次，以冻结帧/真机为准。 */
+      const tRy = a.cyaw, tRx = -a.cpitch;
       const w0 = 2 * Math.PI / 0.44, z = 0.70, dts = Math.min(0.05, dt / 1000);   /* 11-27 Casey：调慢一倍(周期 220→440ms·约 0.7s 停稳) */
       const eY = wrapPi(S.ry - tRy), eX = S.rx - tRx;
       S.vry += (-2 * z * w0 * S.vry - w0 * w0 * eY) * dts;
