@@ -8,7 +8,8 @@
 <iframe id="f" style="position:absolute;left:0;top:0;width:400px;height:760px;border:0"></iframe>
 <pre id="out" style="position:fixed;right:2px;top:2px;color:#123;background:#fff8;z-index:9;font-size:10px;max-width:180px">PENDING</pre>
 <script>
-var DIR = (new URLSearchParams(location.search).get('dir') === 'right') ? 1 : -1;
+var DIRS = { left: [-80, 0], right: [80, 0], up: [0, -80], down: [0, 80] };
+var DV = DIRS[(new URLSearchParams(location.search).get('dir') || 'left')] || DIRS.left;
 document.getElementById('f').src = '../box.html';
 var R = { verdict: null };
 function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
@@ -36,15 +37,17 @@ setTimeout(function () {
       else if (step - pressStep > 80) { R.verdict = 'FAIL'; R.why = 'no armed'; dump(); return; }
     } else if (phase === 3) {
       if (step - pressStep === 40) {                          /* armed 后 1s 合成时: 已后退看大立方体 */
-        w.RushiDial.move(g.x + (DIR < 0 ? -80 : 80), g.y); moveStep = step;
-        R.dir = DIR; R.tgt = w.dialTgt; R.face = w.viewFace; phase = 4;
+        w.RushiDial.move(g.x + DV[0], g.y + DV[1]); moveStep = step;
+        R.dir = DV; R.tgt = w.dialTgt; R.face = w.viewFace; phase = 4;
       }
     } else if (phase === 4) {
-      if (step - moveStep === 40) {                           /* 扳后 1s: 已落挡—验小盒镜像(yaw 应= -cyaw) */
+      if (step - moveStep === 40) {                           /* 扳后 1s: 已落挡—验小盒两轴同向(ry≈+cyaw·rx≈+cpitch) */
         var st = w.RushiDial.state();
-        var dM = Math.atan2(Math.sin(st.ry + w.cyaw * -1), Math.cos(st.ry + w.cyaw * -1));
-        R.mirrorYawGap = +dM.toFixed(3); R.ry = st.ry; R.cyawDeg = +(w.cyaw * 180 / Math.PI).toFixed(1);
-        R.mirrorOk = Math.abs(dM) < 0.08;
+        var dY = Math.atan2(Math.sin(st.ry + w.cyaw), Math.cos(st.ry + w.cyaw));   /* 期望 ry=-cyaw(与挡位+1 成对) */
+        var dP = Math.atan2(Math.sin(st.rx - w.cpitch), Math.cos(st.rx - w.cpitch));
+        R.yawGap = +dY.toFixed(3); R.pitchGap = +dP.toFixed(3);
+        R.ry = st.ry; R.rx = st.rx; R.cyawDeg = +(w.cyaw * 180 / Math.PI).toFixed(1); R.cpitchDeg = +(w.cpitch * 180 / Math.PI).toFixed(1);
+        R.mirrorOk = Math.abs(dY) < 0.08 && Math.abs(dP) < 0.08;
       }
       if (step - moveStep === 44) {                           /* 再 100ms: 冻在画面/小盒同向的姿态 */
         frozenT = t0 + 4000 + step * 25;

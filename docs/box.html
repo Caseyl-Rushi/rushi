@@ -759,7 +759,7 @@ var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;
 const DIAL_BACK = .48;                                  /* 后退深度: viewF 最低到 1-.48 */
 var dialVF = 0, dialTgt = -1, dialFrom = 0, dialHeld = false, dialGo = false;
 function DIAL_ON() { return typeof RushiDial !== 'undefined' && RushiDial.on && qs.get('dial') !== '0'; }
-function dialRing() { return [0, 1, 2, 3]; }            /* 四侧面=方位定本序(契约壁·灯语墙·物候架·萤火巷·az 升序=右扳方向·画面跟手) */
+function dialRing() { return [0, 1, 2, 3]; }            /* 四侧面=方位定本序(契约壁·灯语墙·物候架·萤火巷·az 升序=左扳方向·画面跟手) */
 function dialArm() {                                    /* 小盒 armed: 记来路·开始后退 */
   /* 顶底记来路(11-27 真机 bug 修): 来路=出发的侧面——只在侧面 armed 时更新;
      原来无条件 dialFrom=viewFace, 从顶/底 armed 时 dialFrom 被顶/底自己覆盖,
@@ -767,13 +767,14 @@ function dialArm() {                                    /* 小盒 armed: 记来�
   if (viewFace < 4) dialFrom = viewFace;
   dialTgt = viewFace; dialHeld = true; dialGo = false; vyaw = vpitch = 0;
 }
-function dialTurn(dir) {                                /* 过一挡=换一面(一次一面·可循环); 画面跟手(11-27 修订·Casey 真机): 拨向=画面移向——
-  左拨画面左移·右拨右移; 下拨画面下移·顶面卷入=时间海(4); 上拨画面上移·底面卷入=如实(5); 顶底反方向回扳=回来路 */
+function dialTurn(dir) {                                /* 过一挡=换一面(一次一面·可循环); 画面跟手(11-27 五轮实测定案): 拨向=画面移向——
+  左拨=+1(cyaw 增大·大画面随指左转)·右拨=+3; 下拨画面下移·顶面卷入=时间海(4); 上拨画面上移·底面卷入=如实(5); 顶底反方向回扳=回来路。
+  注: 大立方体=相机环绕·小立方体=物体自转——同一 Δcyaw 两者屏幕方向相反, 故本映射与小盒 tRy=-cyaw 必须成对使用, 单改一个必反。 */
   const ring = dialRing(), i = ring.indexOf(dialTgt);
   if (dialTgt === 4) { if (dir === -2) dialTgt = dialFrom; return; }
   if (dialTgt === 5) { if (dir === 2) dialTgt = dialFrom; return; }
-  if (dir === -1) dialTgt = ring[(i + 3) % 4];
-  else if (dir === 1) dialTgt = ring[(i + 1) % 4];
+  if (dir === -1) dialTgt = ring[(i + 1) % 4];
+  else if (dir === 1) dialTgt = ring[(i + 3) % 4];
   else if (dir === -2) dialTgt = 5;
   else if (dir === 2) dialTgt = 4;
 }
