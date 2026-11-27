@@ -76,7 +76,7 @@ setTimeout(function () {
       R.errs = w.__errs ? w.__errs.slice(0, 5) : null;
       var ok = phase === 8 && R.stAfterRise !== 'hidden' && R.rise >= 0.99 && R.hitCenter === true && R.hitBlank === false
         && R.pressConsumed === true && R.armed === true && R.vfPeak > 0.5 && R.viewF < 0.8 && R.pageOn === false && R.retractFired === false
-        && R.tgtAfterLeft === (R.faceBefore + 1) % 4 && R.goAfterUp === true
+        && R.tgtAfterLeft === (R.faceBefore + 3) % 4 && R.goAfterUp === true   /* 11-27 方向修订(画面跟手): 左拨画面左移=来路邻面(+3) */
         && R.finalFace === R.tgtAfterLeft && R.finalMode === 'room' && R.pageOnEnd === true && R.dialHeld === false
         && R.cancelFace === R.finalFace && R.cancelMode === 'room' && R.cancelPageOn === true
         && R.errs && R.errs.length === 0 && !R.err;
