@@ -9,7 +9,7 @@
    在场口诀：「大盒在小盒藏，大盒走小盒来」——大盒展开进面后，小盒从下面**升起来**。
    宿主（box.html）只接四处：挂脚本 / 指针分发(down/move/up) / 帧尾 draw / DIAL_HOST 回调。
    开关：?dial=0 关闭（回归对照）· ?dialSnd=0 静音 · 阈值沿用 ?h1=ms。
-   11-27 真机二轮（Casey「按你的建议做一轮」）：B 圆角玩具（2× 离屏超采样）· D 体量（半径放大·浮沉）。三轮：灯芯退役→整体呼吸；回正调慢一倍。四轮：方糖测试（作废——糖粒是屏幕空间噪点·立方体只是「扫过」它）。**五轮（Casey 定原则）：默认态＝晶莹剔透的晶体**——一个立方体·简单·不喧宾夺主；自定义＝套皮（换皮不改骨）；呼吸幅度 30%。C 真受光（跟天光）留待下一步。
+   11-27 真机二轮（Casey「按你的建议做一轮」）：B 圆角玩具（2× 离屏超采样）· D 体量（半径放大·浮沉）。三轮：灯芯退役→整体呼吸；回正调慢一倍。四轮：方糖测试（作废——糖粒是屏幕空间噪点·立方体只是「扫过」它）。**五轮（Casey 定原则）：默认态＝晶莹剔透的晶体**——一个立方体·简单·不喧宾夺主；自定义＝套皮（换皮不改骨）；呼吸幅度 30%。六轮（Casey）：去掉灯芯——呼吸光芒＝**整体自发光**（形体边缘晕光·随一息）。C 真受光（跟天光）留待下一步。
    ═══════════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
@@ -182,7 +182,7 @@
 
   function drawCube(ctx, cx, cy, r, ry, rx, glowA, armK, now) {
     /* 晶体画法（11-27 Casey 五轮·原则：简单·不喧宾夺主）：一个立方体——
-       ①背面先画(淡)·透见后棱=晶莹(透) ②正面半透明月白 ③受光棱一道窄高光=剔透 ④棱线极淡 ⑤体心一息微光(呼吸从内部透出)。
+       ⓪整体自发光(外边界暖光·随呼吸·无灯芯) ①背面先画(淡)·透见后棱=晶莹(透) ②正面半透明月白 ③受光棱一道窄高光=剔透 ④棱线极淡。
        不套娃(无倒角内圈)·不堆饰(无糖粒)·外晕收敛。 */
     const cy_ = Math.cos(ry), sy = Math.sin(ry), cx_ = Math.cos(rx), sx = Math.sin(rx);
     const rot = (x, y, z) => {   // 先绕竖轴 ry，再绕横轴 rx
@@ -211,11 +211,6 @@
     g.setTransform(SS, 0, 0, SS, half * SS, half * SS);
     g.clearRect(-half, -half, half * 2, half * 2);
 
-    /* 外晕：收敛(晶体不雾)·呼吸同息·armed 高亮 */
-    const gr = g.createRadialGradient(0, 0, r * .3, 0, 0, r * (1.9 + armK * .5));
-    gr.addColorStop(0, 'rgba(' + COL.glow + ',' + (glowA * (1 + armK * 1.4)).toFixed(3) + ')');
-    gr.addColorStop(1, 'rgba(' + COL.glow + ',0)');
-    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(-half, -half, half * 2, half * 2); g.restore();
     if (armK > .02) {   // armed：一圈极淡的细环=「松动」的提示
       g.save(); g.strokeStyle = 'rgba(236,204,128,' + (armK * .28).toFixed(3) + ')'; g.lineWidth = 1;
       g.beginPath(); g.arc(0, 0, r * 1.9, 0, Math.PI * 2); g.stroke(); g.restore();
@@ -225,6 +220,20 @@
     for (const f of F) { const n = rot(f.n[0], f.n[1], f.n[2]); let d = 0; for (const k of f.v) d += V[k.join(',')][2]; faces.push({ f, n, d: d / 4 }); }
     faces.sort((a, b) => a.d - b.d);
     const brK = .30 * (breath - .5) * (1 - armK);          // 整体呼吸：面色透明度 ±15%(峰峰 30%)·armed 稳住
+    /* 整体自发光（11-27 Casey 六轮：去掉灯芯·光芒不来自一点·整个晶体自己发亮）：
+       正面并集的外边界描一圈暖光 + shadowBlur——光从形体边缘晕出·随呼吸起伏；面色 alpha 呼吸(下)是它的另一半 */
+    {
+      const ek = new Map();
+      for (const { f, n } of faces) { if (n[2] <= 0.02) continue; for (let i = 0; i < 4; i++) { const a = f.v[i].join(','), b = f.v[(i + 1) % 4].join(','), k = a < b ? a + '|' + b : b + '|' + a; ek.set(k, (ek.get(k) || 0) + 1); } }
+      g.save();
+      g.shadowColor = 'rgba(' + COL.glow + ',' + Math.min(1, glowA * 1.3).toFixed(3) + ')';
+      g.shadowBlur = r * (.7 + .6 * breath) * SS;            // 离屏是 SS 倍·模糊半径同步放大
+      g.strokeStyle = 'rgba(' + COL.glow + ',' + Math.min(1, glowA).toFixed(3) + ')';
+      g.lineWidth = Math.max(1.5, r * .07); g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath();
+      for (const [k, c] of ek) { if (c !== 1) continue; const p = k.split('|'), pa = V[p[0]], pb = V[p[1]]; g.moveTo(pa[0], pa[1]); g.lineTo(pb[0], pb[1]); }
+      g.stroke(); g.restore();
+    }
     for (const { f, n } of faces) {
       const front = n[2] > 0.02;
       const ndl = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
@@ -245,12 +254,6 @@
       }
       path(); g.strokeStyle = 'rgba(70,64,58,' + (.22 + armK * .18) + ')'; g.lineWidth = Math.max(1, r * .045); g.lineJoin = 'round'; g.stroke();
     }
-    /* 体心一息微光：呼吸从内部透出(不是外圈的雾) */
-    const ia = (.05 + .14 * breath) * (1 - armK) + armK * .10;
-    const ig = g.createRadialGradient(0, 0, 0, 0, 0, r * .9);
-    ig.addColorStop(0, 'rgba(' + COL.glow + ',' + ia.toFixed(3) + ')'); ig.addColorStop(1, 'rgba(' + COL.glow + ',0)');
-    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = ig; g.fillRect(-r, -r, r * 2, r * 2); g.restore();
-
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(OC, cx - half, cy - half, half * 2, half * 2); ctx.restore();
   }
