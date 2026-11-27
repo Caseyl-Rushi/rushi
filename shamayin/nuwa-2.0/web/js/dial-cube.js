@@ -154,7 +154,7 @@
          初速=正在自转的速度(连·无断点)；最短路径 */
       const h = host(); const a = h && h.angles ? h.angles() : { cyaw: S.ry, cpitch: 0 };
       const tRy = a.cyaw, tRx = -a.cpitch;
-      const w0 = 2 * Math.PI / 0.22, z = 0.70, dts = Math.min(0.05, dt / 1000);
+      const w0 = 2 * Math.PI / 0.44, z = 0.70, dts = Math.min(0.05, dt / 1000);   /* 11-27 Casey：调慢一倍(周期 220→440ms·约 0.7s 停稳) */
       const eY = wrapPi(S.ry - tRy), eX = S.rx - tRx;
       S.vry += (-2 * z * w0 * S.vry - w0 * w0 * eY) * dts;
       S.vrx += (-2 * z * w0 * S.vrx - w0 * w0 * eX) * dts;
@@ -173,10 +173,8 @@
   }
 
   /* ── 绘制（帧尾叠加·屏幕坐标·CSS 像素） ───────────────────────────
-     A 大盒的缩影：六面各一粒灯芯——与大盒同一宣纸底、同一呼吸节律；armed 时去哪面亮哪面（目标面灯芯先亮·其余压暗）。
-     B 圆角玩具：倒角亮带(每面向内一圈)·线接圆角·2× 离屏超采样(月盘同法)——小尺寸下边线锐利无锯齿。
-     LOCAL_OF[k]：如是面 k(0..5) 对应的本地面法线——armed 对正时朝向镜头的那面（由 axisOf 的方位角推出：k→ry=k·90°+180°）。 */
-  const LOCAL_OF = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+     整体呼吸（11-27 Casey 定·六灯芯退役）：面色与光晕同一息(8s)微明微暗；armed 时整体高亮稳住。
+     B 圆角玩具：倒角亮带(每面向内一圈)·线接圆角·2× 离屏超采样(月盘同法)——小尺寸下边线锐利无锯齿。 */
   const COL = {   // 九色里的淡色系：月白(前) · 宣纸(侧) · 赭石淡(顶)；线=淡墨；灯芯=暖藤黄
     f: [236, 242, 240], s: [232, 222, 200], t: [214, 196, 170], ink: 'rgba(40,36,34,', glow: '236,204,128',
   };
@@ -232,7 +230,7 @@
       const lit = .56 + .44 * ndl;                                  // 体积：亮暗拉开
       const pts = f.v.map(k => V[k.join(',')]);
       g.beginPath(); pts.forEach((p, i) => { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
-      g.fillStyle = sh(f.c, lit * (1 + armK * .16)); g.fill();
+      g.fillStyle = sh(f.c, lit * (1 + armK * .16 + .12 * (breath - .5) * (1 - armK))); g.fill();   /* 整体呼吸：面色随一息微明微暗(±6%)·armed 时稳住(11-27 Casey：灯芯退役→整体呼吸) */
       /* 倒角亮带：面向内缩一圈的细亮线——棱有了厚度(圆角玩具·v4 微缩模型) */
       let cxA = 0, cyA = 0; for (const p of pts) { cxA += p[0]; cyA += p[1]; } cxA /= 4; cyA /= 4;
       g.beginPath(); pts.forEach((p, i) => { const ix = cxA + (p[0] - cxA) * .86, iy = cyA + (p[1] - cyA) * .86; if (i) g.lineTo(ix, iy); else g.moveTo(ix, iy); }); g.closePath();
@@ -240,17 +238,6 @@
       /* 淡墨棱线·接角圆化 */
       g.beginPath(); pts.forEach((p, i) => { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
       g.strokeStyle = COL.ink + (.26 + armK * .2) + ')'; g.lineWidth = Math.max(1, r * .045); g.lineJoin = 'round'; g.stroke();
-      /* 灯芯(A·大盒的缩影)：面心一粒暖光——常态同息；armed 时目标面先亮·其余压暗 */
-      let kIdx = -1; for (let k = 0; k < 6; k++) if (key(LOCAL_OF[k]) === key(f.n)) kIdx = k;
-      const isTgt = armK > .5 && tgt >= 0 && kIdx === tgt;
-      const wick = armK > .02 ? (isTgt ? (1.1 + .5 * pulse) : .22) : (.34 + .26 * breath);
-      const perA = (pts.reduce((s, p) => s + p[3], 0)) / 4;
-      const wr = r * .30 * perA;
-      const wg = g.createRadialGradient(cxA, cyA, 0, cxA, cyA, wr);
-      wg.addColorStop(0, 'rgba(' + COL.glow + ',' + Math.min(1, wick).toFixed(3) + ')');
-      wg.addColorStop(.5, 'rgba(' + COL.glow + ',' + (Math.min(1, wick) * .45).toFixed(3) + ')');
-      wg.addColorStop(1, 'rgba(' + COL.glow + ',0)');
-      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = wg; g.fillRect(cxA - wr, cyA - wr, wr * 2, wr * 2); g.restore();
     }
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(OC, cx - half, cy - half, half * 2, half * 2); ctx.restore();
