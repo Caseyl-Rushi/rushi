@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-dial-1127</title>
+<!-- 11-27 卡010 小六面体拨杆探针: 进房→升起→命中(盒上真/空白假)→摁住 armed(不触发收回·字隐·后退)→左扳一挡(换面)→松手推进(切面·页路径回来)→再 armed 不扳松手(回原面)→零报错
+     ?m=off: ?dial=0 对照——小盒不在场(命中永假)。全部驱动 loop() 异步节拍(armed 靠真实 setTimeout 350ms)。 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var qsN = new URLSearchParams(location.search);
+if (qsN.get('v') === '1') document.getElementById('f').style.left = '0px';
+var OFF = qsN.get('m') === 'off';
+var HOLD = qsN.get('hold');   /* ?hold=armed: 冻在 armed 松动态(截屏亲判) */
+document.getElementById('f').src = '../box.html' + (OFF ? '?dial=0' : '');
+var R = { verdict: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(function () {
+  var fr = document.getElementById('f'), w = fr.contentWindow;
+  if (!w.loop || !w.armHold || !w.fireHold) { R.verdict = 'FAIL'; R.why = 'no loop'; dump(); return; }
+  w.requestAnimationFrame = function () { return 0; };
+  var t0 = w.performance.now(), step = 0, phase = 0, roomStep = 0, pressStep = 0, armedStep = 0, upStep = 0, pressStep2 = 0, armedStep2 = 0, upStep2 = 0, g = null, faceBefore = -1;
+  function tick() {
+    step++;
+    try { w.loop(t0 + 4000 + step * 25); } catch (e) { R.err = String(e).slice(0, 120); }
+    if (phase === 0) {
+      if (step === 24) { try { w.armHold(); w.fireHold(); } catch (e) { R.err = 'fire ' + e; } }
+      if (w.mode === 'room') { phase = 1; roomStep = step; }
+    } else if (phase === 1) {
+      if (step - roomStep === 48) {                                  /* 进房 1.2s: 小盒应已升起 */
+        var G0 = w.RushiDial.geo(), W = G0.W, H = G0.H, r = G0.r;   /* 注意: box 的 W/H 是 let 词法全局·window.W 读不到——用小盒自己的 geo */
+        g = { x: G0.cx, y: G0.cy };
+        R.stAfterRise = (w.RushiDial && w.RushiDial.state()) ? w.RushiDial.state().st : 'no-dial';
+        R.rise = (w.RushiDial && w.RushiDial.state()) ? w.RushiDial.state().rise : -1;
+        R.hitCenter = w.RushiDial ? w.RushiDial.hit(g.x, g.y) : null;
+        R.hitBlank = w.RushiDial ? w.RushiDial.hit(W / 2, H / 2) : null;
+        R.geo = G0; R.modeNow = w.mode;
+        R.dialOn = w.RushiDial ? w.RushiDial.on : null;
+        if (OFF) {
+          R.errs = w.__errs ? w.__errs.slice(0, 5) : null;
+          R.verdict = (R.dialOn === false && R.hitCenter === false && R.hitBlank === false && R.errs && R.errs.length === 0 && !R.err) ? 'PASS' : 'FAIL';
+          dump(); return;
+        }
+        w.onDown(g.x, g.y);                                           /* 摁在小盒上 */
+        R.pressConsumed = (w.dragging === true && w.holdTimer === 0);
+        faceBefore = w.viewFace; pressStep = step; phase = 2;
+      }
+    } else if (phase === 2) {                                          /* 等 armed(真实 350ms) */
+      if (w.__dial && w.__dial.held) { R.armed = true; phase = 3; armedStep = step; }
+      else if (step - pressStep > 40) { R.armed = false; phase = 9; }
+    } else if (phase === 3) {                                          /* 后退 600ms: 看松动度/页路径/模式 */
+      if (step - armedStep === 24) {
+        R.vfPeak = w.__dial.vf; R.viewF = +w.viewF.toFixed(3); R.pageOn = w.PAGE_ON(); R.retractFired = (w.mode !== 'room');
+        if (HOLD === 'armed') { R.verdict = 'HOLD'; R.phase = 'armed'; dump(); return; }
+        w.onMove(g.x - 80, g.y);                                       /* 左扳 80px = 过一挡 */
+        R.tgtAfterLeft = w.dialTgt; R.faceBefore = faceBefore;          /* 读实时变量(仪表 __dial 每帧才刷新) */
+        w.onUp(); R.goAfterUp = w.dialGo; phase = 4; upStep = step;
+      }
+    } else if (phase === 4) {                                          /* 推进完成: 切面·页路径回来 */
+      if (w.__dial.vf === 0 && !w.__dial.go) {
+        R.finalFace = w.viewFace; R.finalMode = w.mode; R.pageOnEnd = w.PAGE_ON(); R.dialHeld = w.dialHeld;
+        w.onDown(g.x, g.y); pressStep2 = step; phase = 5;             /* 第二次: armed 后不扳就松手 */
+      } else if (step - upStep > 60) phase = 9;
+    } else if (phase === 5) {
+      if (w.__dial.held) { phase = 6; armedStep2 = step; } else if (step - pressStep2 > 40) phase = 9;
+    } else if (phase === 6) {
+      if (step - armedStep2 === 10) { w.onUp(); phase = 7; upStep2 = step; }
+    } else if (phase === 7) {
+      if (w.__dial.vf === 0 && !w.__dial.go) { R.cancelFace = w.viewFace; R.cancelMode = w.mode; R.cancelPageOn = w.PAGE_ON(); phase = 8; }
+      else if (step - upStep2 > 60) phase = 9;
+    }
+    if (phase === 8 || phase === 9) {
+      R.errs = w.__errs ? w.__errs.slice(0, 5) : null;
+      var ok = phase === 8 && R.stAfterRise !== 'hidden' && R.rise >= 0.99 && R.hitCenter === true && R.hitBlank === false
+        && R.pressConsumed === true && R.armed === true && R.vfPeak > 0.5 && R.viewF < 0.8 && R.pageOn === false && R.retractFired === false
+        && R.tgtAfterLeft === (R.faceBefore + 1) % 4 && R.goAfterUp === true
+        && R.finalFace === R.tgtAfterLeft && R.finalMode === 'room' && R.pageOnEnd === true && R.dialHeld === false
+        && R.cancelFace === R.finalFace && R.cancelMode === 'room' && R.cancelPageOn === true
+        && R.errs && R.errs.length === 0 && !R.err;
+      R.verdict = ok ? 'PASS' : 'FAIL'; dump(); return;
+    }
+    if (step % 40 === 0) document.getElementById('out').textContent = 'TICK ' + step + ' phase=' + phase + ' mode=' + w.mode + ' dial=' + JSON.stringify(w.__dial || null);
+    if (step < 400) setTimeout(tick, 25); else { R.verdict = 'FAIL'; R.timeout = true; dump(); }
+  }
+  setTimeout(tick, 16);
+}, 2500);
+</script>
+</html>
