@@ -761,7 +761,11 @@ var dialVF = 0, dialTgt = -1, dialFrom = 0, dialHeld = false, dialGo = false;
 function DIAL_ON() { return typeof RushiDial !== 'undefined' && RushiDial.on && qs.get('dial') !== '0'; }
 function dialRing() { return [0, 1, 2, 3]; }            /* 四侧面=方位定本序(契约壁·灯语墙·物候架·萤火巷·az 升序=左扳方向) */
 function dialArm() {                                    /* 小盒 armed: 记来路·开始后退 */
-  dialFrom = viewFace; dialTgt = viewFace; dialHeld = true; dialGo = false; vyaw = vpitch = 0;
+  /* 顶底记来路(11-27 真机 bug 修): 来路=出发的侧面——只在侧面 armed 时更新;
+     原来无条件 dialFrom=viewFace, 从顶/底 armed 时 dialFrom 被顶/底自己覆盖,
+     「往回扳 dialTgt=dialFrom」原地踏步 → 拨杆在时间海/如实失效 */
+  if (viewFace < 4) dialFrom = viewFace;
+  dialTgt = viewFace; dialHeld = true; dialGo = false; vyaw = vpitch = 0;
 }
 function dialTurn(dir) {                                /* 过一挡=换一面(一次一面·可循环); 上=时间海(4) 下=如实(5)·单向; 顶底只回来路 */
   const ring = dialRing(), i = ring.indexOf(dialTgt);
