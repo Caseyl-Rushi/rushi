@@ -756,7 +756,7 @@ var unfoldPending = false, unfoldWait0 = 0, roomNoGlass = false;
 /* ── 11-27 卡010 · 小六面体拨杆(定本: 设计决策/小六面体-拨杆-定本-2026-11-27): 宿主接线 ──
    dialVF=松动度 0..1(0=面内满屏·1=大立方体后退到位); dialTgt=拨杆当前指向面; dialFrom=armed 时的来路面;
    轻门三拍「后退-旋转-推进」: arm→dialVF 升+字隐(页路径退役·走 3D 盒路径看大立方体) · turn→dialTgt 换面(相机弹簧跟) · release→dialVF 降到 0 切面 */
-const DIAL_BACK = .48;                                  /* 后退深度: viewF 最低到 1-.48 */
+const DIAL_BACK = +(qs.get('dialBack') || .38);         /* 后退深度: viewF 最低到 1-DIAL_BACK——11-27 E3 Casey「退得略远·调近」: .48→.38; ?dialBack= 真机微调 */
 var dialVF = 0, dialTgt = -1, dialFrom = 0, dialHeld = false, dialGo = false;
 function DIAL_ON() { return typeof RushiDial !== 'undefined' && RushiDial.on && qs.get('dial') !== '0'; }
 function dialRing() { return [0, 1, 2, 3]; }            /* 四侧面=方位定本序(契约壁·灯语墙·物候架·萤火巷·az 升序=左扳方向·画面跟手) */
