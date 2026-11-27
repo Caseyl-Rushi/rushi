@@ -43,6 +43,7 @@
     return { W, H, r, cx: W / 2, cy: H - Math.max(r * 2.1, 34) };
   }
   const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));   /* 角度差取最短路径(回正不走远路) */
 
   /* ── 命中：热区比视觉大一圈(1.7r)——指尖有误差；但只认落在盒上(11-11 纪律：摁空白永不触发) ── */
   function hit(x, y) {
@@ -148,7 +149,8 @@
 
     if (S.armed || held()) {                        // 拨杆态：小盒是大盒的方向盘——姿态跟随宿主相机
       const h = host(); const a = h && h.angles ? h.angles() : { cyaw: S.ry, cpitch: 0 };
-      S.ry = a.cyaw; S.rx = -a.cpitch; S.vry = S.vrx = 0; return;
+      const kA = 1 - Math.exp(-dt / 140);            /* 11-27 Casey 真机①：回正是过程——弹簧缓动(最短路径·τ140ms)，不是一帧跳到正面 */
+      S.ry += wrapPi(a.cyaw - S.ry) * kA; S.rx += (-a.cpitch - S.rx) * kA; S.vry = S.vrx = 0; return;
     }
     if (!S.drag) {
       const k = Math.exp(-dt / FRICTION);           // 甩后摩擦：飞转一会儿
