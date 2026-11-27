@@ -43,7 +43,7 @@ setTimeout(function () {
     } else if (phase === 4) {
       if (step - moveStep === 40) {                           /* 扳后 1s: 已落挡—验小盒两轴同向(ry≈+cyaw·rx≈+cpitch) */
         var st = w.RushiDial.state();
-        var dY = Math.atan2(Math.sin(st.ry - w.cyaw), Math.cos(st.ry - w.cyaw));
+        var dY = Math.atan2(Math.sin(st.ry + w.cyaw), Math.cos(st.ry + w.cyaw));   /* 期望 ry=-cyaw(与挡位+1 成对) */
         var dP = Math.atan2(Math.sin(st.rx - w.cpitch), Math.cos(st.rx - w.cpitch));
         R.yawGap = +dY.toFixed(3); R.pitchGap = +dP.toFixed(3);
         R.ry = st.ry; R.rx = st.rx; R.cyawDeg = +(w.cyaw * 180 / Math.PI).toFixed(1); R.cpitchDeg = +(w.cpitch * 180 / Math.PI).toFixed(1);
