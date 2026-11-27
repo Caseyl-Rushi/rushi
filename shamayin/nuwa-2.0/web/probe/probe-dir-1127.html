@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-dir-1127</title>
+<!-- 11-27 方向观测探针: 进房→armed→扳一挡(左/右由 ?dir= 定)→冻结在过渡中段(合成时钟停走)→截屏亲判画面滑动方向。
+     不设 PASS/FAIL——它是眼睛, 不是闸门。判读: 契约壁(出发面)内容滑向哪边·目标面从哪边进入。 -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:0;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;right:2px;top:2px;color:#123;background:#fff8;z-index:9;font-size:10px;max-width:180px">PENDING</pre>
+<script>
+var DIR = (new URLSearchParams(location.search).get('dir') === 'right') ? 1 : -1;
+document.getElementById('f').src = '../box.html';
+var R = { verdict: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+var fr = document.getElementById('f');
+fr.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+setTimeout(function () {
+  var w = fr.contentWindow;
+  if (!w.loop || !w.armHold || !w.fireHold) { R.verdict = 'FAIL'; R.why = 'no loop'; dump(); return; }
+  w.requestAnimationFrame = function () { return 0; };
+  var t0 = w.performance.now(), step = 0, phase = 0, roomStep = 0, pressStep = 0, moveStep = 0, g = null, frozenT = 0;
+  function tick() {
+    step++;
+    var T = frozenT || (t0 + 4000 + step * 25);
+    try { w.loop(T); } catch (e) { R.err = String(e).slice(0, 120); }
+    if (phase === 0) {
+      if (step === 24) { try { w.armHold(); w.fireHold(); } catch (e) { R.err = 'fire ' + e; } }
+      if (w.mode === 'room') { phase = 1; roomStep = step; }
+    } else if (phase === 1) {
+      if (step - roomStep === 48) {
+        var G0 = w.RushiDial.geo(); g = { x: G0.cx, y: G0.cy };
+        w.RushiDial.down(g.x, g.y); pressStep = step; phase = 2;
+      }
+    } else if (phase === 2) {
+      if (w.__dial && w.__dial.held) { phase = 3; }
+      else if (step - pressStep > 80) { R.verdict = 'FAIL'; R.why = 'no armed'; dump(); return; }
+    } else if (phase === 3) {
+      if (step - pressStep === 40) {                          /* armed 后 1s 合成时: 已后退看大立方体 */
+        w.RushiDial.move(g.x + (DIR < 0 ? -80 : 80), g.y); moveStep = step;
+        R.dir = DIR; R.tgt = w.dialTgt; R.face = w.viewFace; phase = 4;
+      }
+    } else if (phase === 4) {
+      if (step - moveStep === 40) {                           /* 扳后 1s: 已落挡—验小盒镜像(yaw 应= -cyaw) */
+        var st = w.RushiDial.state();
+        var dM = Math.atan2(Math.sin(st.ry + w.cyaw * -1), Math.cos(st.ry + w.cyaw * -1));
+        R.mirrorYawGap = +dM.toFixed(3); R.ry = st.ry; R.cyawDeg = +(w.cyaw * 180 / Math.PI).toFixed(1);
+        R.mirrorOk = Math.abs(dM) < 0.08;
+      }
+      if (step - moveStep === 44) {                           /* 再 100ms: 冻在画面/小盒同向的姿态 */
+        frozenT = t0 + 4000 + step * 25;
+        R.vf = w.__dial.vf; R.cyawDeg2 = +(w.cyaw * 180 / Math.PI).toFixed(1);
+        R.verdict = R.mirrorOk ? 'FROZEN-MIRROR-OK' : 'FROZEN-MIRROR-BAD'; dump(); return;
+      }
+    }
+    if (step < 400) setTimeout(tick, 25);
+  }
+  setTimeout(tick, 25);
+}, 2500);
+</script>
+</html>
