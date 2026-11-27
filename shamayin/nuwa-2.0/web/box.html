@@ -794,7 +794,7 @@ function dialStep(dt) {                                 /* 每帧(房态): 松�
   viewF = 1 - dialVF * DIAL_BACK; mD = viewFToM(viewF);
   window.__dial = { vf: +dialVF.toFixed(3), tgt: dialTgt, held: dialHeld, go: dialGo, face: viewFace };
 }
-window.DIAL_HOST = { mode: () => mode, size: () => ({ W, H }), vf: () => dialVF, held: () => dialHeld || dialGo, angles: () => ({ cyaw, cpitch }), arm: dialArm, turn: dialTurn, release: dialRelease };   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
+window.DIAL_HOST = { mode: () => mode, size: () => ({ W, H }), vf: () => dialVF, held: () => dialHeld || dialGo, angles: () => ({ cyaw, cpitch }), tgt: () => dialTgt, arm: dialArm, turn: dialTurn, release: dialRelease };   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
 const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较合适」); ?u=ms 可钉(真机直接调速) */
 
 /* ══ 11-13 Casey 定本三改: ②版式——房态内容页舍正方形·自适应屏幕(打印留边·尺规);
