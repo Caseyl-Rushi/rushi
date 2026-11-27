@@ -9,7 +9,7 @@
    在场口诀：「大盒在小盒藏，大盒走小盒来」——大盒展开进面后，小盒从下面**升起来**。
    宿主（box.html）只接四处：挂脚本 / 指针分发(down/move/up) / 帧尾 draw / DIAL_HOST 回调。
    开关：?dial=0 关闭（回归对照）· ?dialSnd=0 静音 · 阈值沿用 ?h1=ms。
-   11-27 真机二轮（Casey「按你的建议做一轮」）：A 大盒缩影（六灯芯·目标面先亮·箭头刻度退役）· B 圆角玩具（倒角亮带·2× 离屏超采样）· D 体量（半径放大·浮沉）。C 真受光（跟天光）留待下一步。
+   11-27 真机二轮（Casey「按你的建议做一轮」）：B 圆角玩具（2× 离屏超采样）· D 体量（半径放大·浮沉）。三轮：灯芯退役→整体呼吸；回正调慢一倍。四轮（Casey）：**方糖**（白糖三色·糖粒·边缘透光·圆棱）+ 呼吸幅度 30%。C 真受光（跟天光）留待下一步。
    ═══════════════════════════════════════════════════════════════════════ */
 (function (root) {
   'use strict';
@@ -175,12 +175,20 @@
   /* ── 绘制（帧尾叠加·屏幕坐标·CSS 像素） ───────────────────────────
      整体呼吸（11-27 Casey 定·六灯芯退役）：面色与光晕同一息(8s)微明微暗；armed 时整体高亮稳住。
      B 圆角玩具：倒角亮带(每面向内一圈)·线接圆角·2× 离屏超采样(月盘同法)——小尺寸下边线锐利无锯齿。 */
-  const COL = {   // 九色里的淡色系：月白(前) · 宣纸(侧) · 赭石淡(顶)；线=淡墨；灯芯=暖藤黄
-    f: [236, 242, 240], s: [232, 222, 200], t: [214, 196, 170], ink: 'rgba(40,36,34,', glow: '236,204,128',
+  const COL = {   // 11-27 方糖：白糖色系(月白·暖白·顶白)；棱线=极淡暖灰；光晕=暖藤黄
+    f: [243, 247, 245], s: [232, 229, 221], t: [249, 250, 247], ink: 'rgba(40,36,34,', glow: '236,204,128',   // 11-27 方糖：白糖三色(月白·暖白·顶白)——立体靠明暗不靠色相
   };
   const sh = (c, l) => 'rgb(' + c.map(v => Math.round(Math.min(255, v * l))).join(',') + ')';
   const key = n => n.join(',');
   let OC = null;   // 离屏超采样画布(懒建)
+  let GRAIN = null;   // 糖粒图案(48px 噪点·懒建)
+  function grainPat(g) {
+    if (GRAIN) return GRAIN;
+    const c = root.document.createElement('canvas'); c.width = c.height = 48;
+    const x = c.getContext('2d'), id = x.createImageData(48, 48);
+    for (let i = 0; i < id.data.length; i += 4) { const v = 150 + Math.random() * 105; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+    x.putImageData(id, 0, 0); GRAIN = g.createPattern(c, 'repeat'); return GRAIN;
+  }
   const SS = 2;    // 超采样倍率
 
   function drawCube(ctx, cx, cy, r, ry, rx, glowA, armK, now, tgt) {
@@ -227,17 +235,22 @@
     faces.sort((a, b) => a.d - b.d);
     for (const { f, n } of faces) {
       const ndl = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
-      const lit = .56 + .44 * ndl;                                  // 体积：亮暗拉开
+      const lit = .58 + .42 * ndl;                                  // 体积：亮暗拉开(白糖靠明暗立起来)
       const pts = f.v.map(k => V[k.join(',')]);
-      g.beginPath(); pts.forEach((p, i) => { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
-      g.fillStyle = sh(f.c, lit * (1 + armK * .16 + .12 * (breath - .5) * (1 - armK))); g.fill();   /* 整体呼吸：面色随一息微明微暗(±6%)·armed 时稳住(11-27 Casey：灯芯退役→整体呼吸) */
-      /* 倒角亮带：面向内缩一圈的细亮线——棱有了厚度(圆角玩具·v4 微缩模型) */
+      const ring = s => { g.beginPath(); pts.forEach((p, i) => { const ix = cxA + (p[0] - cxA) * s, iy = cyA + (p[1] - cyA) * s; if (i) g.lineTo(ix, iy); else g.moveTo(ix, iy); }); g.closePath(); };
       let cxA = 0, cyA = 0; for (const p of pts) { cxA += p[0]; cyA += p[1]; } cxA /= 4; cyA /= 4;
-      g.beginPath(); pts.forEach((p, i) => { const ix = cxA + (p[0] - cxA) * .86, iy = cyA + (p[1] - cyA) * .86; if (i) g.lineTo(ix, iy); else g.moveTo(ix, iy); }); g.closePath();
-      g.strokeStyle = 'rgba(255,250,240,' + (0.10 + 0.26 * ndl).toFixed(3) + ')'; g.lineWidth = Math.max(1, r * .07); g.lineJoin = 'round'; g.stroke();
-      /* 淡墨棱线·接角圆化 */
-      g.beginPath(); pts.forEach((p, i) => { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
-      g.strokeStyle = COL.ink + (.26 + armK * .2) + ')'; g.lineWidth = Math.max(1, r * .045); g.lineJoin = 'round'; g.stroke();
+      /* 整体呼吸(11-27 Casey 三轮·四轮加到 30%)：面色随一息明暗 ±15%·armed 时稳住 */
+      ring(1);
+      g.fillStyle = sh(f.c, lit * (1 + armK * .16 + .30 * (breath - .5) * (1 - armK))); g.fill();
+      /* 方糖·糖粒：面内叠一层极淡噪点(soft-light)——哑光的细颗粒感 */
+      ring(1); g.save(); g.clip();
+      g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .5; g.fillStyle = grainPat(g); g.fillRect(-half, -half, half * 2, half * 2);
+      g.restore();
+      /* 方糖·边缘透光：面向内一圈柔亮带(宽) + 一线核心(窄)——棱像糖一样透光 */
+      ring(.84); g.strokeStyle = 'rgba(255,252,240,' + (0.16 + 0.30 * ndl).toFixed(3) + ')'; g.lineWidth = Math.max(1.5, r * .14); g.lineJoin = 'round'; g.stroke();
+      ring(.91); g.strokeStyle = 'rgba(255,255,252,' + (0.10 + 0.22 * ndl).toFixed(3) + ')'; g.lineWidth = Math.max(1, r * .05); g.lineJoin = 'round'; g.stroke();
+      /* 棱线：极淡暖灰·接角圆化(糖的棱是圆的) */
+      ring(1); g.strokeStyle = 'rgba(70,64,58,' + (.16 + armK * .18) + ')'; g.lineWidth = Math.max(1, r * .05); g.lineJoin = 'round'; g.stroke();
     }
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(OC, cx - half, cy - half, half * 2, half * 2); ctx.restore();
@@ -256,7 +269,11 @@
     const bob = Math.sin(tB * Math.PI * 2) * 1.5 * S.bobK * rise;       // D·体量：轻轻浮沉(8s 一息·1.5px)·armed 时稳住
     ctx.save();
     ctx.globalAlpha = rise;
-    drawCube(ctx, g.cx, g.cy + (1 - rise) * g.r * 3.2 + bob, g.r, S.ry, S.rx, (0.10 + 0.16 * breath) * (1 - vf() * .3), armK, now, armK ? dialTgt() : -1);
+    /* 方糖·落影：纸上一枚淡椭圆影(白糖与宣纸同色·靠影子立住"浮在这张纸上")——随浮沉微变·松动(armed)时淡去 */
+    ctx.save(); ctx.globalAlpha = rise * (1 - vf() * .7);
+    ctx.fillStyle = 'rgba(70,60,45,.15)'; ctx.beginPath();
+    ctx.ellipse(g.cx, g.cy + g.r * 1.55 - bob * .5, g.r * 1.05 * (1 - bob / 9), g.r * .30, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    drawCube(ctx, g.cx, g.cy + (1 - rise) * g.r * 3.2 + bob, g.r * (1 + .03 * (breath - .5) * (1 - armK)), S.ry, S.rx, (0.08 + 0.24 * breath) * (1 - vf() * .3), armK, now, -1);   /* 呼吸 30%: 光晕 .08→.32·体 ±1.5% */
     ctx.restore();
   }
 
