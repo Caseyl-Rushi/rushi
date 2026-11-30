@@ -45,29 +45,42 @@ const D = 86400000, T0 = 1760000000000;
   const before = s.cards.length; const due = C.purge(s, 5000 + C.TRASH_MS);
   t('purge removes exactly due', due.length === 1 && s.cards.length === before - 1 && s.cards.indexOf(cT) < 0);
 
-  /* 6 · 串码公式 v1(Casey 11-30): 片号 + 全部状态 → 定宽数字串 · 可读回 · 校验 · 印码变长 */
+  /* 6 · 串码 v2（28 位·名字+面单+校验·Casey 11-30 聊透定本）: 台号钉 3071 */
+  C.setInstall(3071);
+  const DAY = 86400000;
   const k1 = C.code(c2), k2 = C.code(c2);
-  t('code stable 36 digits (no stamp)', k1 === k2 && /^\d{36}$/.test(k1), k1);
-  t('code head: v·id·flags(kind to from signed status picked src)', k1.slice(0, 1) === '1' && k1.slice(1, 5) === '0002' && k1.slice(5, 12) === '1110100', k1.slice(0, 12));
+  t('code stable 28 digits', k1 === k2 && /^\d{28}$/.test(k1), k1);
+  t('code head: ver·台号·片号·state(kind to from signed status src)', k1.slice(0, 1) === '2' && k1.slice(1, 5) === '3071' && k1.slice(5, 9) === '0002' && k1.slice(9, 15) === '111010', k1);
   const d1 = C.decodeCode(k1);
-  t('decode round-trip', d1.ok && d1.id === 2 && d1.kind === 'postcard' && d1.to === 'me' && d1.from === 'me' && d1.signed === false && d1.status === 'writing' && d1.picked === false && d1.src === 'native' && d1.ts === Math.floor(c2.ts / 1000) * 1000 && d1.at === 0 && d1.stamps.length === 0, JSON.stringify(d1));
+  t('decode round-trip (day precision)', d1.ok && d1.install === 3071 && d1.id === 2 && d1.kind === 'postcard' && d1.to === 'me' && d1.from === 'me' && d1.signed === false && d1.status === 'writing' && d1.src === 'native' && d1.ts === Math.floor(c2.ts / DAY) * DAY && d1.at === 0 && d1.stamps === 0, JSON.stringify(d1));
+  t('name = ver·台号·片号 (permanent)', C.name(c2) === '2 3071 0002', C.name(c2));
+  t('name survives state change', (function () { var n0 = C.name(c2); c2.signed = true; var n1 = C.name(c2); c2.signed = false; return n0 === n1; })());
   t('decode accepts pretty (spaces)', C.decodeCode(C.codePretty(c2)).ok);
-  t('pretty = 7 segments', C.codePretty(c2).split(' ').length === 7, C.codePretty(c2));
+  t('pretty = 8 segments', C.codePretty(c2).split(' ').length === 8, C.codePretty(c2));
   c2.signed = true; c2.stamps = [{ kind: 'seal', at: c2.ts, by: 'me' }];
   const k3 = C.code(c2); const d3 = C.decodeCode(k3);
-  t('seal → 38 digits · signed=1 · stamps=[seal]', k3.length === 38 && k3.slice(8, 9) === '1' && k3.slice(32, 36) === '0101' && d3.ok && d3.signed && d3.stamps.join() === 'seal', k3);
-  c2.stamps.push({ kind: 'seal', at: c2.ts + 1, by: 'me' });
-  const k4 = C.code(c2);
-  t('two stamps → 40 digits', k4.length === 40 && C.decodeCode(k4).stamps.length === 2, k4);
-  t('checksum differs', k1.slice(-2) !== k3.slice(-2) || k3.slice(-2) !== k4.slice(-2));
+  t('seal → signed=1 · 印数=1 · 仍 28 位', k3.length === 28 && d3.ok && d3.signed && d3.stamps === 1 && k3.slice(12, 13) === '1', k3);
+  c2.stamps.push({ kind: 'seal', at: c2.ts + 1, by: 'me' }, { kind: 'seal', at: c2.ts + 2, by: 'me' }, { kind: 'seal', at: c2.ts + 3, by: 'me' }, { kind: 'seal', at: c2.ts + 4, by: 'me' }, { kind: 'seal', at: c2.ts + 5, by: 'me' }, { kind: 'seal', at: c2.ts + 6, by: 'me' }, { kind: 'seal', at: c2.ts + 7, by: 'me' }, { kind: 'seal', at: c2.ts + 8, by: 'me' }, { kind: 'seal', at: c2.ts + 9, by: 'me' }, { kind: 'seal', at: c2.ts + 10, by: 'me' }, { kind: 'seal', at: c2.ts + 11, by: 'me' });
+  t('印数 capped at 9', C.decodeCode(C.code(c2)).stamps === 9);
+  t('checksum differs', k1.slice(-2) !== k3.slice(-2));
   t('tamper → not ok', !C.decodeCode(k3.slice(0, 20) + (k3[20] === '0' ? '1' : '0') + k3.slice(21)).ok);
   t('short → not ok', !C.decodeCode('12345').ok);
-  C.send(c2, 5000); const d5 = C.decodeCode(C.code(c2));
-  t('sent → status 2 · at = sentAt', d5.ok && d5.status === 'sent' && d5.at === 5000, JSON.stringify(d5));
+  t('v1 36-digit code rejected (length)', !C.decodeCode('1'.repeat(36)).ok);
+  C.send(c2, T0); const d5 = C.decodeCode(C.code(c2));
+  t('sent → status 2 · 事件日 = 发出日', d5.ok && d5.status === 'sent' && d5.at === Math.floor(T0 / DAY) * DAY, JSON.stringify(d5));
   const cB = C.addCard(s, {}); const dB = C.decodeCode(C.code(cB));
-  t('unclaimed blank → to/from empty (00)', dB.ok && dB.to === '' && dB.from === '' && C.code(cB).slice(6, 8) === '00');
+  t('unclaimed blank → to/from empty (00)', dB.ok && dB.to === '' && dB.from === '' && C.code(cB).slice(10, 12) === '00');
   const cBig = C.skeleton({ id: 10000, from: 'me', to: 'me' });
-  t('id > 9999 → segment capped + validate flags', C.code(cBig).slice(1, 5) === '9999' && C.validate(cBig).indexOf('id>9999(code-overflow)') >= 0);
+  t('id > 9999 → segment capped + validate flags', C.code(cBig).slice(5, 9) === '9999' && C.validate(cBig).indexOf('id>9999(code-overflow)') >= 0);
+  /* 台号: 存储里有就用·没有就生成并写回·同台稳定 */
+  const mkLs = (m) => ({ m: m || {}, getItem: function (k) { return k in this.m ? this.m[k] : null; }, setItem: function (k, v) { this.m[k] = String(v); } });
+  C.setInstall(null); const lsA = mkLs(); const i1 = C.installNo(lsA), i2 = C.installNo(lsA);
+  t('install: generated once · stored · stable', i1 === i2 && i1 >= 1000 && i1 <= 9999 && lsA.m['rushi.install'] === String(i1), i1 + ' ' + JSON.stringify(lsA.m));
+  C.setInstall(null); const lsB = mkLs({ 'rushi.install': '4242' });
+  t('install: read from storage', C.installNo(lsB) === 4242);
+  C.setInstall(null); const lsBad = mkLs({ 'rushi.install': '12' });
+  t('install: out-of-range regenerated', (function () { var n = C.installNo(lsBad); return n >= 1000 && n <= 9999 && lsBad.m['rushi.install'] === String(n); })());
+  C.setInstall(3071);
   c2.status = 'writing'; c2.sentAt = undefined; c2.stamps = []; c2.signed = false; t('code returns to original', C.code(c2) === k1);
 
   /* 7 · 折入(可重入): 4 封旧信 + 4 条旧文档(1 条是信引用→跳过) = 7 张 */

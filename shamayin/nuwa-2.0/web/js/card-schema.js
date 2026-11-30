@@ -123,66 +123,84 @@
     return due;
   }
 
-  /* ── 串码(Casey 11-30 定): 一套公式 · 片号 + 全部状态 → 一串数字 · 印在最下方 · 用户不必看懂 · 机器一眼读出 ──
-     固定段(全数字·定宽): v 1 | 片号 4 | 册 1 | 门 1 | 出自 1 | 署 1 | 状态 1 | 拓 1 | 来源 1 | 落笔秒 10 | 事件秒 10(发出或入篓·无=0) | 印数 2 | 印码 2×n | 校验 2
-     推导不存(纯函数); decodeCode() 原样读回; 片号 > 9999 → 段顶 9999 且 validate 报「串码溢出」= 该升公式版本
-     Casey 11-30:「把你需要的数据、必要的数据抓进去就可以了，目的就是通过这串码你可以很容易的处理问题，找到需要的数据」 */
+  /* ── 串码（Casey 11-30 定·同日聊透定本）: 快递单＝钥匙＋账本；面单上的目的地/时效是给分拣员拿在手里用的 ──
+     串码 = 名字（钥匙·永不变）+ 面单（状态·随命变）+ 校验。卡离开抽屉（截图 / 巷子 / 备份 / 别机寄来）也带着自己的状态。
+     全数字 · 定宽 · 可读回 · 带校验 · 推导不存。v2 = 28 位：
+       公式版本 1 | 台号 4 | 片号 4 | 册 1 | 门 1 | 出自 1 | 署 1 | 状态 1 | 来源 1 | 落笔日 5 | 事件日 5 | 印数 1 | 校验 2
+     台号 = 每台安装一个四位数（1000–9999 · 存 rushi.install）· 出生期顶「谁的卡」· 将来换人的密押。
+     引用一张卡用「名字」= 版本·台号·片号（卡中卡 / holds 指向另一张卡用它）。
+     与册里三件事对上：连号＝片号 · 认账＝状态位 · 密押＝校验（雏形 → 将来签名）。 */
+  const INST = 'rushi.install', CODE_VER = 2, CODE_LEN = 28, ID_MAX = 9999, DAY = 86400000;
   const KIND_CODE = { postcard: 1, diary: 2, keep: 3, thing: 4 };          /* 册: 9 = 其他 */
   const TO_CODE = { me: 1, rushi: 2, everybody: 3 };                       /* 门: 0 = 空(未认领) · 9 = 其他 */
   const FROM_CODE = { me: 1, rushi: 2, firefly: 3 };                       /* 出自: 0 = 空 · 9 = 其他 */
   const STATUS_CODE = { writing: 1, sent: 2, received: 3, trashed: 4 };    /* 状态 */
   const SRC_CODE = { native: 0, lamp: 1, rack: 2 };                       /* 来源: 原生 / 旧信箱折入 / 旧物候架折入(排障用) */
-  const ID_MAX = 9999;                                                     /* 串码 v1 的片号段宽 */
-  function checksum(digits) {                                              /* 校验: 两位 · 全段加权 mod 97 */
+  let installCache = null;                                                  /* 台号缓存（页面内只算一次） */
+  function installNo(ls) {                                                  /* 台号: 存储里有就用·没有就生成一个并写回 */
+    if (installCache !== null) return installCache;
+    const s = ls || (root && root.localStorage);
+    let n = 0;
+    try { n = +(s && s.getItem(INST)) || 0; } catch (e) {}
+    if (!(n >= 1000 && n <= 9999)) {
+      n = 1000 + Math.floor(Math.random() * 9000);
+      try { if (s) s.setItem(INST, String(n)); } catch (e) {}
+    }
+    installCache = n;
+    return n;
+  }
+  function setInstall(n) { installCache = n; }                              /* 测试钉台号（null = 清缓存） */
+  function checksum(digits) {                                               /* 校验: 两位 · 全段加权 mod 97（密押雏形） */
     let s = 0;
     for (let i = 0; i < digits.length; i++) s = (s * 31 + (digits.charCodeAt(i) - 48)) % 97;
     return pad(s, 2);
   }
-  const sec10 = t => pad(Math.floor(num(t) / 1000), 10);                   /* 毫秒 → 秒 · 10 位(到 2286 年) */
+  const day5 = t => pad(Math.floor(num(t) / DAY), 5);                       /* 毫秒 → 日（1970 起算·5 位到 2106 年） */
   function encodeCard(c) {
     if (!c) return '';
     const src = c.legacy ? (c.legacy.key === LEG_LAMP ? 1 : c.legacy.key === LEG_RACK ? 2 : 9) : 0;
-    const head = String(V)
+    const at = (c.status === 'sent' || c.status === 'received') ? num(c.sentAt) : (c.status === 'trashed' ? num(c.trashedAt) : 0);   /* 事件日: 发出 或 入篓(二者只会有其一) */
+    const body = String(CODE_VER)
+      + pad(installNo(), 4)
       + pad(Math.min(num(c.id), ID_MAX), 4)
       + String(KIND_CODE[c.kind] || 9)
       + String(c.to === '' ? 0 : (TO_CODE[c.to] || 9))
       + String(c.from === '' ? 0 : (FROM_CODE[c.from] || 9))
       + (c.signed ? '1' : '0')
       + String(STATUS_CODE[c.status] || 9)
-      + (c.picked ? '1' : '0')
-      + String(src);
-    const at = (c.status === 'sent' || c.status === 'received') ? num(c.sentAt) : (c.status === 'trashed' ? num(c.trashedAt) : 0);   /* 事件秒: 发出 或 入篓(二者只会有其一) */
-    const stamps = (c.stamps || []).map(s => STAMP_CODE[s.kind] || '99');
-    const body = head + sec10(c.ts) + sec10(at) + pad(stamps.length, 2) + stamps.join('');
+      + String(src)
+      + day5(c.ts)
+      + day5(at)
+      + pad(Math.min((c.stamps || []).length, 9), 1);
     return body + checksum(body);
   }
-  function decodeCode(s) {                                                 /* 机器一眼读回: 去空隙 → 校验 → 分段 */
+  function decodeCode(s) {                                                  /* 机器一眼读回: 去空隙 → 长度 → 校验 → 分段 */
     const d = String(s || '').replace(/\D/g, '');
-    if (d.length < 36) return { ok: false, why: 'short' };
+    if (d.length !== CODE_LEN) return { ok: false, why: 'length' };
     const g = (i, n) => d.slice(i, i + n);
-    const n = +g(32, 2);
-    if (d.length !== 36 + 2 * n) return { ok: false, why: 'length' };
     const inv = (o, v) => { for (const k in o) if (o[k] === v) return k; };
-    const stamps = [];
-    for (let i = 0; i < n; i++) { const kc = g(34 + 2 * i, 2); stamps.push(inv(STAMP_CODE, kc) || kc); }
-    const toD = +g(6, 1), fromD = +g(7, 1);
-    return {
-      ok: checksum(d.slice(0, -2)) === d.slice(-2),
-      v: +g(0, 1), id: +g(1, 4),
-      kind: inv(KIND_CODE, +g(5, 1)),
+    const toD = +g(10, 1), fromD = +g(11, 1);
+    const r = {
+      ver: +g(0, 1), install: +g(1, 4), id: +g(5, 4),
+      kind: inv(KIND_CODE, +g(9, 1)),
       to: toD === 0 ? '' : inv(TO_CODE, toD), from: fromD === 0 ? '' : inv(FROM_CODE, fromD),
-      signed: g(8, 1) === '1', status: inv(STATUS_CODE, +g(9, 1)), picked: g(10, 1) === '1',
-      src: inv(SRC_CODE, +g(11, 1)),
-      ts: +g(12, 10) * 1000, at: +g(22, 10) * 1000,
-      stamps
+      signed: g(12, 1) === '1', status: inv(STATUS_CODE, +g(13, 1)), src: inv(SRC_CODE, +g(14, 1)),
+      day: +g(15, 5), atDay: +g(20, 5), stamps: +g(25, 1),
+      ts: +g(15, 5) * DAY, at: +g(20, 5) * DAY                              /* 日精度 → 当日零点 */
     };
+    r.ok = checksum(d.slice(0, -2)) === d.slice(-2);
+    return r;
   }
-  function codePretty(c) {                                                /* 给人看: 按段分开(经得起琢磨的人能看出结构) */
+  function codePretty(c) {                                                  /* 给人看: 名字 | 面单 | 校验 按段分开 */
     const s = encodeCard(c);
-    return s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 12) + ' ' + s.slice(12, 22) + ' ' + s.slice(22, 32) + ' ' + (s.slice(32, -2).match(/.{1,2}/g) || []).join(' ') + ' ' + s.slice(-2);
+    return s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 9) + ' ' + s.slice(9, 15) + ' ' + s.slice(15, 20) + ' ' + s.slice(20, 25) + ' ' + s.slice(25, 26) + ' ' + s.slice(-2);
+  }
+  function name(c) {                                                        /* 名字: 永不变的前段（引用一张卡用它） */
+    const s = encodeCard(c);
+    return s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 9);
   }
   const code = encodeCard;
-  const no = c => '№ ' + pad(num(c && c.id), 4);                        /* 物候架/摞边标签用(串码已含片号) */
+  const no = c => '№ ' + pad(num(c && c.id), 4);                            /* 物候架/摞边标签用（串码已含片号） */
 
   /* ── 版本: 读旧写新 · 补默认值 · 保留未知键 · 比现行新的只读不崩 ── */
   function upgrade(c) {
@@ -277,6 +295,6 @@
     emptyStore, loadStore, saveStore, addCard, skeleton,
     normalize: { letter: normalizeLetter, doc: normalizeDoc }, fold,
     validate, upgrade, isBlank, isFrozen, canSend, canTrash, send, trash, restore, purge, purgeDue,
-    code, codePretty, checksum, decodeCode, no, dateOf, termOf
+    code, codePretty, checksum, decodeCode, name, installNo, setInstall, INST, CODE_VER, CODE_LEN, no, dateOf, termOf
   };
 })(typeof window !== 'undefined' ? window : globalThis);
