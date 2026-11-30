@@ -31,11 +31,13 @@ CASES = [
     ("dial-off",     "probe/probe-dial-1127.html?m=off",  "PASS"),
     ("card",         "probe/probe-card-1130.html",        "PASS"),   # 11-30 卡011: 灯语壁搬家一致性(模块到位/出厂态/有墨/开纸/落笔/封缄/零报错)
     ("card-mail",    "probe/probe-card-1130.html?m=mail", "PASS"),   # 11-30 卡011: ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
+    ("card-fold",    "probe/probe-card-1130.html?m=fold", "PASS"),   # 11-30 卡011-2: 浏览器里真折入(开机 8 张 → 写一封旧信 → 重开 9 张 → 再重开仍 9 张 · validate 零问题 · 旧键仍在)
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold"}
+NODE_CASES = [("schema", "test-card-schema.js")]   # 11-30 卡011-2: 直接跑 node 不走 Edge(脚本与本文件同目录; 退出码 0=绿)
 
 def alive():
     try:
@@ -77,6 +79,20 @@ def main():
     dprs = [1] if fast else [1, 2.5]
     fails, total = [], 0
     print("regression: %d cases x %d dpr" % (len(CASES), len(dprs)))
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name, script in NODE_CASES:                      # node 例先跑(秒级·红得早)
+        total += 1
+        try:
+            r = subprocess.run(["node", os.path.join(here, script)], capture_output=True, text=True, timeout=40,
+                               encoding="utf-8", errors="ignore")
+            st = "PASS" if r.returncode == 0 else "FAIL"
+            info = ((r.stdout or "").strip().splitlines() or [""])[-1][:60]
+        except Exception as e:
+            st, info = "FAIL", "ex " + str(e)[:40]
+        mark = "ok " if st == "PASS" else "XX "
+        print("  [%s] %-14s node   -> %s (%s)" % (mark, name, st, info), flush=True)
+        if st != "PASS":
+            fails.append("%s@node" % name)
     for name, url, expect in CASES:
         if only and name not in only:
             continue

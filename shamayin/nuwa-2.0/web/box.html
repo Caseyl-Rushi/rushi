@@ -62,6 +62,7 @@
 <script src="js/dial-cube.js"></script>   <!-- 11-27 卡010: 小六面体拨杆(常态纯物理·armed 换面·松手轻门) -->
 <script src="js/planets.js"></script>   <!-- 11-1 行星月亮升格: 开普勒历算·五星五色 -->   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
 <script src="js/wall-lamp.js"></script>   <!-- 11-30 卡011-1: 灯语壁(面1)从 box.html 搬出·零行为变更(加载时只需 body/RSPAL·bus/faceNow 调用时取) -->
+<script src="js/card-schema.js"></script>   <!-- 11-30 卡011-2: 统一卡片格式(纯数据·不碰 box 全局·存储走 RSData·说明书 docs/设计决策/统一卡片格式-说明书-2026-11-30.md) -->
 
 <script>
 
@@ -1263,6 +1264,7 @@ const MOONRGB = '222,230,240';  /* 冷月光白 */
 })();
 
 if (window.RSIDB) RSIDB.migrate();   /* 11-24 第1步地基: 七键入仓(一次性·备份先行) */
+if (window.RSCard && window.RSData) RSCard.fold(RSData, { skipLamp: qs.has('mail'), read: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } } }).then(function (r) { window.__cardFold = r; }).catch(function (e) { window.__cardFoldErr = String((e && e.message) || e); });   /* 11-30 卡011-2: 统一卡片格式·旧键折入(可重入·不删旧键·读者不切); 旧键直读 LS(RSData.get 是 IDB 优先·会读到旧镜像); ?mail=1 假信箱不折 */
 
 /* ═══ 真源天气 wxSource(2026-11-01 Casey 开工·节律=每半小时): Open-Meteo 驱动四况+真日出日落
    信安四问: 不收用户数据(固定太原观测点·与星图同源)/本地一条缓存/只读拉取·超时3s静默/零输入面;
