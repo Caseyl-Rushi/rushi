@@ -277,7 +277,21 @@ root.FaceLampWall = (function () {
 
     '#lampWrite.posting .lamp-box{opacity:.92;border-color:var(--lw-ink3-35);background:var(--lw-paper-hi-05)}',
 
-    '#lampWrite.posting .lamp-box.hot{border-color:var(--lw-seal-60);color:var(--lw-seal);background:var(--lw-seal-06)}'
+    '#lampWrite.posting .lamp-box.hot{border-color:var(--lw-seal-60);color:var(--lw-seal);background:var(--lw-seal-06)}',
+
+    /* 11-30 卡011-4 素面: 只盖住卡的编辑画布(自己吃指针·多指) + 工具条(笔·撤·贴图·收笔) */
+
+    '#lampArt{position:fixed;z-index:7;touch-action:none;display:none;outline:none}',
+
+    '#lampArt.on{display:block}',
+
+    '#lampTools{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;gap:8px;z-index:8}',
+
+    '#lampTools.on{display:flex}',
+
+    '#lampTools button{font:12px/1 Consolas,monospace;letter-spacing:.2em;color:var(--lw-ink2);background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:9px 12px 9px 14px;cursor:pointer}',
+
+    '#lampTools button.act{color:var(--lw-seal);border-color:var(--lw-seal-60);background:var(--lw-seal-06)}'
 
   ].join('\n');
 
@@ -793,6 +807,7 @@ root.FaceLampWall = (function () {
     g2.restore();
     g2.strokeStyle = A('ink3', .16 * k); g2.lineWidth = 1;
     g2.strokeRect(Math.round(c.x) + .5, Math.round(c.y) + .5, Math.round(c.w) - 1, Math.round(c.h) - 1);
+    if (ART.side === 'back') return { lines: [], over: false, maxChars: 0 };   /* 素面: 只有纸——内容在编辑层(用户的那一面) */
     /* 分栏线: 淡墨细线（左 3/4 | 右 1/4 印鉴栏） */
     const sx = Math.round(L.R.x) + .5;
     g2.strokeStyle = A('ink2', .38 * k); g2.lineWidth = 1;
@@ -880,7 +895,7 @@ root.FaceLampWall = (function () {
     hiG.globalAlpha = 1;
 
     /* 落笔位: 呼吸的微光晕横线（读态才有·写态让给 DOM 纸）——落在留言第一行之下；空纸更亮（静默引导） */
-    if (state === 'read') {
+    if (state === 'read' && ART.side === 'front') {
       const few = !card.msg;
       const br = .5 + .5 * Math.sin(t / 1000 * 1.5);
       const lx = rM.x + Math.min(rM.w * .5, 168), ly = rM.y + lh * 1.35;
@@ -894,8 +909,288 @@ root.FaceLampWall = (function () {
       hiG.fillStyle = rg; hiG.fillRect(lx - 92, ly - 92, 184, 184);
     }
 
+    if (ART.side === 'back') {
+      const active = (typeof mode !== 'undefined' && mode === 'room' && viewFace === 1);   /* 只有灯语壁是活动面时编辑层才显示(盒态/别的面不显示) */
+      syncArtLayer(L);
+      if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools) ART.tools.classList.toggle('on', active); }
+    }
+
     this.__drawn = true;
   }
+
+  /* ══ 卡011-4 素面（11-30 · 版式稿 §四 / §五之二）: 用户的那一面——一支笔 · 贴一张图 · 宣纸底；画布可缩放 ══
+     结构: 一层 DOM 画布 #lampArt 只盖在卡的屏幕矩形上(小盒与灯在卡外·不受影响), 自己吃指针事件(多指), 并拦住冒泡——
+           宿主(gesture.js 在 document 层听触摸)就不会把「按着笔不动」误判成「摁住收回」。
+     坐标: 笔迹存卡内单位(0..1)·与缩放无关; 视图 {scale, ox, oy} 把卡单位映到屏幕; 双指捏合=缩放视图·两指拖=平移(双指落在图上=缩放那张图)。
+     笔: 只认第一指(isPrimary)·接触面过大不认(手掌)·速度仿提按(慢粗快细)·宽度指数平滑·中点二次平滑·起收笔出锋; 每一拍只画新增的那一段。
+     撤: 一笔一撤(最后一笔或最后一张图)。贴图: 相册→缩到 ≤1024→IndexedDB 存图(RSIDB 原生·不进 LS)·卡上只记引用。
+     保存: 不逐笔存——收笔 1.5s / 撤 / 贴图 / 离面 / pagehide; 第一次落笔即认领(from/to 落上·取连号·入册); 收笔回信面时生成缩略图(摞边/册页用)。
+     暂时的门: 翻面手势是第 5 步——这一步用 ?side=back / 工具条「收笔」/ __lampDebug.flip()。 */
+  const ART = {
+    side: qs.get('side') === 'back' ? 'back' : 'front',
+    tool: 'pen',                          /* pen: 手指是笔 | hand: 手指是手(平移) */
+    view: { scale: 1, ox: 0, oy: 0 },     /* 卡单位 → 屏幕 */
+    layer: null, lctx: null, rect: null, dpr: 1, tools: null, file: null,
+    ptrs: {},                             /* 指针表: pointerId → {x, y}(屏幕 px) */
+    cur: null,                            /* 正在写的一笔 */
+    drag: null, pinch: null,              /* 单指拖(图/平移) · 双指捏合 */
+    saveT: 0, card: null, store: null, imgs: {},
+    /* 笔的参数(卡单位): 慢笔宽 .012·细到 .0035·速度系数 600(慢≈.0003/ms→粗·快≈.003/ms→细) */
+    wMax: .014, wMin: .0035, speedK: 600, minPx: 1.5
+  };
+  function artRect(L) {                    /* 卡在屏幕上的矩形(CSS px): 纸坐标 → 页矩形 */
+    if (typeof pageRect !== 'function') return null;
+    const R = pageRect(); if (!R || !L) return null;
+    return { x: R.x + L.card.x * R.w / L.Wp, y: R.y + L.card.y * R.h / L.Hp, w: L.card.w * R.w / L.Wp, h: L.card.h * R.h / L.Hp };
+  }
+  function screenToCard(x, y) {            /* 屏幕 px → 卡单位(含视图缩放/平移) */
+    return screenToCardV(x, y, ART.view);
+  }
+  function screenToCardV(x, y, v) {
+    const r = ART.rect;
+    return { u: ((x - r.x) / Math.max(1, r.w) - v.ox) / v.scale, v: ((y - r.y) / Math.max(1, r.h) - v.oy) / v.scale };
+  }
+  function ensureArtLayer() {              /* 一次建: 画布 + 工具条(笔·撤·贴图·收笔) + 文件选择 */
+    if (ART.layer) return;
+    const cvA = document.createElement('canvas'); cvA.id = 'lampArt'; cvA.className = 'on';
+    document.body.appendChild(cvA);
+    ART.layer = cvA; ART.lctx = cvA.getContext('2d');
+    cvA.addEventListener('pointerdown', artDown, { passive: false });
+    cvA.addEventListener('pointermove', artMove, { passive: false });
+    cvA.addEventListener('pointerup', artUp, { passive: false });
+    cvA.addEventListener('pointercancel', artUp, { passive: false });
+    cvA.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });   /* 拦住宿主的触摸监听(摁住收回/滚页) */
+    cvA.addEventListener('touchmove', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    cvA.addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: false });
+    const bar = document.createElement('div'); bar.id = 'lampTools'; bar.className = 'on';
+    const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); }); bar.appendChild(b); return b; };
+    ART.bPen = mk('笔', function () { ART.tool = ART.tool === 'pen' ? 'hand' : 'pen'; syncTools(); });
+    mk('撤', undoArt);
+    mk('贴图', function () { ART.file && ART.file.click(); });
+    mk('收笔', function () { flipSide('front'); });
+    const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
+    fi.addEventListener('change', function () { if (fi.files && fi.files[0]) pickImage(fi.files[0]); fi.value = ''; });
+    bar.appendChild(fi); ART.file = fi;
+    document.body.appendChild(bar); ART.tools = bar;
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveArt(); });
+    root.addEventListener('pagehide', saveArt);
+    syncTools();
+  }
+  function syncTools() {
+    if (!ART.tools) return;
+    ART.tools.classList.toggle('on', ART.side === 'back');
+    ART.layer.classList.toggle('on', ART.side === 'back');
+    if (ART.bPen) { ART.bPen.classList.toggle('act', ART.tool === 'pen'); ART.bPen.textContent = ART.tool === 'pen' ? '笔' : '手'; }
+  }
+  function syncArtLayer(L) {               /* 每帧对位: 卡矩形变了就改画布尺寸并重画 */
+    ensureArtLayer();
+    const r = artRect(L); if (!r) return;
+    const dpr = Math.min(2, root.devicePixelRatio || 1);
+    const same = ART.rect && Math.abs(ART.rect.x - r.x) < .5 && Math.abs(ART.rect.y - r.y) < .5 && Math.abs(ART.rect.w - r.w) < .5 && Math.abs(ART.rect.h - r.h) < .5 && ART.dpr === dpr;
+    ART.rect = r; ART.dpr = dpr;
+    if (same) return;
+    const s = ART.layer.style; s.left = r.x + 'px'; s.top = r.y + 'px'; s.width = r.w + 'px'; s.height = r.h + 'px';
+    ART.layer.width = Math.max(2, Math.round(r.w * dpr)); ART.layer.height = Math.max(3, Math.round(r.h * dpr));
+    drawArtLayer();
+  }
+  /* ── 画 ── */
+  function paintStroke(g, s, X, Y, W, sc) {   /* 一笔: 中点二次平滑; 宽度随点 */
+    const pts = s && s.pts; if (!pts || !pts.length) return;
+    g.strokeStyle = C(s.c || 'ink1'); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (pts.length === 1) { g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(X(pts[0][0]), Y(pts[0][1]), Math.max(.6, pts[0][2] * sc * W / 2), 0, 6.2832); g.fill(); return; }
+    for (let i = 1; i < pts.length; i++) drawArtSegment(g, pts, i, X, Y, W, sc, g.strokeStyle);
+  }
+  function drawArtSegment(g, pts, i, X, Y, W, sc, col) {   /* 只画第 i 段(跟手: 每一拍只画新增) */
+    const p0 = pts[i - 1], p1 = pts[i];
+    g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = Math.max(.6, p0[2] * sc * W);
+    g.beginPath();
+    if (i === 1) { g.moveTo(X(p0[0]), Y(p0[1])); g.lineTo(X(p1[0]), Y(p1[1])); }
+    else { const pm = pts[i - 2]; g.moveTo((X(pm[0]) + X(p0[0])) / 2, (Y(pm[1]) + Y(p0[1])) / 2); g.quadraticCurveTo(X(p0[0]), Y(p0[1]), (X(p0[0]) + X(p1[0])) / 2, (Y(p0[1]) + Y(p1[1])) / 2); }
+    g.stroke();
+  }
+  function paintArt(g, W, H, card, view) { /* 整张素面(图 + 笔迹)画进任意 ctx: 编辑层 / 缩略图共用 */
+    const a = (card && card.art) || {}, v = view || { scale: 1, ox: 0, oy: 0 };
+    const X = u => (u * v.scale + v.ox) * W, Y = t => (t * v.scale + v.oy) * H;
+    (a.images || []).forEach(function (im) { const img = ART.imgs[im.ref]; if (img) g.drawImage(img, X(im.x), Y(im.y), im.w * v.scale * W, im.h * v.scale * H); });
+    (a.strokes || []).forEach(function (s) { paintStroke(g, s, X, Y, W, v.scale); });
+    if (ART.cur) paintStroke(g, ART.cur, X, Y, W, v.scale);
+  }
+  function drawArtLayer() {
+    if (!ART.lctx || !ART.rect) return;
+    const g = ART.lctx, W = ART.layer.width, H = ART.layer.height;
+    g.clearRect(0, 0, W, H);
+    if (ART.card && ART.card.art && ART.card.art.paper && ART.card.art.paper.dye) { g.fillStyle = ART.card.art.paper.dye; g.fillRect(0, 0, W, H); }
+    paintArt(g, W, H, ART.card, ART.view);
+  }
+  function loadImg(ref) {                  /* 图只在 IndexedDB: 取 blob → objectURL → Image; 到位后重画 */
+    if (ART.imgs[ref]) return Promise.resolve(ART.imgs[ref]);
+    if (!root.RSIDB || ref.indexOf('idb:') !== 0) return Promise.resolve(null);
+    return root.RSIDB.get(ref.slice(4)).then(function (blob) {
+      if (!blob) return null;
+      return new Promise(function (res) { const url = URL.createObjectURL(blob), im = new Image(); im.onload = function () { ART.imgs[ref] = im; res(im); }; im.onerror = function () { res(null); }; im.src = url; });
+    });
+  }
+  function loadCardImgs(card) { const list = ((card && card.art && card.art.images) || []).map(function (im) { return loadImg(im.ref); }); return Promise.all(list); }
+  function hitImage(p) {                    /* 命中哪张图(从上层往下) */
+    const ims = (ART.card && ART.card.art && ART.card.art.images) || [];
+    for (let i = ims.length - 1; i >= 0; i--) { const im = ims[i]; if (p.u >= im.x && p.u <= im.x + im.w && p.v >= im.y && p.v <= im.y + im.h) return i; }
+    return -1;
+  }
+  /* ── 纸与册 ── */
+  function loadArtStore() {
+    const CD = root.RSCard; if (!CD) return;
+    if (!ART.store) { let o = null; try { o = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {} ART.store = (o && Array.isArray(o.cards)) ? o : CD.emptyStore(); }
+    if (!ART.card) {
+      const w = ART.store.cards.filter(function (x) { return x.status === 'writing'; }).sort(function (a, b) { return b.id - a.id; })[0];
+      ART.card = w || null;
+      if (w) loadCardImgs(w).then(function () { drawArtLayer(); });
+    }
+  }
+  function claimSheet() {                   /* 第一次落笔即认领: from/to 落上·取连号·入册 */
+    loadArtStore();
+    const CD = root.RSCard; if (!CD || !ART.store) return null;
+    if (ART.card) return ART.card;
+    ART.card = CD.addCard(ART.store, { from: 'me', to: 'me' });
+    saveArt();
+    return ART.card;
+  }
+  function saveArt() {                      /* 存: 走 RSData(LS 真相源 + IDB 镜像) */
+    clearTimeout(ART.saveT); ART.saveT = 0;
+    if (!ART.store || !root.RSCard || !root.RSData) return;
+    try { root.RSData.set(root.RSCard.KEY, JSON.stringify(ART.store)); } catch (e) {}
+    lastFace && (lastFace.card = sheet());   /* 信面那边同步换上这张纸 */
+  }
+  function scheduleSave() { clearTimeout(ART.saveT); ART.saveT = setTimeout(saveArt, 1500); }   /* 停笔 1.5s 兜底 */
+  function undoArt() {                      /* 一笔一撤: 最后一笔或最后一张图 */
+    const a = ART.card && ART.card.art; if (!a) return;
+    if (ART.cur) { ART.cur = null; drawArtLayer(); return; }
+    if (a.images.length) a.images.pop(); else if (a.strokes.length) a.strokes.pop(); else return;
+    drawArtLayer(); saveArt();
+  }
+  /* ── 笔 ── */
+  function widthOf(speed) { const t = ART.wMax / (1 + speed * ART.speedK); return Math.max(ART.wMin, Math.min(ART.wMax, t)); }
+  function artDown(e) {
+    e.preventDefault(); e.stopPropagation();
+    try { ART.layer.setPointerCapture(e.pointerId); } catch (err) {}
+    ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    const ids = Object.keys(ART.ptrs);
+    if (ids.length === 2) {                 /* 第二指: 双指不是笔——这一笔作废, 进捏合 */
+      ART.cur = null; ART.drag = null; drawArtLayer();
+      const a = ART.ptrs[ids[0]], b = ART.ptrs[ids[1]];
+      const mid = screenToCard((a.x + b.x) / 2, (a.y + b.y) / 2), hi = hitImage(mid);
+      const im = (hi >= 0 && ART.card) ? ART.card.art.images[hi] : null;
+      ART.pinch = { d0: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), c0: mid, view0: { scale: ART.view.scale, ox: ART.view.ox, oy: ART.view.oy }, img: hi >= 0 ? hi : -1, im0: im ? { x: im.x, y: im.y, w: im.w, h: im.h } : null };
+      return;
+    }
+    if (ids.length > 2) return;
+    if (e.pointerType === 'touch' && !e.isPrimary) return;                       /* 只认第一指 */
+    if (e.pointerType === 'touch' && (e.width || 0) > 28) return;               /* 接触面过大 = 手掌, 不认 */
+    const p = screenToCard(e.clientX, e.clientY);
+    if (p.u < -0.02 || p.u > 1.02 || p.v < -0.02 || p.v > 1.02) return;         /* 卡外不算 */
+    const hi = hitImage(p);
+    if (hi >= 0) { ART.drag = { kind: 'img', i: hi, p0: p, im0: Object.assign({}, ART.card.art.images[hi]) }; return; }
+    if (ART.tool !== 'pen') { ART.drag = { kind: 'pan', p0: p, view0: { scale: ART.view.scale, ox: ART.view.ox, oy: ART.view.oy } }; return; }
+    const card = claimSheet(); if (!card) return;
+    const now = e.timeStamp || performance.now();
+    ART.cur = { c: 'ink1', pts: [[p.u, p.v, ART.wMax * .55]], t0: now, t: now, w: ART.wMax * .55 };
+    drawArtLayer();                                                                   /* 起笔一个点 */
+  }
+  function artMove(e) {
+    if (!ART.ptrs[e.pointerId]) return;
+    e.preventDefault(); e.stopPropagation();
+    ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (ART.pinch) { applyPinch(); return; }
+    const p = screenToCard(e.clientX, e.clientY);
+    if (ART.drag && ART.drag.kind === 'img') {        /* 挪图 */
+      const im = ART.card.art.images[ART.drag.i];
+      im.x = ART.drag.im0.x + (p.u - ART.drag.p0.u); im.y = ART.drag.im0.y + (p.v - ART.drag.p0.v);
+      drawArtLayer(); return;
+    }
+    if (ART.drag && ART.drag.kind === 'pan') {        /* 平移视图 */
+      const v = ART.view, k = ART.drag.view0.scale;
+      v.ox = clampView(ART.drag.view0.ox + (p.u - ART.drag.p0.u) * k, k); v.oy = clampView(ART.drag.view0.oy + (p.v - ART.drag.p0.v) * k, k);
+      drawArtLayer(); return;
+    }
+    if (!ART.cur) return;
+    const pts = ART.cur.pts, last = pts[pts.length - 1];
+    const d = Math.hypot(p.u - last[0], p.v - last[1]);
+    if (d * ART.rect.w < ART.minPx) return;          /* 太密不记 */
+    const now = e.timeStamp || performance.now();
+    const speed = d / Math.max(1, now - ART.cur.t); ART.cur.t = now;
+    ART.cur.w = ART.cur.w * .6 + widthOf(speed) * .4;   /* 宽度指数平滑 */
+    pts.push([p.u, p.v, ART.cur.w]);
+    if (pts.length > 600) { endStroke(); return; }   /* 一笔上限 */
+    drawArtSegment(ART.lctx, pts, pts.length - 1, function (u) { return (u * ART.view.scale + ART.view.ox) * ART.layer.width; }, function (t) { return (t * ART.view.scale + ART.view.oy) * ART.layer.height; }, ART.layer.width, ART.view.scale, C(ART.cur.c));
+  }
+  function clampView(o, k) { return Math.min(0, Math.max(1 - k, o)); }
+  function applyPinch() {                  /* 捏合: 落在图上=缩那张图; 否则缩放视图(起手中点跟着走·两指拖=平移) */
+    const ids = Object.keys(ART.ptrs); if (ids.length < 2 || !ART.pinch) return;
+    const a = ART.ptrs[ids[0]], b = ART.ptrs[ids[1]], P0 = ART.pinch, v0 = P0.view0;
+    const d = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), k = d / P0.d0;
+    const mid = screenToCardV((a.x + b.x) / 2, (a.y + b.y) / 2, v0);   /* 用起手时的视图算, 坐标才稳 */
+    if (P0.img >= 0 && ART.card) {
+      const im = ART.card.art.images[P0.img], i0 = P0.im0;
+      im.w = Math.max(.05, Math.min(2, i0.w * k)); im.h = i0.h * (im.w / i0.w);
+      im.x = mid.u - im.w / 2; im.y = mid.v - im.h / 2;   /* 图跟中点走 */
+    } else {
+      const v = ART.view, ns = Math.max(1, Math.min(3, v0.scale * k));
+      v.scale = ns;                                           /* 起手中点下的那个卡点, 始终跟现在的中点 */
+      v.ox = clampView(mid.u - (P0.c0.u - v0.ox) * (ns / v0.scale), ns);
+      v.oy = clampView(mid.v - (P0.c0.v - v0.oy) * (ns / v0.scale), ns);
+    }
+    drawArtLayer();
+  }
+  function artUp(e) {
+    delete ART.ptrs[e.pointerId];
+    if (ART.pinch) { if (Object.keys(ART.ptrs).length < 2) { ART.pinch = null; scheduleSave(); } return; }
+    if (ART.drag) { ART.drag = null; scheduleSave(); return; }
+    if (ART.cur) endStroke();
+  }
+  function endStroke() {                   /* 收笔: 出锋(首尾变细)·入卡·约存 */
+    const s = ART.cur; ART.cur = null; if (!s || !ART.card) return;
+    const n = s.pts.length;
+    if (n >= 4) { s.pts[0][2] *= .45; s.pts[1][2] *= .75; s.pts[n - 1][2] *= .45; s.pts[n - 2][2] *= .75; }
+    ART.card.art.strokes.push(s);
+    drawArtLayer(); scheduleSave();
+  }
+  /* ── 贴图 / 翻面 / 缩略图 ── */
+  async function pickImage(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const card = claimSheet(); if (!card) return;
+    let bmp = null;
+    try { bmp = await createImageBitmap(file); } catch (e) { bmp = null; }
+    if (!bmp) { bmp = await new Promise(function (res) { const im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = URL.createObjectURL(file); }); }
+    if (!bmp) return;
+    const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), cw = Math.max(1, Math.round(bmp.width * k)), chh = Math.max(1, Math.round(bmp.height * k));
+    const cvI = document.createElement('canvas'); cvI.width = cw; cvI.height = chh; cvI.getContext('2d').drawImage(bmp, 0, 0, cw, chh);
+    const blob = await new Promise(function (res) { cvI.toBlob(res, 'image/jpeg', .9); });
+    if (!blob) return;
+    const key = 'rushi.img.' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    if (root.RSIDB) await root.RSIDB.set(key, blob);   /* 图只进 IDB(不进 LS)——备份带图待补(P 卡) */
+    const iw = .5, ih = Math.min(.9, iw * chh / cw);
+    card.art.images.push({ ref: 'idb:' + key, x: .5 - iw / 2, y: .42 - ih / 2, w: iw, h: ih, rot: 0 });
+    await loadImg('idb:' + key); drawArtLayer(); scheduleSave();
+  }
+  async function makeThumb() {             /* 缩略图给摞边/册页: 素面整张画成 256×384 */
+    const card = ART.card; if (!card || !card.art) return;
+    await loadCardImgs(card);
+    const cvT = document.createElement('canvas'); cvT.width = 256; cvT.height = 384; const gT = cvT.getContext('2d');
+    gT.fillStyle = C('paperHi'); gT.fillRect(0, 0, 256, 384);
+    paintArt(gT, 256, 384, card, { scale: 1, ox: 0, oy: 0 });
+    const blob = await new Promise(function (res) { cvT.toBlob(res, 'image/jpeg', .85); });
+    if (blob && root.RSIDB) { const key = 'rushi.img.thumb.' + card.id; await root.RSIDB.set(key, blob); card.art.thumb = 'idb:' + key; }
+    saveArt();
+  }
+  function flipSide(to) {                  /* 翻面(第 5 步换真手势): 回信面=收笔(存+缩略图) */
+    const was = ART.side; ART.side = to === 'back' ? 'back' : 'front';
+    if (was === ART.side) return;
+    if (ART.side === 'front') { if (ART.cur) endStroke(); saveArt(); makeThumb(); ART.view = { scale: 1, ox: 0, oy: 0 }; }
+    else { loadArtStore(); }
+    syncTools();
+    if (ART.side === 'front') { ART.layer && ART.layer.classList.remove('on'); ART.tools && ART.tools.classList.remove('on'); }
+  }
+  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) ART.tools.classList.remove('on'); }
+  function artWake() { if (ART.side === 'back') { ART.layer && ART.layer.classList.add('on'); ART.tools && ART.tools.classList.add('on'); } }
 
   /* 调试钩子 */
 
@@ -925,6 +1220,16 @@ root.FaceLampWall = (function () {
 
     paperURL: () => paper.toDataURL('image/png'),
 
+    flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
+
+    undo: () => undoArt(),
+
+    layer: () => ART.layer,
+
+    pickImage: (file) => pickImage(file),
+
+    art: () => ({ side: ART.side, tool: ART.tool, view: { scale: +ART.view.scale.toFixed(3), ox: +ART.view.ox.toFixed(3), oy: +ART.view.oy.toFixed(3) }, strokes: ART.card ? ART.card.art.strokes.length : 0, images: ART.card ? ART.card.art.images.length : 0, cardId: ART.card ? ART.card.id : 0, claimed: !!ART.card, cur: !!ART.cur, pinch: !!ART.pinch, ptrs: Object.keys(ART.ptrs).length, rect: ART.rect ? { x: Math.round(ART.rect.x), y: Math.round(ART.rect.y), w: Math.round(ART.rect.w), h: Math.round(ART.rect.h) } : null, widths: ART.card ? ART.card.art.strokes.map(s => +(s.pts.reduce((a, p) => a + p[2], 0) / s.pts.length).toFixed(4)) : [], pts: ART.card ? ART.card.art.strokes.map(s => s.pts.length) : [], thumb: ART.card ? (ART.card.art.thumb || null) : null }),
+
     face: () => lastFace ? { pageW: lastFace.L.Wp, pageH: lastFace.Hp, card: lastFace.L.card, rows: lastFace.L.rows, seal: lastFace.L.seal, splitX: lastFace.L.R.x, u: lastFace.L.u, cardId: lastFace.card.id, msg: lastFace.card.msg, lines: lastFace.lines.length, over: lastFace.over, maxChars: lastFace.maxChars, code: root.RSCard ? root.RSCard.codePretty(lastFace.card) : '' } : null,   /* 11-30 卡011-3: 信面格子(探针读) */   /* 10-20 诊断: 导出纸画布 */
 
     probe: () => ({ state: state, mailN: mail.length, firstTs: mail[0] && mail[0].ts, now: Date.now(), days: mail[0] ? (Date.now() - mail[0].ts) / 86400000 : -1, fontOk: (() => { g.font = SERIF(14.5); return g.font; })() })
@@ -947,9 +1252,9 @@ root.FaceLampWall = (function () {
 
     init(host, busRef) { busRef.emit({ type: 'face.ready', from: id, to: 'box' }); },
 
-    wake() {},
+    wake() { artWake(); },                              /* 11-30 卡011-4: 回到面时若在素面·编辑层回来 */
 
-    sleep() { closeWrite(); },          /* 转面/回缩: 收笔·草稿保留 */
+    sleep() { closeWrite(); artSleep(); },           /* 11-30 卡011-4: 离面先存·编辑层收起 */          /* 转面/回缩: 收笔·草稿保留 */
 
     draw: draw,
 

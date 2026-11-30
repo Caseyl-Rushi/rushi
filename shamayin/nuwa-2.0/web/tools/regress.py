@@ -34,11 +34,12 @@ CASES = [
     ("card-mail",    "probe/probe-card-1130.html?m=mail", "PASS"),   # 11-30 卡011: ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
     ("card-fold",    "probe/probe-card-1130.html?m=fold", "PASS", 60000),   # 11-30 卡011-2: 浏览器里真折入(开机 8 张 → 写一封旧信 → 重开 9 张 → 再重开仍 9 张 · validate 零问题 · 旧键仍在)·大预算(fold 链有 IDB 往返)
     ("card-face",    "probe/probe-card-1130.html?m=face", "PASS"),   # 11-30 卡011-3: 信面版式(进灯语壁·样张: 卡亮于光场·分栏线·朱印·串码有墨可读回·留言有墨·2:3)
+    ("card-art",     "probe/probe-card-1130.html?m=art",  "PASS", 60000),   # 11-30 卡011-4: 素面(慢粗快细·只认第一指·第二指作废进捏合缩放·撤一笔·落盘·像素有墨·收笔回信面)·大预算(缩略图走 IDB)
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold", "card-face"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold", "card-face", "card-art"}
 NODE_CASES = [("schema", "test-card-schema.js")]   # 11-30 卡011-2: 直接跑 node 不走 Edge(脚本与本文件同目录; 退出码 0=绿)
 
 def alive():
