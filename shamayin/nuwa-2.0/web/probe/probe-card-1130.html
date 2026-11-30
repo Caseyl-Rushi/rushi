@@ -80,7 +80,7 @@ if (MODE === 'fold') {
       R.folds = folds;
       R.cards2 = cards ? cards.length : -1;
       R.valid2 = cards ? cards.filter(function (c) { return C.validate(c).length; }).length : -1;
-      R.codes2 = cards ? cards.every(function (c) { return /^\d{18}$/.test(C.code(c)); }) : false;
+      R.codes2 = cards ? cards.every(function (c) { var d = C.decodeCode(C.code(c)); return d.ok && d.id === c.id; }) : false;   /* 串码公式 v1: 机器读回·片号对得上 */
       R.newOne = cards ? (function () { var x = cards.filter(function (c) { return String(c.msg || '').indexOf('折入测试') === 0; })[0]; return x ? { id: x.id, status: x.status, from: x.from, to: x.to, signed: x.signed } : null; })() : null;
       R.oldKeys = { lamp: !!w.localStorage.getItem('rushi.lamp.mail.v1'), rack: !!w.localStorage.getItem('rushi.rack.v1') };
       loadBox('../box.html?spin=0');                    /* 再重开: 可重入 → 仍 9 */

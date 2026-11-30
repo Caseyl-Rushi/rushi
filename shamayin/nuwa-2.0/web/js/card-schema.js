@@ -123,23 +123,60 @@
     return due;
   }
 
-  /* ── 串码(Casey 11-30 新定): 一串数字标记全部内容 · 推导不存 · 纯函数 ──
-     片号 4 位 · 落笔秒 10 位 · 印码(每种印两位·按落印顺序·无印=00) · 校验 2 位 */
-  function checksum(digits) {
+  /* ── 串码(Casey 11-30 定): 一套公式 · 片号 + 全部状态 → 一串数字 · 印在最下方 · 用户不必看懂 · 机器一眼读出 ──
+     固定段(全数字·定宽): v 1 | 片号 4 | 册 1 | 门 1 | 出自 1 | 署 1 | 状态 1 | 拓 1 | 落笔秒 10 | 事件秒 10(发出或入篓·无=0) | 印数 2 | 印码 2×n | 校验 2
+     推导不存(纯函数); decodeCode() 原样读回; 片号 > 9999 → 段顶 9999 且 validate 报「串码溢出」= 该升公式版本 */
+  const KIND_CODE = { postcard: 1, diary: 2, keep: 3, thing: 4 };          /* 册: 9 = 其他 */
+  const TO_CODE = { me: 1, rushi: 2, everybody: 3 };                       /* 门: 0 = 空(未认领) · 9 = 其他 */
+  const FROM_CODE = { me: 1, rushi: 2, firefly: 3 };                       /* 出自: 0 = 空 · 9 = 其他 */
+  const STATUS_CODE = { writing: 1, sent: 2, received: 3, trashed: 4 };    /* 状态 */
+  const ID_MAX = 9999;                                                     /* 串码 v1 的片号段宽 */
+  function checksum(digits) {                                              /* 校验: 两位 · 全段加权 mod 97 */
     let s = 0;
     for (let i = 0; i < digits.length; i++) s = (s * 31 + (digits.charCodeAt(i) - 48)) % 97;
     return pad(s, 2);
   }
-  function code(c) {
+  const sec10 = t => pad(Math.floor(num(t) / 1000), 10);                   /* 毫秒 → 秒 · 10 位(到 2286 年) */
+  function encodeCard(c) {
     if (!c) return '';
-    const marks = (c.stamps || []).map(s => STAMP_CODE[s.kind] || '99').join('') || '00';
-    const head = pad(num(c.id), 4) + pad(Math.floor(num(c.ts) / 1000), 10) + marks;
-    return head + checksum(head);
+    const head = String(V)
+      + pad(Math.min(num(c.id), ID_MAX), 4)
+      + String(KIND_CODE[c.kind] || 9)
+      + String(c.to === '' ? 0 : (TO_CODE[c.to] || 9))
+      + String(c.from === '' ? 0 : (FROM_CODE[c.from] || 9))
+      + (c.signed ? '1' : '0')
+      + String(STATUS_CODE[c.status] || 9)
+      + (c.picked ? '1' : '0');
+    const at = (c.status === 'sent' || c.status === 'received') ? num(c.sentAt) : (c.status === 'trashed' ? num(c.trashedAt) : 0);   /* 事件秒: 发出 或 入篓(二者只会有其一) */
+    const stamps = (c.stamps || []).map(s => STAMP_CODE[s.kind] || '99');
+    const body = head + sec10(c.ts) + sec10(at) + pad(stamps.length, 2) + stamps.join('');
+    return body + checksum(body);
   }
-  function codePretty(c) {                                              /* 给人看的串码: 四段分开 */
-    const s = code(c), marks = s.slice(14, s.length - 2);
-    return s.slice(0, 4) + ' ' + s.slice(4, 14) + ' ' + (marks.match(/.{1,2}/g) || []).join('') + ' ' + s.slice(-2);
+  function decodeCode(s) {                                                 /* 机器一眼读回: 去空隙 → 校验 → 分段 */
+    const d = String(s || '').replace(/\D/g, '');
+    if (d.length < 35) return { ok: false, why: 'short' };
+    const g = (i, n) => d.slice(i, i + n);
+    const n = +g(31, 2);
+    if (d.length !== 35 + 2 * n) return { ok: false, why: 'length' };
+    const inv = (o, v) => { for (const k in o) if (o[k] === v) return k; };
+    const stamps = [];
+    for (let i = 0; i < n; i++) { const kc = g(33 + 2 * i, 2); stamps.push(inv(STAMP_CODE, kc) || kc); }
+    const toD = +g(6, 1), fromD = +g(7, 1);
+    return {
+      ok: checksum(d.slice(0, -2)) === d.slice(-2),
+      v: +g(0, 1), id: +g(1, 4),
+      kind: inv(KIND_CODE, +g(5, 1)),
+      to: toD === 0 ? '' : inv(TO_CODE, toD), from: fromD === 0 ? '' : inv(FROM_CODE, fromD),
+      signed: g(8, 1) === '1', status: inv(STATUS_CODE, +g(9, 1)), picked: g(10, 1) === '1',
+      ts: +g(11, 10) * 1000, at: +g(21, 10) * 1000,
+      stamps
+    };
   }
+  function codePretty(c) {                                                /* 给人看: 按段分开(经得起琢磨的人能看出结构) */
+    const s = encodeCard(c);
+    return s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 11) + ' ' + s.slice(11, 21) + ' ' + s.slice(21, 31) + ' ' + (s.slice(31, -2).match(/.{1,2}/g) || []).join(' ') + ' ' + s.slice(-2);
+  }
+  const code = encodeCard;
   const no = c => '№ ' + pad(num(c && c.id), 4);                        /* 物候架/摞边标签用(串码已含片号) */
 
   /* ── 版本: 读旧写新 · 补默认值 · 保留未知键 · 比现行新的只读不崩 ── */
@@ -155,6 +192,7 @@
     if (!c || typeof c !== 'object') return ['not-object'];
     if (c.v !== V) p.push('v');
     if (!(num(c.id) > 0)) p.push('id');
+    if (num(c.id) > ID_MAX) p.push('id>9999(code-overflow)');            /* 串码 v1 装不下 → 该升公式版本 */
     if (KINDS.indexOf(c.kind) < 0) p.push('kind');
     if (c.to !== '' && TO.indexOf(c.to) < 0) p.push('to');
     if (typeof c.msg !== 'string' || c.msg.length > MSG_MAX) p.push('msg');
@@ -234,6 +272,6 @@
     emptyStore, loadStore, saveStore, addCard, skeleton,
     normalize: { letter: normalizeLetter, doc: normalizeDoc }, fold,
     validate, upgrade, isBlank, isFrozen, canSend, canTrash, send, trash, restore, purge, purgeDue,
-    code, codePretty, checksum, no, dateOf, termOf
+    code, codePretty, checksum, decodeCode, no, dateOf, termOf
   };
 })(typeof window !== 'undefined' ? window : globalThis);
