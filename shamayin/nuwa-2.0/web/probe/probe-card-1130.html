@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-card-1130</title>
+<!-- 11-30 卡011 探针(随卡生长·本版=第1步「搬家一致性」: FaceLampWall 从 box.html 搬到 js/wall-lamp.js·零行为变更)
+     判据(m=full 默认):
+       ① 模块到位: window.FaceLampWall 是对象(非 stub)·window.__lampDebug 在
+       ② 出厂态: ?lampFresh=1 清库 → SEED 1 封·state=read·draft=0·to=me
+       ③ 纸面有墨: ink()>0(装配帧已画过信纸)
+       ④ 开纸: open() → state=write·#lampWrite.on·textarea 聚焦
+       ⑤ 落笔: 输入「搬家测试」→ draft=4·印章先隐·blur 后印章 on
+       ⑥ 封缄(私藏): 按印 → 320ms sealed → 520ms 后 n=2·state=read·纸收起·新信 from=me/to=me·正文含印与日期·LS 落盘 2 封
+       ⑦ 零报错: __errs 空
+     m=mail: ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
+     全部满足 → PASS -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search);
+var MODE = Q.get('m') || 'full';
+var R = { mode: MODE, mod: null, seed: null, ink: null, open: null, typed: null, sealed: null, rackDelta: null, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+function fail(m) { R.verdict = 'FAIL'; R.why = m; dump(); }
+document.getElementById('f').src = '../box.html?spin=0&lampFresh=1' + (MODE === 'mail' ? '&mail=1' : '');
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+function rackN(w) { try { var a = JSON.parse(w.localStorage.getItem('rushi.rack.v1')); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
+function tickLoop(w) {   /* 手推帧(与 probe-light 同法): rAF 已冻·每 25ms 一帧 */
+  var t0 = w.performance.now(), n = 0;
+  var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {} if (n > 200) clearInterval(iv); }, 25);
+  return function () { clearInterval(iv); };
+}
+setTimeout(function () {
+  var w = document.getElementById('f').contentWindow;
+  if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+  var stop = tickLoop(w);
+  if (MODE === 'mail') {
+    setTimeout(function () {
+      try {
+        R.mod = typeof w.FaceLampWall === 'object' && w.FaceLampWall !== null;
+        R.mailN = w.__lampDebug.state().n;
+        R.errs = w.__errs.slice(0, 5);
+        R.verdict = (R.mod && R.mailN === 3 && R.errs.length === 0) ? 'PASS' : 'FAIL';
+        if (R.verdict !== 'PASS') R.why = 'mailN=' + R.mailN + ' mod=' + R.mod;
+      } catch (e) { fail('ex ' + e.message); }
+      stop(); dump();
+    }, 1500);
+    return;
+  }
+  /* ①② 等墨(最多 2s) */
+  var tries = 0;
+  (function waitInk() {
+    tries++;
+    try { R.ink = w.__lampDebug.ink(); } catch (e) { R.ink = -2; }
+    if (!(R.ink > 0) && tries < 80) return setTimeout(waitInk, 25);
+    try {
+      R.mod = typeof w.FaceLampWall === 'object' && w.FaceLampWall !== null;
+      var st0 = w.__lampDebug.state();
+      R.seed = st0;
+      var D = w.document;
+      var wrap = D.getElementById('lampWrite');
+      var ta = D.querySelector('#lampWrite .lamp-ta');
+      var seal = D.querySelector('#lampWrite .lamp-seal');
+      var rack0 = rackN(w);
+      /* ④ 开纸 */
+      w.__lampDebug.open();
+      var opened = st0 && (function () { var s = w.__lampDebug.state(); return s.state === 'write'; })() && wrap.classList.contains('on');
+      setTimeout(function () {
+        R.open = { write: opened, on: wrap.classList.contains('on'), focus: D.activeElement === ta };
+        /* ⑤ 落笔 */
+        ta.value = '搬家测试';
+        ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+        var hid = !seal.classList.contains('on');
+        ta.dispatchEvent(new w.Event('blur'));
+        R.typed = { draft: w.__lampDebug.state().draft, sealHidOnInput: hid, sealOnBlur: seal.classList.contains('on') };
+        /* ⑥ 封缄(私藏·默认 to=me) */
+        seal.setPointerCapture = function () {};   /* 合成指针无真实 pointerId·按原代码路径需捕获→探针里置空(不改被测代码) */
+        seal.dispatchEvent(new w.PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true }));
+        setTimeout(function () {
+          var s2 = w.__lampDebug.state();
+          var ls = [];
+          try { ls = JSON.parse(w.localStorage.getItem('rushi.lamp.mail.v1')) || []; } catch (e) {}
+          var nw = ls[ls.length - 1] || {};
+          R.sealed = {
+            n: s2.n, state: s2.state, wrapOff: !wrap.classList.contains('on'),
+            from: nw.from, to: nw.to, kind: nw.kind, hasBody: String(nw.body || '').indexOf('搬家测试') === 0,
+            hasSeal: String(nw.body || '').indexOf('〔印 · ') > 0, lsN: ls.length
+          };
+          R.rackDelta = rackN(w) - rack0;
+          R.errs = w.__errs.slice(0, 5);
+          var ok = R.mod && R.ink > 0
+            && st0.state === 'read' && st0.n === 1 && st0.draft === 0 && st0.to === 'me'
+            && R.open.write && R.open.on && R.open.focus
+            && R.typed.draft === 4 && R.typed.sealHidOnInput && R.typed.sealOnBlur
+            && R.sealed.n === 2 && R.sealed.state === 'read' && R.sealed.wrapOff
+            && R.sealed.from === 'me' && R.sealed.to === 'me' && R.sealed.kind === 'letter' && R.sealed.hasBody && R.sealed.hasSeal && R.sealed.lsN === 2
+            && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }, 320 + 520 + 250);
+      }, 120);
+    } catch (e) { fail('ex ' + e.message); stop(); }
+  })();
+}, 2500);
+</script>
+</html>

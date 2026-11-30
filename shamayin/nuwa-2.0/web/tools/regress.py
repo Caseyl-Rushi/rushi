@@ -29,11 +29,13 @@ CASES = [
     ("store",        "probe/probe-store-1124.html",         "PASS"),
     ("dial",         "probe/probe-dial-1127.html",        "PASS"),
     ("dial-off",     "probe/probe-dial-1127.html?m=off",  "PASS"),
+    ("card",         "probe/probe-card-1130.html",        "PASS"),   # 11-30 卡011: 灯语壁搬家一致性(模块到位/出厂态/有墨/开纸/落笔/封缄/零报错)
+    ("card-mail",    "probe/probe-card-1130.html?m=mail", "PASS"),   # 11-30 卡011: ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail"}
 
 def alive():
     try:
