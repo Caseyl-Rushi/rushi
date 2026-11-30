@@ -2,34 +2,48 @@
 <html>
 <meta charset="utf-8">
 <title>probe-store-1124</title>
-<!-- 11-24 第1步工程地基探针: idb.js 七键入仓——迁移旗标/备份键/双写双读回路/零报错 -->
+<!-- 11-24 第1步工程地基探针: idb.js 七键入仓——迁移旗标/备份键/双写双读回路/零报错
+     11-30 修稳健: headless 下虚拟时钟跑得比 IDB 真实 I/O 快, 固定等 4.5s 会偶发「PENDING 永不出判」(干净树同现 2/6)——
+     改为 ①轮询等入仓完成(__idbState) ②镜像读加超时: 卡住报 FAIL(idb-timeout) 而不是沉默 -->
 <body style="margin:0">
 <iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
 <pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
 <script>
 document.getElementById('f').src = '../box.html';
-var R = { idb: null, state: null, keys: -1, backup: false, mirrorW: false, mirrorR: null, errs: null };
+var R = { idb: null, state: null, keys: -1, backup: false, mirrorW: false, mirrorR: null, waited: 0, errs: null };
 function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
 document.getElementById('f').addEventListener('load', function () {
   try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
-  setTimeout(function () {
-    var w = document.getElementById('f').contentWindow;
+  var w = null, n = 0;
+  (function waitMigrate() {                         /* ① 等入仓完成(migrated/already), 最多 ~15s */
+    n++;
+    try { w = document.getElementById('f').contentWindow; if (w.__idbState === 'migrated' || w.__idbState === 'already' || n > 300) return step(); } catch (e) {}
+    setTimeout(waitMigrate, 50);
+  })();
+  function step() {
     try {
+      R.waited = n;
       R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
       R.idb = !!w.RSIDB;
       R.state = w.__idbState || null;
       R.keys = w.__idbKeys != null ? w.__idbKeys : -1;
       R.backup = !!w.localStorage.getItem('rushi.idb.backup');
       w.RSData.set('rushi.idbtest', 'mirror-ok');   /* 双写: LS+IDB */
+      var done = false;
+      var guard = setTimeout(function () {         /* ② 超时守卫: IDB 卡住就报出来。虚拟时钟比 IDB 真实 I/O 快(8s 虚拟≈2s 真实)——守卫给 60s 虚拟≈15s 真实, 只在真卡住时才响 */
+        if (done) return; done = true;
+        R.verdict = 'FAIL(idb-timeout state=' + R.state + ')'; dump();
+      }, 55000);
       w.RSIDB.get('rushi.idbtest').then(function (v) {
+        if (done) return; done = true; clearTimeout(guard);
         R.mirrorR = v;
         try { w.localStorage.removeItem('rushi.idbtest'); } catch (e) {}
         var ok = (R.idb && (R.state === 'migrated' || R.state === 'already') && R.backup && R.mirrorR === 'mirror-ok' && R.errs && R.errs.length === 0);
-        R.verdict = ok ? 'PASS' : 'FAIL';
+        R.verdict = ok ? 'PASS' : 'FAIL'; if (!ok) R.why = 'state=' + R.state + ' backup=' + R.backup + ' mirrorR=' + R.mirrorR + ' errs=' + JSON.stringify(R.errs);
         dump();
-      });
+      }, function (e) { if (done) return; done = true; clearTimeout(guard); R.verdict = 'FAIL(idb-get ' + (e && e.message) + ')'; dump(); });
     } catch (e) { R.verdict = 'FAIL(' + e.message + ')'; dump(); }
-  }, 4500);
+  }
 });
 </script>
 </html>

@@ -47,18 +47,18 @@ const D = 86400000, T0 = 1760000000000;
 
   /* 6 · 串码公式 v1(Casey 11-30): 片号 + 全部状态 → 定宽数字串 · 可读回 · 校验 · 印码变长 */
   const k1 = C.code(c2), k2 = C.code(c2);
-  t('code stable 35 digits (no stamp)', k1 === k2 && /^\d{35}$/.test(k1), k1);
-  t('code head: v·id·flags(kind to from signed status picked)', k1.slice(0, 1) === '1' && k1.slice(1, 5) === '0002' && k1.slice(5, 11) === '111010', k1.slice(0, 11));
+  t('code stable 36 digits (no stamp)', k1 === k2 && /^\d{36}$/.test(k1), k1);
+  t('code head: v·id·flags(kind to from signed status picked src)', k1.slice(0, 1) === '1' && k1.slice(1, 5) === '0002' && k1.slice(5, 12) === '1110100', k1.slice(0, 12));
   const d1 = C.decodeCode(k1);
-  t('decode round-trip', d1.ok && d1.id === 2 && d1.kind === 'postcard' && d1.to === 'me' && d1.from === 'me' && d1.signed === false && d1.status === 'writing' && d1.picked === false && d1.ts === Math.floor(c2.ts / 1000) * 1000 && d1.at === 0 && d1.stamps.length === 0, JSON.stringify(d1));
+  t('decode round-trip', d1.ok && d1.id === 2 && d1.kind === 'postcard' && d1.to === 'me' && d1.from === 'me' && d1.signed === false && d1.status === 'writing' && d1.picked === false && d1.src === 'native' && d1.ts === Math.floor(c2.ts / 1000) * 1000 && d1.at === 0 && d1.stamps.length === 0, JSON.stringify(d1));
   t('decode accepts pretty (spaces)', C.decodeCode(C.codePretty(c2)).ok);
   t('pretty = 7 segments', C.codePretty(c2).split(' ').length === 7, C.codePretty(c2));
   c2.signed = true; c2.stamps = [{ kind: 'seal', at: c2.ts, by: 'me' }];
   const k3 = C.code(c2); const d3 = C.decodeCode(k3);
-  t('seal → 37 digits · signed=1 · stamps=[seal]', k3.length === 37 && k3.slice(8, 9) === '1' && k3.slice(31, 35) === '0101' && d3.ok && d3.signed && d3.stamps.join() === 'seal', k3);
+  t('seal → 38 digits · signed=1 · stamps=[seal]', k3.length === 38 && k3.slice(8, 9) === '1' && k3.slice(32, 36) === '0101' && d3.ok && d3.signed && d3.stamps.join() === 'seal', k3);
   c2.stamps.push({ kind: 'seal', at: c2.ts + 1, by: 'me' });
   const k4 = C.code(c2);
-  t('two stamps → 39 digits', k4.length === 39 && C.decodeCode(k4).stamps.length === 2, k4);
+  t('two stamps → 40 digits', k4.length === 40 && C.decodeCode(k4).stamps.length === 2, k4);
   t('checksum differs', k1.slice(-2) !== k3.slice(-2) || k3.slice(-2) !== k4.slice(-2));
   t('tamper → not ok', !C.decodeCode(k3.slice(0, 20) + (k3[20] === '0' ? '1' : '0') + k3.slice(21)).ok);
   t('short → not ok', !C.decodeCode('12345').ok);
@@ -95,7 +95,7 @@ const D = 86400000, T0 = 1760000000000;
   t('letter mapping', byId(4).status === 'received' && byId(5).status === 'sent' && byId(5).signed === true && byId(5).stamps.length === 1 && byId(5).stamps[0].kind === 'seal' && /〔印 ·/.test(byId(5).msg) && byId(6).to === 'rushi' && byId(6).signed === false && byId(6).stamps.length === 0 && byId(7).status === 'received' && byId(4).kind === 'postcard');
   t('doc mapping', byId(1).kind === 'keep' && byId(1).picked === true && byId(1).title === '雪' && byId(2).kind === 'diary' && byId(3).kind === 'postcard' && byId(3).status === 'sent' && byId(3).title === '灯语壁的时候');
   t('all folded cards validate', store1.cards.every(x => C.validate(x).length === 0), store1.cards.map(x => x.id + ':' + C.validate(x).join('|')).join(';'));
-  t('all codes decode back with same id', store1.cards.every(x => (function () { var d = C.decodeCode(C.code(x)); return d.ok && d.id === x.id; })()));
+  t('all codes decode back with same id + src (folded = lamp/rack)', store1.cards.every(x => (function () { var d = C.decodeCode(C.code(x)); return d.ok && d.id === x.id && d.src === (x.legacy.key === 'rushi.lamp.mail.v1' ? 'lamp' : 'rack'); })()));
   const r2 = await C.fold(st);
   t('fold idempotent', r2.added === 0 && r2.total === 7, JSON.stringify(r2));
   /* 旧信箱后来多了一封(第 8 步切换前的新信) → 再折补进来, 号接着排 */

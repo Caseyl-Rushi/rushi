@@ -383,7 +383,7 @@ root.FaceLampWall = (function () {
 
     const o = TO_OPTIONS.find(x => x.key === t);
 
-    return o ? o.label : (t === 'kan' ? '如是' : '私藏');
+    return o ? o.label : (t === 'kan' ? '如是' : (t === 'everybody' ? '众人' : '私藏'));
 
   }
 
@@ -721,239 +721,181 @@ root.FaceLampWall = (function () {
 
   const MONO = (px) => px + 'px Consolas,"SF Mono",monospace';
 
-const SERIF29 = SERIF(29), MONO17 = MONO(17), MONO18 = MONO(18);   /* 11-2 外审二轮P2 预存: 免每帧建串 */
+  /* ══ 卡011-3 信面版式（11-30 Casey §九 · 版式稿 §二/§六）: 一张格子配置 + 一个绘制函数——改版式不动骨 ══
+     页坐标: 宽恒 1024（纸 px）· 高 = 纸高（竖屏约 1946 · 横屏约 540·fitPageCanvas 定）；卡 = 光场上的一张纸：
+     卡宽 ≈ 页宽 .86 · 摞心略偏上 · 页底留跑道。卡内单位 u = 卡宽/100 → 卡 100u × 150u（2:3）。
+     左栏 3/4 四段: ① 致 to → ② 留言 msg（写满为止·不滚动）→ ③ 落款 from（署名·日期·朱印）→ ④ 串码（印在最下方）
+     右栏 1/4 = 印鉴栏（萤火巷接口·给其他人留的·出生期留白）
+     色: 国色——纸 paperHi · 墨 ink0/1 · 机构字 ink3 · 朱 zhuSeal（一屏一朱） */
+  const GRID = {
+    cardW: .86,       /* 卡宽 = 页宽 × .86（页矮时按高收缩） */
+    topBias: .38,     /* 摞心略偏上：卡顶 = 剩余高 × .38 */
+    reserveB: .12,    /* 页底留跑道（摞边与手势）= 页高 × .12 */
+    margin: 6,        /* 卡内四边留白（u）——版式稿 §六：四边不小于卡宽 6% */
+    split: .75,       /* 左右分栏：内容宽的 3/4 */
+    rows: { to: [6, 20], msg: [24, 104], from: [108, 136], code: [138, 144] },   /* 左栏四段 y 区间（u） */
+    fonts: { label: 2.8, to: 4.2, msg: 4.6, msgLh: 6.6, sign: 3.0, date: 2.8, code: 2.6 },   /* 字号（u）: 串码 2.6u ≈ 手机 9px */
+    sealD: 9          /* 朱印直径（u）·落款段右上 */
+  };
+  function faceLayout(Hp) {             /* 页坐标格子（纸 px）——绘制与探针共用这一把尺 */
+    const Wp = PW, topPad = Hp * .02, reserve = Hp * GRID.reserveB;
+    let ch = Wp * GRID.cardW * 1.5;     /* 2:3 */
+    const maxCh = Hp - reserve - topPad * 2;
+    if (ch > maxCh) ch = maxCh;         /* 页矮（横屏）→ 卡按高收缩 */
+    const cw = ch / 1.5, u = cw / 100;
+    const x = (Wp - cw) / 2, y = topPad + Math.max(0, Hp - ch - reserve - topPad * 2) * GRID.topBias;
+    const m = GRID.margin * u, innerW = cw - 2 * m, Lw = innerW * GRID.split;
+    const row = r => ({ x: x + m, y: y + r[0] * u, w: Lw, h: (r[1] - r[0]) * u });
+    return { Wp: Wp, Hp: Hp, u: u, card: { x: x, y: y, w: cw, h: ch },
+      L: { x: x + m, y: y + m, w: Lw, h: ch - 2 * m }, R: { x: x + m + Lw, y: y + m, w: innerW - Lw, h: ch - 2 * m },
+      rows: { to: row(GRID.rows.to), msg: row(GRID.rows.msg), from: row(GRID.rows.from), code: row(GRID.rows.code) },
+      seal: { x: x + m + Lw - GRID.sealD * u, y: y + GRID.rows.from[0] * u, d: GRID.sealD * u } };
+  }
 
-  function wrapText(c2, text, max) { const out = []; let line = ''; for (const ch of text) { if (ch === '\n') { out.push(line); line = ''; continue; } if ((line + ch).length > max) { out.push(line); line = ch; } else line += ch; } out.push(line); return out; }
+  /* 摞顶这张纸：卡片册里 id 最大的「在写」卡；没有 → 一张未认领的新纸（from/to 空·号 = 下一个连号·不入册；
+     第一次碰它才认领——第 5 步）。?cardDemo=1 看样张 · ?cardId=N 只看某张已折入的卡（排障） */
+  let blankSheet = null, demoSheet = null;
+  function sheet() {
+    const CD = root.RSCard;
+    let store = null; try { store = JSON.parse(localStorage.getItem('rushi.card.v1')); } catch (e) {}   /* LS 是真相源·同步读（绘制不能等 IDB） */
+    const cards = (store && Array.isArray(store.cards)) ? store.cards : [], seq = (store && store.seq) || 0;
+    if (CD && qs.has('cardId')) { const want = +qs.get('cardId'); const hit = cards.filter(x => x.id === want)[0]; if (hit) return CD.upgrade(hit); }
+    if (CD && qs.has('cardDemo')) {
+      if (!demoSheet) demoSheet = CD.skeleton({ id: seq + 1, to: 'rushi', msg: '今天的风比昨天软。\n把一件事做完，比想十件事安稳。', from: 'me', signed: true, stamps: [{ kind: 'seal', at: Date.now(), by: 'me' }], ts: Date.now() });
+      return demoSheet;
+    }
+    const w = cards.filter(x => x.status === 'writing').sort((a, b) => b.id - a.id)[0];
+    if (w && CD) return CD.upgrade(w);
+    if (!CD) return { v: 1, id: seq + 1, kind: 'postcard', to: '', msg: '', from: '', signed: false, stamps: [], ts: 0, status: 'writing' };
+    if (!blankSheet) blankSheet = CD.skeleton({ id: seq + 1 });
+    return blankSheet;
+  }
 
+  const NO_HEAD = '。，、；：！？）》」』…';   /* 避头尾: 这些不落行首——满行时允许悬挂一个字(中文排版本的「挂」) */
+  function wrapText(c2, text, max) { const out = []; let line = ''; for (const ch of text) { if (ch === '\n') { out.push(line); line = ''; continue; } if ((line + ch).length > max) { if (NO_HEAD.indexOf(ch) >= 0 && line.length) { line += ch; continue; } out.push(line); line = ch; } else line += ch; } out.push(line); return out; }
 
+  function drawSeal(g2, s, card, k) {   /* 朱印: 一屏一朱；略歪是手气——按片号定偏转，同一张卡永远一样 */
+    const cx = s.x + s.d / 2, cy = s.y + s.d / 2, r = s.d / 2;
+    const rot = (((card.id * 37) % 13) - 6) * Math.PI / 180;
+    g2.save(); g2.translate(cx, cy); g2.rotate(rot); g2.globalAlpha = .92 * k;
+    g2.fillStyle = A('zhuSeal', 1); g2.beginPath(); g2.arc(0, 0, r, 0, Math.PI * 2); g2.fill();
+    g2.strokeStyle = A('paperHi', .85); g2.lineWidth = Math.max(1, r * .09); g2.beginPath(); g2.arc(0, 0, r * .74, 0, Math.PI * 2); g2.stroke();
+    g2.restore(); g2.globalAlpha = 1;
+  }
 
+  function drawCardFace(g2, L, card, k) {   /* k: 显影/退潮系数 0..1；返回留言排版信息给光层用 */
+    const u = L.u, c = L.card;
+    /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
+    g2.save();
+    g2.shadowColor = A('xuan', .12 * k); g2.shadowBlur = 26 * u; g2.shadowOffsetY = 7 * u;
+    g2.fillStyle = A('paperHi', .58 * k);
+    g2.fillRect(c.x, c.y, c.w, c.h);
+    g2.restore();
+    g2.strokeStyle = A('ink3', .16 * k); g2.lineWidth = 1;
+    g2.strokeRect(Math.round(c.x) + .5, Math.round(c.y) + .5, Math.round(c.w) - 1, Math.round(c.h) - 1);
+    /* 分栏线: 淡墨细线（左 3/4 | 右 1/4 印鉴栏） */
+    const sx = Math.round(L.R.x) + .5;
+    g2.strokeStyle = A('ink2', .38 * k); g2.lineWidth = 1;
+    g2.beginPath(); g2.moveTo(sx, L.rows.to.y); g2.lineTo(sx, L.rows.code.y + L.rows.code.h); g2.stroke();
+    g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
+    /* ① 致 */
+    const rTo = L.rows.to;
+    g2.font = MONO(u * GRID.fonts.label); g2.fillStyle = A('ink3', k);
+    g2.fillText('致', rTo.x, rTo.y + u * 4.6);
+    const labW = g2.measureText('致').width + u * 1.2;
+    if (card.to) { g2.font = SERIF(u * GRID.fonts.to); g2.fillStyle = A('ink1', k); g2.fillText(toName(card.to), rTo.x + labW, rTo.y + u * 5.2); }
+    else { g2.strokeStyle = A('ink3', .45 * k); g2.beginPath(); g2.moveTo(rTo.x + labW, rTo.y + u * 5.6); g2.lineTo(rTo.x + rTo.w, rTo.y + u * 5.6); g2.stroke(); }   /* 未认领: 地址线虚位 */
+    /* ② 留言: 写满为止·不滚动；满了墨色淡下 */
+    const rM = L.rows.msg, fs = u * GRID.fonts.msg, lh = u * GRID.fonts.msgLh;
+    g2.font = SERIF(fs);
+    const charW = g2.measureText('国').width || fs;
+    const maxChars = Math.max(4, Math.floor(rM.w / charW)), maxLines = Math.max(1, Math.floor((rM.h - lh * .25) / lh));
+    let lines = wrapText(null, String(card.msg || ''), maxChars);
+    const over = lines.length > maxLines;
+    if (over) lines = lines.slice(0, maxLines);
+    g2.fillStyle = A('ink0', k);
+    let ly = rM.y + lh * .95;
+    for (let i = 0; i < lines.length; i++) {
+      const last = over && i === lines.length - 1;
+      g2.globalAlpha = (last ? .45 : 1) * k;
+      g2.fillText(lines[i] + (last ? '…' : ''), rM.x, ly);
+      ly += lh;
+    }
+    g2.globalAlpha = 1;
+    /* ③ 落款: 署名（印/匿名）· 日期（公历·节气）· 朱印 */
+    const rF = L.rows.from, CD = root.RSCard;
+    if (card.from) { g2.font = MONO(u * GRID.fonts.sign); g2.fillStyle = A('ink2', k); g2.fillText('署名 ' + (card.signed ? '印' : '匿名'), rF.x, rF.y + u * 4.2); }
+    if (CD && card.ts) { g2.font = MONO(u * GRID.fonts.date); g2.fillStyle = A('ink3', k); const d = CD.dateOf(card.ts); g2.fillText(d.num + ' · ' + d.term, rF.x, rF.y + u * 9.4); }
+    if (card.signed && card.stamps && card.stamps.length) drawSeal(g2, L.seal, card, k);
+    /* ④ 串码: 印在最下方·按段分开·淡墨等宽（用户不必看懂·机器一眼读出） */
+    if (CD) { const rC = L.rows.code; g2.font = MONO(u * GRID.fonts.code); g2.fillStyle = A('ink3', k); g2.fillText(CD.codePretty(card), rC.x, rC.y + rC.h - u * .6); }
+    /* 右栏: 印鉴栏——留白（给萤火巷·给其他人；如是没有点赞·但可以留下印鉴） */
+    return { lines: lines, over: over, maxChars: maxChars };
+  }
+
+  let lastFace = null;
   function draw(g2, env) {
-
     const t = (env && env.t) || 0;
-
     /* 10-27 外审⑥-四1: 确定性——风化用的墙钟 1s 缓存(draw 不裸 Date.now; 跨边界抖动防) */
-
     if (lampClockAt < 0 || performance.now() - lampClockAt > 1000) { lampClockAt = performance.now(); lampClock = Date.now(); }
-
-    const now = lampClock;
-
-    /* 底: 素纸微光案台（中央比四周亮一线·无框） */
-
-    g2.fillStyle = C('paper'); g2.fillRect(0, 0, PW, PH);
-
-    const cg = g2.createRadialGradient(PW / 2, PH * .42, 40, PW / 2, PH * .42, PW * .78);
-
+    /* 底: 素纸微光（中央比四周亮一线·无框）——纸=光（卡005）: 这就是「纸」的定义本体 */
+    const Hp = (g2.canvas && g2.canvas.height) || PH;
+    if (this && this.paper) { this.paper.w = PW; this.paper.h = Hp; }   /* 宿主页路径以 paper.h 为纸高(只贴 paper.h 行)——画布被 fitPageCanvas 改高后必须同步, 否则只贴上半截(11-30 探针实证) */
+    g2.fillStyle = C('paper'); g2.fillRect(0, 0, PW, Hp);
+    const cg = g2.createRadialGradient(PW / 2, Hp * .42, 40, PW / 2, Hp * .42, Math.max(PW, Hp) * .78);
     cg.addColorStop(0, A('paperHi', .5)); cg.addColorStop(.6, A('paperHi', .14)); cg.addColorStop(1, A('paper', 0));
-
-    g2.fillStyle = cg; g2.fillRect(0, 0, PW, PH);
-
-
+    g2.fillStyle = cg; g2.fillRect(0, 0, PW, Hp);
 
     /* 写态: 世界退潮（其余元素降下去·只剩你与纸——DOM 纸在上层） */
-
     const tide = state === 'write' || state === 'post' ? .22 : 1;
 
+    /* 信面: 摞顶这张纸（卡011-3） */
+    const L = faceLayout(Hp), card = sheet();
+    const face = drawCardFace(g2, L, card, tide);
+    lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
 
-
-    /* 10-26 Casey: 刊占位行移除——这就是一张信纸, 不是在编辑刊物 */
-
-
-
-    /* 信流: 最新在前·按时间风化（清晰→微淡→印记·不删除） */
-
-    const letters = mail.slice().reverse();
-
-    let y = 212;
-
-    const shown = [];
-
-    for (let i = 0; i < letters.length && shown.length < 5; i++) {
-
-      const L = letters[i];
-
-      const days = (now - L.ts) / 86400000;
-
-      const a = days < 3 ? 1 : days < 14 ? .58 : .3;
-
-      shown.push({ L: L, a: a, y: y });
-
-      y += 126;
-
-    }
-
-    /* 印记: 更旧的信缩成底部几道极淡横痕 */
-
-    const rest = letters.length - shown.length;
-
-    if (rest > 0) {
-
-      g2.globalAlpha = .16 * tide;
-
-      g2.strokeStyle = A('ink1b', 1); g2.lineWidth = 1;
-
-      for (let k = 0; k < Math.min(3, Math.ceil(rest / 3)); k++) {
-
-        g2.beginPath(); g2.moveTo(240, 862 + k * 16); g2.lineTo(784, 862 + k * 16); g2.stroke();
-
-      }
-
-      g2.globalAlpha = 1;
-
-    }
-
-    for (const s of shown) {
-
-      const L = s.L;
-
-      const isRushi = L.from === 'rushi';
-
-      const toTxt = isRushi ? '致你' : (L.from === 'firefly' ? '邮差 · 回信' : (L.to === 'kan' ? '致如是' : '私藏'));
-
-      /* 致行（机构字·等宽极淡） */
-
-      g2.globalAlpha = .62 * s.a * tide;
-
-      g2.font = MONO17; g2.textAlign = 'left';
-
-      g2.fillStyle = A('ink3', 1);
-
-      g2.fillText(toTxt, 172, s.y - 26);
-
-      g2.textAlign = 'right';
-
-      if (!L._dstr) { const d = new Date(L.ts); L._dstr = (d.getMonth() + 1) + '月' + d.getDate() + '日'; }   /* 11-2 外审P2 预存: 免每帧两次 new Date */
-
-      g2.fillText(L._dstr, 852, s.y - 26);
-
-      g2.globalAlpha = 1;
-
-      /* 正文（墨·衬线·首行缩进式排版·截断两行） */
-
-      const lines = wrapText(null, L.body, 17);
-
-      g2.globalAlpha = (isRushi ? .97 : .93) * s.a * tide;
-
-      g2.font = SERIF29; g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
-
-      g2.fillStyle = A('ink0', 1);
-
-      let ly = s.y + 4;
-
-      for (let li = 0; li < Math.min(2, lines.length); li++) { g2.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 172, ly); ly += 42; }
-
-      g2.globalAlpha = 1;
-
-    }
-
-
-
-    /* 沉入动画: 刚寄出的信化作微光沉入墙内（「信在路上」） */
-
+    /* 沉入动画 / 「信在路上」刻痕: 旧投刊流程的反馈——第 5 步换手势时随之退 */
     const sinkAge = faceNow() - sinkAt;
-
     if (sinkTo && sinkAge < 2600) {
-
-      const k = sinkAge / 2600;
-
-      g2.globalAlpha = (1 - k) * .8;
-
-      g2.strokeStyle = A(GOLD, .9); g2.lineWidth = 1.2;
-
-      g2.beginPath(); g2.moveTo(PW / 2, 260 + k * 100); g2.lineTo(PW / 2 + 36 * Math.sin(k * 6.28), 460 + k * 200); g2.stroke();
-
+      const k = sinkAge / 2600, cx = L.card.x + L.card.w / 2;
+      g2.globalAlpha = (1 - k) * .8; g2.strokeStyle = A(GOLD, .9); g2.lineWidth = 1.2;
+      g2.beginPath(); g2.moveTo(cx, L.card.y + 40 + k * 100); g2.lineTo(cx + 36 * Math.sin(k * 6.28), L.card.y + 240 + k * 200); g2.stroke();
       g2.globalAlpha = 1;
-
     }
-
-    /* 「信在路上」刻痕（投递反馈·慢慢隐去） */
-
     const pAge = faceNow() - postedAt;
-
     if (pAge < 3000) {
-
       const k = Math.min(1, pAge / 400) * (1 - Math.max(0, (pAge - 1800) / 1200));
-
-      g2.globalAlpha = Math.max(0, k) * .75;
-
-      g2.font = MONO18; g2.textAlign = 'center'; g2.textBaseline = 'middle';
-
-      g2.fillStyle = A('ink3', 1);
-
-      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, 838);
-
+      g2.globalAlpha = Math.max(0, k) * .75; g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = A('ink3', 1);
+      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, L.card.y + L.card.h + 40);
       g2.globalAlpha = 1;
-
     }
 
-
-
-    /* ── 光层: 字光+落笔光晕（夜里不被夜幕压·地基已验收） ── */
-
+    /* ── 光层: 字光 + 落笔光晕（夜里不被夜幕压·地基已验收） ── */
     hiG.clearRect(0, 0, PW, PH);
-
     hiG.textAlign = 'left'; hiG.textBaseline = 'alphabetic';
+    const rM = L.rows.msg, lh = L.u * GRID.fonts.msgLh;
+    hiG.globalAlpha = .3 * tide; hiG.font = SERIF(L.u * GRID.fonts.msg); hiG.fillStyle = A('paperHi', .9);
+    let hy = rM.y + lh * .95;
+    for (let li = 0; li < face.lines.length; li++) { if (hy > PH) break; hiG.fillText(face.lines[li], rM.x, hy); hy += lh; }
+    hiG.globalAlpha = 1;
 
-    for (const s of shown) {
-
-      const L = s.L;
-
-      const lines = wrapText(null, L.body, 17);
-
-      hiG.globalAlpha = .3 * s.a * tide;
-
-      hiG.font = SERIF29;
-
-      hiG.fillStyle = A('paperHi', .9);
-
-      let ly = s.y + 4;
-
-      for (let li = 0; li < Math.min(2, lines.length); li++) { hiG.fillText(lines[li] + (li === 1 && lines.length > 2 ? '…' : ''), 172, ly); ly += 42; }
-
-      hiG.globalAlpha = 1;
-
-    }
-
-    /* 落笔位: 呼吸的微光晕横线（读态才有·写态让给 DOM 纸） */
-
+    /* 落笔位: 呼吸的微光晕横线（读态才有·写态让给 DOM 纸）——落在留言第一行之下；空纸更亮（静默引导） */
     if (state === 'read') {
-
-      const few = mail.length <= 1;   /* 10-20 修: 空态/仅来信时·光晕更亮(静默引导) */
-
+      const few = !card.msg;
       const br = .5 + .5 * Math.sin(t / 1000 * 1.5);
-
-      const lx = PW / 2, ly = 912;
-
+      const lx = rM.x + Math.min(rM.w * .5, 168), ly = rM.y + lh * 1.35;
       const lg = hiG.createLinearGradient(lx - 168, ly, lx + 168, ly);
-
       const aC = (.16 + .14 * br) * (few ? 1.5 : 1);
-
-      lg.addColorStop(0, A(GOLD, 0));
-
-      lg.addColorStop(.5, A(GOLD, aC));
-
-      lg.addColorStop(1, A(GOLD, 0));
-
+      lg.addColorStop(0, A(GOLD, 0)); lg.addColorStop(.5, A(GOLD, aC)); lg.addColorStop(1, A(GOLD, 0));
       hiG.strokeStyle = lg; hiG.lineWidth = 1.4;
-
       hiG.beginPath(); hiG.moveTo(lx - 168, ly); hiG.lineTo(lx + 168, ly); hiG.stroke();
-
       const rg = hiG.createRadialGradient(lx, ly, 0, lx, ly, 92);
-
-      rg.addColorStop(0, A(GOLD, .07 + .05 * br));
-
-      rg.addColorStop(1, A(GOLD, 0));
-
-      hiG.fillStyle = rg;
-
-      hiG.fillRect(lx - 92, ly - 92, 184, 184);
-
+      rg.addColorStop(0, A(GOLD, .07 + .05 * br)); rg.addColorStop(1, A(GOLD, 0));
+      hiG.fillStyle = rg; hiG.fillRect(lx - 92, ly - 92, 184, 184);
     }
 
     this.__drawn = true;
-
   }
-
-
 
   /* 调试钩子 */
 
@@ -981,7 +923,9 @@ const SERIF29 = SERIF(29), MONO17 = MONO(17), MONO18 = MONO(18);   /* 11-2 外�
 
     },
 
-    paperURL: () => paper.toDataURL('image/png'),   /* 10-20 诊断: 导出纸画布 */
+    paperURL: () => paper.toDataURL('image/png'),
+
+    face: () => lastFace ? { pageW: lastFace.L.Wp, pageH: lastFace.Hp, card: lastFace.L.card, rows: lastFace.L.rows, seal: lastFace.L.seal, splitX: lastFace.L.R.x, u: lastFace.L.u, cardId: lastFace.card.id, msg: lastFace.card.msg, lines: lastFace.lines.length, over: lastFace.over, maxChars: lastFace.maxChars, code: root.RSCard ? root.RSCard.codePretty(lastFace.card) : '' } : null,   /* 11-30 卡011-3: 信面格子(探针读) */   /* 10-20 诊断: 导出纸画布 */
 
     probe: () => ({ state: state, mailN: mail.length, firstTs: mail[0] && mail[0].ts, now: Date.now(), days: mail[0] ? (Date.now() - mail[0].ts) / 86400000 : -1, fontOk: (() => { g.font = SERIF(14.5); return g.font; })() })
 

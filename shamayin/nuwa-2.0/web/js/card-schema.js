@@ -124,12 +124,14 @@
   }
 
   /* ── 串码(Casey 11-30 定): 一套公式 · 片号 + 全部状态 → 一串数字 · 印在最下方 · 用户不必看懂 · 机器一眼读出 ──
-     固定段(全数字·定宽): v 1 | 片号 4 | 册 1 | 门 1 | 出自 1 | 署 1 | 状态 1 | 拓 1 | 落笔秒 10 | 事件秒 10(发出或入篓·无=0) | 印数 2 | 印码 2×n | 校验 2
-     推导不存(纯函数); decodeCode() 原样读回; 片号 > 9999 → 段顶 9999 且 validate 报「串码溢出」= 该升公式版本 */
+     固定段(全数字·定宽): v 1 | 片号 4 | 册 1 | 门 1 | 出自 1 | 署 1 | 状态 1 | 拓 1 | 来源 1 | 落笔秒 10 | 事件秒 10(发出或入篓·无=0) | 印数 2 | 印码 2×n | 校验 2
+     推导不存(纯函数); decodeCode() 原样读回; 片号 > 9999 → 段顶 9999 且 validate 报「串码溢出」= 该升公式版本
+     Casey 11-30:「把你需要的数据、必要的数据抓进去就可以了，目的就是通过这串码你可以很容易的处理问题，找到需要的数据」 */
   const KIND_CODE = { postcard: 1, diary: 2, keep: 3, thing: 4 };          /* 册: 9 = 其他 */
   const TO_CODE = { me: 1, rushi: 2, everybody: 3 };                       /* 门: 0 = 空(未认领) · 9 = 其他 */
   const FROM_CODE = { me: 1, rushi: 2, firefly: 3 };                       /* 出自: 0 = 空 · 9 = 其他 */
   const STATUS_CODE = { writing: 1, sent: 2, received: 3, trashed: 4 };    /* 状态 */
+  const SRC_CODE = { native: 0, lamp: 1, rack: 2 };                       /* 来源: 原生 / 旧信箱折入 / 旧物候架折入(排障用) */
   const ID_MAX = 9999;                                                     /* 串码 v1 的片号段宽 */
   function checksum(digits) {                                              /* 校验: 两位 · 全段加权 mod 97 */
     let s = 0;
@@ -139,6 +141,7 @@
   const sec10 = t => pad(Math.floor(num(t) / 1000), 10);                   /* 毫秒 → 秒 · 10 位(到 2286 年) */
   function encodeCard(c) {
     if (!c) return '';
+    const src = c.legacy ? (c.legacy.key === LEG_LAMP ? 1 : c.legacy.key === LEG_RACK ? 2 : 9) : 0;
     const head = String(V)
       + pad(Math.min(num(c.id), ID_MAX), 4)
       + String(KIND_CODE[c.kind] || 9)
@@ -146,7 +149,8 @@
       + String(c.from === '' ? 0 : (FROM_CODE[c.from] || 9))
       + (c.signed ? '1' : '0')
       + String(STATUS_CODE[c.status] || 9)
-      + (c.picked ? '1' : '0');
+      + (c.picked ? '1' : '0')
+      + String(src);
     const at = (c.status === 'sent' || c.status === 'received') ? num(c.sentAt) : (c.status === 'trashed' ? num(c.trashedAt) : 0);   /* 事件秒: 发出 或 入篓(二者只会有其一) */
     const stamps = (c.stamps || []).map(s => STAMP_CODE[s.kind] || '99');
     const body = head + sec10(c.ts) + sec10(at) + pad(stamps.length, 2) + stamps.join('');
@@ -154,13 +158,13 @@
   }
   function decodeCode(s) {                                                 /* 机器一眼读回: 去空隙 → 校验 → 分段 */
     const d = String(s || '').replace(/\D/g, '');
-    if (d.length < 35) return { ok: false, why: 'short' };
+    if (d.length < 36) return { ok: false, why: 'short' };
     const g = (i, n) => d.slice(i, i + n);
-    const n = +g(31, 2);
-    if (d.length !== 35 + 2 * n) return { ok: false, why: 'length' };
+    const n = +g(32, 2);
+    if (d.length !== 36 + 2 * n) return { ok: false, why: 'length' };
     const inv = (o, v) => { for (const k in o) if (o[k] === v) return k; };
     const stamps = [];
-    for (let i = 0; i < n; i++) { const kc = g(33 + 2 * i, 2); stamps.push(inv(STAMP_CODE, kc) || kc); }
+    for (let i = 0; i < n; i++) { const kc = g(34 + 2 * i, 2); stamps.push(inv(STAMP_CODE, kc) || kc); }
     const toD = +g(6, 1), fromD = +g(7, 1);
     return {
       ok: checksum(d.slice(0, -2)) === d.slice(-2),
@@ -168,13 +172,14 @@
       kind: inv(KIND_CODE, +g(5, 1)),
       to: toD === 0 ? '' : inv(TO_CODE, toD), from: fromD === 0 ? '' : inv(FROM_CODE, fromD),
       signed: g(8, 1) === '1', status: inv(STATUS_CODE, +g(9, 1)), picked: g(10, 1) === '1',
-      ts: +g(11, 10) * 1000, at: +g(21, 10) * 1000,
+      src: inv(SRC_CODE, +g(11, 1)),
+      ts: +g(12, 10) * 1000, at: +g(22, 10) * 1000,
       stamps
     };
   }
   function codePretty(c) {                                                /* 给人看: 按段分开(经得起琢磨的人能看出结构) */
     const s = encodeCard(c);
-    return s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 11) + ' ' + s.slice(11, 21) + ' ' + s.slice(21, 31) + ' ' + (s.slice(31, -2).match(/.{1,2}/g) || []).join(' ') + ' ' + s.slice(-2);
+    return s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 12) + ' ' + s.slice(12, 22) + ' ' + s.slice(22, 32) + ' ' + (s.slice(32, -2).match(/.{1,2}/g) || []).join(' ') + ' ' + s.slice(-2);
   }
   const code = encodeCard;
   const no = c => '№ ' + pad(num(c && c.id), 4);                        /* 物候架/摞边标签用(串码已含片号) */

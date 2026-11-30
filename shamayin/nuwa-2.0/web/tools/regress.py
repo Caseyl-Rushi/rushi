@@ -26,17 +26,19 @@ CASES = [
     ("moon",         "probe/probe-moon-1124.html",          "AIMED"),
     ("worklog",      "probe/probe-worklog-1124.html",       "PASS"),
     ("worklog-nodev","probe/probe-worklog-1124.html?m=nodev","PASS"),
-    ("store",        "probe/probe-store-1124.html",         "PASS"),
+    ("store",        "probe/probe-store-1124.html",         "PASS", 60000),   # 11-30: IDB 重的探针给大预算(虚拟时钟比 IDB 真实 I/O 快·守卫 55s 虚拟; ≥90000 会触发 Edge 上限直接 dump)
+
     ("dial",         "probe/probe-dial-1127.html",        "PASS"),
     ("dial-off",     "probe/probe-dial-1127.html?m=off",  "PASS"),
     ("card",         "probe/probe-card-1130.html",        "PASS"),   # 11-30 卡011: 灯语壁搬家一致性(模块到位/出厂态/有墨/开纸/落笔/封缄/零报错)
     ("card-mail",    "probe/probe-card-1130.html?m=mail", "PASS"),   # 11-30 卡011: ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
-    ("card-fold",    "probe/probe-card-1130.html?m=fold", "PASS"),   # 11-30 卡011-2: 浏览器里真折入(开机 8 张 → 写一封旧信 → 重开 9 张 → 再重开仍 9 张 · validate 零问题 · 旧键仍在)
+    ("card-fold",    "probe/probe-card-1130.html?m=fold", "PASS", 60000),   # 11-30 卡011-2: 浏览器里真折入(开机 8 张 → 写一封旧信 → 重开 9 张 → 再重开仍 9 张 · validate 零问题 · 旧键仍在)·大预算(fold 链有 IDB 往返)
+    ("card-face",    "probe/probe-card-1130.html?m=face", "PASS"),   # 11-30 卡011-3: 信面版式(进灯语壁·样张: 卡亮于光场·分栏线·朱印·串码有墨可读回·留言有墨·2:3)
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold", "card-face"}
 NODE_CASES = [("schema", "test-card-schema.js")]   # 11-30 卡011-2: 直接跑 node 不走 Edge(脚本与本文件同目录; 退出码 0=绿)
 
 def alive():
@@ -46,8 +48,8 @@ def alive():
     except Exception:
         return False
 
-def run_case(name, url, expect, dpr):
-    budget = 20000 if name in SLOW else 12000
+def run_case(name, url, expect, dpr, budgetOverride=None):
+    budget = budgetOverride or (20000 if name in SLOW else 12000)
     cb = ("&" if "?" in url else "?") + "cb=%d" % int(time.time() * 1000)   # cache-buster: Edge may serve a stale probe page otherwise
     cmd = [EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars",
            "--force-device-scale-factor=%s" % dpr, "--window-size=420,820",
@@ -93,12 +95,14 @@ def main():
         print("  [%s] %-14s node   -> %s (%s)" % (mark, name, st, info), flush=True)
         if st != "PASS":
             fails.append("%s@node" % name)
-    for name, url, expect in CASES:
+    for case in CASES:
+        name, url, expect = case[0], case[1], case[2]
+        budgetOverride = case[3] if len(case) > 3 else None   # 可选第 4 元: 虚拟预算 ms(IDB 重的探针给大)
         if only and name not in only:
             continue
         for dpr in dprs:
             total += 1
-            st, info = run_case(name, url, expect, dpr)
+            st, info = run_case(name, url, expect, dpr, budgetOverride)
             mark = "ok " if st == "PASS" else "XX "
             print("  [%s] %-14s dpr%-4s -> %s (%s)" % (mark, name, dpr, st, info), flush=True)
             if st != "PASS":
