@@ -291,7 +291,15 @@ root.FaceLampWall = (function () {
 
     '#lampTools button{font:12px/1 Consolas,monospace;letter-spacing:.2em;color:var(--lw-ink2);background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:9px 12px 9px 14px;cursor:pointer}',
 
-    '#lampTools button.act{color:var(--lw-seal);border-color:var(--lw-seal-60);background:var(--lw-seal-06)}'
+    '#lampTools button.act{color:var(--lw-seal);border-color:var(--lw-seal-60);background:var(--lw-seal-06)}',
+
+    /* 12-01 卡011-5 手势: 信面那层透明触摸层(只盖卡) + 卡上方的灯(拓黄·丢却转朱红) */
+
+    '#lampTouch{position:fixed;z-index:6;touch-action:none;display:none}',
+
+    '#lampLamp{position:fixed;z-index:8;height:6px;border-radius:3px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;background:var(--lw-lamp);box-shadow:0 0 16px var(--lw-lamp),0 0 4px var(--lw-lamp);transform-origin:center}',
+
+    '#lampLamp.red{background:var(--lw-lamp-red);box-shadow:0 0 16px var(--lw-lamp-red),0 0 4px var(--lw-lamp-red)}'
 
   ].join('\n');
 
@@ -339,7 +347,11 @@ root.FaceLampWall = (function () {
 
     '--lw-seal-60': RSPAL.rgba('zhuSeal', .60),
 
-    '--lw-seal-06': RSPAL.rgba('zhuSeal', .06)
+    '--lw-seal-06': RSPAL.rgba('zhuSeal', .06),
+
+    '--lw-lamp': RSPAL.hex('tuohuang'),
+
+    '--lw-lamp-red': RSPAL.hex('zhuSeal')
 
   };
 
@@ -799,6 +811,10 @@ root.FaceLampWall = (function () {
 
   function drawCardFace(g2, L, card, k) {   /* k: 显影/退潮系数 0..1；返回留言排版信息给光层用 */
     const u = L.u, c = L.card;
+    const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
+    g2.save();
+    g2.translate(Rsc ? GEST.off.x * PW / Rsc.w : 0, (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80);
+    g2.globalAlpha = Math.max(0, 1 - GEST.sendK);
     /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
     g2.save();
     g2.shadowColor = A('xuan', .12 * k); g2.shadowBlur = 26 * u; g2.shadowOffsetY = 7 * u;
@@ -807,7 +823,7 @@ root.FaceLampWall = (function () {
     g2.restore();
     g2.strokeStyle = A('ink3', .16 * k); g2.lineWidth = 1;
     g2.strokeRect(Math.round(c.x) + .5, Math.round(c.y) + .5, Math.round(c.w) - 1, Math.round(c.h) - 1);
-    if (ART.side === 'back') return { lines: [], over: false, maxChars: 0 };   /* 素面: 只有纸——内容在编辑层(用户的那一面) */
+    if (ART.side === 'back') { g2.restore(); return { lines: [], over: false, maxChars: 0 }; }   /* 素面: 只有纸——内容在编辑层(用户的那一面) */
     /* 分栏线: 淡墨细线（左 3/4 | 右 1/4 印鉴栏） */
     const sx = Math.round(L.R.x) + .5;
     g2.strokeStyle = A('ink2', .38 * k); g2.lineWidth = 1;
@@ -845,6 +861,7 @@ root.FaceLampWall = (function () {
     /* ④ 串码: 印在最下方·按段分开·淡墨等宽（用户不必看懂·机器一眼读出） */
     if (CD) { const rC = L.rows.code; g2.font = MONO(u * GRID.fonts.code); g2.fillStyle = A('ink3', k); g2.fillText(CD.codePretty(card), rC.x, rC.y + rC.h - u * .6); }
     /* 右栏: 印鉴栏——留白（给萤火巷·给其他人；如是没有点赞·但可以留下印鉴） */
+    g2.restore();
     return { lines: lines, over: over, maxChars: maxChars };
   }
 
@@ -865,6 +882,7 @@ root.FaceLampWall = (function () {
     const tide = state === 'write' || state === 'post' ? .22 : 1;
 
     /* 信面: 摞顶这张纸（卡011-3） */
+    gestFrame(performance.now());                                             /* 12-01 卡011-5: 弹回缓动 / 发出淡出 每帧推进 */
     const L = faceLayout(Hp), card = sheet();
     const face = drawCardFace(g2, L, card, tide);
     lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
@@ -881,7 +899,7 @@ root.FaceLampWall = (function () {
     if (pAge < 3000) {
       const k = Math.min(1, pAge / 400) * (1 - Math.max(0, (pAge - 1800) / 1200));
       g2.globalAlpha = Math.max(0, k) * .75; g2.font = MONO(18); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = A('ink3', 1);
-      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : '已 收 进 匣', PW / 2, L.card.y + L.card.h + 40);
+      g2.fillText(sinkTo === 'kan' ? '信 在 路 上' : (sinkTo === 'trash' ? '已 入 纸 篓' : '已 收 进 匣'), PW / 2, L.card.y + L.card.h + 40);
       g2.globalAlpha = 1;
     }
 
@@ -909,10 +927,10 @@ root.FaceLampWall = (function () {
       hiG.fillStyle = rg; hiG.fillRect(lx - 92, ly - 92, 184, 184);
     }
 
-    if (ART.side === 'back') {
-      const active = (typeof mode !== 'undefined' && mode === 'room' && viewFace === 1);   /* 只有灯语壁是活动面时编辑层才显示(盒态/别的面不显示) */
-      syncArtLayer(L);
-      if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools) ART.tools.classList.toggle('on', active); }
+    {
+      const active = (typeof mode !== 'undefined' && mode === 'room' && viewFace === 1);   /* 只有灯语壁是活动面时编辑层/触摸层/灯才显示(盒态/别的面不显示) */
+      if (ART.side === 'back') { syncArtLayer(L); if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools && !GEST.hold) ART.tools.classList.toggle('on', active); } }
+      syncGesture(L, active);                                                /* 12-01 卡011-5: 触摸层/灯对位·纸随手位移同步到两层 */
     }
 
     this.__drawn = true;
@@ -1073,6 +1091,7 @@ root.FaceLampWall = (function () {
     e.preventDefault(); e.stopPropagation();
     try { ART.layer.setPointerCapture(e.pointerId); } catch (err) {}
     ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(ART.ptrs).length === 1) gDown(e); else gCancel();   /* 12-01 卡011-5: 第一指起手势计时·第二指来=手势作废(交给捏合) */
     const ids = Object.keys(ART.ptrs);
     if (ids.length === 2) {                 /* 第二指: 双指不是笔——这一笔作废, 进捏合 */
       ART.cur = null; ART.drag = null; drawArtLayer();
@@ -1099,6 +1118,7 @@ root.FaceLampWall = (function () {
     if (!ART.ptrs[e.pointerId]) return;
     e.preventDefault(); e.stopPropagation();
     ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (GEST.hold) { gMove(e); return; } gMove(e);                      /* 12-01 卡011-5: 对纸态=手势(不是笔)·否则只记位移(slop 杀计时) */
     if (ART.pinch) { applyPinch(); return; }
     const p = screenToCard(e.clientX, e.clientY);
     if (ART.drag && ART.drag.kind === 'img') {        /* 挪图 */
@@ -1119,6 +1139,7 @@ root.FaceLampWall = (function () {
     const speed = d / Math.max(1, now - ART.cur.t); ART.cur.t = now;
     ART.cur.w = ART.cur.w * .6 + widthOf(speed) * .4;   /* 宽度指数平滑 */
     pts.push([p.u, p.v, ART.cur.w]);
+    GEST.inked = true; clearTimeout(GEST.timer);                       /* 已动即笔: 这一按落过墨·再停也不触发对纸 */
     if (pts.length > 600) { endStroke(); return; }   /* 一笔上限 */
     drawArtSegment(ART.lctx, pts, pts.length - 1, function (u) { return (u * ART.view.scale + ART.view.ox) * ART.layer.width; }, function (t) { return (t * ART.view.scale + ART.view.oy) * ART.layer.height; }, ART.layer.width, ART.view.scale, C(ART.cur.c));
   }
@@ -1141,6 +1162,7 @@ root.FaceLampWall = (function () {
     drawArtLayer();
   }
   function artUp(e) {
+    if (GEST.id === e.pointerId) { const wasHeld = GEST.hold; gUp(e); if (wasHeld) { delete ART.ptrs[e.pointerId]; return; } }   /* 12-01 卡011-5: 对纸态松手也必须把指针从表里删掉(否则下一次落指被当成第二指·手势被取消) */
     delete ART.ptrs[e.pointerId];
     if (ART.pinch) { if (Object.keys(ART.ptrs).length < 2) { ART.pinch = null; scheduleSave(); } return; }
     if (ART.drag) { ART.drag = null; scheduleSave(); return; }
@@ -1192,6 +1214,151 @@ root.FaceLampWall = (function () {
   function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) ART.tools.classList.remove('on'); }
   function artWake() { if (ART.side === 'back') { ART.layer && ART.layer.classList.add('on'); ART.tools && ART.tools.classList.add('on'); } }
 
+  /* ══ 卡011-5 手势（12-01 · 版式稿 §五·补 / §七）: 轻点进编辑 · 按住≈350ms 对纸 · 先定轴 · 左右翻面 · 上滑灯三段发出 · 下滑红光丢却 · 松手/回拉退回 · 已动即笔 · 未认领之纸灯不亮 ══
+     两个态: 对纸态(默认·手指是手) ↔ 编辑态(轻点之后: 信面=旧 DOM 写层; 素面=手指是笔)。
+     按住不动一息(350ms·位移<8px)=对纸动作: 先定轴(最初几毫米定左右/上下·定了不换) →
+       左右=翻面(纸随手·过 30% 卡宽松手即翻) · 上=出手(灯三段 12/35/50%·过 50% 松手即发) · 下=丢却(红光同构·过 50% 入纸篓);
+       任意阶段松手或回拉=弹回。已动即笔: 编辑态里这一按只要落过墨, 停下再久也不触发对纸。未认领之纸(from/to 都空)灯不亮·滑了只弹回。
+     灯: #lampLamp 一条软光在卡上方(拓黄·丢却转朱红暗调); 灯与工具条二选一(对纸时工具条让位)。
+     触感走 RSSPRING.haptic(?haptic=1 探针·iOS 无震动词→声补偿待接)。参数: ?hold=ms ?flip=卡宽比例 ?pull1/2/3=卡高比例 */
+  const GEST = {
+    holdMs: +(qs.get('hold') || 350), slop: 8, flipK: +(qs.get('flip') || .30),
+    p1: +(qs.get('pull1') || .12), p2: +(qs.get('pull2') || .35), p3: +(qs.get('pull3') || .50),
+    id: null, x0: 0, y0: 0, t0: 0, timer: 0, hold: false, axis: null, dx: 0, dy: 0, moved: false, inked: false,
+    stage: 0, dir: 'up', frac: 0, off: { x: 0, y: 0 }, anim: null, sendT: -1, sendK: 0, sending: false,
+    touch: null, lamp: null, lastTf: ''
+  };
+  function hapt(kind) { try { if (typeof RSSPRING !== 'undefined') RSSPRING.haptic(kind); } catch (e) {} }
+  function ensureGestureDom() {             /* 信面那层透明触摸层 + 卡上方的灯 */
+    if (GEST.touch) return;
+    const t = document.createElement('div'); t.id = 'lampTouch';
+    t.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); try { t.setPointerCapture(e.pointerId); } catch (err) {} gDown(e); }, { passive: false });
+    t.addEventListener('pointermove', function (e) { if (!GEST.id) return; e.preventDefault(); e.stopPropagation(); gMove(e); }, { passive: false });
+    t.addEventListener('pointerup', function (e) { if (!GEST.id) return; e.stopPropagation(); gUp(e); }, { passive: false });
+    t.addEventListener('pointercancel', function (e) { if (!GEST.id) return; gUp(e, true); }, { passive: false });
+    ['touchstart', 'touchmove', 'touchend'].forEach(function (ty) { t.addEventListener(ty, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });
+    document.body.appendChild(t); GEST.touch = t;
+    const lp = document.createElement('div'); lp.id = 'lampLamp'; document.body.appendChild(lp); GEST.lamp = lp;
+  }
+  function syncGesture(L, active) {          /* 每帧对位: 触摸层只盖卡; 灯在卡上方; 纸随手的位移同步到两层 */
+    ensureGestureDom();
+    const r = artRect(L); if (!r) return;
+    ART.rect = r;
+    const front = ART.side === 'front';
+    const s = GEST.touch.style;
+    s.left = r.x + 'px'; s.top = r.y + 'px'; s.width = r.w + 'px'; s.height = r.h + 'px';
+    GEST.touch.style.display = (active && front) ? 'block' : 'none';
+    const ls = GEST.lamp.style;
+    ls.left = (r.x + r.w * .2) + 'px'; ls.top = (r.y - 22) + 'px'; ls.width = (r.w * .6) + 'px';
+    const tf = 'translate(' + GEST.off.x.toFixed(1) + 'px,' + GEST.off.y.toFixed(1) + 'px)' + (GEST.sendK > 0 ? ' translateY(' + (-GEST.sendK * 70).toFixed(1) + 'px)' : '');
+    if (tf !== GEST.lastTf) { GEST.lastTf = tf; ART.layer && (ART.layer.style.transform = tf); GEST.touch.style.transform = tf; if (ART.layer) ART.layer.style.opacity = String(1 - GEST.sendK); }
+  }
+  function lampUpdate(frac, dir, stage) {   /* 灯: 亮(≥12%)·满(≥35%)·发出(≥50%); 丢却转红 */
+    const lp = GEST.lamp; if (!lp) return;
+    lp.classList.toggle('red', dir === 'down');
+    lp.style.opacity = stage ? String(.25 + .75 * Math.min(1, frac / GEST.p2)) : '0';
+    lp.style.transform = 'scaleX(' + (.5 + .5 * Math.min(1, frac / GEST.p2)).toFixed(3) + ')';
+  }
+  function gDown(e) {
+    GEST.id = e.pointerId; GEST.x0 = e.clientX; GEST.y0 = e.clientY; GEST.t0 = e.timeStamp || performance.now();
+    GEST.moved = false; GEST.inked = false; GEST.hold = false; GEST.axis = null; GEST.dx = GEST.dy = 0; GEST.stage = 0; GEST.frac = 0;
+    clearTimeout(GEST.timer);
+    GEST.timer = setTimeout(function () { if (GEST.id !== null && !GEST.moved && !GEST.inked && !GEST.sending) enterHold(); }, GEST.holdMs);
+  }
+  function enterHold() {                     /* 对纸态: 灯亮一线·触感·这一按若有笔迹作废·工具条让位 */
+    GEST.hold = true; hapt('panel');
+    if (ART.cur) { ART.cur = null; drawArtLayer(); }
+    if (ART.tools) ART.tools.classList.remove('on');
+    lampUpdate(0, GEST.dir, 0);
+  }
+  function gMove(e) {
+    if (!GEST.hold) { if (Math.hypot(e.clientX - GEST.x0, e.clientY - GEST.y0) > GEST.slop) { GEST.moved = true; clearTimeout(GEST.timer); } return false; }
+    const r = ART.rect; if (!r) return false;
+    GEST.dx = e.clientX - GEST.x0; GEST.dy = e.clientY - GEST.y0;
+    if (!GEST.axis && Math.hypot(GEST.dx, GEST.dy) > 10) GEST.axis = Math.abs(GEST.dx) > Math.abs(GEST.dy) ? 'x' : 'y';   /* 先定轴·定了不换 */
+    const sheet_ = sheet(), blank = root.RSCard ? root.RSCard.isBlank(sheet_) : true;
+    if (GEST.axis === 'x') { GEST.off.x = GEST.dx; GEST.off.y = 0; GEST.stage = 0; lampUpdate(0, GEST.dir, 0); return true; }
+    if (GEST.axis === 'y') {
+      GEST.dir = GEST.dy < 0 ? 'up' : 'down';
+      GEST.frac = Math.min(1, Math.abs(GEST.dy) / Math.max(1, r.h));
+      const st = blank ? 0 : (GEST.frac >= GEST.p3 ? 3 : GEST.frac >= GEST.p2 ? 2 : GEST.frac >= GEST.p1 ? 1 : 0);
+      if (st !== GEST.stage) { if (st === 1) hapt('panel'); if (st === 2) hapt('seal'); GEST.stage = st; }
+      GEST.off.x = 0; GEST.off.y = GEST.dy * (blank ? .25 : .55);          /* 纸随手(微黏·未认领之纸更钝) */
+      lampUpdate(blank ? 0 : GEST.frac, GEST.dir, GEST.stage);
+      return true;
+    }
+    return true;
+  }
+  function gUp(e, cancelled) {
+    clearTimeout(GEST.timer);
+    const wasHold = GEST.hold, dur = (e.timeStamp || performance.now()) - GEST.t0;
+    GEST.id = null;
+    if (wasHold) {
+      GEST.hold = false;
+      const r = ART.rect || { w: 1, h: 1 };
+      const flip = GEST.axis === 'x' && Math.abs(GEST.dx) >= GEST.flipK * r.w;
+      const go = !cancelled && GEST.axis === 'y' && GEST.stage === 3;
+      if (flip) { resetOff(); flipSide(ART.side === 'front' ? 'back' : 'front'); return; }
+      if (go) { if (GEST.dir === 'up') sendSheet(); else trashSheet(); return; }
+      springBack();
+      return;
+    }
+    resetOff();
+    if (!cancelled && !GEST.moved && !GEST.inked && dur < GEST.holdMs) onTap(e.clientX, e.clientY);   /* 轻点=进编辑 */
+  }
+  function resetOff() { GEST.off.x = 0; GEST.off.y = 0; GEST.anim = null; GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0); if (ART.side === 'back' && ART.tools) ART.tools.classList.add('on'); }
+  function springBack() {                    /* 弹回: 纸回原位·灯灭(320ms · 果里果气收尾) */
+    GEST.anim = { t0: performance.now(), from: { x: GEST.off.x, y: GEST.off.y } };
+    GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0);
+    if (ART.side === 'back' && ART.tools) ART.tools.classList.add('on');
+  }
+  function gestFrame(now) {                  /* 每帧: 弹回缓动 / 发出淡出 */
+    if (GEST.anim) {
+      const t = Math.min(1, (now - GEST.anim.t0) / 320), k = Math.pow(1 - t, 3);          /* easeOutCubic: 从拖到的位置 back 到 0(起快收缓) */
+      GEST.off.x = GEST.anim.from.x * k; GEST.off.y = GEST.anim.from.y * k;
+      if (t >= 1) GEST.anim = null;
+    }
+    if (GEST.sendT >= 0) {
+      const t = Math.min(1, (now - GEST.sendT) / 520);
+      GEST.sendK = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;   /* easeInOutQuad: 升入光中淡出 */
+      if (t >= 1) { GEST.sendT = -1; GEST.sending = false; afterLeave(); }
+    }
+  }
+  function onTap(x, y) {                     /* 轻点进编辑(信面): 点到哪格编哪格——留言=键盘(旧写层) · 致=去向菜单 */
+    if (ART.side !== 'front') return;
+    const p = screenToCard(x, y);
+    openWrite();
+    if (p.v >= .04 && p.v <= .13) { try { toB.click(); } catch (e) {} }   /* 致 行(卡单位 6..20u) */
+  }
+  function sendSheet() {                     /* 发出: 认账(status→sent)·契约壁亮光(mail.sent)·物候架到货(lamp.letter)·纸升入光中 */
+    const card = claimSheet(); if (!card || !root.RSCard) { springBack(); return; }
+    if (root.RSCard.isBlank(card) || !root.RSCard.canSend(card)) { springBack(); return; }
+    root.RSCard.send(card, Date.now()); saveArt();
+    hapt('seal');
+    try {
+      bus.emit({ type: 'mail.sent', from: id, to: 'box', payload: { card: card } });                      /* 邮路第一段: 契约壁亮新光 */
+      bus.emit({ type: 'lamp.letter', from: id, letter: { from: card.from, to: card.to === 'rushi' ? 'kan' : card.to, body: card.msg, ts: card.ts, kind: 'letter' } });   /* 物候架片册到货(现有监听) */
+    } catch (e) {}
+    postedAt = faceNow(); sinkAt = faceNow(); sinkTo = card.to === 'me' ? 'me' : 'kan';
+    GEST.sending = true; GEST.sendT = performance.now(); GEST.off.x = 0; GEST.off.y = 0; GEST.stage = 0;
+  }
+  function trashSheet() {                    /* 丢却: 入纸篓(status→trashed·三日清是第 6 步) */
+    const card = claimSheet(); if (!card || !root.RSCard) { springBack(); return; }
+    if (root.RSCard.isBlank(card) || !root.RSCard.canTrash(card)) { springBack(); return; }
+    root.RSCard.trash(card, Date.now()); saveArt();
+    hapt('seal');
+    postedAt = faceNow(); sinkAt = faceNow(); sinkTo = 'trash';
+    GEST.sending = true; GEST.sendT = performance.now(); GEST.off.x = 0; GEST.off.y = 0; GEST.stage = 0;
+  }
+  function afterLeave() {                    /* 纸走了: 下一张(第 7 步做「浮上来」的动画·这里先直接换) */
+    GEST.sendK = 0; lampUpdate(0, GEST.dir, 0);
+    ART.card = null; blankSheet = null; ART.view = { scale: 1, ox: 0, oy: 0 }; ART.imgs = {};
+    loadArtStore(); drawArtLayer();
+    if (ART.side === 'back') flipSide('front'); else syncTools();
+    lastFace && (lastFace.card = sheet());
+  }
+  function gCancel() { clearTimeout(GEST.timer); if (GEST.hold) { GEST.hold = false; springBack(); } GEST.id = null; }   /* 第二指来/取消: 手势作废 */
+
   /* 调试钩子 */
 
   window.__lampDebug = {
@@ -1221,6 +1388,8 @@ root.FaceLampWall = (function () {
     paperURL: () => paper.toDataURL('image/png'),
 
     flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
+
+    gest: () => ({ timerSet: !!GEST.timer, holdMs: GEST.holdMs, id: GEST.id, hold: GEST.hold, axis: GEST.axis, stage: GEST.stage, dir: GEST.dir, frac: +GEST.frac.toFixed(3), off: { x: +GEST.off.x.toFixed(1), y: +GEST.off.y.toFixed(1) }, sendK: +GEST.sendK.toFixed(2), sending: GEST.sending, inked: GEST.inked, moved: GEST.moved, side: ART.side, touchOn: !!(GEST.touch && GEST.touch.style.display === 'block'), lampOp: GEST.lamp ? GEST.lamp.style.opacity : null, lampRed: !!(GEST.lamp && GEST.lamp.classList.contains('red')), toolsOn: !!(ART.tools && ART.tools.classList.contains('on')) }),
 
     undo: () => undoArt(),
 

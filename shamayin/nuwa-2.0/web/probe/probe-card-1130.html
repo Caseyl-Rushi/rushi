@@ -177,6 +177,126 @@ if (MODE === 'fold') {
       stop(); dump();
     })();
   }, 2500);
+} else if (MODE === 'gest') {
+  /* ══ m=gest · 第 5 步手势(版式稿 §五·补/§七·idb=0 不依赖 IDB):
+     A 未认领之纸: 按住 → 上滑 60% → 灯不亮·松手不发·弹回  B 轻点 = 进编辑(旧写层开)  C 按住 + 右滑 40% = 翻面到素面
+     D 素面落一笔 → 认领  E 已动即笔(落下就走·停 500ms 不触发对纸)  F 按住 → 上滑 55% 三步 → 三段灯 → 松手发出(sent·回信面·下一张)
+     G 再翻面落一笔 → 按住 + 下滑 55% → 红光 → 丢却(trashed) ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? { status: c.status, strokes: c.art.strokes.length, from: c.from, to: c.to } : null; } catch (e) { return null; } }
+        function drawStroke(cb) {                      /* 素面落一笔(认领) */
+          var lay = w.__lampDebug.layer(), x = rc.x + rc.w * .2, y = rc.y + rc.h * .3;
+          lay.dispatchEvent(ev('pointerdown', x, y));
+          for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+          lay.dispatchEvent(ev('pointerup', x, y)); later(60, cb);
+        }
+        function holdSwipe(fracX, fracY, tag, cb) {    /* 按住一息 → 先定轴 → 三步滑到目标 → 不松手; 每步状态记 R[tag+i] */
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            R[tag + 'Hold'] = G();
+            var i = 0;
+            (function step() {
+              i++;
+              fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3);
+              R[tag + i] = G();
+              if (i < 3) later(40, step); else cb(x, y);
+            })();
+          });
+        }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.aHold && R.aHold.hold === true
+            && R.a3 && R.a3.hold === true && R.a3.axis === 'y' && R.a3.dir === 'up' && R.a3.stage === 0 && R.a3.lampOp === '0' && R.aUp && !R.aUp.sending && R.aEndG && R.aEndG.off.x === 0 && R.aEndG.off.y === 0 && R.aEnd && R.aEnd.claimed === false && R.aStore === 0
+            && R.tapState === 'write'
+            && R.cHold && R.cHold.hold === true && R.c3 && R.c3.axis === 'x' && R.cEnd && R.cEnd.side === 'back' && R.cEnd.toolsOn === true
+            && R.dArt && R.dArt.claimed === true && R.cid >= 1 && R.dArt.strokes === 1
+            && R.eG && R.eG.hold === false && R.eG.inked === true
+            && R.fHold && R.fHold.hold === true && R.f1 && R.f1.stage === 1 && R.f1.lampOp !== '0' && R.f2 && R.f2.stage === 2 && R.f3 && R.f3.stage === 3 && R.f3.dir === 'up' && R.fUp && R.fUp.sending === true
+            && R.fCard && R.fCard.status === 'sent' && R.fCard.from === 'me' && R.fCard.strokes === 2 && R.fEnd && R.fEnd.art && R.fEnd.art.claimed === false && R.fEnd.side === 'front'
+            && R.gEnd && R.gEnd.side === 'back' && R.hHold && R.hHold.hold === true && R.h3 && R.h3.stage === 3 && R.h3.dir === 'down' && R.h3.lampRed === true && R.hUp && R.hUp.sending === true
+            && R.hCard && R.hCard.status === 'trashed' && R.hEnd && R.hEnd.art && R.hEnd.art.claimed === false
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        /* A */
+        holdSwipe(0, -.6, 'a', function (x, y) {
+          fire('pointerup', x, y); R.aUp = G();
+          later(600, function () {
+            R.aEnd = A(); R.aEndG = G(); R.aStore = (function () { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); return ls.cards.filter(function (c) { return c.status === 'writing' || c.status === 'trashed'; }).length; } catch (e) { return -1; } })();
+            /* B */
+            fire('pointerdown', rc.x + rc.w * .3, rc.y + rc.h * .3); fire('pointerup', rc.x + rc.w * .3, rc.y + rc.h * .3);
+            later(120, function () {
+              R.tapState = w.__lampDebug.state().state; w.__lampDebug.close();
+              /* C */
+              holdSwipe(.4, 0, 'c', function (x2, y2) {
+                fire('pointerup', x2, y2);
+                later(300, function () {
+                  R.cEnd = A(); R.cEnd.side = A().side; R.cEnd.toolsOn = G().toolsOn;
+                  /* D */
+                  drawStroke(function () {
+                    R.dArt = A(); R.cid = A().cardId;
+                    /* E */
+                    var lay = w.__lampDebug.layer(), ex = rc.x + rc.w * .3, ey = rc.y + rc.h * .7;
+                    lay.dispatchEvent(ev('pointerdown', ex, ey)); lay.dispatchEvent(ev('pointermove', ex + 14, ey));
+                    later(500, function () {
+                      R.eG = G(); lay.dispatchEvent(ev('pointerup', ex + 14, ey));
+                      later(80, function () {
+                        /* F */
+                        holdSwipe(0, -.55, 'f', function (x3, y3) {
+                          fire('pointerup', x3, y3); R.fUp = G();
+                          later(1000, function () {
+                            R.fEnd = { art: A(), side: A().side }; R.fCard = cardOf(R.cid);
+                            /* G: 再翻到素面 */
+                            holdSwipe(.4, 0, 'g', function (x4, y4) {
+                              fire('pointerup', x4, y4);
+                              later(300, function () {
+                                R.gEnd = { side: A().side };
+                                drawStroke(function () {
+                                  var cid2 = A().cardId;
+                                  holdSwipe(0, .55, 'h', function (x5, y5) {
+                                    fire('pointerup', x5, y5); R.hUp = G();
+                                    later(1000, function () {
+                                      R.hEnd = { art: A() }; R.hCard = cardOf(cid2);
+                                      finish();
+                                    });
+                                  });
+                                });
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      } catch (e) { fail('ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]); stop(); }
+    })();
+  }, 2500);
 } else if (MODE === 'art') {
   /* ══ m=art · 第 4 步素面: 进灯语壁(?side=back) → 编辑层上合成指针: 慢一笔·快一笔(慢粗快细) → 第二指落下(这一笔作废·进捏合→缩放) → 撤一笔 → 落盘 → 像素有墨 → 收笔回信面(缩略图) ══ */
   F.src = '../box.html?spin=0&lampFresh=1&side=back';

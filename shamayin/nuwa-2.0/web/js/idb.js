@@ -9,7 +9,9 @@
 (function () {
   const DB = 'rushi', ST = 'kv', FLAG = 'rushi.idb.migrated', BAK = 'rushi.idb.backup';
   let dbp = null;
+  const IDB_OFF = typeof location !== 'undefined' && /(?:^|[?&])idb=0(?:&|$)/.test(location.search);   /* ?idb=0: 关 IDB(纯 LS)——headless 探针用: 虚拟时钟遇挂住的 IDB 事务会整体冻结(P-20261130-02) */
   function open() {
+    if (IDB_OFF) return Promise.resolve(null);
     if (dbp) return dbp;
     dbp = new Promise(res => {
       try {
