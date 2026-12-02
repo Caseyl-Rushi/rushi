@@ -443,6 +443,8 @@ root.FaceLampWall = (function () {
 
       refreshTo(); menuEl.classList.remove('on');
 
+      syncDraftToCard();                                                             /* 12-02 卡011-8 */
+
     });
 
     menuEl.appendChild(div);
@@ -455,7 +457,7 @@ root.FaceLampWall = (function () {
 
   function refreshSign() { signB.textContent = draft.signed ? '印' : '匿名'; }
 
-  signB.parentElement.addEventListener('click', () => { draft.signed = !draft.signed; refreshSign(); });
+  signB.parentElement.addEventListener('click', () => { draft.signed = !draft.signed; refreshSign(); syncDraftToCard(); });   /* 12-02 卡011-8 */
 
   refreshSign();
 
@@ -470,6 +472,8 @@ root.FaceLampWall = (function () {
   ta.addEventListener('input', () => {
 
     draft.body = ta.value;
+
+    syncDraftToCard();                                                                 /* 12-02 卡011-8: 字写进卡(真相源) */
 
     seal.classList.remove('on');
 
@@ -512,6 +516,8 @@ root.FaceLampWall = (function () {
   function sealLetter() {
 
     if (!draft.body.trim()) return;
+
+    if (root.RSCard) { syncDraftToCard(); closeWrite(); return; }                       /* 12-02 卡011-8: 卡片路径——印章=收笔; 旧信流(私藏/拖拽投刊/旧键)退役, 上路只走第 5 步手势 */
 
     if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('seal');
 
@@ -689,6 +695,8 @@ root.FaceLampWall = (function () {
 
     wrap.classList.add('on');
 
+    loadCardIntoDraft();                                                               /* 12-02 卡011-8: 开写层=把卡上的字带进来(只读) */
+
     refreshTo();
 
     setTimeout(() => ta.focus(), 60);
@@ -696,6 +704,8 @@ root.FaceLampWall = (function () {
   }
 
   function closeWrite() {
+
+    if (state === 'write' && draft.body) { try { syncDraftToCard(true); } catch (e) {} }   /* 12-02 卡011-8: 收笔=保存点——关写层前字一定在卡上(立即落盘) */
 
     wrap.classList.remove('on', 'posting');
 
@@ -1219,6 +1229,30 @@ root.FaceLampWall = (function () {
   function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) ART.tools.classList.remove('on'); }
   function artWake() { if (ART.side === 'back') { ART.layer && ART.layer.classList.add('on'); ART.tools && ART.tools.classList.add('on'); } }
 
+  /* ══ 卡011-8 邮路切读者（12-02）: 写层的字写进卡 · 旧键只读不写 · 物候架读卡 · 契约壁读卡 ══
+     真相: 卡(rushi.card.v1)是唯一真相源; 旧 DOM 写层只是键盘——输入/去向/署名实时写进当前卡(认领在第一次落字);
+     旧信流(私藏/拖拽投刊/旧键 rushi.lamp.mail.v1)在卡片路径下退役——卡上路的唯一出口 = 第 5 步手势上滑;
+     物候架信标签从卡读(sent/received); 契约壁 mail.sent 时读卡(串码一行淡墨 3s)——捺印留印鉴栏卡(出生欠账)。 */
+  function syncDraftToCard(now) {                              /* 写层 → 卡: 第一次落字即认领(from me·to me)·然后只改这张; now=true 立即存(收笔/认领), 否则 1.5s 兜底 */
+    const CD = root.RSCard; if (!CD) return;
+    const body = draft.body || '';
+    const fresh = !ART.card;                                   /* 这一下会不会认领(新卡) */
+    const card = claimSheet(); if (!card) return;
+    card.msg = body.slice(0, CD.MSG_MAX);
+    card.to = draft.to === 'kan' ? 'rushi' : 'me';            /* 朋友(外邮路)出生期未通·不开 */
+    card.signed = !!draft.signed;
+    if (!card.ts) card.ts = Date.now();                        /* 落笔日: 第一次落字那一刻 */
+    if (now || fresh) saveArt(); else scheduleSave();          /* 认领那一刻与收笔那一刻立即落盘(不等兜底) */
+  }
+  function loadCardIntoDraft() {                               /* 卡 → 写层: 开写层时把卡上已有的字带进来(不认领·只读) */
+    const c = sheet(); if (!c || !root.RSCard) return false;
+    draft.body = c.msg || ''; ta.value = draft.body;
+    draft.to = c.to === 'rushi' ? 'kan' : 'me';
+    draft.signed = !!c.signed;
+    refreshTo(); refreshSign();
+    return true;
+  }
+
   /* ══ 卡011-5 手势（12-01 · 版式稿 §五·补 / §七）: 轻点进编辑 · 按住≈350ms 对纸 · 先定轴 · 左右翻面 · 上滑灯三段发出 · 下滑红光丢却 · 松手/回拉退回 · 已动即笔 · 未认领之纸灯不亮 ══
      两个态: 对纸态(默认·手指是手) ↔ 编辑态(轻点之后: 信面=旧 DOM 写层; 素面=手指是笔)。
      按住不动一息(350ms·位移<8px)=对纸动作: 先定轴(最初几毫米定左右/上下·定了不换) →
@@ -1357,6 +1391,7 @@ root.FaceLampWall = (function () {
       bus.emit({ type: 'lamp.letter', from: id, letter: { from: card.from, to: card.to === 'rushi' ? 'kan' : card.to, body: card.msg, ts: card.ts, kind: 'letter' } });   /* 物候架片册到货(现有监听) */
     } catch (e) {}
     postedAt = faceNow(); sinkAt = faceNow(); sinkTo = card.to === 'me' ? 'me' : 'kan';
+    try { schedulePostmanReply(); } catch (e) {}                                          /* 12-02 卡011-8: 萤火巷邮差回信沿用(旧投刊路径退役后由这里接) */
     GEST.sending = true; GEST.sendT = performance.now(); GEST.off.x = 0; GEST.off.y = 0; GEST.stage = 0;
   }
   function trashSheet() {                    /* 丢却: 入纸篓(status→trashed·三日清是第 6 步) */
@@ -1487,6 +1522,8 @@ root.FaceLampWall = (function () {
 
     flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
 
+    draft: () => ({ state: state, body: (draft.body || '').slice(0, 40), to: draft.to, signed: draft.signed }),
+    ta: () => ta,
     rise: () => ({ active: RISE.t0 > -1e17, t: +riseK(performance.now()).toFixed(3), alpha: +riseAlpha(performance.now()).toFixed(3) }),
     edges: () => STACK_EDGES,
     trash: () => ({ open: TRASH.open, idx: TRASH.idx, n: trashCards(true).length, cur: trashCard() ? { id: trashCard().id, days: trashDaysLeft(trashCard()) } : null }),

@@ -90,8 +90,9 @@ if (MODE === 'fold') {
       var cards3 = cardsOf(w);
       R.cards3 = cards3 ? cards3.length : -1;
       R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
-      var ok = folds[0].added === 8 && folds[1].added === 1 && folds[1].total === 9 && folds[2].added === 0 && folds[2].total === 9
-        && R.cards2 === 9 && R.cards3 === 9 && R.valid2 === 0 && R.codes2 && R.newOne && R.newOne.id === 9 && R.newOne.status === 'sent' && R.newOne.from === 'me' && R.newOne.to === 'me' && R.newOne.signed === true
+      /* 12-02 卡011-8 订正: 旧路径写的字直接进卡(认领 id 9·writing)·旧键不增 → 重开无需补折(added 0)·仍 9 张 */
+      var ok = folds[0].added === 8 && folds[1].added === 0 && folds[1].total === 9 && folds[2].added === 0 && folds[2].total === 9
+        && R.cards2 === 9 && R.cards3 === 9 && R.valid2 === 0 && R.codes2 && R.newOne && R.newOne.id === 9 && R.newOne.status === 'writing' && R.newOne.from === 'me' && R.newOne.to === 'me'
         && R.oldKeys.lamp && R.oldKeys.rack && R.errs && R.errs.length === 0;
       R.verdict = ok ? 'PASS' : 'FAIL';
       dump();
@@ -175,6 +176,77 @@ if (MODE === 'fold') {
         R.verdict = ok ? 'PASS' : 'FAIL';
       } catch (e) { fail('ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]); }
       stop(); dump();
+    })();
+  }, 2500);
+} else if (MODE === 'reader') {
+  /* ══ m=reader · 第 8 步邮路切读者(12-02·idb=0): 轻点卡面→写层开 → 输入一行字 → 卡认领+msg 落卡 → 点「致如是」→ to=rushi → 收笔
+     → 旧键 rushi.lamp.mail.v1 不增(SEED 1 封不变) → 翻回信面 → 上滑发出 → status sent · 契约壁 __cwRead 串码 28 位 · __cwMails≥1
+     → 物候架 wake 折卡 → rushi.rack.v1 出现该卡信标签(cardId) ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? { status: c.status, msg: c.msg, to: c.to, signed: c.signed, ts: c.ts } : null; } catch (e) { return null; } }
+        function legacyN() { try { var a = JSON.parse(w.localStorage.getItem('rushi.lamp.mail.v1')); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
+        function rackHas(idv) { try { var d = JSON.parse(w.localStorage.getItem('rushi.rack.v1')); return (d || []).filter(function (x) { return x.cardId === idv; }).length; } catch (e) { return -1; } }
+        function holdSwipe(fracX, fracY, cb) {
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            var i = 0;
+            (function step() { i++; fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3); if (i < 3) later(40, step); else cb(x, y); })();
+          });
+        }
+        function flipToBack(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function flipToFront(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function swipeUp(cb) { holdSwipe(0, -.55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function tapAt(ux, uy) { var x = rc.x + rc.w * ux, y = rc.y + rc.h * uy; fire('pointerdown', x, y); fire('pointerup', x, y); }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.legacy0 === 1 && R.writeOpen === 'write'
+            && R.cid >= 1 && R.afterInput && R.afterInput.status === 'writing' && R.afterInput.msg === '今天的风比昨天软。' && R.afterInput.to === 'me' && R.afterInput.ts > 0
+            && R.afterTo && R.afterTo.to === 'rushi' && R.afterTo.msg === '今天的风比昨天软。'
+            && R.legacyMid === 1 && R.closed === 'read' && R.afterClose && R.afterClose.msg === '今天的风比昨天软。' && R.afterClose.to === 'rushi'
+            && R.sent && R.sent.status === 'sent' && R.legacyEnd === 1
+            && R.cwMails >= 1 && R.cwRead && /^\d{28}$/.test(R.cwRead) && R.rackFold >= 1 && R.rack === 1   /* 折卡按 cardId 去重·历史寄出的一并收入 */
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        var steps = [
+          function (next) { R.legacy0 = legacyN(); tapAt(.3, .45); later(200, next); },                 /* 1 轻点留言处 → 写层开 */
+          function (next) { R.writeOpen = w.__lampDebug.state().state; var ta = w.__lampDebug.ta(); ta.value = '今天的风比昨天软。'; ta.dispatchEvent(new w.Event('input', { bubbles: true })); later(1700, function () { R.cid = A().cardId; R.afterInput = cardOf(R.cid); next(); }); },   /* 2 输入 → 字进卡 → 认领(存盘走 1.5s 兜底·等它) */
+          function (next) {                                                                                   /* 3 点「致如是」→ to=rushi */
+            var items = w.document.querySelectorAll('.lamp-menu-item'), hit = null;
+            for (var i = 0; i < items.length; i++) { if ((items[i].textContent || '').indexOf('如是') >= 0) { hit = items[i]; break; } }
+            if (!hit) { fail('no 致如是 item'); stop(); return; }
+            hit.click(); later(1700, function () { R.afterTo = cardOf(R.cid); R.legacyMid = legacyN(); next(); });   /* 存盘走 1.5s 兜底·等它 */
+          },
+          function (next) { w.__lampDebug.close(); later(100, function () { R.closed = w.__lampDebug.state().state; R.afterClose = cardOf(R.cid); next(); }); },   /* 4 收笔 */
+          function (next) { flipToBack(function () { flipToFront(next); }); },                                 /* 5 翻一圈回信面(证明字不丢) */
+          function (next) { R.afterFlip = cardOf(R.cid); swipeUp(next); },                                      /* 6 上滑发出 */
+          function (next) { later(1000, function () { R.sent = cardOf(R.cid); R.legacyEnd = legacyN(); R.cwMails = w.__cwMails || 0; R.cwRead = w.__cwRead ? String(w.__cwRead.code).replace(/\s+/g, '') : null; next(); }); },
+          function (next) { try { R.rackFold = w.__rackDebug ? w.__rackDebug.fold() : 'no-hook'; } catch (e) { R.caught.push('fold ' + e.message); } later(150, function () { R.rack = rackHas(R.cid); next(); }); },   /* 7 物候架读卡(__rackDebug.fold = 回面折卡的同一函数) */
+          function (next) { finish(); }
+        ];
+        (function run(k) { if (k >= steps.length) return; try { steps[k](function () { run(k + 1); }); } catch (e) { fail('step ' + (k + 1) + ' ' + e.message); stop(); } })(0);
+      } catch (e) { fail('ex ' + e.message); stop(); }
     })();
   }, 2500);
 } else if (MODE === 'stack') {
@@ -583,13 +655,16 @@ if (MODE === 'fold') {
               hasSeal: String(nw.body || '').indexOf('〔印 · ') > 0, lsN: ls.length
             };
             R.rackDelta = rackN(w) - rack0;
+            R.cardAfter = (function () { try { var cs = JSON.parse(w.localStorage.getItem('rushi.card.v1')).cards; var c = cs.filter(function (x) { return x.status === 'writing'; })[0]; return c ? { id: c.id, msg: c.msg, to: c.to, from: c.from } : null; } catch (e) { return null; } })();   /* 12-02 卡011-8: 字进卡 */
             R.errs = w.__errs.slice(0, 5);
+            /* 12-02 卡011-8 订正: 封缄=收笔; 字进卡(真相源)·旧键不增(n 1·lsN 1)·旧 lamp.letter 不发(rackDelta 0) */
             var ok = R.mod && R.ink > 0
               && st0.state === 'read' && st0.n === 1 && st0.draft === 0 && st0.to === 'me'
               && R.open.write && R.open.on && R.open.focus
               && R.typed.draft === 4 && R.typed.sealHidOnInput && R.typed.sealOnBlur
-              && R.sealed.n === 2 && R.sealed.state === 'read' && R.sealed.wrapOff
-              && R.sealed.from === 'me' && R.sealed.to === 'me' && R.sealed.kind === 'letter' && R.sealed.hasBody && R.sealed.hasSeal && R.sealed.lsN === 2
+              && R.sealed.n === 1 && R.sealed.state === 'read' && R.sealed.wrapOff && R.sealed.lsN === 1
+              && R.cardAfter && R.cardAfter.id >= 1 && R.cardAfter.from === 'me' && R.cardAfter.to === 'me' && String(R.cardAfter.msg).indexOf('搬家测试') === 0
+              && R.rackDelta === 0
               && R.errs.length === 0;
             R.verdict = ok ? 'PASS' : 'FAIL';
             stop(); dump();

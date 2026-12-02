@@ -5083,6 +5083,13 @@ function genOrbit(seed) {
 
 
 
+    /* ── 3b. 读卡(12-02 卡011-8): 刚上路的卡·串码一行淡墨 3s ── */
+    if (window.__cwRead && faceNow() - window.__cwRead.at < 3000) {
+      const rk = 1 - (faceNow() - window.__cwRead.at) / 3000, ra = Math.min(1, (1 - rk) * 6) * Math.min(1, rk * 3);
+      g2.fillStyle = rgba([26, 30, 36], .5 * ra); g2.font = Math.round(PH * .018) + 'px Consolas,"SF Mono",monospace'; g2.textAlign = 'center'; g2.textBaseline = 'bottom';
+      g2.fillText(window.__cwRead.code, PW / 2, PH * .93); g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
+    }
+
     /* ── 4. 邮路回执: 投刊→亮一点新光(6s 渐隐; v9 保留) ── */
 
     if (mailGlowAt && !mailGlowSeen) mailGlowSeen = faceNow();
@@ -5175,7 +5182,7 @@ function genOrbit(seed) {
 
       /* 10-20 邮路·跨面通信: 灯语墙投刊 → 这面墙亮一点新光(6s 渐隐) */
 
-      busRef.on('mail.sent', () => { mailGlowAt = faceNow(); mailGlowSeen = 0; window.__cwMails = (window.__cwMails || 0) + 1; });
+      busRef.on('mail.sent', (m) => { mailGlowAt = faceNow(); mailGlowSeen = 0; window.__cwMails = (window.__cwMails || 0) + 1; const c = m && m.payload && m.payload.card; if (c && window.RSCard) window.__cwRead = { code: window.RSCard.codePretty(c), id: c.id, at: faceNow() }; });   /* 12-02 卡011-8 读卡: 契约壁记住刚上路那张的串码(墙上淡墨 3s; 捺印留印鉴栏卡) */
 
     },
 
