@@ -861,6 +861,8 @@ root.FaceLampWall = (function () {
     /* ④ 串码: 印在最下方·按段分开·淡墨等宽（用户不必看懂·机器一眼读出） */
     if (CD) { const rC = L.rows.code; g2.font = MONO(u * GRID.fonts.code); g2.fillStyle = A('ink3', k); g2.fillText(CD.codePretty(card), rC.x, rC.y + rC.h - u * .6); }
     /* 右栏: 印鉴栏——留白（给萤火巷·给其他人；如是没有点赞·但可以留下印鉴） */
+    if (TRASH.open) drawTrashWash(g2, L, k);                                                        /* 12-02 卡011-6: 篓衣(淡灰罩+日子) */
+    if (!TRASH.open || trashCards().length) drawTrashMark(g2, L, k);                                 /* 篓门字(空篓不画) */
     g2.restore();
     return { lines: lines, over: over, maxChars: maxChars };
   }
@@ -883,8 +885,10 @@ root.FaceLampWall = (function () {
 
     /* 信面: 摞顶这张纸（卡011-3） */
     gestFrame(performance.now());                                             /* 12-01 卡011-5: 弹回缓动 / 发出淡出 每帧推进 */
-    const L = faceLayout(Hp), card = sheet();
+    if (TRASH.open) trashCards(true);                                                               /* 12-02 卡011-6: 篓开时每帧刷一次列表 */
+    const L = faceLayout(Hp), card = TRASH.open ? (trashCard() || sheet()) : sheet();                   /* 篓里画篓中卡; 空篓画空纸(只为了版式坐标) */
     const face = drawCardFace(g2, L, card, tide);
+    if (TRASH.open && !trashCards().length) trashEmpty(g2, L, tide);                                  /* 空篓一行淡墨 */
     lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
 
     /* 沉入动画 / 「信在路上」刻痕: 旧投刊流程的反馈——第 5 步换手势时随之退 */
@@ -1276,7 +1280,7 @@ root.FaceLampWall = (function () {
     const r = ART.rect; if (!r) return false;
     GEST.dx = e.clientX - GEST.x0; GEST.dy = e.clientY - GEST.y0;
     if (!GEST.axis && Math.hypot(GEST.dx, GEST.dy) > 10) GEST.axis = Math.abs(GEST.dx) > Math.abs(GEST.dy) ? 'x' : 'y';   /* 先定轴·定了不换 */
-    const sheet_ = sheet(), blank = root.RSCard ? root.RSCard.isBlank(sheet_) : true;
+    const sheet_ = TRASH.open ? (trashCard() || sheet()) : sheet(), blank = root.RSCard ? root.RSCard.isBlank(sheet_) : true;
     if (GEST.axis === 'x') { GEST.off.x = GEST.dx; GEST.off.y = 0; GEST.stage = 0; lampUpdate(0, GEST.dir, 0); return true; }
     if (GEST.axis === 'y') {
       GEST.dir = GEST.dy < 0 ? 'up' : 'down';
@@ -1298,6 +1302,11 @@ root.FaceLampWall = (function () {
       const r = ART.rect || { w: 1, h: 1 };
       const flip = GEST.axis === 'x' && Math.abs(GEST.dx) >= GEST.flipK * r.w;
       const go = !cancelled && GEST.axis === 'y' && GEST.stage === 3;
+      if (TRASH.open) {                                                                               /* 12-02 卡011-6: 篓内——左右换卡·上滑取回·下滑回摞·不翻面不发出 */
+        if (flip) { trashStep(GEST.dx > 0 ? -1 : 1); return; }
+        if (go) { if (GEST.dir === 'up') restoreSheet(); else { resetOff(); closeTrash(); } return; }
+        springBack(); return;
+      }
       if (flip) { resetOff(); flipSide(ART.side === 'front' ? 'back' : 'front'); return; }
       if (go) { if (GEST.dir === 'up') sendSheet(); else trashSheet(); return; }
       springBack();
@@ -1318,6 +1327,10 @@ root.FaceLampWall = (function () {
       GEST.off.x = GEST.anim.from.x * k; GEST.off.y = GEST.anim.from.y * k;
       if (t >= 1) GEST.anim = null;
     }
+    if (TRASH.flash > -1e17) {                                                                    /* 12-02 卡011-6: 取回·灯亮一下(600ms) */
+      const ft = (now - TRASH.flash) / 600;
+      if (ft < 1) lampUpdate(.4 * (1 - ft), 'up', 1); else { TRASH.flash = -1e18; lampUpdate(0, 'up', 0); }
+    }
     if (GEST.sendT >= 0) {
       const t = Math.min(1, (now - GEST.sendT) / 520);
       GEST.sendK = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;   /* easeInOutQuad: 升入光中淡出 */
@@ -1327,6 +1340,8 @@ root.FaceLampWall = (function () {
   function onTap(x, y) {                     /* 轻点进编辑(信面): 点到哪格编哪格——留言=键盘(旧写层) · 致=去向菜单 */
     if (ART.side !== 'front') return;
     const p = screenToCard(x, y);
+    if (inTrashMark(p)) { if (TRASH.open) closeTrash(); else openTrash(); resetOff(); return; }   /* 12-02 卡011-6: 右下「篓」= 进篓/回摞 */
+    if (TRASH.open) return;                                                                  /* 篓内不编辑 */
     openWrite();
     if (p.v >= .04 && p.v <= .13) { try { toB.click(); } catch (e) {} }   /* 致 行(卡单位 6..20u) */
   }
@@ -1352,12 +1367,74 @@ root.FaceLampWall = (function () {
   }
   function afterLeave() {                    /* 纸走了: 下一张(第 7 步做「浮上来」的动画·这里先直接换) */
     GEST.sendK = 0; lampUpdate(0, GEST.dir, 0);
+    TRASH.open = false; TRASH.list = null;                                                       /* 12-02 卡011-6: 取回后回摞 */
     ART.card = null; blankSheet = null; ART.view = { scale: 1, ox: 0, oy: 0 }; ART.imgs = {};
     loadArtStore(); drawArtLayer();
     if (ART.side === 'back') flipSide('front'); else syncTools();
     lastFace && (lastFace.card = sheet());
   }
   function gCancel() { clearTimeout(GEST.timer); if (GEST.hold) { GEST.hold = false; springBack(); } GEST.id = null; }   /* 第二指来/取消: 手势作废 */
+  /* ══ 卡011-6 纸篓（12-02）: 下滑丢掉的卡有地方去·看得见·取得回·到日子真清 ══
+     门: 信面右下角一处极淡的「篓」字, 轻点进; 篓中再点它或下滑 = 回摞。
+     篓里: 同一套卡片版式 + 淡灰罩(像被水浸过的纸) + 底部「还有 N 日」(三日清倒着数·记忆语言不用钟表: 承重 19)。
+     手势: 上滑过半 = 取回(从水里捞回来: restore→writing·回摞顶·灯亮一下); 左右滑过 30% = 换上一张/下一张(篓内不翻面·不编辑)。
+     不做: 篓内翻面/编辑/永久删除按钮——删除权不交一键(11-15 红线)。空白纸本就丢不了, 篓里永远不会有空白。
+     三日清: 每次回面 purge 一次, 不弹提示——消失就是消失, 纸篓不该催人。 */
+  const TRASH = { open: false, idx: 0, list: null, flash: -1e18, mark: null };
+  function trashCards(refresh) {                                /* 篓里的卡: status trashed · 按入篓时刻倒序 · 每帧只读一次 LS */
+    if (!refresh && TRASH.list) return TRASH.list;
+    const CD = root.RSCard; if (!CD) return (TRASH.list = []);
+    let store = null; try { store = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {}
+    TRASH.list = (store && Array.isArray(store.cards) ? store.cards : []).filter(function (x) { return x.status === 'trashed'; }).sort(function (a, b) { return (b.trashedAt || 0) - (a.trashedAt || 0); });
+    return TRASH.list;
+  }
+  function trashCard() { const list = trashCards(); if (!list.length) return null; TRASH.idx = ((TRASH.idx % list.length) + list.length) % list.length; return list[TRASH.idx]; }
+  function trashDaysLeft(c) {                                   /* 还有几日: 72h 倒着数, 向上取整, 至少 1 */
+    const left = (root.RSCard.TRASH_MS - (Date.now() - (c.trashedAt || 0))) / 86400000;
+    return Math.max(1, Math.ceil(left));
+  }
+  function openTrash() { TRASH.open = true; TRASH.idx = 0; TRASH.list = null; if (ART.side === 'back') flipSide('front'); if (ART.tools) ART.tools.classList.remove('on'); }
+  function closeTrash() { TRASH.open = false; TRASH.list = null; ART.card = null; blankSheet = null; loadArtStore(); lastFace && (lastFace.card = sheet()); }
+  function trashStep(d) { const n = trashCards(true).length; if (!n) return; TRASH.idx = ((TRASH.idx + d) % n + n) % n; resetOff(); }
+  function purgeOnce(t) {                                       /* 三日清: 到日子真删 · 回面时跑一次 · 不提示 */
+    const CD = root.RSCard; if (!CD || !root.RSData) return [];
+    let store = null; try { store = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {}
+    if (!store || !Array.isArray(store.cards)) return [];
+    const due = CD.purge(store, t);
+    if (due.length) { try { root.RSData.set(CD.KEY, JSON.stringify(store)); } catch (e) {} TRASH.list = null; if (ART.store) ART.store.cards = store.cards; }
+    return due;
+  }
+  function restoreSheet() {                                     /* 取回: 从水里捞回来 → 回摞顶(writing) */
+    const c = trashCard(), CD = root.RSCard; if (!c || !CD) { springBack(); return; }
+    let store = null; try { store = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {}
+    const live = store && store.cards.filter(function (x) { return x.id === c.id; })[0];
+    if (!live) { springBack(); return; }
+    CD.restore(live);
+    try { root.RSData.set(CD.KEY, JSON.stringify(store)); } catch (e) {}
+    ART.store = store; TRASH.flash = performance.now(); hapt('seal');
+    postedAt = faceNow(); sinkAt = faceNow(); sinkTo = 'back';
+    GEST.sending = true; GEST.sendT = performance.now(); GEST.off.x = 0; GEST.off.y = 0; GEST.stage = 0;   /* 纸升入光中(与发出同一条动画) → afterLeave 回摞顶 */
+  }
+  function drawTrashWash(g2, L, k) {                           /* 篓里的样子: 淡灰罩 + 底部日子 */
+    const c = L.card, u = L.u, tc = trashCard(); if (!tc) return;
+    g2.fillStyle = A('ink3', .10 * k); g2.fillRect(c.x, c.y, c.w, c.h);
+    g2.font = MONO(u * GRID.fonts.code); g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    g2.fillStyle = A('ink3', .75 * k);
+    g2.fillText('纸 篓 · 还 有 ' + trashDaysLeft(tc) + ' 日', (c.x + c.w / 2), c.y + c.h - u * 1.6);
+  }
+  function drawTrashMark(g2, L, k) {                           /* 门: 卡右下角极淡的「篓」(篓中变「回摞」朱红) */
+    const c = L.card, u = L.u, on = TRASH.open, n = trashCards().length;
+    g2.font = MONO(u * GRID.fonts.code); g2.textAlign = 'right'; g2.textBaseline = 'bottom';
+    g2.fillStyle = A(on ? 'zhuSeal' : 'ink3', (on ? .8 : (n ? .45 : .22)) * k);
+    g2.fillText(on ? '回 摞' : ('篓' + (n ? ' · ' + n : '')), c.x + c.w - u * .6, c.y + c.h - u * .5);
+  }
+  function inTrashMark(p) { return p.u >= .72 && p.v >= .88; } /* 命中区: 卡右下角(卡单位 0..1) */
+  function trashEmpty(g2, L, k) {                              /* 空篓: 一行淡墨 */
+    const c = L.card, u = L.u;
+    g2.font = MONO(u * GRID.fonts.code); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = A('ink3', .6 * k);
+    g2.fillText('篓 里 是 空 的', c.x + c.w / 2, c.y + c.h / 2);
+  }
+
 
   /* 调试钩子 */
 
@@ -1389,6 +1466,8 @@ root.FaceLampWall = (function () {
 
     flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
 
+    trash: () => ({ open: TRASH.open, idx: TRASH.idx, n: trashCards(true).length, cur: trashCard() ? { id: trashCard().id, days: trashDaysLeft(trashCard()) } : null }),
+    purge: (t) => purgeOnce(t).map(function (c) { return c.id; }),
     gest: () => ({ timerSet: !!GEST.timer, holdMs: GEST.holdMs, id: GEST.id, hold: GEST.hold, axis: GEST.axis, stage: GEST.stage, dir: GEST.dir, frac: +GEST.frac.toFixed(3), off: { x: +GEST.off.x.toFixed(1), y: +GEST.off.y.toFixed(1) }, sendK: +GEST.sendK.toFixed(2), sending: GEST.sending, inked: GEST.inked, moved: GEST.moved, side: ART.side, touchOn: !!(GEST.touch && GEST.touch.style.display === 'block'), lampOp: GEST.lamp ? GEST.lamp.style.opacity : null, lampRed: !!(GEST.lamp && GEST.lamp.classList.contains('red')), toolsOn: !!(ART.tools && ART.tools.classList.contains('on')) }),
 
     undo: () => undoArt(),
@@ -1421,7 +1500,7 @@ root.FaceLampWall = (function () {
 
     init(host, busRef) { busRef.emit({ type: 'face.ready', from: id, to: 'box' }); },
 
-    wake() { artWake(); },                              /* 11-30 卡011-4: 回到面时若在素面·编辑层回来 */
+    wake() { try { purgeOnce(); } catch (e) {} artWake(); },                               /* 12-02 卡011-6: 回面三日清一次(不提示) */                              /* 11-30 卡011-4: 回到面时若在素面·编辑层回来 */
 
     sleep() { closeWrite(); artSleep(); },           /* 11-30 卡011-4: 离面先存·编辑层收起 */          /* 转面/回缩: 收笔·草稿保留 */
 

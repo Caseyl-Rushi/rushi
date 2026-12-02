@@ -177,6 +177,86 @@ if (MODE === 'fold') {
       stop(); dump();
     })();
   }, 2500);
+} else if (MODE === 'trash') {
+  /* ══ m=trash · 第 6 步纸篓(12-02·idb=0): 翻面落一笔(认领) → 按住下滑丢却 → 回信面右下「篓·1」→ 轻点进篓(open·n=1·days=3)
+     → 按住右滑=换卡(单张不变) → 按住上滑=取回(status writing·回摞 open=false) → 再翻面落一笔 → 再丢 → 时钟拨 73h purge → 篓空 ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); }, T = function () { return w.__lampDebug.trash(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function tapAt(ux, uy) { var x = rc.x + rc.w * ux, y = rc.y + rc.h * uy; fire('pointerdown', x, y); fire('pointerup', x, y); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? c.status : null; } catch (e) { return null; } }
+        function drawStroke(cb) {
+          var lay = w.__lampDebug.layer(), x = rc.x + rc.w * .2, y = rc.y + rc.h * .3;
+          lay.dispatchEvent(ev('pointerdown', x, y));
+          for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+          lay.dispatchEvent(ev('pointerup', x, y)); later(60, cb);
+        }
+        function holdSwipe(fracX, fracY, cb) {
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            var i = 0;
+            (function step() { i++; fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3); if (i < 3) later(40, step); else cb(x, y); })();
+          });
+        }
+        function flipToBack(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function swipeUp(cb) { holdSwipe(0, -.55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function swipeDown(cb) { holdSwipe(0, .55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function swipeRight(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.t0 && R.t0.n === 0 && R.t0.open === false
+            && R.cid >= 1 && R.afterTrash === 'trashed' && R.sideAfterTrash === 'front'
+            && R.tOpen && R.tOpen.open === true && R.tOpen.n === 1 && R.tOpen.cur && R.tOpen.cur.id === R.cid && R.tOpen.cur.days === 3
+            && R.afterStep && R.afterStep.n === 1 && R.afterStep.idx === 0 && R.afterStep.open === true
+            && R.restored === 'writing' && R.tClosed && R.tClosed.open === false && R.tClosed.n === 0
+            && R.cid2 >= 1 && R.cid2 === R.cid && R.afterTrash2 === 'trashed' && R.tOpen2 && R.tOpen2.open === true && R.tOpen2.n === 1   /* 取回的那张回到摞顶·再落笔仍是它(连号不变=名字永不变) */
+            && R.purged && R.purged.length === 1 && R.purged[0] === R.cid2 && R.tEmpty && R.tEmpty.n === 0 && R.tEmpty.cur === null && R.tEmpty.open === true   /* 篓开着·里面空了 */
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        /* 顺序步骤链(每步 next)——不数括号 */
+        var steps = [
+          function (next) { R.t0 = T(); flipToBack(next); },                                                   /* 1 翻到素面 */
+          function (next) { drawStroke(next); },                                                                /* 2 落一笔 → 认领 */
+          function (next) { R.cid = A().cardId; swipeDown(next); },                                            /* 3 按住下滑 = 丢却 */
+          function (next) { later(1000, function () { R.afterTrash = cardOf(R.cid); R.sideAfterTrash = A().side; next(); }); },
+          function (next) { later(600, next); },                                                               /* 等弹回/灯灭 */
+          function (next) { tapAt(.9, .95); later(200, next); },                                               /* 4 轻点右下「篓」 */
+          function (next) { R.tOpen = T(); swipeRight(next); },                                                /* 5 右滑 = 换卡(单张不变) */
+          function (next) { later(400, function () { R.afterStep = T(); next(); }); },
+          function (next) { swipeUp(next); },                                                                  /* 6 上滑 = 取回 */
+          function (next) { later(1000, function () { R.restored = cardOf(R.cid); R.tClosed = T(); next(); }); },
+          function (next) { flipToBack(next); },                                                               /* 7 再翻面 */
+          function (next) { drawStroke(next); },                                                               /* 落一笔 → 认领第二张 */
+          function (next) { R.cid2 = A().cardId; swipeDown(next); },                                           /* 8 再丢 */
+          function (next) { later(1000, function () { R.afterTrash2 = cardOf(R.cid2); next(); }); },
+          function (next) { later(600, next); },
+          function (next) { tapAt(.9, .95); later(200, next); },                                               /* 9 进篓看见 */
+          function (next) { R.tOpen2 = T(); R.purged = w.__lampDebug.purge(w.Date.now() + 73 * 3600 * 1000); later(100, function () { w.loop(t0 + 4000 + 3000 * 25); R.tEmpty = T(); finish(); }); }   /* 10 时钟拨 73h → 三日清 → 篓空 */
+        ];
+        (function run(k) { if (k >= steps.length) return; try { steps[k](function () { run(k + 1); }); } catch (e) { fail('step ' + (k + 1) + ' ' + e.message); stop(); } })(0);
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
 } else if (MODE === 'gest') {
   /* ══ m=gest · 第 5 步手势(版式稿 §五·补/§七·idb=0 不依赖 IDB):
      A 未认领之纸: 按住 → 上滑 60% → 灯不亮·松手不发·弹回  B 轻点 = 进编辑(旧写层开)  C 按住 + 右滑 40% = 翻面到素面
