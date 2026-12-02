@@ -813,8 +813,8 @@ root.FaceLampWall = (function () {
     const u = L.u, c = L.card;
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
     g2.save();
-    g2.translate(Rsc ? GEST.off.x * PW / Rsc.w : 0, (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80);
-    g2.globalAlpha = Math.max(0, 1 - GEST.sendK);
+    g2.translate(Rsc ? GEST.off.x * PW / Rsc.w : 0, (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-02 卡011-7: 下一张从下方浮上来 */
+    g2.globalAlpha = Math.max(0, 1 - GEST.sendK) * riseAlpha(performance.now());
     /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
     g2.save();
     g2.shadowColor = A('xuan', .12 * k); g2.shadowBlur = 26 * u; g2.shadowOffsetY = 7 * u;
@@ -887,6 +887,7 @@ root.FaceLampWall = (function () {
     gestFrame(performance.now());                                             /* 12-01 卡011-5: 弹回缓动 / 发出淡出 每帧推进 */
     if (TRASH.open) trashCards(true);                                                               /* 12-02 卡011-6: 篓开时每帧刷一次列表 */
     const L = faceLayout(Hp), card = TRASH.open ? (trashCard() || sheet()) : sheet();                   /* 篓里画篓中卡; 空篓画空纸(只为了版式坐标) */
+    drawStackEdges(g2, L, tide * riseAlpha(performance.now()));                                       /* 12-02 卡011-7: 底下三层纸边(跟着新卡一起淡入) */
     const face = drawCardFace(g2, L, card, tide);
     if (TRASH.open && !trashCards().length) trashEmpty(g2, L, tide);                                  /* 空篓一行淡墨 */
     lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
@@ -1327,6 +1328,7 @@ root.FaceLampWall = (function () {
       GEST.off.x = GEST.anim.from.x * k; GEST.off.y = GEST.anim.from.y * k;
       if (t >= 1) GEST.anim = null;
     }
+    if (RISE.t0 > -1e17 && now - RISE.t0 >= RISE.ms) { RISE.t0 = -1e18; TRASH.flash = now; }                  /* 12-02 卡011-7: 浮到位·灯亮一下 */
     if (TRASH.flash > -1e17) {                                                                    /* 12-02 卡011-6: 取回·灯亮一下(600ms) */
       const ft = (now - TRASH.flash) / 600;
       if (ft < 1) lampUpdate(.4 * (1 - ft), 'up', 1); else { TRASH.flash = -1e18; lampUpdate(0, 'up', 0); }
@@ -1370,10 +1372,29 @@ root.FaceLampWall = (function () {
     TRASH.open = false; TRASH.list = null;                                                       /* 12-02 卡011-6: 取回后回摞 */
     ART.card = null; blankSheet = null; ART.view = { scale: 1, ox: 0, oy: 0 }; ART.imgs = {};
     loadArtStore(); drawArtLayer();
+    RISE.t0 = performance.now();                                                                 /* 12-02 卡011-7: 下一张从下方浮上来(700ms) */
     if (ART.side === 'back') flipSide('front'); else syncTools();
     lastFace && (lastFace.card = sheet());
   }
   function gCancel() { clearTimeout(GEST.timer); if (GEST.hold) { GEST.hold = false; springBack(); } GEST.id = null; }   /* 第二指来/取消: 手势作废 */
+  /* ══ 卡011-7 摞（12-02）: 底下三层纸边 · 上一张走后下一张从下方浮上来(700ms) · 到位灯亮一下 ══
+     浮上来 = afterLeave 不再「直接换纸」: 记 RISE.t0, 新卡在 700ms 内从 +18% 卡高浮到位(easeOutCubic·与弹回同族), 同时淡入;
+     到位那一刻灯亮一下(复用 TRASH.flash 通道)。纸边 = 常数三层(出生期「一摞纸」的视觉承诺; 按张数增减留给物候架五卷)。
+     慢而不卡: 浮起中手指可按(手势不锁); 纸随手位移叠加在浮起位移之上。 */
+  const RISE = { t0: -1e18, ms: 700, from: .18 };
+  const STACK_EDGES = 3;
+  function riseK(now) { return RISE.t0 > -1e17 ? Math.min(1, (now - RISE.t0) / RISE.ms) : 1; }   /* 0→1 */
+  function riseOffY(L, now) { const t = riseK(now); return RISE.t0 > -1e17 ? (1 - (1 - Math.pow(1 - t, 3))) * L.card.h * RISE.from : 0; }   /* easeOutCubic: 从 +from 到 0 */
+  function riseAlpha(now) { const t = riseK(now); return RISE.t0 > -1e17 ? Math.min(1, t * 1.6) : 1; }              /* 浮起前 60% 淡入 */
+  function drawStackEdges(g2, L, k) {                           /* 纸边: 底下三层·越往下越淡·略窄·略低 */
+    const c = L.card, u = L.u;
+    for (let i = 1; i <= STACK_EDGES; i++) {
+      const dy = i * u * 1.6, dx = i * u * .9, a = (.34 - i * .09) * k;
+      g2.fillStyle = A('paperHi', a); g2.fillRect(c.x + dx, c.y + dy, c.w - dx * 2, c.h);
+      g2.strokeStyle = A('ink3', .10 * k); g2.lineWidth = 1; g2.strokeRect(Math.round(c.x + dx) + .5, Math.round(c.y + dy) + .5, Math.round(c.w - dx * 2) - 1, Math.round(c.h) - 1);
+    }
+  }
+
   /* ══ 卡011-6 纸篓（12-02）: 下滑丢掉的卡有地方去·看得见·取得回·到日子真清 ══
      门: 信面右下角一处极淡的「篓」字, 轻点进; 篓中再点它或下滑 = 回摞。
      篓里: 同一套卡片版式 + 淡灰罩(像被水浸过的纸) + 底部「还有 N 日」(三日清倒着数·记忆语言不用钟表: 承重 19)。
@@ -1466,6 +1487,8 @@ root.FaceLampWall = (function () {
 
     flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
 
+    rise: () => ({ active: RISE.t0 > -1e17, t: +riseK(performance.now()).toFixed(3), alpha: +riseAlpha(performance.now()).toFixed(3) }),
+    edges: () => STACK_EDGES,
     trash: () => ({ open: TRASH.open, idx: TRASH.idx, n: trashCards(true).length, cur: trashCard() ? { id: trashCard().id, days: trashDaysLeft(trashCard()) } : null }),
     purge: (t) => purgeOnce(t).map(function (c) { return c.id; }),
     gest: () => ({ timerSet: !!GEST.timer, holdMs: GEST.holdMs, id: GEST.id, hold: GEST.hold, axis: GEST.axis, stage: GEST.stage, dir: GEST.dir, frac: +GEST.frac.toFixed(3), off: { x: +GEST.off.x.toFixed(1), y: +GEST.off.y.toFixed(1) }, sendK: +GEST.sendK.toFixed(2), sending: GEST.sending, inked: GEST.inked, moved: GEST.moved, side: ART.side, touchOn: !!(GEST.touch && GEST.touch.style.display === 'block'), lampOp: GEST.lamp ? GEST.lamp.style.opacity : null, lampRed: !!(GEST.lamp && GEST.lamp.classList.contains('red')), toolsOn: !!(ART.tools && ART.tools.classList.contains('on')) }),

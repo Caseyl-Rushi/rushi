@@ -36,12 +36,13 @@ CASES = [
     ("card-face",    "probe/probe-card-1130.html?m=face", "PASS"),   # 11-30 卡011-3: 信面版式(进灯语壁·样张: 卡亮于光场·分栏线·朱印·串码有墨可读回·留言有墨·2:3)
     ("card-art",     "probe/probe-card-1130.html?m=art",  "PASS", 60000),   # 11-30 卡011-4: 素面(慢粗快细·只认第一指·第二指作废进捏合缩放·撤一笔·落盘·像素有墨·收笔回信面)·大预算(缩略图走 IDB)
     ("card-gest",    "probe/probe-card-1130.html?m=gest", "PASS", 60000),
-    ("card-trash",   "probe/probe-card-1130.html?m=trash", "PASS", 60000),   # 12-02 卡011-6: 纸篓(丢却→右下「篓」轻点进·n=1·days=3→右滑换卡→上滑取回 writing·回摞→再丢→73h purge→篓空)   # 12-01 卡011-5: 手势(空白纸灯不亮·轻点进编辑·按住右滑翻面·已动即笔·上滑三段发出 sent·下滑红光丢却 trashed)·idb=0 不依赖 IDB
+    ("card-trash",   "probe/probe-card-1130.html?m=trash", "PASS", 60000),
+    ("card-stack",   "probe/probe-card-1130.html?m=stack", "PASS", 60000),   # 12-02 卡011-7: 摞(发出后新纸从下方浮上来 700ms·到位灯亮一下·纸边恒三层·新纸未认领)   # 12-02 卡011-6: 纸篓(丢却→右下「篓」轻点进·n=1·days=3→右滑换卡→上滑取回 writing·回摞→再丢→73h purge→篓空)   # 12-01 卡011-5: 手势(空白纸灯不亮·轻点进编辑·按住右滑翻面·已动即笔·上滑三段发出 sent·下滑红光丢却 trashed)·idb=0 不依赖 IDB
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold", "card-face", "card-art", "card-gest", "card-trash"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold", "card-face", "card-art", "card-gest", "card-trash", "card-stack"}
 NODE_CASES = [("schema", "test-card-schema.js")]   # 11-30 卡011-2: 直接跑 node 不走 Edge(脚本与本文件同目录; 退出码 0=绿)
 
 def alive():
