@@ -43,6 +43,20 @@
       if (!raw) save();
     } catch (e) { docs = seedDocs(); }
   }
+  /* 12-02 卡011-8 读者切卡: 信标签从统一卡片格式读(sent=我寄出的 / received=别人寄来的)·按 cardId 去重·旧 lamp.letter 事件仍兼容 */
+  function foldCards() {
+    const CD = window.RSCard; if (!CD) return 0;
+    let store = null; try { store = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {}
+    const cards = (store && Array.isArray(store.cards)) ? store.cards : [];
+    let added = 0;
+    cards.filter(c => (c.status === 'sent' || c.status === 'received') && c.msg).sort((a, b) => (a.sentAt || a.ts || 0) - (b.sentAt || b.ts || 0)).forEach(c => {
+      if (docs.some(d => d.cardId === c.id)) return;
+      docs.push({ id: 'C' + c.id, cardId: c.id, tab: 'letters', kind: 'letter', title: (c.msg || '').slice(0, 12) || '一张明信片', body: (c.msg || '') + (c.status === 'sent' ? '\n〔寄出 · ' + (CD.codePretty ? CD.codePretty(c) : '') + '〕' : ''), ts: c.sentAt || c.ts || 0, srcTs: c.ts || 0 });
+      added++;
+    });
+    if (added) { save(); needsPaint = true; }
+    return added;
+  }
   function save() { try { (window.RSData || { set: function (k, v) { try { localStorage.setItem(k, v); } catch (e2) {} } }).set(LS, JSON.stringify(docs)); } catch (e) {} }   /* 11-24 地基: 双写(LS+IDB) */
 
   /* ── 风化三档 ── */
@@ -64,6 +78,7 @@
   const g = paper.getContext('2d');
   let curTab = 'letters';
   let needsPaint = true;
+  window.__rackDebug = { fold: () => { try { return foldCards(); } catch (e) { return -1; } }, docs: () => docs.length, has: (idv) => docs.filter(d => d.cardId === idv).length };   /* 12-02 卡011-8: 调试钩子(探针读卡用·不改行为) */
 
   function paint(env) {
     const P = window.RSPAL; if (!P) return;
@@ -213,6 +228,7 @@
       bus.emit = m => busRef.emit(m);
       bus.on = (t, fn) => busRef.on(t, fn);
       load();
+      try { foldCards(); } catch (e) {}                                                   /* 12-02 卡011-8: 开机折一次(在 load 之后) */
       busRef.emit({ type: 'face.ready', from: id, to: 'box' });
       /* 灯语墙私藏的信 → 信标签(引用式落档: 灯语墙是正文真源, 这里存条目) */
       busRef.on('lamp.letter', m => {
@@ -223,7 +239,7 @@
         save(); needsPaint = true;
       });
     },
-    wake() { this.__state = 'awake'; needsPaint = true; },
+    wake() { this.__state = 'awake'; try { foldCards(); } catch (e) {} needsPaint = true; },   /* 12-02 卡011-8: 回面时从卡折一次 */
     sleep() { this.__state = 'sleep'; closeCard(); },
     draw(g2, env) {
       if (needsPaint || !this.__drawn) { paint(env); this.__drawn = true; }

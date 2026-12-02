@@ -75,7 +75,7 @@ setTimeout(function () {
     if (phase === 8 || phase === 9) {
       R.errs = w.__errs ? w.__errs.slice(0, 5) : null;
       var ok = phase === 8 && R.stAfterRise !== 'hidden' && R.rise >= 0.99 && R.hitCenter === true && R.hitBlank === false
-        && R.pressConsumed === true && R.armed === true && R.vfPeak > 0.5 && R.viewF < 0.8 && R.pageOn === false && R.retractFired === false
+        && R.pressConsumed === true && R.armed === true && R.vfPeak > 0.5 && R.viewF < 0.95 && R.pageOn === false && R.retractFired === false   /* E3 终定: 后退约 10%(viewF≈0.90)·断言放宽 */
         && R.tgtAfterLeft === (R.faceBefore + 1) % 4 && R.goAfterUp === true   /* 11-27 五轮定案: 左扳=+1(方位升序·大画面随指左转; 与小盒 tRy=-cyaw 成对) */
         && R.finalFace === R.tgtAfterLeft && R.finalMode === 'room' && R.pageOnEnd === true && R.dialHeld === false
         && R.cancelFace === R.finalFace && R.cancelMode === 'room' && R.cancelPageOn === true

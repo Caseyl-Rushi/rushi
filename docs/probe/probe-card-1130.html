@@ -1,0 +1,678 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-card-1130</title>
+<!-- 11-30 卡011 探针(随卡生长)
+     m=full(默认) · 第 1 步「搬家一致性」: FaceLampWall 从 box.html 搬到 js/wall-lamp.js·零行为变更
+       ① 模块到位: window.FaceLampWall 是对象(非 stub)·window.__lampDebug 在
+       ② 出厂态: ?lampFresh=1 清库 → SEED 1 封·state=read·draft=0·to=me
+       ③ 纸面有墨: ink()>0   ④ 开纸: open() → state=write·#lampWrite.on·textarea 聚焦
+       ⑤ 落笔: 输入「搬家测试」→ draft=4·印章先隐·blur 后印章 on
+       ⑥ 封缄(私藏): 按印 → 320ms sealed → 520ms 后 n=2·state=read·纸收起·新信 from=me/to=me·正文含印与日期·LS 落盘 2 封
+       ⑦ 零报错: __errs 空
+     m=mail · ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
+     m=fold · 第 2 步「统一卡片格式·折入」(浏览器里真折):
+       开机(lampFresh) → __cardFold = 1 封旧信 + 7 条物候架种子 = 8 张
+       → 用旧路径写一封私藏信(灯语壁此刻仍写旧键) → 重开(不带 lampFresh) → 9 张(物候架新添的「信」引用被跳过)
+       → 再重开 → 仍 9 张(可重入) · 全部 validate 零问题 · 串码全数字 · 旧键两把仍在 · 零报错
+     全部满足 → PASS -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search);
+var MODE = Q.get('m') || 'full';
+var R = { mode: MODE, mod: null, seed: null, ink: null, open: null, typed: null, sealed: null, rackDelta: null, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+function fail(m) { R.verdict = 'FAIL'; R.why = m; dump(); }
+var F = document.getElementById('f');
+F.addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+function rackN(w) { try { var a = JSON.parse(w.localStorage.getItem('rushi.rack.v1')); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
+function tickLoop(w) {   /* 手推帧(与 probe-light 同法): rAF 已冻·每 25ms 一帧 */
+  var t0 = w.performance.now(), n = 0;
+  var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {} if (n > 400) clearInterval(iv); }, 25);
+  return function () { clearInterval(iv); };
+}
+function sealPrivate(w, cb) {   /* 走旧路径封一封私藏信: 开纸 → 落笔 → blur 亮印 → 按印 320ms → 520ms 入箱 */
+  var D = w.document, wrap = D.getElementById('lampWrite'), ta = D.querySelector('#lampWrite .lamp-ta'), seal = D.querySelector('#lampWrite .lamp-seal');
+  w.__lampDebug.open();
+  setTimeout(function () {
+    ta.value = '折入测试'; ta.dispatchEvent(new w.Event('input', { bubbles: true })); ta.dispatchEvent(new w.Event('blur'));
+    seal.setPointerCapture = function () {};
+    seal.dispatchEvent(new w.PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true }));
+    setTimeout(cb, 320 + 520 + 250);
+  }, 120);
+}
+
+/* ══ m=fold · 第 2 步折入 ══ */
+if (MODE === 'fold') {
+  var step = 0, folds = [], loadN = 0;
+  function loadBox(url) { loadN++; F.src = url + '&cb=' + loadN + '_' + Date.now(); }
+  F.addEventListener('load', function () {
+    if (MODE !== 'fold') return;
+    var w = F.contentWindow, n = 0;
+    (function wait() {                                  /* 等 fold 落定(链里有两趟 IDB 往返·DPR 高时更慢): 最多 8s */
+      n++;
+      if (w.__cardFold || w.__cardFoldErr || n > 600) { try { foldStep(w); } catch (e) { fail('ex ' + e.message); } return; }   /* 最多 600×50ms 虚拟(虚拟时钟比 IDB 真实 I/O 快·给足) */
+      setTimeout(wait, 50);
+    })();
+  });
+  function cardsOf(w) { try { return JSON.parse(w.localStorage.getItem('rushi.card.v1')).cards; } catch (e) { return null; } }
+  function foldStep(w) {
+    step++;
+    var fold = w.__cardFold;
+    folds.push(fold);
+    if (!fold) { fail('no __cardFold at step ' + step + (w.__cardFoldErr ? ' err=' + w.__cardFoldErr : '')); return; }
+    if (step === 1) {                                   /* 开机: 1 封种子信 + 7 条物候架种子 = 8 */
+      if (!(fold.added === 8 && fold.total === 8)) { R.folds = folds; fail('step1 fold ' + JSON.stringify(fold)); return; }
+      var stop = tickLoop(w);
+      sealPrivate(w, function () {                      /* 旧路径写一封 → 旧信箱 2 封 · 物候架 +1 条「信」引用 */
+        R.legacyBeforeReload = { lamp: w.__lampDebug.state().n, rack: rackN(w) };
+        stop();
+        loadBox('../box.html?spin=0');                  /* 重开·不带 lampFresh(保住刚写的信)。RSData 已改 LS 优先(11-30)——立刻重开也该一致，这正是对 P-20261130-01 修法的验证 */
+      });
+      return;
+    }
+    if (step === 2) {                                   /* 重开: 补折刚写的 1 封 → 9; 引用被跳过 */
+      var cards = cardsOf(w), C = w.RSCard;
+      R.folds = folds;
+      R.cards2 = cards ? cards.length : -1;
+      R.valid2 = cards ? cards.filter(function (c) { return C.validate(c).length; }).length : -1;
+      R.codes2 = cards ? cards.every(function (c) { var d = C.decodeCode(C.code(c)); return d.ok && d.id === c.id; }) : false;   /* 串码公式 v1: 机器读回·片号对得上 */
+      R.newOne = cards ? (function () { var x = cards.filter(function (c) { return String(c.msg || '').indexOf('折入测试') === 0; })[0]; return x ? { id: x.id, status: x.status, from: x.from, to: x.to, signed: x.signed } : null; })() : null;
+      R.oldKeys = { lamp: !!w.localStorage.getItem('rushi.lamp.mail.v1'), rack: !!w.localStorage.getItem('rushi.rack.v1') };
+      loadBox('../box.html?spin=0');                    /* 再重开: 可重入 → 仍 9(立刻重开·同上) */
+      return;
+    }
+    if (step === 3) {                                   /* 再重开: 仍 9 张 · 零报错 */
+      var cards3 = cardsOf(w);
+      R.cards3 = cards3 ? cards3.length : -1;
+      R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+      /* 12-02 卡011-8 订正: 旧路径写的字直接进卡(认领 id 9·writing)·旧键不增 → 重开无需补折(added 0)·仍 9 张 */
+      var ok = folds[0].added === 8 && folds[1].added === 0 && folds[1].total === 9 && folds[2].added === 0 && folds[2].total === 9
+        && R.cards2 === 9 && R.cards3 === 9 && R.valid2 === 0 && R.codes2 && R.newOne && R.newOne.id === 9 && R.newOne.status === 'writing' && R.newOne.from === 'me' && R.newOne.to === 'me'
+        && R.oldKeys.lamp && R.oldKeys.rack && R.errs && R.errs.length === 0;
+      R.verdict = ok ? 'PASS' : 'FAIL';
+      dump();
+    }
+  }
+  loadBox('../box.html?spin=0&lampFresh=1');
+} else if (MODE === 'face') {
+  /* ══ m=face · 第 3 步信面版式: 进灯语壁(面1)·样张 → 页坐标转画布像素量: 卡比光场亮 · 分栏线 · 朱印 · 串码有墨 · 留言有墨 · 串码读回 · 2:3 ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&cardDemo=1';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }   /* fireHold 写死目标面=3(萤火巷定本)——击发后改成 1(灯语壁), 开花完成时按 1 开 */
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false; try { var fc0 = w.__lampDebug.face(); ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf && w.contentAOf(1) > .95 && !!fc0 && fc0.pageH > 1000; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      if (Q.has('dump')) {                          /* ?dump=1: 不量·把纸画布缩半导出(看一眼) */
+        try {
+          var pc = w.FaceLampWall.paperCanvas, oc = w.document.createElement('canvas'); oc.width = 512; oc.height = Math.round(512 * pc.height / pc.width);
+          oc.getContext('2d').drawImage(pc, 0, 0, oc.width, oc.height);
+          document.getElementById('out').textContent = 'PAPER ' + oc.toDataURL('image/png') + ' MAIN ' + w.document.getElementById('cv').toDataURL('image/png');
+        } catch (e) { fail('dump ' + e.message); }
+        stop(); return;
+      }
+      try {
+        var Fc = w.__lampDebug.face();
+        if (!Fc) { fail('no face'); stop(); return; }
+        var Rct = w.pageRect(), cv = w.document.getElementById('cv'), cx = cv.getContext('2d'), d = cv.width / (w.innerWidth || 1);   /* 画布缩放 = 画布宽/窗宽(box 的 DPR 封顶 2·词法全局读不到·自己算最稳) */
+        R.dbg = { mode: w.mode, viewFace: w.viewFace, pagePh: w.__pagePh, paperH: (w.FaceLampWall && w.FaceLampWall.paperCanvas) ? w.FaceLampWall.paperCanvas.height : 'n/a', contentA: w.contentAOf ? +w.contentAOf(1).toFixed(2) : 'n/a', cw: cv.width, ch: cv.height };
+        function toCv(px, py) { return [Math.round((Rct.x + px * Rct.w / Fc.pageW) * d), Math.round((Rct.y + py * Rct.h / Fc.pageH) * d)]; }
+        function gi(x, y, w2, h2) {                        /* 取像素·参数不是有限数就把参数报出来 */
+          x = Math.round(x); y = Math.round(y); w2 = Math.round(w2); h2 = Math.round(h2);
+          if (![x, y, w2, h2].every(function (v) { return isFinite(v); })) throw new Error('getImageData args ' + [x, y, w2, h2].join(','));
+          return cx.getImageData(x, y, w2, h2);
+        }
+        function lumAt(px, py) {                        /* 页坐标 → 画布 5×5 均亮度 */
+          var p = toCv(px, py), im = gi(Math.max(0, p[0] - 2), Math.max(0, p[1] - 2), 5, 5).data, s = 0;
+          for (var i = 0; i < im.length; i += 4) s += .299 * im[i] + .587 * im[i + 1] + .114 * im[i + 2];
+          return s / (im.length / 4);
+        }
+        function countIn(rc, test) {                     /* 页坐标矩形 → 画布矩形·数满足 test 的像素 */
+          var p = toCv(rc.x, rc.y), ww = Math.max(1, Math.round(rc.w * Rct.w / Fc.pageW * d)), hh = Math.max(1, Math.round(rc.h * Rct.h / Fc.pageH * d));
+          var im = gi(p[0], p[1], ww, hh).data, n2 = 0;
+          for (var i = 0; i < im.length; i += 4) if (test(im[i], im[i + 1], im[i + 2])) n2++;
+          return n2;
+        }
+        function minLumAt(px, py, r) {                   /* 页坐标 → 画布 (2r+1)² 窗口内最暗值(细线用) */
+          var p = toCv(px, py), im = gi(p[0] - r, p[1] - r, 2 * r + 1, 2 * r + 1).data, m = 255;
+          for (var i = 0; i < im.length; i += 4) { var l = .299 * im[i] + .587 * im[i + 1] + .114 * im[i + 2]; if (l < m) m = l; }
+          return m;
+        }
+        var c = Fc.card, cy = c.y + c.h * .5;
+        var inside = lumAt(c.x + c.w * .5, cy), outside = lumAt(c.x - 30, cy);
+        var ruleOn = minLumAt(Fc.splitX, cy, 3), ruleOff = minLumAt(Fc.splitX + 14, cy, 3);
+        var sealRed = countIn({ x: Fc.seal.x, y: Fc.seal.y, w: Fc.seal.d, h: Fc.seal.d }, function (r, g, b) { return r > g + 30 && r > b + 30 && r > 120; });
+        var codeDark = countIn(Fc.rows.code, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 185; });
+        var msgDark = countIn(Fc.rows.msg, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 120; });
+        var dec = w.RSCard.decodeCode(Fc.code);
+        /* 同一轮再直接在纸画布上量一遍(纸坐标·无缩放)——分清「没画」还是「屏幕没量到」 */
+        var pg = w.FaceLampWall.paperCanvas.getContext('2d');
+        function paperCount(rc, test) { var im = pg.getImageData(Math.round(rc.x), Math.round(rc.y), Math.round(rc.w), Math.round(rc.h)).data, n3 = 0; for (var i = 0; i < im.length; i += 4) if (test(im[i], im[i + 1], im[i + 2])) n3++; return n3; }
+        var isRed = function (r, g, b) { return r > g + 30 && r > b + 30 && r > 120; }, isDark = function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 170; };
+        var pSeal = paperCount({ x: Fc.seal.x, y: Fc.seal.y, w: Fc.seal.d, h: Fc.seal.d }, isRed), pCode = paperCount(Fc.rows.code, isDark), pMsg = paperCount(Fc.rows.msg, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 120; });
+        var pRule = (function () { var a = pg.getImageData(Math.round(Fc.splitX), Math.round(cy), 1, 1).data, b2 = pg.getImageData(Math.round(Fc.splitX) + 6, Math.round(cy), 1, 1).data; return { on: +(.299 * a[0] + .587 * a[1] + .114 * a[2]).toFixed(1), off: +(.299 * b2[0] + .587 * b2[1] + .114 * b2[2]).toFixed(1) }; })();
+        R.paper = { sealRed: pSeal, codeDark: pCode, msgDark: pMsg, ruleOn: pRule.on, ruleOff: pRule.off, cardRedOnScreen: countIn(c, isRed), cardDarkOnScreen: countIn(c, isDark), errs: R.errs };
+        R.face = { pageH: Fc.pageH, card: c, inside: +inside.toFixed(1), outside: +outside.toFixed(1), ruleOn: +ruleOn.toFixed(1), ruleOff: +ruleOff.toFixed(1), sealRed: sealRed, codeDark: codeDark, msgDark: msgDark, lines: Fc.lines, over: Fc.over, code: Fc.code, decOk: dec.ok, decId: dec.id, cardId: Fc.cardId, aspect: +(c.h / c.w).toFixed(3), marginX: +(c.x / Fc.pageW).toFixed(3) };
+        R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+        /* 排障: 主画布上朱印中心与周边的 RGB、分栏线处的 RGB */
+        (function () {
+          var sp = toCv(Fc.seal.x + Fc.seal.d / 2, Fc.seal.y + Fc.seal.d / 2), q = cx.getImageData(sp[0], sp[1], 1, 1).data;
+          var sp2 = toCv(Fc.seal.x + Fc.seal.d / 2 - 4, Fc.seal.y + Fc.seal.d / 2 - 4), q2 = cx.getImageData(Math.max(0, sp2[0]), Math.max(0, sp2[1]), 1, 1).data;
+          var rp = toCv(Fc.splitX, cy), q3 = cx.getImageData(rp[0], rp[1], 1, 1).data;
+          var pp = pg.getImageData(Math.round(Fc.seal.x + Fc.seal.d / 2), Math.round(Fc.seal.y + Fc.seal.d / 2), 1, 1).data;
+          R.px = { sealScreen: [sp[0], sp[1], q[0], q[1], q[2]], sealScreen2: [q2[0], q2[1], q2[2]], ruleScreen: [rp[0], rp[1], q3[0], q3[1], q3[2]], sealPaper: [pp[0], pp[1], pp[2]], reveal: cv.className, filter: w.getComputedStyle(cv).filter, transform: w.getComputedStyle(cv).transform }; 
+        })();
+        var ok = inside - outside >= 1.5 && ruleOff - ruleOn >= 1.5 && sealRed >= 10 && codeDark >= 8 && msgDark >= 50
+          && pSeal >= 50 && pCode >= 30 && dec.ok && dec.id === Fc.cardId && Math.abs(R.face.aspect - 1.5) < .01 && Fc.pageH > 1000 && Fc.lines === 2 && !Fc.over && R.errs && R.errs.length === 0;
+        R.verdict = ok ? 'PASS' : 'FAIL';
+      } catch (e) { fail('ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]); }
+      stop(); dump();
+    })();
+  }, 2500);
+} else if (MODE === 'reader') {
+  /* ══ m=reader · 第 8 步邮路切读者(12-02·idb=0): 轻点卡面→写层开 → 输入一行字 → 卡认领+msg 落卡 → 点「致如是」→ to=rushi → 收笔
+     → 旧键 rushi.lamp.mail.v1 不增(SEED 1 封不变) → 翻回信面 → 上滑发出 → status sent · 契约壁 __cwRead 串码 28 位 · __cwMails≥1
+     → 物候架 wake 折卡 → rushi.rack.v1 出现该卡信标签(cardId) ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? { status: c.status, msg: c.msg, to: c.to, signed: c.signed, ts: c.ts } : null; } catch (e) { return null; } }
+        function legacyN() { try { var a = JSON.parse(w.localStorage.getItem('rushi.lamp.mail.v1')); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
+        function rackHas(idv) { try { var d = JSON.parse(w.localStorage.getItem('rushi.rack.v1')); return (d || []).filter(function (x) { return x.cardId === idv; }).length; } catch (e) { return -1; } }
+        function holdSwipe(fracX, fracY, cb) {
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            var i = 0;
+            (function step() { i++; fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3); if (i < 3) later(40, step); else cb(x, y); })();
+          });
+        }
+        function flipToBack(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function flipToFront(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function swipeUp(cb) { holdSwipe(0, -.55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function tapAt(ux, uy) { var x = rc.x + rc.w * ux, y = rc.y + rc.h * uy; fire('pointerdown', x, y); fire('pointerup', x, y); }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.legacy0 === 1 && R.writeOpen === 'write'
+            && R.cid >= 1 && R.afterInput && R.afterInput.status === 'writing' && R.afterInput.msg === '今天的风比昨天软。' && R.afterInput.to === 'me' && R.afterInput.ts > 0
+            && R.afterTo && R.afterTo.to === 'rushi' && R.afterTo.msg === '今天的风比昨天软。'
+            && R.legacyMid === 1 && R.closed === 'read' && R.afterClose && R.afterClose.msg === '今天的风比昨天软。' && R.afterClose.to === 'rushi'
+            && R.sent && R.sent.status === 'sent' && R.legacyEnd === 1
+            && R.cwMails >= 1 && R.cwRead && /^\d{28}$/.test(R.cwRead) && R.rackFold >= 1 && R.rack === 1   /* 折卡按 cardId 去重·历史寄出的一并收入 */
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        var steps = [
+          function (next) { R.legacy0 = legacyN(); tapAt(.3, .45); later(200, next); },                 /* 1 轻点留言处 → 写层开 */
+          function (next) { R.writeOpen = w.__lampDebug.state().state; var ta = w.__lampDebug.ta(); ta.value = '今天的风比昨天软。'; ta.dispatchEvent(new w.Event('input', { bubbles: true })); later(1700, function () { R.cid = A().cardId; R.afterInput = cardOf(R.cid); next(); }); },   /* 2 输入 → 字进卡 → 认领(存盘走 1.5s 兜底·等它) */
+          function (next) {                                                                                   /* 3 点「致如是」→ to=rushi */
+            var items = w.document.querySelectorAll('.lamp-menu-item'), hit = null;
+            for (var i = 0; i < items.length; i++) { if ((items[i].textContent || '').indexOf('如是') >= 0) { hit = items[i]; break; } }
+            if (!hit) { fail('no 致如是 item'); stop(); return; }
+            hit.click(); later(1700, function () { R.afterTo = cardOf(R.cid); R.legacyMid = legacyN(); next(); });   /* 存盘走 1.5s 兜底·等它 */
+          },
+          function (next) { w.__lampDebug.close(); later(100, function () { R.closed = w.__lampDebug.state().state; R.afterClose = cardOf(R.cid); next(); }); },   /* 4 收笔 */
+          function (next) { flipToBack(function () { flipToFront(next); }); },                                 /* 5 翻一圈回信面(证明字不丢) */
+          function (next) { R.afterFlip = cardOf(R.cid); swipeUp(next); },                                      /* 6 上滑发出 */
+          function (next) { later(1000, function () { R.sent = cardOf(R.cid); R.legacyEnd = legacyN(); R.cwMails = w.__cwMails || 0; R.cwRead = w.__cwRead ? String(w.__cwRead.code).replace(/\s+/g, '') : null; next(); }); },
+          function (next) { try { R.rackFold = w.__rackDebug ? w.__rackDebug.fold() : 'no-hook'; } catch (e) { R.caught.push('fold ' + e.message); } later(150, function () { R.rack = rackHas(R.cid); next(); }); },   /* 7 物候架读卡(__rackDebug.fold = 回面折卡的同一函数) */
+          function (next) { finish(); }
+        ];
+        (function run(k) { if (k >= steps.length) return; try { steps[k](function () { run(k + 1); }); } catch (e) { fail('step ' + (k + 1) + ' ' + e.message); stop(); } })(0);
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
+} else if (MODE === 'stack') {
+  /* ══ m=stack · 第 7 步摞(12-02·idb=0): 翻面落一笔 → 翻回信面 → 按住上滑发出 → 淡出毕 afterLeave → 新纸从下方浮上来(rise.active·t↑·alpha↑)
+     → 700ms 到位(rise.active=false) → 到位灯亮一下(lampOp>0 → 1.5s 后回 0) → 纸边恒三层(edges=3) → 新纸未认领(claimed=false) ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); }, RS = function () { return w.__lampDebug.rise(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? c.status : null; } catch (e) { return null; } }
+        function drawStroke(cb) {
+          var lay = w.__lampDebug.layer(), x = rc.x + rc.w * .2, y = rc.y + rc.h * .3;
+          lay.dispatchEvent(ev('pointerdown', x, y));
+          for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+          lay.dispatchEvent(ev('pointerup', x, y)); later(60, cb);
+        }
+        function holdSwipe(fracX, fracY, cb) {
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            var i = 0;
+            (function step() { i++; fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3); if (i < 3) later(40, step); else cb(x, y); })();
+          });
+        }
+        function flipToBack(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function flipToFront(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function swipeUp(cb) { holdSwipe(0, -.55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.cid >= 1 && R.sent === 'sent'
+            && R.rMid && R.rMid.active === true && R.rMid.t > 0 && R.rMid.t < 1 && R.rMid.alpha < 1
+            && R.rMid2 && R.rMid2.active === true && R.rMid2.t > R.rMid.t
+            && R.rDone && R.rDone.active === false && R.rDone.t === 1
+            && R.lampDone && parseFloat(R.lampDone) > 0
+            && R.lampAfter && parseFloat(R.lampAfter) === 0
+            && R.edges === 3 && R.newSheet && R.newSheet.claimed === false && R.newSheet.cardId === 0
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        var steps = [
+          function (next) { flipToBack(next); },                                                  /* 1 翻到素面 */
+          function (next) { drawStroke(next); },                                                   /* 2 落一笔 → 认领 */
+          function (next) { R.cid = A().cardId; flipToFront(next); },                              /* 3 翻回信面 */
+          function (next) { swipeUp(next); },                                                      /* 4 上滑发出 */
+          function (next) { R.sent = cardOf(R.cid); later(560, function () { R.rMid = RS(); next(); }); },   /* 淡出 520ms 毕 → afterLeave → 浮起刚开始 */
+          function (next) { later(300, function () { R.rMid2 = RS(); next(); }); },               /* 浮起中段 */
+          function (next) { later(700, function () { R.rDone = RS(); R.lampDone = G().lampOp; next(); }); },   /* 到位(700ms 毕) → 灯亮 */
+          function (next) { later(1500, function () { R.lampAfter = G().lampOp; R.edges = w.__lampDebug.edges(); R.newSheet = A(); next(); }); },
+          function (next) { finish(); }
+        ];
+        (function run(k) { if (k >= steps.length) return; try { steps[k](function () { run(k + 1); }); } catch (e) { fail('step ' + (k + 1) + ' ' + e.message); stop(); } })(0);
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
+} else if (MODE === 'trash') {
+  /* ══ m=trash · 第 6 步纸篓(12-02·idb=0): 翻面落一笔(认领) → 按住下滑丢却 → 回信面右下「篓·1」→ 轻点进篓(open·n=1·days=3)
+     → 按住右滑=换卡(单张不变) → 按住上滑=取回(status writing·回摞 open=false) → 再翻面落一笔 → 再丢 → 时钟拨 73h purge → 篓空 ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); }, T = function () { return w.__lampDebug.trash(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function tapAt(ux, uy) { var x = rc.x + rc.w * ux, y = rc.y + rc.h * uy; fire('pointerdown', x, y); fire('pointerup', x, y); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? c.status : null; } catch (e) { return null; } }
+        function drawStroke(cb) {
+          var lay = w.__lampDebug.layer(), x = rc.x + rc.w * .2, y = rc.y + rc.h * .3;
+          lay.dispatchEvent(ev('pointerdown', x, y));
+          for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+          lay.dispatchEvent(ev('pointerup', x, y)); later(60, cb);
+        }
+        function holdSwipe(fracX, fracY, cb) {
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            var i = 0;
+            (function step() { i++; fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3); if (i < 3) later(40, step); else cb(x, y); })();
+          });
+        }
+        function flipToBack(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); later(300, cb); }); }
+        function swipeUp(cb) { holdSwipe(0, -.55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function swipeDown(cb) { holdSwipe(0, .55, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function swipeRight(cb) { holdSwipe(.4, 0, function (x, y) { fire('pointerup', x, y); cb(); }); }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.t0 && R.t0.n === 0 && R.t0.open === false
+            && R.cid >= 1 && R.afterTrash === 'trashed' && R.sideAfterTrash === 'front'
+            && R.tOpen && R.tOpen.open === true && R.tOpen.n === 1 && R.tOpen.cur && R.tOpen.cur.id === R.cid && R.tOpen.cur.days === 3
+            && R.afterStep && R.afterStep.n === 1 && R.afterStep.idx === 0 && R.afterStep.open === true
+            && R.restored === 'writing' && R.tClosed && R.tClosed.open === false && R.tClosed.n === 0
+            && R.cid2 >= 1 && R.cid2 === R.cid && R.afterTrash2 === 'trashed' && R.tOpen2 && R.tOpen2.open === true && R.tOpen2.n === 1   /* 取回的那张回到摞顶·再落笔仍是它(连号不变=名字永不变) */
+            && R.purged && R.purged.length === 1 && R.purged[0] === R.cid2 && R.tEmpty && R.tEmpty.n === 0 && R.tEmpty.cur === null && R.tEmpty.open === true   /* 篓开着·里面空了 */
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        /* 顺序步骤链(每步 next)——不数括号 */
+        var steps = [
+          function (next) { R.t0 = T(); flipToBack(next); },                                                   /* 1 翻到素面 */
+          function (next) { drawStroke(next); },                                                                /* 2 落一笔 → 认领 */
+          function (next) { R.cid = A().cardId; swipeDown(next); },                                            /* 3 按住下滑 = 丢却 */
+          function (next) { later(1000, function () { R.afterTrash = cardOf(R.cid); R.sideAfterTrash = A().side; next(); }); },
+          function (next) { later(600, next); },                                                               /* 等弹回/灯灭 */
+          function (next) { tapAt(.9, .95); later(200, next); },                                               /* 4 轻点右下「篓」 */
+          function (next) { R.tOpen = T(); swipeRight(next); },                                                /* 5 右滑 = 换卡(单张不变) */
+          function (next) { later(400, function () { R.afterStep = T(); next(); }); },
+          function (next) { swipeUp(next); },                                                                  /* 6 上滑 = 取回 */
+          function (next) { later(1000, function () { R.restored = cardOf(R.cid); R.tClosed = T(); next(); }); },
+          function (next) { flipToBack(next); },                                                               /* 7 再翻面 */
+          function (next) { drawStroke(next); },                                                               /* 落一笔 → 认领第二张 */
+          function (next) { R.cid2 = A().cardId; swipeDown(next); },                                           /* 8 再丢 */
+          function (next) { later(1000, function () { R.afterTrash2 = cardOf(R.cid2); next(); }); },
+          function (next) { later(600, next); },
+          function (next) { tapAt(.9, .95); later(200, next); },                                               /* 9 进篓看见 */
+          function (next) { R.tOpen2 = T(); R.purged = w.__lampDebug.purge(w.Date.now() + 73 * 3600 * 1000); later(100, function () { w.loop(t0 + 4000 + 3000 * 25); R.tEmpty = T(); finish(); }); }   /* 10 时钟拨 73h → 三日清 → 篓空 */
+        ];
+        (function run(k) { if (k >= steps.length) return; try { steps[k](function () { run(k + 1); }); } catch (e) { fail('step ' + (k + 1) + ' ' + e.message); stop(); } })(0);
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
+} else if (MODE === 'gest') {
+  /* ══ m=gest · 第 5 步手势(版式稿 §五·补/§七·idb=0 不依赖 IDB):
+     A 未认领之纸: 按住 → 上滑 60% → 灯不亮·松手不发·弹回  B 轻点 = 进编辑(旧写层开)  C 按住 + 右滑 40% = 翻面到素面
+     D 素面落一笔 → 认领  E 已动即笔(落下就走·停 500ms 不触发对纸)  F 按住 → 上滑 55% 三步 → 三段灯 → 松手发出(sent·回信面·下一张)
+     G 再翻面落一笔 → 按住 + 下滑 55% → 红光 → 丢却(trashed) ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, G = function () { return w.__lampDebug.gest(); }, A = function () { return w.__lampDebug.art(); };
+        var rc = A().rect;
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function el() { return A().side === 'back' ? w.__lampDebug.layer() : D.getElementById('lampTouch'); }
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function fire(type, x, y) { el().dispatchEvent(ev(type, x, y)); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function cardOf(idv) { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var c = ls.cards.filter(function (c2) { return c2.id === idv; })[0]; return c ? { status: c.status, strokes: c.art.strokes.length, from: c.from, to: c.to } : null; } catch (e) { return null; } }
+        function drawStroke(cb) {                      /* 素面落一笔(认领) */
+          var lay = w.__lampDebug.layer(), x = rc.x + rc.w * .2, y = rc.y + rc.h * .3;
+          lay.dispatchEvent(ev('pointerdown', x, y));
+          for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+          lay.dispatchEvent(ev('pointerup', x, y)); later(60, cb);
+        }
+        function holdSwipe(fracX, fracY, tag, cb) {    /* 按住一息 → 先定轴 → 三步滑到目标 → 不松手; 每步状态记 R[tag+i] */
+          var x = rc.x + rc.w * .5, y = rc.y + rc.h * .55;
+          fire('pointerdown', x, y);
+          later(400, function () {
+            R[tag + 'Hold'] = G();
+            var i = 0;
+            (function step() {
+              i++;
+              fire('pointermove', x + rc.w * fracX * i / 3, y + rc.h * fracY * i / 3);
+              R[tag + i] = G();
+              if (i < 3) later(40, step); else cb(x, y);
+            })();
+          });
+        }
+        function finish() {
+          R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+          var ok = R.aHold && R.aHold.hold === true
+            && R.a3 && R.a3.hold === true && R.a3.axis === 'y' && R.a3.dir === 'up' && R.a3.stage === 0 && R.a3.lampOp === '0' && R.aUp && !R.aUp.sending && R.aEndG && R.aEndG.off.x === 0 && R.aEndG.off.y === 0 && R.aEnd && R.aEnd.claimed === false && R.aStore === 0
+            && R.tapState === 'write'
+            && R.cHold && R.cHold.hold === true && R.c3 && R.c3.axis === 'x' && R.cEnd && R.cEnd.side === 'back' && R.cEnd.toolsOn === true
+            && R.dArt && R.dArt.claimed === true && R.cid >= 1 && R.dArt.strokes === 1
+            && R.eG && R.eG.hold === false && R.eG.inked === true
+            && R.fHold && R.fHold.hold === true && R.f1 && R.f1.stage === 1 && R.f1.lampOp !== '0' && R.f2 && R.f2.stage === 2 && R.f3 && R.f3.stage === 3 && R.f3.dir === 'up' && R.fUp && R.fUp.sending === true
+            && R.fCard && R.fCard.status === 'sent' && R.fCard.from === 'me' && R.fCard.strokes === 2 && R.fEnd && R.fEnd.art && R.fEnd.art.claimed === false && R.fEnd.side === 'front'
+            && R.gEnd && R.gEnd.side === 'back' && R.hHold && R.hHold.hold === true && R.h3 && R.h3.stage === 3 && R.h3.dir === 'down' && R.h3.lampRed === true && R.hUp && R.hUp.sending === true
+            && R.hCard && R.hCard.status === 'trashed' && R.hEnd && R.hEnd.art && R.hEnd.art.claimed === false
+            && R.caught.length === 0 && R.errs && R.errs.length === 0;
+          R.verdict = ok ? 'PASS' : 'FAIL';
+          stop(); dump();
+        }
+        /* A */
+        holdSwipe(0, -.6, 'a', function (x, y) {
+          fire('pointerup', x, y); R.aUp = G();
+          later(600, function () {
+            R.aEnd = A(); R.aEndG = G(); R.aStore = (function () { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); return ls.cards.filter(function (c) { return c.status === 'writing' || c.status === 'trashed'; }).length; } catch (e) { return -1; } })();
+            /* B */
+            fire('pointerdown', rc.x + rc.w * .3, rc.y + rc.h * .3); fire('pointerup', rc.x + rc.w * .3, rc.y + rc.h * .3);
+            later(120, function () {
+              R.tapState = w.__lampDebug.state().state; w.__lampDebug.close();
+              /* C */
+              holdSwipe(.4, 0, 'c', function (x2, y2) {
+                fire('pointerup', x2, y2);
+                later(300, function () {
+                  R.cEnd = A(); R.cEnd.side = A().side; R.cEnd.toolsOn = G().toolsOn;
+                  /* D */
+                  drawStroke(function () {
+                    R.dArt = A(); R.cid = A().cardId;
+                    /* E */
+                    var lay = w.__lampDebug.layer(), ex = rc.x + rc.w * .3, ey = rc.y + rc.h * .7;
+                    lay.dispatchEvent(ev('pointerdown', ex, ey)); lay.dispatchEvent(ev('pointermove', ex + 14, ey));
+                    later(500, function () {
+                      R.eG = G(); lay.dispatchEvent(ev('pointerup', ex + 14, ey));
+                      later(80, function () {
+                        /* F */
+                        holdSwipe(0, -.55, 'f', function (x3, y3) {
+                          fire('pointerup', x3, y3); R.fUp = G();
+                          later(1000, function () {
+                            R.fEnd = { art: A(), side: A().side }; R.fCard = cardOf(R.cid);
+                            /* G: 再翻到素面 */
+                            holdSwipe(.4, 0, 'g', function (x4, y4) {
+                              fire('pointerup', x4, y4);
+                              later(300, function () {
+                                R.gEnd = { side: A().side };
+                                drawStroke(function () {
+                                  var cid2 = A().cardId;
+                                  holdSwipe(0, .55, 'h', function (x5, y5) {
+                                    fire('pointerup', x5, y5); R.hUp = G();
+                                    later(1000, function () {
+                                      R.hEnd = { art: A() }; R.hCard = cardOf(cid2);
+                                      finish();
+                                    });
+                                  });
+                                });
+                              });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      } catch (e) { fail('ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]); stop(); }
+    })();
+  }, 2500);
+} else if (MODE === 'art') {
+  /* ══ m=art · 第 4 步素面: 进灯语壁(?side=back) → 编辑层上合成指针: 慢一笔·快一笔(慢粗快细) → 第二指落下(这一笔作废·进捏合→缩放) → 撤一笔 → 落盘 → 像素有墨 → 收笔回信面(缩略图) ══ */
+  F.src = '../box.html?spin=0&lampFresh=1&side=back';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false, lay = null;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.art().rect && (lay = w.__lampDebug.layer()) && lay.classList.contains('on'); } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, ev = function (type, id, prim, x, y) { return new w.PointerEvent(type, { pointerId: id, isPrimary: prim, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); };
+        var rc = w.__lampDebug.art().rect, cx = lay.getContext('2d');
+        function stroke(x0, y0, dx, gap, cb) {           /* 一笔: 落 → 10 段位移 → 起; gap=每段间隔(虚拟 ms)——慢笔 30·快笔 0 */
+          var x = rc.x + rc.w * x0, y = rc.y + rc.h * y0;
+          lay.dispatchEvent(ev('pointerdown', 1, true, x, y));
+          var i = 0;
+          (function step() {
+            if (i >= 10) { lay.dispatchEvent(ev('pointerup', 1, true, x, y)); return cb(); }
+            i++; x += rc.w * dx; y += rc.h * 0.004;
+            lay.dispatchEvent(ev('pointermove', 1, true, x, y));
+            if (gap) setTimeout(step, gap); else step();
+          })();
+        }
+        function darkIn(fx, fy, fw, fh) {                 /* 编辑层画布上(卡比例矩形)的暗像素数 */
+          var W = lay.width, H = lay.height, im = cx.getImageData(Math.round(fx * W), Math.round(fy * H), Math.max(1, Math.round(fw * W)), Math.max(1, Math.round(fh * H))).data, k = 0;
+          for (var i2 = 0; i2 < im.length; i2 += 4) if ((.299 * im[i2] + .587 * im[i2 + 1] + .114 * im[i2 + 2]) < 140) k++;
+          return k;
+        }
+        var A1 = null, A2 = null, A3 = null, A4 = null;
+        stroke(.15, .25, .05, 30, function () {          /* 慢笔 */
+          stroke(.15, .45, .05, 0, function () {         /* 快笔(同步派发·速度极大) */
+            A1 = w.__lampDebug.art(); R.art1 = A1;
+            /* 第二指: 落笔 → 走两段 → 第二指落下(这一笔作废·进捏合) → 两指张开(缩放) → 全起 */
+            var x1 = rc.x + rc.w * .3, y1 = rc.y + rc.h * .6;
+            lay.dispatchEvent(ev('pointerdown', 1, true, x1, y1));
+            lay.dispatchEvent(ev('pointermove', 1, true, x1 + 10, y1));
+            lay.dispatchEvent(ev('pointerdown', 2, false, x1 + 40, y1));
+            A2 = w.__lampDebug.art(); R.art2 = A2;
+            lay.dispatchEvent(ev('pointermove', 2, false, x1 + 90, y1));
+            lay.dispatchEvent(ev('pointermove', 1, true, x1 - 40, y1));
+            A3 = w.__lampDebug.art(); R.art3 = A3;
+            lay.dispatchEvent(ev('pointerup', 1, true, x1 - 40, y1)); lay.dispatchEvent(ev('pointerup', 2, false, x1 + 90, y1));
+            var ink = darkIn(.1, .2, .6, .35); R.inkArt = ink;
+            w.__lampDebug.undo();
+            A4 = w.__lampDebug.art(); R.art4 = A4;
+            var ls = null; try { ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); } catch (e) {}
+            var wc = ls ? ls.cards.filter(function (c) { return c.id === A1.cardId; })[0] : null;
+            R.saved = wc ? { status: wc.status, from: wc.from, to: wc.to, strokes: wc.art.strokes.length, firstPts: wc.art.strokes[0] ? wc.art.strokes[0].pts.length : 0 } : null;
+            R.viewFrontBefore = w.__lampDebug.face() ? w.__lampDebug.face().cardId : null;
+            w.__lampDebug.flip('front');
+            var m3 = 0;
+            (function waitThumb() {                          /* 缩略图走 IDB·慢: 轮询(信息项·不判) */
+              m3++;
+              var a5 = w.__lampDebug.art();
+              if (!a5.thumb && m3 < 120) return setTimeout(waitThumb, 50);
+              R.art5 = a5; R.layerOnAfterFlip = lay.classList.contains('on');
+              R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+              var ok = A1 && A1.claimed && A1.cardId >= 1 && A1.strokes === 2 && A1.widths[0] > A1.widths[1] * 1.15 && A1.pts[0] >= 8
+                && A2 && A2.cur === false && A2.pinch === true && A2.strokes === 2
+                && A3 && A3.view.scale > 1.05 && A3.strokes === 2
+                && ink >= 40 && A4 && A4.strokes === 1 && A4.images === 0
+                && R.saved && R.saved.status === 'writing' && R.saved.from === 'me' && R.saved.to === 'me' && R.saved.strokes === 1
+                && R.layerOnAfterFlip === false && A5ok(a5) && R.errs && R.errs.length === 0;
+              function A5ok(a) { return a.side === 'front' && a.strokes === 1; }
+              R.verdict = ok ? 'PASS' : 'FAIL';
+              stop(); dump();
+            })();
+          });
+        });
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
+} else {
+  /* ══ m=full / m=mail · 第 1 步搬家一致性 ══ */
+  F.src = '../box.html?spin=0&lampFresh=1' + (MODE === 'mail' ? '&mail=1' : '');
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w);
+    if (MODE === 'mail') {
+      setTimeout(function () {
+        try {
+          R.mod = typeof w.FaceLampWall === 'object' && w.FaceLampWall !== null;
+          R.mailN = w.__lampDebug.state().n;
+          R.errs = w.__errs.slice(0, 5);
+          R.verdict = (R.mod && R.mailN === 3 && R.errs.length === 0) ? 'PASS' : 'FAIL';
+          if (R.verdict !== 'PASS') R.why = 'mailN=' + R.mailN + ' mod=' + R.mod;
+        } catch (e) { fail('ex ' + e.message); }
+        stop(); dump();
+      }, 1500);
+      return;
+    }
+    /* ①② 等墨(最多 2s) */
+    var tries = 0;
+    (function waitInk() {
+      tries++;
+      try { R.ink = w.__lampDebug.ink(); } catch (e) { R.ink = -2; }
+      if (!(R.ink > 0) && tries < 80) return setTimeout(waitInk, 25);
+      try {
+        R.mod = typeof w.FaceLampWall === 'object' && w.FaceLampWall !== null;
+        var st0 = w.__lampDebug.state();
+        R.seed = st0;
+        var D = w.document;
+        var wrap = D.getElementById('lampWrite');
+        var ta = D.querySelector('#lampWrite .lamp-ta');
+        var seal = D.querySelector('#lampWrite .lamp-seal');
+        var rack0 = rackN(w);
+        /* ④ 开纸 */
+        w.__lampDebug.open();
+        var opened = st0 && (function () { var s = w.__lampDebug.state(); return s.state === 'write'; })() && wrap.classList.contains('on');
+        setTimeout(function () {
+          R.open = { write: opened, on: wrap.classList.contains('on'), focus: D.activeElement === ta };
+          /* ⑤ 落笔 */
+          ta.value = '搬家测试';
+          ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+          var hid = !seal.classList.contains('on');
+          ta.dispatchEvent(new w.Event('blur'));
+          R.typed = { draft: w.__lampDebug.state().draft, sealHidOnInput: hid, sealOnBlur: seal.classList.contains('on') };
+          /* ⑥ 封缄(私藏·默认 to=me) */
+          seal.setPointerCapture = function () {};   /* 合成指针无真实 pointerId·按原代码路径需捕获→探针里置空(不改被测代码) */
+          seal.dispatchEvent(new w.PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true }));
+          setTimeout(function () {
+            var s2 = w.__lampDebug.state();
+            var ls = [];
+            try { ls = JSON.parse(w.localStorage.getItem('rushi.lamp.mail.v1')) || []; } catch (e) {}
+            var nw = ls[ls.length - 1] || {};
+            R.sealed = {
+              n: s2.n, state: s2.state, wrapOff: !wrap.classList.contains('on'),
+              from: nw.from, to: nw.to, kind: nw.kind, hasBody: String(nw.body || '').indexOf('搬家测试') === 0,
+              hasSeal: String(nw.body || '').indexOf('〔印 · ') > 0, lsN: ls.length
+            };
+            R.rackDelta = rackN(w) - rack0;
+            R.cardAfter = (function () { try { var cs = JSON.parse(w.localStorage.getItem('rushi.card.v1')).cards; var c = cs.filter(function (x) { return x.status === 'writing'; })[0]; return c ? { id: c.id, msg: c.msg, to: c.to, from: c.from } : null; } catch (e) { return null; } })();   /* 12-02 卡011-8: 字进卡 */
+            R.errs = w.__errs.slice(0, 5);
+            /* 12-02 卡011-8 订正: 封缄=收笔; 字进卡(真相源)·旧键不增(n 1·lsN 1)·旧 lamp.letter 不发(rackDelta 0) */
+            var ok = R.mod && R.ink > 0
+              && st0.state === 'read' && st0.n === 1 && st0.draft === 0 && st0.to === 'me'
+              && R.open.write && R.open.on && R.open.focus
+              && R.typed.draft === 4 && R.typed.sealHidOnInput && R.typed.sealOnBlur
+              && R.sealed.n === 1 && R.sealed.state === 'read' && R.sealed.wrapOff && R.sealed.lsN === 1
+              && R.cardAfter && R.cardAfter.id >= 1 && R.cardAfter.from === 'me' && R.cardAfter.to === 'me' && String(R.cardAfter.msg).indexOf('搬家测试') === 0
+              && R.rackDelta === 0
+              && R.errs.length === 0;
+            R.verdict = ok ? 'PASS' : 'FAIL';
+            stop(); dump();
+          }, 320 + 520 + 250);
+        }, 120);
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
+}
+</script>
+</html>

@@ -26,14 +26,25 @@ CASES = [
     ("moon",         "probe/probe-moon-1124.html",          "AIMED"),
     ("worklog",      "probe/probe-worklog-1124.html",       "PASS"),
     ("worklog-nodev","probe/probe-worklog-1124.html?m=nodev","PASS"),
-    ("store",        "probe/probe-store-1124.html",         "PASS"),
+    ("store",        "probe/probe-store-1124.html",         "PASS", 60000),   # 11-30: IDB 重的探针给大预算(虚拟时钟比 IDB 真实 I/O 快·守卫 55s 虚拟; ≥90000 会触发 Edge 上限直接 dump)
+
     ("dial",         "probe/probe-dial-1127.html",        "PASS"),
     ("dial-off",     "probe/probe-dial-1127.html?m=off",  "PASS"),
+    ("card",         "probe/probe-card-1130.html",        "PASS"),   # 11-30 卡011: 灯语壁搬家一致性(模块到位/出厂态/有墨/开纸/落笔/封缄/零报错)
+    ("card-mail",    "probe/probe-card-1130.html?m=mail", "PASS"),   # 11-30 卡011: ?mail=1 假信箱 3 封(调试参数随模块搬家不丢)
+    ("card-fold",    "probe/probe-card-1130.html?m=fold", "PASS", 60000),   # 11-30 卡011-2: 浏览器里真折入(开机 8 张 → 写一封旧信 → 重开 9 张 → 再重开仍 9 张 · validate 零问题 · 旧键仍在)·大预算(fold 链有 IDB 往返)
+    ("card-face",    "probe/probe-card-1130.html?m=face", "PASS"),   # 11-30 卡011-3: 信面版式(进灯语壁·样张: 卡亮于光场·分栏线·朱印·串码有墨可读回·留言有墨·2:3)
+    ("card-art",     "probe/probe-card-1130.html?m=art",  "PASS", 60000),   # 11-30 卡011-4: 素面(慢粗快细·只认第一指·第二指作废进捏合缩放·撤一笔·落盘·像素有墨·收笔回信面)·大预算(缩略图走 IDB)
+    ("card-gest",    "probe/probe-card-1130.html?m=gest", "PASS", 60000),
+    ("card-trash",   "probe/probe-card-1130.html?m=trash", "PASS", 60000),
+    ("card-stack",   "probe/probe-card-1130.html?m=stack", "PASS", 60000),
+    ("card-reader",  "probe/probe-card-1130.html?m=reader", "PASS", 60000),   # 12-02 卡011-8: 邮路切读者(写层字进卡·旧键不增·发出→物候架信标签读卡·契约壁读串码)   # 12-02 卡011-7: 摞(发出后新纸从下方浮上来 700ms·到位灯亮一下·纸边恒三层·新纸未认领)   # 12-02 卡011-6: 纸篓(丢却→右下「篓」轻点进·n=1·days=3→右滑换卡→上滑取回 writing·回摞→再丢→73h purge→篓空)   # 12-01 卡011-5: 手势(空白纸灯不亮·轻点进编辑·按住右滑翻面·已动即笔·上滑三段发出 sent·下滑红光丢却 trashed)·idb=0 不依赖 IDB
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
         ("cap-sea/cap-zoom/bench-dots", "capture/benchmark helpers, no verdict")]
-SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off"}
+SLOW = {"fold", "sun", "light", "paper", "paper-tex1", "store", "dial", "dial-off", "card", "card-mail", "card-fold", "card-face", "card-art", "card-gest", "card-trash", "card-stack", "card-reader"}
+NODE_CASES = [("schema", "test-card-schema.js")]   # 11-30 卡011-2: 直接跑 node 不走 Edge(脚本与本文件同目录; 退出码 0=绿)
 
 def alive():
     try:
@@ -42,8 +53,8 @@ def alive():
     except Exception:
         return False
 
-def run_case(name, url, expect, dpr):
-    budget = 20000 if name in SLOW else 12000
+def run_case(name, url, expect, dpr, budgetOverride=None):
+    budget = budgetOverride or (20000 if name in SLOW else 12000)
     cb = ("&" if "?" in url else "?") + "cb=%d" % int(time.time() * 1000)   # cache-buster: Edge may serve a stale probe page otherwise
     cmd = [EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars",
            "--force-device-scale-factor=%s" % dpr, "--window-size=420,820",
@@ -75,12 +86,28 @@ def main():
     dprs = [1] if fast else [1, 2.5]
     fails, total = [], 0
     print("regression: %d cases x %d dpr" % (len(CASES), len(dprs)))
-    for name, url, expect in CASES:
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name, script in NODE_CASES:                      # node 例先跑(秒级·红得早)
+        total += 1
+        try:
+            r = subprocess.run(["node", os.path.join(here, script)], capture_output=True, text=True, timeout=40,
+                               encoding="utf-8", errors="ignore")
+            st = "PASS" if r.returncode == 0 else "FAIL"
+            info = ((r.stdout or "").strip().splitlines() or [""])[-1][:60]
+        except Exception as e:
+            st, info = "FAIL", "ex " + str(e)[:40]
+        mark = "ok " if st == "PASS" else "XX "
+        print("  [%s] %-14s node   -> %s (%s)" % (mark, name, st, info), flush=True)
+        if st != "PASS":
+            fails.append("%s@node" % name)
+    for case in CASES:
+        name, url, expect = case[0], case[1], case[2]
+        budgetOverride = case[3] if len(case) > 3 else None   # 可选第 4 元: 虚拟预算 ms(IDB 重的探针给大)
         if only and name not in only:
             continue
         for dpr in dprs:
             total += 1
-            st, info = run_case(name, url, expect, dpr)
+            st, info = run_case(name, url, expect, dpr, budgetOverride)
             mark = "ok " if st == "PASS" else "XX "
             print("  [%s] %-14s dpr%-4s -> %s (%s)" % (mark, name, dpr, st, info), flush=True)
             if st != "PASS":
