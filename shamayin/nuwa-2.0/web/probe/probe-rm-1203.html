@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>probe-rm-1203</title></head>
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+/* probe-rm-1203 · 12-03 Casey 裁「减弱动态出生应有」
+   m=on  · ?rm=1 强开: __dbg.rm=true · 盒态自转停(cyaw 600ms 内不变) · 零报错
+   m=off · 默认(headless 无系统偏好): __dbg.rm=false · 自转在动(cyaw 600ms 内变) · 零报错
+   雨雪冻结与呼吸停中值由代码路径保证(t 钉 0 / breath 钉 1), 真机验收看画面 */
+var Q = new URLSearchParams(location.search), MODE = Q.get('m') || 'on';
+var R = { mode: MODE };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+function fail(m) { R.verdict = 'FAIL'; R.why = m; dump(); }
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+function tickLoop(w) { var t0 = w.performance.now(), n = 0; var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {} if (n > 400) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+F.src = '../box.html?dbg&' + (MODE === 'on' ? 'rm=1' : 'rm=0') + '&wx=clear&time=13:00';
+setTimeout(function () {
+  var w = F.contentWindow;
+  if (!w.loop || !w.__dbg) { fail('no loop/__dbg'); return; }
+  var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+  (function wait() {
+    n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+    var d = null; try { d = w.__dbg(); } catch (e) {}
+    if ((!d || d.mode !== 'cube') && n < 400) return setTimeout(wait, 25);
+    try {
+      R.d0 = { rm: d.rm, cyaw: +d.cyaw.toFixed(6), mode: d.mode };
+      setTimeout(function () {
+        var d1 = w.__dbg(); R.d1 = { rm: d1.rm, cyaw: +d1.cyaw.toFixed(6) };
+        var moved = Math.abs(d1.cyaw - d.cyaw) > 1e-6;
+        R.moved = moved;
+        R.errs = (w.__errs || []).slice(0, 5);
+        var ok = (MODE === 'on') ? (d.rm === true && d1.rm === true && !moved && R.errs.length === 0)
+                                 : (d.rm === false && d1.rm === false && moved && R.errs.length === 0);
+        R.verdict = ok ? 'PASS' : 'FAIL';
+        stop(); dump();
+      }, 600);
+    } catch (e) { fail('ex ' + e.message); stop(); }
+  })();
+}, 2500);
+</script></body></html>

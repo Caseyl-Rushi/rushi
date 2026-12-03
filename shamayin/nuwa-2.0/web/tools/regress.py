@@ -38,7 +38,9 @@ CASES = [
     ("card-gest",    "probe/probe-card-1130.html?m=gest", "PASS", 60000),
     ("card-trash",   "probe/probe-card-1130.html?m=trash", "PASS", 60000),
     ("card-stack",   "probe/probe-card-1130.html?m=stack", "PASS", 60000),
-    ("card-reader",  "probe/probe-card-1130.html?m=reader", "PASS", 60000),   # 12-02 卡011-8: 邮路切读者(写层字进卡·旧键不增·发出→物候架信标签读卡·契约壁读串码)   # 12-02 卡011-7: 摞(发出后新纸从下方浮上来 700ms·到位灯亮一下·纸边恒三层·新纸未认领)   # 12-02 卡011-6: 纸篓(丢却→右下「篓」轻点进·n=1·days=3→右滑换卡→上滑取回 writing·回摞→再丢→73h purge→篓空)   # 12-01 卡011-5: 手势(空白纸灯不亮·轻点进编辑·按住右滑翻面·已动即笔·上滑三段发出 sent·下滑红光丢却 trashed)·idb=0 不依赖 IDB
+    ("card-reader",  "probe/probe-card-1130.html?m=reader", "PASS", 60000),
+    ("rm-on",        "probe/probe-rm-1203.html?m=on",        "PASS"),   # 12-03 Casey 裁「减弱动态出生应有」: ?rm=1 强开→自转停·零报错
+    ("rm-off",       "probe/probe-rm-1203.html?m=off",       "PASS"),   # 12-03: 默认(headless 无偏好)→自转在动·零报错   # 12-02 卡011-8: 邮路切读者(写层字进卡·旧键不增·发出→物候架信标签读卡·契约壁读串码)   # 12-02 卡011-7: 摞(发出后新纸从下方浮上来 700ms·到位灯亮一下·纸边恒三层·新纸未认领)   # 12-02 卡011-6: 纸篓(丢却→右下「篓」轻点进·n=1·days=3→右滑换卡→上滑取回 writing·回摞→再丢→73h purge→篓空)   # 12-01 卡011-5: 手势(空白纸灯不亮·轻点进编辑·按住右滑翻面·已动即笔·上滑三段发出 sent·下滑红光丢却 trashed)·idb=0 不依赖 IDB
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),

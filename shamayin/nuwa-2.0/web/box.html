@@ -25,7 +25,8 @@
   #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: filter 1.05s cubic-bezier(.22,.61,.21,1), transform 1.05s cubic-bezier(.22,.61,.21,1); }   /* 11-4 复查②: 系统长按让路 */
    #cv.boot-blur { filter: blur(15px) brightness(1.05) saturate(.94); transform: scale(1.02); }
    @keyframes rsReveal { from { filter: blur(9px) brightness(1.06); } to { filter: blur(0) brightness(1); } }
-   #cv.rsReveal { animation: rsReveal .55s cubic-bezier(.2,.7,.2,1) both; }   /* 11-24 卡005: 字浮现——进面=屏点亮+聚焦显影(果里果气) */   /* 11-24 加载画面: 模糊盖住真源即位那一跳·到位后显影; scale 补 blur 边缘 */
+   #cv.rsReveal { animation: rsReveal .55s cubic-bezier(.2,.7,.2,1) both; }
+   @media (prefers-reduced-motion: reduce) { #cv { transition: none; } #cv.rsReveal { animation: none; } #cv.boot-blur { filter: none; transform: none; } }   /* 12-03 Casey 裁「出生应有」: 系统减弱动态→显影幕不过渡(直接清晰) */   /* 11-24 卡005: 字浮现——进面=屏点亮+聚焦显影(果里果气) */   /* 11-24 加载画面: 模糊盖住真源即位那一跳·到位后显影; scale 补 blur 边缘 */
 
   #cv.grabbing { cursor: grabbing; }
 
@@ -673,7 +674,13 @@ function bonsaiM() {                        /* 盆景态相机 mD(负=盒外); �
 
 const SPIN_V = 6 * DEG / 1000;              /* 11-1 Casey: 每分钟一圈(360°/60s=6°/s) */              /* 10-28 修正(Casey 问题3): 0.8°/s 看不出→6°/s(一面约 15s·可感知的慢转) */
 
-const SPIN_ON = qs.get('spin') !== '0';     /* ?spin=0 关自转(测试确定性·B帧基准用) */
+const SPIN_ON = qs.get('spin') !== '0';     /* ?spin=0 关自转(测试确定性·B帧基准用) */
+/* 12-03 Casey 裁「出生应有」(外审 P3-14): 尊重系统「减弱动态效果」—— 持续动停(自转·呼吸·日月呼吸·雨雪下落), 回应动留(手势·转场·显影到位).
+   慢世界的「慢」是节奏不是晃动: 减少动态去掉的是「一直在动」, 保留「你碰它才动」. 呼吸停在中值(不是关灯); 雨雪冻在当前帧(天还在, 只是不落).
+   ?rm=1 强开 / ?rm=0 强关(真机验收); 系统开关变化即时跟随. */
+let REDUCED = qs.has('rm') ? qs.get('rm') === '1' : (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+if (typeof matchMedia === 'function' && !qs.has('rm')) { try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', e => { REDUCED = e.matches; }); } catch (e) {} }
+const RM_FREEZE_T = 0;                     /* 雨雪冻结时刻: 钉一个相位(0)——冻住的雨丝位置可复现(确定性) */
 
 /* 10-21 自适应(Casey: 缩放窗口显示不完整): 面内站距不再写死 .53——
 
@@ -1478,7 +1485,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
   const bodies = [];
 
-  const phT = (cwT != null ? cwT : (STILL ? 0 : performance.now())) * .0006;   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
+  const phT = REDUCED ? 0 : (cwT != null ? cwT : (STILL ? 0 : performance.now())) * .0006;   /* 12-03: 减弱动态→日月不呼吸(停在中值相位) */   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
 
   /* v2 光球时针(八答③): 弱化亮核——只有光感, 没有明确边界, 保持模糊状 */
 
@@ -2553,7 +2560,7 @@ function drawWeather(g, C) {
 
   if (ri < .01 && si < .01) return;
 
-  const tMs = cwT != null ? cwT : performance.now();   /* 统一时间源(毫秒) —— 10-13 Casey: 秒/毫秒不再来回换 */
+  const tMs = REDUCED ? RM_FREEZE_T * 1000 : (cwT != null ? cwT : performance.now());   /* 统一时间源(毫秒) —— 10-13 Casey: 秒/毫秒不再来回换; 12-03: 减弱动态→雨雪冻住(天还在·不落) */
 
   const t = tMs / 1000;
 
@@ -3554,7 +3561,7 @@ if (lightsK > .004) {
 
                        : Math.sin((cwT != null ? cwT : performance.now())*br[0] + br[1]);   /* 10-13: 同族统一时间源 */
 
-      const breath = .70 + .30 * bh;
+      const breath = REDUCED ? 1 : (.70 + .30 * bh);              /* 12-03: 减弱动态→呼吸停中值(亮度不变·不闪) */
 
       const a = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * breath * lampDim * (moonNow ? 1.06 : 1);   /* 夜月时灯芯略增(冷暖两层夜) */
 
@@ -3583,7 +3590,7 @@ if (lightsK > .004) {
     if (fadeG > .003) {
       const brG = BREATH;   /* 11-23(P-03): 呼吸面与六灯同一节律(一体一息) */
       const bhG = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2) : Math.sin((cwT != null ? cwT : performance.now()) * brG[0] + brG[1]);
-      const aG = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * (.70 + .30 * bhG) * lampDim * (moonNow ? 1.06 : 1) * fadeG;
+      const aG = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * (REDUCED ? 1 : (.70 + .30 * bhG)) * lampDim * (moonNow ? 1.06 : 1) * fadeG;   /* 12-03: 减弱动态→停中值 */
       if (aG > .002) {
         const rG = Math.hypot(W, H) / 2;
         const grG = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, rG);
@@ -3929,7 +3936,7 @@ if (mode === 'cube' && !holdArmed && !unfoldPending) {   /* 11-8 重落: 真呼�
   const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
   lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
-    if (!dragging && SPIN_ON) { cyaw += SPIN_V * dt; }
+    if (!dragging && SPIN_ON && !REDUCED) { cyaw += SPIN_V * dt; }   /* 12-03: 减弱动态→不自转 */
 
     if (!dragging) {
 
@@ -5432,6 +5439,7 @@ if (qs.has('dbg')) window.__dbg = () => ({
 
   woke, dragging, viewFace, enterFace,
 
+  rm: REDUCED, cyaw: cyaw, mode: mode,   /* 12-03: 减弱动态开关(探针/真机验收读) + 自转角(验证停转) */
   fps: Math.round(lastFps), tdImgs: window.__tdPerfN || 0, tdClips: window.__tdClipN || 0, errs: (window.__errs || []).slice(-5), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
 
 });
