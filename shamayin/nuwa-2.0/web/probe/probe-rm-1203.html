@@ -15,7 +15,7 @@ function fail(m) { R.verdict = 'FAIL'; R.why = m; dump(); }
 var F = document.getElementById('f');
 F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
 function tickLoop(w) { var t0 = w.performance.now(), n = 0; var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {} if (n > 400) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
-F.src = '../box.html?dbg&' + (MODE === 'on' ? 'rm=1' : 'rm=0') + '&wx=clear&time=13:00';
+F.src = '../box.html?dbg&' + (MODE === 'on' ? 'rm=1' : MODE === 'jing' ? 'mo=jing' : MODE === 'set' ? 'wx=rain' : 'rm=0') + (MODE === 'set' ? '' : '&wx=clear') + '&time=13:00';   /* set 模式带雨: 验风雨慢时钟 */
 setTimeout(function () {
   var w = F.contentWindow;
   if (!w.loop || !w.__dbg) { fail('no loop/__dbg'); return; }
@@ -25,13 +25,29 @@ setTimeout(function () {
     var d = null; try { d = w.__dbg(); } catch (e) {}
     if ((!d || d.mode !== 'cube') && n < 400) return setTimeout(wait, 25);
     try {
-      R.d0 = { rm: d.rm, cyaw: +d.cyaw.toFixed(6), mode: d.mode };
+      R.d0 = { rm: d.rm, mo: d.mo, cyaw: +d.cyaw.toFixed(6), wxT: d.wxT, mode: d.mode };
       setTimeout(function () {
-        var d1 = w.__dbg(); R.d1 = { rm: d1.rm, cyaw: +d1.cyaw.toFixed(6) };
+        var d1 = w.__dbg(); R.d1 = { rm: d1.rm, mo: d1.mo, cyaw: +d1.cyaw.toFixed(6), wxT: d1.wxT };
         var moved = Math.abs(d1.cyaw - d.cyaw) > 1e-6;
         R.moved = moved;
+        if (MODE === 'set') {                                          /* 拨「静」→ 慢时钟减半·存盘; 再拨回「动」 */
+          w.__motionSet('jing');
+          var a0 = w.__dbg();
+          setTimeout(function () {
+            var a1 = w.__dbg(); R.jing = { mo: a1.mo, wxT: +(a1.wxT - a0.wxT).toFixed(3), ls: w.localStorage.getItem('rushi.motion'), setM: w.__rsSet ? w.__rsSet.m() : null };
+            w.__motionSet('dong');
+            setTimeout(function () {
+              var b1 = w.__dbg(); R.back = { mo: b1.mo, ls: w.localStorage.getItem('rushi.motion') };
+              R.errs = (w.__errs || []).slice(0, 5);
+              var okSet = R.jing.mo === 'jing' && R.jing.ls === 'jing' && R.back.mo === 'dong' && R.back.ls === 'dong' && R.errs.length === 0 && a1.wxT >= a0.wxT;
+              R.verdict = okSet ? 'PASS' : 'FAIL'; stop(); dump();
+            }, 600);
+          }, 600);
+          return;
+        }
         R.errs = (w.__errs || []).slice(0, 5);
         var ok = (MODE === 'on') ? (d.rm === true && d1.rm === true && !moved && R.errs.length === 0)
+                                 : (MODE === 'jing') ? (d.mo === 'jing' && d1.mo === 'jing' && moved && d.rm === false && R.errs.length === 0)   /* 静=更慢非静止: 仍在转 */
                                  : (d.rm === false && d1.rm === false && moved && R.errs.length === 0);
         R.verdict = ok ? 'PASS' : 'FAIL';
         stop(); dump();

@@ -681,6 +681,20 @@ const SPIN_ON = qs.get('spin') !== '0';     /* ?spin=0 关自转(测试确定性
 let REDUCED = qs.has('rm') ? qs.get('rm') === '1' : (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 if (typeof matchMedia === 'function' && !qs.has('rm')) { try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', e => { REDUCED = e.matches; }); } catch (e) {} }
 const RM_FREEZE_T = 0;                     /* 雨雪冻结时刻: 钉一个相位(0)——冻住的雨丝位置可复现(确定性) */
+/* 12-03 Casey 裁「动·静」一档(如是自己的性格开关·非无障碍): 静=更慢, 不是静止——
+   自转 6°/s→2°/s · 呼吸周期 ×2 · 日月呼吸相位 ×½ · 风雨相位 ×½(雨雪下落与横飘同缓; 晴天风的载体=云形·生长堆后补)。
+   默认「动」; 系统「减弱动态」(REDUCED)仍优先——系统要停, 如是的「动」压不住它。强弱不碰(天时定·人不调)。
+   ?mo=jing|dong 钉(真机验收); ?slow=0.5 调慢度。存 rushi.motion(RSData·LS 真相源)。 */
+let MOTION = qs.has('mo') ? (qs.get('mo') === 'jing' ? 'jing' : 'dong') : 'dong';   /* 启动值·开机从 LS 读回 */
+try { const m0 = localStorage.getItem('rushi.motion'); if (!qs.has('mo') && (m0 === 'jing' || m0 === 'dong')) MOTION = m0; } catch (e) {}
+const SLOW_K = +(qs.get('slow') || .5);        /* 静档速度系数(自转/呼吸/风雨共用) */
+const motionK = () => (MOTION === 'jing' ? SLOW_K : 1);   /* 1=动 · <1=静(更慢) */
+let wxT = 0;                                   /* 风雨慢时钟: 逐帧按 motionK 累积(秒)——不钉帧·不跳变 */
+function setMotion(m) {                         /* 居民拨「动·静」: 存盘 + 下帧生效 */
+  MOTION = (m === 'jing') ? 'jing' : 'dong';
+  try { if (window.RSData) RSData.set('rushi.motion', MOTION); else localStorage.setItem('rushi.motion', MOTION); } catch (e) {}
+  try { const el = document.getElementById('rsSet'); if (el) el.setAttribute('data-m', MOTION); } catch (e) {}
+}
 
 /* 10-21 自适应(Casey: 缩放窗口显示不完整): 面内站距不再写死 .53——
 
@@ -816,7 +830,8 @@ function dialStep(dt) {                                 /* 每帧(房态): 松�
   viewF = 1 - dialVF * DIAL_BACK; mD = viewFToM(viewF);
   window.__dial = { vf: +dialVF.toFixed(3), tgt: dialTgt, held: dialHeld, go: dialGo, face: viewFace };
 }
-window.DIAL_HOST = { mode: () => mode, size: () => ({ W, H }), vf: () => dialVF, held: () => dialHeld || dialGo, angles: () => ({ cyaw, cpitch }), tgt: () => dialTgt, arm: dialArm, turn: dialTurn, release: dialRelease };   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
+window.DIAL_HOST = { mode: () => mode, size: () => ({ W, H }), vf: () => dialVF, held: () => dialHeld || dialGo, angles: () => ({ cyaw, cpitch }), tgt: () => dialTgt, arm: dialArm, turn: dialTurn, release: dialRelease, tap: function () { try { if (window.__rsSet) { if (window.__rsSet.isOn()) window.__rsSet.close(); else window.__rsSet.open(); } } catch (e) {} } };   /* 12-03 卡014 出生件: 轻触小六面体=设置中心「动·静」 */
+window.__motionGet = () => MOTION; window.__motionSet = (k) => { setMotion(k); };   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
 const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较合适」); ?u=ms 可钉(真机直接调速) */
 
 /* ══ 11-13 Casey 定本三改: ②版式——房态内容页舍正方形·自适应屏幕(打印留边·尺规);
@@ -1045,6 +1060,7 @@ const LAMP = qs.has('lamp') ? (+qs.get('lamp') || .11) : .11;
 
 const LAMP_RGB = '255,236,196';
 
+let M_PH = 0;   /* 12-03「静」: 呼吸/日月的累积相位(每帧 += dt×motionK×BREATH[0]) */
 const BREATH = [.001, 0];   /* 11-23 Casey 真机定本修订(P-03「呼吸不同步·短时独亮」): 六灯同步呼吸——一具身体一次呼吸(周期≈6.3s); 旧「各频各相各自眨」(9-30)退役: 相位漂移会周期性聚成独亮 */
 
 
@@ -1485,7 +1501,7 @@ function drawCelestial(g, C, sun, moon) {   /* 10-13 Casey: 日月由 renderBox 
 
   const bodies = [];
 
-  const phT = REDUCED ? 0 : (cwT != null ? cwT : (STILL ? 0 : performance.now())) * .0006;   /* 12-03: 减弱动态→日月不呼吸(停在中值相位) */   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
+  const phT = REDUCED ? 0 : M_PH * .6;   /* 12-03: 减弱动态→日月不呼吸; 「静」→随慢时钟更慢 */   /* 呼吸相位: 统一时间源(cwT 可钉·STILL 取 0)——10-13 Casey 修: live 原用 performance.now 违反确定性纪律 */
 
   /* v2 光球时针(八答③): 弱化亮核——只有光感, 没有明确边界, 保持模糊状 */
 
@@ -2560,7 +2576,7 @@ function drawWeather(g, C) {
 
   if (ri < .01 && si < .01) return;
 
-  const tMs = REDUCED ? RM_FREEZE_T * 1000 : (cwT != null ? cwT : performance.now());   /* 统一时间源(毫秒) —— 10-13 Casey: 秒/毫秒不再来回换; 12-03: 减弱动态→雨雪冻住(天还在·不落) */
+  const tMs = REDUCED ? RM_FREEZE_T * 1000 : (cwT != null ? cwT : wxT * 1000);   /* 统一时间源(毫秒); 12-03: 减弱动态→雨雪冻住; 「静」→风雨慢时钟 wxT(下落与横飘同缓) */
 
   const t = tMs / 1000;
 
@@ -3559,7 +3575,7 @@ if (lightsK > .004) {
 
       const bh = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2)
 
-                       : Math.sin((cwT != null ? cwT : performance.now())*br[0] + br[1]);   /* 10-13: 同族统一时间源 */
+                       : Math.sin(M_PH + br[1]);   /* 10-13: 同族统一时间源; 12-03「静」: 相位走慢时钟 M_PH(周期 ×1/SLOW_K)·切换不跳变 */
 
       const breath = REDUCED ? 1 : (.70 + .30 * bh);              /* 12-03: 减弱动态→呼吸停中值(亮度不变·不闪) */
 
@@ -3589,7 +3605,7 @@ if (lightsK > .004) {
     const fadeG = (mode === 'fold') ? Math.max(0, 1 - foldT / .2) : (viewFace != null ? contentAOf(viewFace) : 0);
     if (fadeG > .003) {
       const brG = BREATH;   /* 11-23(P-03): 呼吸面与六灯同一节律(一体一息) */
-      const bhG = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2) : Math.sin((cwT != null ? cwT : performance.now()) * brG[0] + brG[1]);
+      const bhG = STILL ? Math.sin((qs.has('phase') ? +qs.get('phase') : .25) * Math.PI * 2) : Math.sin(M_PH + brG[1]);   /* 12-03「静」: 与六灯同慢时钟 */
       const aG = LAMP * WX.cur.lamp * (.30 + .70 * (1 - ambient)) * (REDUCED ? 1 : (.70 + .30 * bhG)) * lampDim * (moonNow ? 1.06 : 1) * fadeG;   /* 12-03: 减弱动态→停中值 */
       if (aG > .002) {
         const rG = Math.hypot(W, H) / 2;
@@ -3936,7 +3952,8 @@ if (mode === 'cube' && !holdArmed && !unfoldPending) {   /* 11-8 重落: 真呼�
   const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
   lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
-    if (!dragging && SPIN_ON && !REDUCED) { cyaw += SPIN_V * dt; }   /* 12-03: 减弱动态→不自转 */
+    { const mk = motionK(); M_PH += dt * mk * BREATH[0]; wxT += dt * mk; }   /* 12-03「静」: 慢时钟推进(呼吸相位·风雨时间)·REDUCED 时下游已钉 */
+    if (!dragging && SPIN_ON && !REDUCED) { cyaw += SPIN_V * motionK() * dt; }   /* 12-03: 减弱动态→不自转; 「静」→更慢(非静止) */
 
     if (!dragging) {
 
@@ -5439,7 +5456,7 @@ if (qs.has('dbg')) window.__dbg = () => ({
 
   woke, dragging, viewFace, enterFace,
 
-  rm: REDUCED, cyaw: cyaw, mode: mode,   /* 12-03: 减弱动态开关(探针/真机验收读) + 自转角(验证停转) */
+  rm: REDUCED, mo: MOTION, wxT: +wxT.toFixed(3), cyaw: cyaw, mode: mode,   /* 12-03: 减弱动态开关(探针/真机验收读) + 自转角(验证停转) */
   fps: Math.round(lastFps), tdImgs: window.__tdPerfN || 0, tdClips: window.__tdClipN || 0, errs: (window.__errs || []).slice(-5), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
 
 });
@@ -5448,6 +5465,31 @@ window.__bus = () => bus.log.slice(-60).map(m => m.type + '→' + (m.to || ''));
 
 </script>
 
+<div id="rsSet" data-m="dong"><span data-k="dong">动</span><i></i><span data-k="jing">静</span></div>   <!-- 12-03 卡014 出生件·Casey 裁「动·静」一档: 静=更慢非静止 -->
+<script>
+(function () {   /* 设置中心出生件: 轻触导航小六面体→上方浮出一层素纸·一行「动 · 静」·点字即换并存盘·点纸外收起 */
+  const el = document.getElementById('rsSet');
+  el.setAttribute('data-m', (window.__motionGet ? window.__motionGet() : 'dong'));
+  el.addEventListener('pointerdown', function (e) { e.stopPropagation(); }, { passive: false });
+  el.addEventListener('click', function (e) {
+    const k = e.target && e.target.getAttribute && e.target.getAttribute('data-k'); if (!k) return;
+    if (window.__motionSet) window.__motionSet(k);
+  });
+  document.addEventListener('pointerdown', function (e) { if (el.classList.contains('on') && !el.contains(e.target)) el.classList.remove('on'); }, true);
+  window.__rsSet = { open: () => el.classList.add('on'), close: () => el.classList.remove('on'), isOn: () => el.classList.contains('on'), m: () => el.getAttribute('data-m') };
+})();
+</script>
+<style>
+  #rsSet { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -8px); display: none; align-items: center; gap: 14px; padding: 10px 22px; border-radius: 6px;
+           background: rgba(246, 241, 230, .96); box-shadow: 0 6px 24px rgba(30, 26, 20, .18); font: 20px/1 "Songti SC", "STSong", "SimSun", serif; color: #4a4538; letter-spacing: 2px; z-index: 30; user-select: none; }
+  #rsSet.on { display: flex; animation: rsSetIn .32s cubic-bezier(.2,.7,.2,1) both; }
+  #rsSet span { opacity: .38; cursor: pointer; padding: 4px 6px; transition: opacity .25s; }
+  #rsSet span[data-k="dong"] { color: #8a6d3b; }
+  #rsSet span[data-k="jing"] { color: #3a4a5a; }
+  #rsSet[data-m="dong"] span[data-k="dong"], #rsSet[data-m="jing"] span[data-k="jing"] { opacity: 1; }
+  #rsSet i { width: 1px; height: 18px; background: rgba(74, 69, 56, .35); }
+  @keyframes rsSetIn { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+</style>
 </body>
 
 </html>
