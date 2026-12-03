@@ -288,6 +288,8 @@
   /* ── 桌面「划过」：鼠标掠过也拨得动它（手机无悬停·走 down/move 的「被摁着走」） ── */
   if (ON && root.addEventListener) root.addEventListener('mousemove', e => { if (!e.buttons) hover(e.clientX, e.clientY); }, { passive: true });
 
+  DIAL.top = () => { const g = geo(); return g.cy - g.r * 1.8; };   // 边界(12-03 Casey「给小六面体设置一个边界」): 立方体顶角最高到中心上方 r×1.73·再留一线——面内内容(卡等)的地脚不得越过这条线
+  DIAL.top = () => { const g = geo(); return g.cy - g.r * 1.8; };   // 边界(12-03 Casey「给小六面体设置一个边界」): 立方体顶角最高到中心上方 r×1.73·再留一线——面内内容(卡等)的地脚不得越过这条线
   DIAL.hit = hit; DIAL.down = down; DIAL.move = move; DIAL.up = up; DIAL.active = active; DIAL.step = step; DIAL.draw = draw; DIAL.geo = geo;
   DIAL.state = () => ({ st: S.st, armed: S.armed, drag: S.drag, ry: +S.ry.toFixed(3), rx: +S.rx.toFixed(3), rise: +S.rise.toFixed(3) });
   root.RushiDial = DIAL;

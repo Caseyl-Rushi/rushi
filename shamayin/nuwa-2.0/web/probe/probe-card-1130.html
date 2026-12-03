@@ -32,7 +32,7 @@ F.addEventListener('load', function () {
 function rackN(w) { try { var a = JSON.parse(w.localStorage.getItem('rushi.rack.v1')); return Array.isArray(a) ? a.length : -1; } catch (e) { return -1; } }
 function tickLoop(w) {   /* 手推帧(与 probe-light 同法): rAF 已冻·每 25ms 一帧 */
   var t0 = w.performance.now(), n = 0;
-  var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {} if (n > 400) clearInterval(iv); }, 25);
+  var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 400) clearInterval(iv); }, 25);
   return function () { clearInterval(iv); };
 }
 function sealPrivate(w, cb) {   /* 走旧路径封一封私藏信: 开纸 → 落笔 → blur 亮印 → 按印 320ms → 520ms 入箱 */
@@ -109,7 +109,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }   /* fireHold 写死目标面=3(萤火巷定本)——击发后改成 1(灯语壁), 开花完成时按 1 开 */
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false; try { var fc0 = w.__lampDebug.face(); ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf && w.contentAOf(1) > .95 && !!fc0 && fc0.pageH > 1000; } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
       if (Q.has('dump')) {                          /* ?dump=1: 不量·把纸画布缩半导出(看一眼) */
@@ -122,7 +122,7 @@ if (MODE === 'fold') {
       }
       try {
         var Fc = w.__lampDebug.face();
-        if (!Fc) { fail('no face'); stop(); return; }
+        if (!Fc) { R.dbg = { mode: w.mode, vf: w.viewFace, a: w.contentAOf ? w.contentAOf(1) : null, side: w.__lampDebug.art().side, rect: w.__lampDebug.art().rect, errs: (w.__errs || []).slice(0, 4), fold: w.foldT, dial: w.RushiDial ? w.RushiDial.geo() : null }; fail('no face'); stop(); return; }
         var Rct = w.pageRect(), cv = w.document.getElementById('cv'), cx = cv.getContext('2d'), d = cv.width / (w.innerWidth || 1);   /* 画布缩放 = 画布宽/窗宽(box 的 DPR 封顶 2·词法全局读不到·自己算最稳) */
         R.dbg = { mode: w.mode, viewFace: w.viewFace, pagePh: w.__pagePh, paperH: (w.FaceLampWall && w.FaceLampWall.paperCanvas) ? w.FaceLampWall.paperCanvas.height : 'n/a', contentA: w.contentAOf ? +w.contentAOf(1).toFixed(2) : 'n/a', cw: cv.width, ch: cv.height };
         function toCv(px, py) { return [Math.round((Rct.x + px * Rct.w / Fc.pageW) * d), Math.round((Rct.y + py * Rct.h / Fc.pageH) * d)]; }
@@ -190,7 +190,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false;
       try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
@@ -260,7 +260,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false;
       try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.art().rect && w.__lampDebug.layer().classList.contains('on'); } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
@@ -277,6 +277,7 @@ if (MODE === 'fold') {
           lay.dispatchEvent(ev('pointerup', x, y)); later(80, cb);
         }
         R.win = win; R.rect0 = rc; R.land = DBG.land(); R.ratio = DBG.ratio();
+        R.dialTop = w.RushiDial.top(); R.cardBottom = rc.y + rc.h;   /* 12-03 #3: 小六面体边界 */
         R.cardRatio = +(rc.h / rc.w).toFixed(3);
         R.toolsBefore = DBG.toolsOn(); R.editingBefore = DBG.editing();       /* 素面刚到: 不自动出工具 */
         drawStroke(function () {                                              /* 落笔 → 编辑态 → 工具升起 */
@@ -292,7 +293,8 @@ if (MODE === 'fold') {
               var expectLand = (win.w / win.h) >= 1.15;
               var ok = R.land === expectLand
                 && (expectLand ? (R.cardRatio > .62 && R.cardRatio < .71) : (R.cardRatio > 1.45 && R.cardRatio < 1.55))
-                && (!expectLand ? (rc.w >= win.w * .9 && rc.h >= win.h * .7)   /* 12-03 #2-A 满屏面: 卡宽 ≥ 屏宽 90%·高 ≥ 屏高 70% */ : (rc.w <= win.w * .88 + 2))   /* 竖窗: 版心内撑满(版心边距=短边/11→卡宽≈屏宽 75%; 满屏面待 Casey 裁) */
+                && (!expectLand ? (rc.w >= win.w * .9 && rc.h >= win.h * .7)   /* 12-03 #2-A 满屏面: 卡宽 ≥ 屏宽 90%·高 ≥ 屏高 70% */
+                && (R.cardBottom <= R.dialTop - 4)   /* 12-03 #3: 卡底不入侵小六面体 */ : (rc.w <= win.w * .88 + 2))   /* 竖窗: 版心内撑满(版心边距=短边/11→卡宽≈屏宽 75%; 满屏面待 Casey 裁) */
                 && R.toolsBefore === false && R.editingBefore === false
                 && R.toolsAfterInk === true && R.editingAfterInk === true && R.toolsAnim === 'lwToolsIn'
                 && R.sideEnd === 'front' && R.toolsEnd === false && R.editingEnd === false
@@ -316,7 +318,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false;
       try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
@@ -385,7 +387,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false;
       try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
@@ -467,7 +469,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false;
       try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && w.__lampDebug.gest().touchOn && !!w.__lampDebug.art().rect; } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
@@ -584,7 +586,7 @@ if (MODE === 'fold') {
     try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
     (function wait() {
       n++;
-      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); }
       var ready = false, lay = null;
       try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.art().rect && (lay = w.__lampDebug.layer()) && lay.classList.contains('on'); } catch (e) {}
       if (!ready && n < 600) return setTimeout(wait, 25);
