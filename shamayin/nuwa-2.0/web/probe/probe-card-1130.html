@@ -292,9 +292,9 @@ if (MODE === 'fold') {
               var expectLand = (win.w / win.h) >= 1.15;
               var ok = R.land === expectLand
                 && (expectLand ? (R.cardRatio > .62 && R.cardRatio < .71) : (R.cardRatio > 1.45 && R.cardRatio < 1.55))
-                && (!expectLand ? (rc.w >= win.w * .74 && rc.h >= 440) : (rc.w <= win.w * .88 + 2))   /* 竖窗: 版心内撑满(版心边距=短边/11→卡宽≈屏宽 75%; 满屏面待 Casey 裁) */
+                && (!expectLand ? (rc.w >= win.w * .9 && rc.h >= win.h * .7)   /* 12-03 #2-A 满屏面: 卡宽 ≥ 屏宽 90%·高 ≥ 屏高 70% */ : (rc.w <= win.w * .88 + 2))   /* 竖窗: 版心内撑满(版心边距=短边/11→卡宽≈屏宽 75%; 满屏面待 Casey 裁) */
                 && R.toolsBefore === false && R.editingBefore === false
-                && R.toolsAfterInk === true && R.editingAfterInk === true && R.toolsAnim === 'lwToolsUp'
+                && R.toolsAfterInk === true && R.editingAfterInk === true && R.toolsAnim === 'lwToolsIn'
                 && R.sideEnd === 'front' && R.toolsEnd === false && R.editingEnd === false
                 && R.caught.length === 0 && R.errs && R.errs.length === 0;
               R.verdict = ok ? 'PASS' : 'FAIL';

@@ -839,6 +839,7 @@ const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较
 const PHI_C = (1 + Math.sqrt(5)) / 2;   /* φ(尺规基准) */
 var GRAIN_Q = (function () { const g = parseFloat(qs.get('grain')); return qs.has('grain') && !isNaN(g) ? Math.min(1, Math.max(0, g)) : .5; })();   /* 肌理强度(默认 .5=加深档); 不用 || 兜底——0 合法(教训: || 会吃掉 0) */
 function pageRect() {   /* 尺规: 左右=短边/11(φ⁵≈11.09)·天头=左右×φ·地脚=左右×φ²(书页古法地脚最宽托字) */
+  try { const fb = FACES_ORDER[viewFace]; if (fb && fb.fullBleed && PAGE_ON()) return { x: 0, y: 0, w: W, h: H }; } catch (e) {}   /* 12-03 Casey #2-A: 满屏面(灯语壁·纸=光铺满屏·卡可到屏宽 92%); 其余面照旧版心 */
   const mSide = Math.min(W, H) / 11, mTop = mSide * PHI_C, mBot = mSide * PHI_C * PHI_C;
   return { x: mSide, y: mTop, w: Math.max(60, W - mSide * 2), h: Math.max(60, H - mTop - mBot) };
 }

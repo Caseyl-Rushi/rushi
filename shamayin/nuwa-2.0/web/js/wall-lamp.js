@@ -287,10 +287,10 @@ root.FaceLampWall = (function () {
 
     '#lampTools{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;gap:8px;z-index:8}',
 
-    '#lampTools.on{display:flex;animation:lwToolsUp .42s cubic-bezier(.2,.7,.2,1) both}',   /* 12-03 #4: 像小六面体一样从下方升起(从卡上缘后面浮上来)·非从上方落下 */
-    '@keyframes lwToolsUp{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}',
-    '#lampTools.off{display:flex;animation:lwToolsDown .3s cubic-bezier(.4,0,.6,1) both}',   /* 12-03 #6: 退出编辑·向下收回 */
-    '@keyframes lwToolsDown{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,18px)}}',
+    '#lampTools.on{display:flex;animation:lwToolsIn .42s cubic-bezier(.2,.7,.2,1) both}',   /* 12-03 Casey #4 订正: 进编辑=自上方落下(缓起缓停·六面体那种浮升观感) */
+    '@keyframes lwToolsIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translate(-50%,0)}}',
+    '#lampTools.off{display:flex;animation:lwToolsOut .3s cubic-bezier(.4,0,.6,1) both}',   /* 12-03 #6: 退出编辑·向上升起收走 */
+    '@keyframes lwToolsOut{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-18px)}}',
 
     '#lampTools button{font:12px/1 Consolas,monospace;letter-spacing:.2em;color:var(--lw-ink2);background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:9px 12px 9px 14px;cursor:pointer}',
 
@@ -1022,7 +1022,7 @@ root.FaceLampWall = (function () {
     root.addEventListener('pagehide', saveArt);
     syncTools();
   }
-  function toolsShow(on) {                /* 12-03 #4/#6: 工具条升起/收回(on=升起·off=向下收回后隐藏) */
+  function toolsShow(on) {                /* 12-03 #4/#6: 工具条落下/升起(on=自上落下·off=向上升起后隐藏) */
     const t = ART.tools; if (!t) return;
     if (on) { if (!t.classList.contains('on')) { t.classList.remove('off'); void t.offsetWidth; t.classList.add('on'); } }
     else if (t.classList.contains('on')) { t.classList.remove('on'); t.classList.add('off'); clearTimeout(ART.toolsT); ART.toolsT = setTimeout(function () { t.classList.remove('off'); }, 320); }
@@ -1571,6 +1571,7 @@ root.FaceLampWall = (function () {
     id: id, name: name,
 
     paper: { w: PW, h: PH, base: '#eceae2' },
+    fullBleed: true,   /* 12-03 Casey #2-A: 灯语壁=满屏面(宿主 pageRect 对此面返回整屏·纸=光铺满屏·卡可到屏宽 92%); 其余面照旧版心 */
 
     paperCanvas: paper, __g: g,
 
