@@ -249,6 +249,62 @@ if (MODE === 'fold') {
       } catch (e) { fail('ex ' + e.message); stop(); }
     })();
   }, 2500);
+} else if (MODE === 'layout') {
+  /* ══ m=layout · 12-03 Casey 六条之 #1/#2/#4/#6: 版式撑满(比例随屏幕: 竖窗 2:3·横窗 3:2) · 工具条只在编辑态升起(素面不自动出·落笔升起·收笔收回) ══ */
+  if (Q.get('o') === 'land') { F.style.width = '820px'; F.style.height = '420px'; }   /* 横窗: 直接改 iframe 尺寸(宿主自适应读 iframe 视口) */
+  F.src = '../box.html?spin=0&lampFresh=1&idb=0&side=back';
+  setTimeout(function () {
+    var w = F.contentWindow;
+    if (!w.loop || !w.__lampDebug) { fail('no loop/__lampDebug'); return; }
+    var stop = tickLoop(w), n = 0, t0 = w.performance.now();
+    try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { fail('fire ' + e.message); return; }
+    (function wait() {
+      n++;
+      try { w.loop(t0 + 4000 + n * 25); } catch (e) {}
+      var ready = false;
+      try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.art().rect && w.__lampDebug.layer().classList.contains('on'); } catch (e) {}
+      if (!ready && n < 600) return setTimeout(wait, 25);
+      try {
+        var D = w.document, A = function () { return w.__lampDebug.art(); }, DBG = w.__lampDebug;
+        var rc = A().rect, win = { w: w.innerWidth, h: w.innerHeight };
+        R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        function later(ms, fn) { setTimeout(fn, ms); }
+        function drawStroke(cb) {
+          var lay = DBG.layer(), x = rc.x + rc.w * .2, y = rc.y + rc.h * .3;
+          lay.dispatchEvent(ev('pointerdown', x, y));
+          for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+          lay.dispatchEvent(ev('pointerup', x, y)); later(80, cb);
+        }
+        R.win = win; R.rect0 = rc; R.land = DBG.land(); R.ratio = DBG.ratio();
+        R.cardRatio = +(rc.h / rc.w).toFixed(3);
+        R.toolsBefore = DBG.toolsOn(); R.editingBefore = DBG.editing();       /* 素面刚到: 不自动出工具 */
+        drawStroke(function () {                                              /* 落笔 → 编辑态 → 工具升起 */
+          R.toolsAfterInk = DBG.toolsOn(); R.editingAfterInk = DBG.editing();
+          later(500, function () {
+            var bar = D.getElementById('lampTools');
+            R.toolsAnim = bar && bar.classList.contains('on') ? (w.getComputedStyle(bar).animationName || '') : '';
+            var bEnd = null; try { var bs = bar.querySelectorAll('button'); for (var k = 0; k < bs.length; k++) { if ((bs[k].textContent || '').indexOf('收笔') >= 0) bEnd = bs[k]; } } catch (e) {}
+            if (!bEnd) { fail('no 收笔'); stop(); return; }
+            bEnd.click(); later(400, function () {                           /* 收笔 → 回信面 → 工具收回 */
+              R.sideEnd = A().side; R.toolsEnd = DBG.toolsOn(); R.editingEnd = DBG.editing();
+              R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+              var expectLand = (win.w / win.h) >= 1.15;
+              var ok = R.land === expectLand
+                && (expectLand ? (R.cardRatio > .62 && R.cardRatio < .71) : (R.cardRatio > 1.45 && R.cardRatio < 1.55))
+                && (!expectLand ? (rc.w >= win.w * .74 && rc.h >= 440) : (rc.w <= win.w * .88 + 2))   /* 竖窗: 版心内撑满(版心边距=短边/11→卡宽≈屏宽 75%; 满屏面待 Casey 裁) */
+                && R.toolsBefore === false && R.editingBefore === false
+                && R.toolsAfterInk === true && R.editingAfterInk === true && R.toolsAnim === 'lwToolsUp'
+                && R.sideEnd === 'front' && R.toolsEnd === false && R.editingEnd === false
+                && R.caught.length === 0 && R.errs && R.errs.length === 0;
+              R.verdict = ok ? 'PASS' : 'FAIL';
+              stop(); dump();
+            });
+          });
+        });
+      } catch (e) { fail('ex ' + e.message); stop(); }
+    })();
+  }, 2500);
 } else if (MODE === 'stack') {
   /* ══ m=stack · 第 7 步摞(12-02·idb=0): 翻面落一笔 → 翻回信面 → 按住上滑发出 → 淡出毕 afterLeave → 新纸从下方浮上来(rise.active·t↑·alpha↑)
      → 700ms 到位(rise.active=false) → 到位灯亮一下(lampOp>0 → 1.5s 后回 0) → 纸边恒三层(edges=3) → 新纸未认领(claimed=false) ══ */
@@ -449,7 +505,7 @@ if (MODE === 'fold') {
           var ok = R.aHold && R.aHold.hold === true
             && R.a3 && R.a3.hold === true && R.a3.axis === 'y' && R.a3.dir === 'up' && R.a3.stage === 0 && R.a3.lampOp === '0' && R.aUp && !R.aUp.sending && R.aEndG && R.aEndG.off.x === 0 && R.aEndG.off.y === 0 && R.aEnd && R.aEnd.claimed === false && R.aStore === 0
             && R.tapState === 'write'
-            && R.cHold && R.cHold.hold === true && R.c3 && R.c3.axis === 'x' && R.cEnd && R.cEnd.side === 'back' && R.cEnd.toolsOn === true
+            && R.cHold && R.cHold.hold === true && R.c3 && R.c3.axis === 'x' && R.cEnd && R.cEnd.side === 'back' && R.cEnd.toolsOn === false   /* 12-03 #6 订正: 素面不自动出工具·落笔才升起 */
             && R.dArt && R.dArt.claimed === true && R.cid >= 1 && R.dArt.strokes === 1
             && R.eG && R.eG.hold === false && R.eG.inked === true
             && R.fHold && R.fHold.hold === true && R.f1 && R.f1.stage === 1 && R.f1.lampOp !== '0' && R.f2 && R.f2.stage === 2 && R.f3 && R.f3.stage === 3 && R.f3.dir === 'up' && R.fUp && R.fUp.sending === true
@@ -476,7 +532,7 @@ if (MODE === 'fold') {
                   R.cEnd = A(); R.cEnd.side = A().side; R.cEnd.toolsOn = G().toolsOn;
                   /* D */
                   drawStroke(function () {
-                    R.dArt = A(); R.cid = A().cardId;
+                    R.dArt = A(); R.cid = A().cardId; R.toolsD = G().toolsOn;   /* 12-03 #6: 落笔后工具条升起 */
                     /* E */
                     var lay = w.__lampDebug.layer(), ex = rc.x + rc.w * .3, ey = rc.y + rc.h * .7;
                     lay.dispatchEvent(ev('pointerdown', ex, ey)); lay.dispatchEvent(ev('pointermove', ex + 14, ey));
@@ -487,7 +543,7 @@ if (MODE === 'fold') {
                         holdSwipe(0, -.55, 'f', function (x3, y3) {
                           fire('pointerup', x3, y3); R.fUp = G();
                           later(1000, function () {
-                            R.fEnd = { art: A(), side: A().side }; R.fCard = cardOf(R.cid);
+                            R.fEnd = { art: A(), side: A().side }; R.fCard = cardOf(R.cid); try { var lsx = JSON.parse(w.localStorage.getItem('rushi.card.v1')); R.lsF = lsx ? lsx.cards.map(function (c) { return c.id + ':' + c.status; }).join(',') : 'null'; } catch (e) { R.lsF = 'ERR ' + e.message; }
                             /* G: 再翻到素面 */
                             holdSwipe(.4, 0, 'g', function (x4, y4) {
                               fire('pointerup', x4, y4);

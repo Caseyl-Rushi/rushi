@@ -213,7 +213,7 @@ root.FaceLampWall = (function () {
 
   css.textContent = [
 
-    '#lampWrite{position:fixed;inset:0;display:none;z-index:8;font-family:Georgia,\'Songti SC\',\'STSong\',\'SimSun\',serif}',
+    '#lampWrite{position:fixed;inset:0;display:none;z-index:8;touch-action:none;font-family:Georgia,\'Songti SC\',\'STSong\',\'SimSun\',serif}',   /* 12-03 #3: 写层自己管触摸·不给宿主「摁住收回」介入 */
 
     '#lampWrite.on{display:block}',
 
@@ -287,7 +287,10 @@ root.FaceLampWall = (function () {
 
     '#lampTools{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;gap:8px;z-index:8}',
 
-    '#lampTools.on{display:flex}',
+    '#lampTools.on{display:flex;animation:lwToolsUp .42s cubic-bezier(.2,.7,.2,1) both}',   /* 12-03 #4: 像小六面体一样从下方升起(从卡上缘后面浮上来)·非从上方落下 */
+    '@keyframes lwToolsUp{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}',
+    '#lampTools.off{display:flex;animation:lwToolsDown .3s cubic-bezier(.4,0,.6,1) both}',   /* 12-03 #6: 退出编辑·向下收回 */
+    '@keyframes lwToolsDown{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,18px)}}',
 
     '#lampTools button{font:12px/1 Consolas,monospace;letter-spacing:.2em;color:var(--lw-ink2);background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:9px 12px 9px 14px;cursor:pointer}',
 
@@ -402,6 +405,7 @@ root.FaceLampWall = (function () {
   const boxEl = wrap.querySelector('.lamp-box');
 
   const dimEl = wrap.querySelector('.lamp-dim');
+  ['touchstart', 'touchmove', 'touchend'].forEach(function (ty) { wrap.addEventListener(ty, function (e) { e.stopPropagation(); }, { passive: false }); });   /* 12-03 #3: 拦住宿主 document 层触摸监听——点纸外=收笔(不是摁住收回) */
 
 
 
@@ -769,23 +773,32 @@ root.FaceLampWall = (function () {
     reserveB: .12,    /* 页底留跑道（摞边与手势）= 页高 × .12 */
     margin: 6,        /* 卡内四边留白（u）——版式稿 §六：四边不小于卡宽 6% */
     split: .75,       /* 左右分栏：内容宽的 3/4 */
-    rows: { to: [6, 20], msg: [24, 104], from: [108, 136], code: [138, 144] },   /* 左栏四段 y 区间（u） */
+    rows: { to: [6, 20], msg: [24, 104], from: [108, 136], code: [138, 144] },   /* 左栏四段 y 区间（u）——竖卡 100u×150u */
+    rowsLand: { to: [4, 12], msg: [14, 46], from: [48, 58], code: [60, 66] },   /* 12-03 Casey #1 横板: 横卡 150u×100u 的四段(u 以卡宽/100)·初排·真机看了再调 */
+    landRatio: 1.15,  /* 页宽/页高 ≥ 此值 → 横卡(横屏·平板·电脑); 否则竖卡 */
     fonts: { label: 2.8, to: 4.2, msg: 4.6, msgLh: 6.6, sign: 3.0, date: 2.8, code: 2.6 },   /* 字号（u）: 串码 2.6u ≈ 手机 9px */
     sealD: 9          /* 朱印直径（u）·落款段右上 */
   };
   function faceLayout(Hp) {             /* 页坐标格子（纸 px）——绘制与探针共用这一把尺 */
-    const Wp = PW, topPad = Hp * .02, reserve = Hp * GRID.reserveB;
-    let ch = Wp * GRID.cardW * 1.5;     /* 2:3 */
-    const maxCh = Hp - reserve - topPad * 2;
-    if (ch > maxCh) ch = maxCh;         /* 页矮（横屏）→ 卡按高收缩 */
-    const cw = ch / 1.5, u = cw / 100;
-    const x = (Wp - cw) / 2, y = topPad + Math.max(0, Hp - ch - reserve - topPad * 2) * GRID.topBias;
+    /* 12-03 Casey #1/#2: 严格执行卡的长宽比后撑满可用区——竖屏 2:3(竖卡)·横屏/平板/电脑 3:2(横卡, 比例由屏幕定·不设开关);
+       卡高 = 可用高(去顶留白与底跑道)·卡宽 = 高/比例; 若超页宽(留边 ≥6%)则按宽约束。 */
+    /* 可用区按屏幕算(页/版心尺规左右=短边/11 对卡留白太大——卡是光场上的纸, 不是书页): 屏高去顶 4%·底 12% 跑道; 卡宽 ≤ 屏宽 92% */
+    const Rsc = (typeof pageRect === 'function') ? pageRect() : null, SW = Rsc ? Rsc.w : PW, SH = Rsc ? Rsc.h : Hp, k = Hp / Math.max(1, SH), kW = PW / Math.max(1, SW);
+    const Wp = PW, reserve = SH * GRID.reserveB * k, topPad = SH * .04 * k;   /* 12-03: 可用高按版心(画布只到版心·越界会裁)——满屏待 Casey 裁(full-bleed 面) */
+    const land = (SW / Math.max(1, SH)) >= GRID.landRatio, ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
+    const maxCh = Hp - reserve - topPad, maxCw = SW * .92 * kW;
+    let ch = maxCh, cw = ch / ratio;
+    if (cw > maxCw) { cw = maxCw; ch = cw * ratio; }
+    const u = cw / 100;
+    const x = (Wp - cw) / 2, y = topPad + Math.max(0, Hp - ch - reserve - topPad) * GRID.topBias;
     const m = GRID.margin * u, innerW = cw - 2 * m, Lw = innerW * GRID.split;
+    GRID.land = land; GRID.ratio = ratio;
+    const rowsDef = land ? GRID.rowsLand : GRID.rows;
     const row = r => ({ x: x + m, y: y + r[0] * u, w: Lw, h: (r[1] - r[0]) * u });
     return { Wp: Wp, Hp: Hp, u: u, card: { x: x, y: y, w: cw, h: ch },
       L: { x: x + m, y: y + m, w: Lw, h: ch - 2 * m }, R: { x: x + m + Lw, y: y + m, w: innerW - Lw, h: ch - 2 * m },
-      rows: { to: row(GRID.rows.to), msg: row(GRID.rows.msg), from: row(GRID.rows.from), code: row(GRID.rows.code) },
-      seal: { x: x + m + Lw - GRID.sealD * u, y: y + GRID.rows.from[0] * u, d: GRID.sealD * u } };
+      rows: { to: row(rowsDef.to), msg: row(rowsDef.msg), from: row(rowsDef.from), code: row(rowsDef.code) },
+      seal: { x: x + m + Lw - GRID.sealD * u, y: y + rowsDef.from[0] * u, d: GRID.sealD * u }, land: land };
   }
 
   /* 摞顶这张纸：卡片册里 id 最大的「在写」卡；没有 → 一张未认领的新纸（from/to 空·号 = 下一个连号·不入册；
@@ -944,7 +957,7 @@ root.FaceLampWall = (function () {
 
     {
       const active = (typeof mode !== 'undefined' && mode === 'room' && viewFace === 1);   /* 只有灯语壁是活动面时编辑层/触摸层/灯才显示(盒态/别的面不显示) */
-      if (ART.side === 'back') { syncArtLayer(L); if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools && !GEST.hold) ART.tools.classList.toggle('on', active); } }
+      if (ART.side === 'back') { syncArtLayer(L); if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools && !GEST.hold) toolsShow(active && !!ART.editing); } }   /* 12-03 #6: 工具条跟编辑态走(素面≠编辑中) */
       syncGesture(L, active);                                                /* 12-01 卡011-5: 触摸层/灯对位·纸随手位移同步到两层 */
     }
 
@@ -1009,9 +1022,14 @@ root.FaceLampWall = (function () {
     root.addEventListener('pagehide', saveArt);
     syncTools();
   }
+  function toolsShow(on) {                /* 12-03 #4/#6: 工具条升起/收回(on=升起·off=向下收回后隐藏) */
+    const t = ART.tools; if (!t) return;
+    if (on) { if (!t.classList.contains('on')) { t.classList.remove('off'); void t.offsetWidth; t.classList.add('on'); } }
+    else if (t.classList.contains('on')) { t.classList.remove('on'); t.classList.add('off'); clearTimeout(ART.toolsT); ART.toolsT = setTimeout(function () { t.classList.remove('off'); }, 320); }
+  }
   function syncTools() {
     if (!ART.tools) return;
-    ART.tools.classList.toggle('on', ART.side === 'back');
+    toolsShow(ART.side === 'back' && !!ART.editing);
     ART.layer.classList.toggle('on', ART.side === 'back');
     if (ART.bPen) { ART.bPen.classList.toggle('act', ART.tool === 'pen'); ART.bPen.textContent = ART.tool === 'pen' ? '笔' : '手'; }
   }
@@ -1104,6 +1122,7 @@ root.FaceLampWall = (function () {
   function widthOf(speed) { const t = ART.wMax / (1 + speed * ART.speedK); return Math.max(ART.wMin, Math.min(ART.wMax, t)); }
   function artDown(e) {
     e.preventDefault(); e.stopPropagation();
+    if (!ART.editing) { ART.editing = true; toolsShow(true); }   /* 12-03 #6: 素面一碰即编辑·工具条升起 */
     try { ART.layer.setPointerCapture(e.pointerId); } catch (err) {}
     ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     if (Object.keys(ART.ptrs).length === 1) gDown(e); else gCancel();   /* 12-01 卡011-5: 第一指起手势计时·第二指来=手势作废(交给捏合) */
@@ -1224,10 +1243,10 @@ root.FaceLampWall = (function () {
     if (ART.side === 'front') { if (ART.cur) endStroke(); saveArt(); makeThumb(); ART.view = { scale: 1, ox: 0, oy: 0 }; }
     else { loadArtStore(); }
     syncTools();
-    if (ART.side === 'front') { ART.layer && ART.layer.classList.remove('on'); ART.tools && ART.tools.classList.remove('on'); }
+    if (ART.side === 'front') { ART.editing = false; ART.layer && ART.layer.classList.remove('on'); toolsShow(false); }   /* 12-03 #6: 翻回信面=退出编辑·工具条收回 */
   }
-  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) ART.tools.classList.remove('on'); }
-  function artWake() { if (ART.side === 'back') { ART.layer && ART.layer.classList.add('on'); ART.tools && ART.tools.classList.add('on'); } }
+  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } ART.editing = false; if (ART.layer) ART.layer.classList.remove('on'); toolsShow(false); }
+  function artWake() { if (ART.side === 'back') { ART.layer && ART.layer.classList.add('on'); toolsShow(false); } }   /* 12-03 #6: 回到素面不自动出工具·落笔/轻触才升起 */
 
   /* ══ 卡011-8 邮路切读者（12-02）: 写层的字写进卡 · 旧键只读不写 · 物候架读卡 · 契约壁读卡 ══
      真相: 卡(rushi.card.v1)是唯一真相源; 旧 DOM 写层只是键盘——输入/去向/署名实时写进当前卡(认领在第一次落字);
@@ -1350,11 +1369,11 @@ root.FaceLampWall = (function () {
     resetOff();
     if (!cancelled && !GEST.moved && !GEST.inked && dur < GEST.holdMs) onTap(e.clientX, e.clientY);   /* 轻点=进编辑 */
   }
-  function resetOff() { GEST.off.x = 0; GEST.off.y = 0; GEST.anim = null; GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0); if (ART.side === 'back' && ART.tools) ART.tools.classList.add('on'); }
+  function resetOff() { GEST.off.x = 0; GEST.off.y = 0; GEST.anim = null; GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0); if (ART.side === 'back') toolsShow(!!ART.editing); }   /* 12-03 #6: 只在编辑态回升 */
   function springBack() {                    /* 弹回: 纸回原位·灯灭(320ms · 果里果气收尾) */
     GEST.anim = { t0: performance.now(), from: { x: GEST.off.x, y: GEST.off.y } };
     GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0);
-    if (ART.side === 'back' && ART.tools) ART.tools.classList.add('on');
+    if (ART.side === 'back') toolsShow(!!ART.editing);
   }
   function gestFrame(now) {                  /* 每帧: 弹回缓动 / 发出淡出 */
     if (GEST.anim) {
@@ -1449,7 +1468,7 @@ root.FaceLampWall = (function () {
     const left = (root.RSCard.TRASH_MS - (Date.now() - (c.trashedAt || 0))) / 86400000;
     return Math.max(1, Math.ceil(left));
   }
-  function openTrash() { TRASH.open = true; TRASH.idx = 0; TRASH.list = null; if (ART.side === 'back') flipSide('front'); if (ART.tools) ART.tools.classList.remove('on'); }
+  function openTrash() { TRASH.open = true; TRASH.idx = 0; TRASH.list = null; ART.editing = false; if (ART.side === 'back') flipSide('front'); toolsShow(false); }
   function closeTrash() { TRASH.open = false; TRASH.list = null; ART.card = null; blankSheet = null; loadArtStore(); lastFace && (lastFace.card = sheet()); }
   function trashStep(d) { const n = trashCards(true).length; if (!n) return; TRASH.idx = ((TRASH.idx + d) % n + n) % n; resetOff(); }
   function purgeOnce(t) {                                       /* 三日清: 到日子真删 · 回面时跑一次 · 不提示 */
@@ -1524,6 +1543,7 @@ root.FaceLampWall = (function () {
 
     draft: () => ({ state: state, body: (draft.body || '').slice(0, 40), to: draft.to, signed: draft.signed }),
     ta: () => ta,
+    editing: () => !!ART.editing, toolsOn: () => !!(ART.tools && ART.tools.classList.contains('on')), land: () => !!GRID.land, ratio: () => GRID.ratio,
     rise: () => ({ active: RISE.t0 > -1e17, t: +riseK(performance.now()).toFixed(3), alpha: +riseAlpha(performance.now()).toFixed(3) }),
     edges: () => STACK_EDGES,
     trash: () => ({ open: TRASH.open, idx: TRASH.idx, n: trashCards(true).length, cur: trashCard() ? { id: trashCard().id, days: trashDaysLeft(trashCard()) } : null }),
