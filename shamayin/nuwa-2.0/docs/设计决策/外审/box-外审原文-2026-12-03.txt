@@ -1,0 +1,226 @@
+代码检查报告（基于可见部分）
+先说结论：这是一份工程质量相当高的代码——防御性写法（独立运行红线、缓存兜底、显影幕藏真源跳变）、注释密度、调试钩子意识都远超一般个人项目。但正因为"一个人长期打磨"，也积累了几类典型问题：全局命名空间失控、时间源分叉、诊断代码常驻、以及两处疑似真 bug。
+
+下面按优先级给建议。
+
+P0 · 疑似真 bug
+1. drawCelestial 里 sun 参数被误用于月亮分支
+js
+function drawCelestial(g, C, sun, moon) {
+  ...
+  for (const b of bodies) {
+    ...
+    const vis    = b.k * (sun ? (0.15 + 0.85 * cloud) : 1);
+    const spread = sun ? (1 + .85 * diff) : 1;
+sun 是函数参数（太阳状态对象），不是循环变量 b 的属性。后果：
+
+白天日月同辉时，月亮也会被乘上"太阳雨天衰减系数"，并被放大晕圈；
+
+夜晚（sun === null）时一切正常，所以只在特定时段复现，很难被发现。
+
+建议给 body 加标志位，并顺便修掉命名混淆——局部变量 cloud 实际语义是"清晰度"（晴天=1，雨天=0.29），而 WX.cur.cloud 的语义是"云量"（晴天=0，雨天=1），两个同名反义变量在同一函数里并存，是这次误用的温床：
+
+js
+if (sun)  bodies.push({ isSun: true,  ... });
+if (moon) bodies.push({ isSun: false, ... });
+
+// 局部改名，杜绝与 WX.cur.cloud 混淆
+const clarity = 1 - Math.max(0, (WX.cur.veilAdd - .02) / .14);
+
+for (const b of bodies) {
+  const vis    = b.k * (b.isSun ? (0.15 + 0.85 * clarity) : 1);
+  const spread = b.isSun ? (1 + .85 * (1 - clarity)) : 1;
+}
+2. starVisual 注释公式与代码不一致（多乘了 √2.5）
+js
+let a = Math.pow(10, -0.4 * mag) * 2.5;
+a = Math.min(1, .88 * Math.pow(a, .5));
+// 注释：.88 × 10^(-0.2·mag)
+实际结果 = .88 · √2.5 · 10^(-0.2·mag) ≈ 1.39 · 10^(-0.2·mag)，比注释亮 1.58 倍。要么注释错，要么 2.5 是某次调参的残留。
+
+注意：不要直接改代码——如果真机亮度已按当前效果校准过，改公式会整体变暗。建议先确认哪个是意图：
+
+若要符合注释：const a = Math.min(1, .88 * Math.pow(10, -0.2 * mag));（还省一次 pow）
+
+若当前效果是准的：只改注释，并把 2.5 提成具名常量说明来源。
+
+3. 时间源分叉（nowH / nowHfine / starJD / skyClock）
+skyClock() 的注释写得很清楚："一个 Date 贯穿 jd0/h/hf……上轮 skyJD0 与 500ms 缓存的 nowH 各说各话=日月瞬移 24h 根因"。但 starJD() 仍在独立 new Date() + nowHfine()：
+
+js
+function starJD(nowMs) {
+  const d = new Date(nowMs);
+  ...
+  return jd0 - tz/24 + nowHfine() / 24;   // ← 又一个独立 Date
+}
+只要 starJD 还有调用者，跨午夜窗口就仍可能复现同一类瞬移。建议：
+
+js
+// 全链只认 skyClock
+function starJD(ck) { return ck.jd0 + ck.hf / 24; }
+先 grep starJD( 的调用点确认（我看不到截断部分）。若已无调用，直接删掉，别留"以后可能用"的死函数。
+
+P1 · 性能与内存
+4. 四张完全相同的墙纹理被生成四次
+js
+const TD_TEX = [
+  tdBuildWall(TD_DOSE), tdBuildWall(TD_DOSE),
+  tdBuildWall(TD_DOSE), tdBuildWall(TD_DOSE),
+  tdBuildTop(TD_DOSE),  tdBuildBottom(TD_DOSE)
+];
+四壁共用同一张 1024² 纹理即可，tdWarpGrid 只读不写，共享完全安全：
+
+js
+const wallTex = tdBuildWall(TD_DOSE);
+const TD_TEX = [wallTex, wallTex, wallTex, wallTex, tdBuildTop(TD_DOSE), tdBuildBottom(TD_DOSE)];
+TD_TEX_B 同理。按每像素 4 字节估算，这一项省下约 12MB + 3MB 的 canvas 内存——真机（尤其 iOS WebView）对这个数字很敏感。
+
+5. 每帧重复读 URLSearchParams
+js
+function CRY_BOX() { return qs.get('cry') !== '0' && (mode === 'cube' || ...); }
+function DIAL_ON() { return typeof RushiDial !== 'undefined' && RushiDial.on && qs.get('dial') !== '0'; }
+这两个函数每帧、每面都会被调用多次。URL 参数在生命周期内不会变，启动时算一次即可：
+
+js
+const CRY_ON  = qs.get('cry')  !== '0';
+const DIAL_OK = qs.get('dial') !== '0';
+function CRY_BOX()  { return CRY_ON  && (mode === 'cube' || mode === 'catch'); }
+function DIAL_ON()  { return DIAL_OK && typeof RushiDial !== 'undefined' && RushiDial.on; }
+6. 诊断代码在生产路径常驻
+js
+window.__tdPerfN = (window.__tdPerfN || 0) + 1;          // 每次 drawTexTri
+window.__tdClipN = (window.__tdClipN || 0) + 1;          // 每次裁剪
+if (sp.bi === 0) window.__wspts = pts;                   // 每帧首壁
+if (pts.length < 10) pts.push([...]);                    // 每颗星
+这些在 ?dbg 之外也全量跑。建议统一收口：
+
+js
+const DIAG = HUD_ON || qs.has('dbg');
+...
+if (DIAG) { window.__tdPerfN = (window.__tdPerfN || 0) + 1; }
+tdWallStarsDraw 里的 pts 数组构造也应整体包进 if (DIAG)，否则每帧为诊断分配一个数组。
+
+7. ambientAt 每帧重建 12 项锚点表
+envBgNow、sunState、tdStarA 都会调 ambientAt，每次重建 P 数组（12 个数组字面量）。SUNRISE_H/SUNSET_H 只在真源拉取时变，可以缓存：
+
+js
+let _ambP = null, _ambKey = '';
+function ambientAt(h) {
+  const key = SUNRISE_H + '|' + SUNSET_H;
+  if (_ambKey !== key) { _ambKey = key; _ambP = [...]; }
+  ...
+}
+8. TD_TEX_B 的 512 档只对侧面有意义
+顶/底面在 tdWarpGrid 里是 4×4 细分、2D 径向渐变，512 降采样收益有限但成本是每面一次 drawImage 降采样。可以只对四壁做 _B 版本，顶底继续用 1024 原图（reading 判断已经区分了，稍改即可）。
+
+P2 · 健壮性
+9. 空 catch 吞错
+js
+try { f.draw(f.__g, {...}); } catch (e) {}          // 面绘制失败 → 静默白屏
+try { window.RSData.set(KEY, ...); } catch (er) {}   // 存不进 → 静默丢数据
+catch (e) { return null; }                           // 截图失败 → 静默
+f.draw 那一处最危险：fitPageCanvas 里同步补帧失败会白屏，而 __errs 里什么都没有。至少：
+
+js
+catch (e) { __errs.push('draw:' + (e && e.message)); }
+10. 缺 unhandledrejection
+现有的 addEventListener('error') 只覆盖同步异常。下面这些都是 Promise 链：
+
+js
+if (window.RSIDB) RSIDB.migrate();
+RSCard.fold(...).then(...).catch(...);
+fetch('build.json').then(...).catch(() => {});
+WX_SRC 的 pull() 链
+建议补一条：
+
+js
+addEventListener('unhandledrejection', e => {
+  __errs.push('promise: ' + (e.reason && (e.reason.message || e.reason)));
+});
+11. RSIDB.migrate() 未串行化
+js
+if (window.RSIDB) RSIDB.migrate();
+if (window.RSCard && window.RSData) RSCard.fold(...)...
+如果 migrate 是异步的，fold 可能在迁移完成前读到旧键。虽然 RSCard.fold 注释说"旧键直读 LS"，但两件事的顺序意图是明确的。建议：
+
+js
+Promise.resolve(window.RSIDB ? RSIDB.migrate() : null)
+  .then(() => RSCard.fold(...))
+  .then(r => { window.__cardFold = r; })
+  .catch(e => { window.__cardFoldErr = String(e && e.message || e); });
+12. || 兜底吃掉合法的 0
+js
+const lat = +qs.get('lat') || 37.87;   // ?lat=0 无效
+const lon = +qs.get('lon') || 112.55;  // ?lon=0 无效
+const HOLD_T1 = +(qs.get('h1') || 350); // ?h1=0 无效
+GRAIN_Q 的注释里已经写过这个教训（"不用 || 兜底——0 合法"），但没推广到全文件。统一成：
+
+js
+const num = (k, d) => qs.has(k) ? (+qs.get(k) || 0) : d;
+const lat = num('lat', 37.87);
+13. grainPat 的 TDZ 风险
+resize() 里引用 grainC/grainPat0，二者定义在 resize 之后。作者已用注释警告"勿把 resize 调用提前"，但靠注释约束是脆弱的。建议把 grain 的初始化提到 resize 定义之前，或在 resize 内 lazy：
+
+js
+function resize() {
+  ...
+  if (typeof grainC !== 'undefined') grainPat = ctx.createPattern(grainC, 'repeat') || grainPat0;
+}
+P3 · 可维护性与体验
+14. prefers-reduced-motion 完全缺失
+自转（6°/s）、呼吸、雨雪、boot-blur 1.05s、rsReveal .55s——全是持续动画。加一层 CSS + JS 开关：
+
+css
+@media (prefers-reduced-motion: reduce) {
+  #cv { transition: none; }
+  #cv.rsReveal { animation: none; }
+}
+js
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPIN_ON = qs.get('spin') !== '0' && !REDUCED;
+15. canvas 无无障碍语义
+html
+<canvas id="cv"></canvas>
+至少给个 role="img" aria-label="六面体"；HUD 隐藏时也没有文本替代。对"器物型"应用不是刚需，但成本极低。
+
+16. 死代码/疑似死数据（基于可见部分，需 grep 确认）
+位置	疑点
+duskOf() + DUSK_STOPS	envBgNow 内联了黄昏逻辑，没看到 duskOf 的调用
+WX.cur.bg / WX.cur.veilC / WX_PRESETS.*.bg / veilC	envBgNow 用 ENV_COL，wxTick 只 lerp 不消费
+V_GUAR	定义了，可见部分无引用
+PAPER_BASE vs TD_C.paper	同一颜色两处定义
+tapDone 的 lastTapT/lastTapX/lastTapY	注释说双击已退役，只留去抖记账——记账后没人读
+const grid = null;	自注"v4 统一细分"，纯占位
+hitOnBox 的 lastHi	若首帧前点击，需确认 lastHi 已初始化为 []
+duskOf 和 WX.cur.bg/veilC 这两组如果确认无用，删掉能减少"两处真源"的认知负担。
+
+17. 全局命名空间已到临界点
+box.html 内联脚本用了大量短全局：W、H、DEG、mode、viewF、mD、cyaw、ambient、WX、TD_C……同时 js/*.js 也各有全局（RSPAL、bus、faceNow、RUSHI_EPHEM、RUSHI_STARS）。任何两个文件同时定义 DEG 或 W 就是静默覆盖。
+
+短期不改架构的话，至少：
+
+新代码一律挂 window.RS.*；
+
+内联脚本包一层 IIFE，显式 window.RS_BOX = { mode: () => mode, ... } 暴露给外部（wall-lamp.js 注释说"调用时取 bus/faceNow"，说明已有这个意识）。
+
+18. 单文件 2000+ 行内联脚本
+js/ 下已经拆了 palette/layout/spring/faces/planets/wall-lamp/card-schema，但盒子的核心（色场、天体、天气、星图、手势、生命周期）仍全在 box.html 里。下一步可拆的最小单元是纯函数模块，零风险：
+
+js/color-field.js（tdField / tdLerp / tdBuildWall / tdWarpGrid）
+
+js/celestial.js（sunState / moonState / drawCelestial / faceLightOf）
+
+js/sky.js（skyClock / gmstDeg / starWorldMat / starWorld / RUSHI_SKY）
+
+js/weather.js（WX_PRESETS / wxTick / WX_SRC）
+
+它们都不碰 DOM 和状态机，拆出去后 box.html 能瘦一半。
+
+如果只做三件事
+修 drawCelestial 的 sun 误用（P0-1）——这是唯一一个"会在特定时段画错"的 bug。
+
+共享四壁纹理 + 诊断代码条件化（P1-4、P1-6）——真机内存和每帧开销立竿见影，改动局部。
+
+统一时间源到 skyClock（P0-3）——作者自己已经踩过一次"日月瞬移 24h"，把残留的 starJD/nowHfine 清掉，防止回归。
+
+其余的（空 catch、reduced-motion、IIFE、拆模块）属于"下次动这块代码时顺手做"的范畴，不必专门开一轮。
