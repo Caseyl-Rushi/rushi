@@ -352,7 +352,7 @@ root.FaceLampWall = (function () {
 
     '--lw-seal-06': RSPAL.rgba('zhuSeal', .06),
 
-    '--lw-lamp': RSPAL.hex('tuohuang'),
+    '--lw-lamp': '#20A55E',   /* 12-03 Casey #2: 向上推=发出·灯色绿(国色300·翠绿); 向下=丢弃仍朱红 */
 
     '--lw-lamp-red': RSPAL.hex('zhuSeal')
 
@@ -784,7 +784,10 @@ root.FaceLampWall = (function () {
        卡高 = 可用高(去顶留白与底跑道)·卡宽 = 高/比例; 若超页宽(留边 ≥6%)则按宽约束。 */
     /* 可用区按屏幕算(页/版心尺规左右=短边/11 对卡留白太大——卡是光场上的纸, 不是书页): 屏高去顶 4%·底 12% 跑道; 卡宽 ≤ 屏宽 92% */
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null, SW = Rsc ? Rsc.w : PW, SH = Rsc ? Rsc.h : Hp, k = Hp / Math.max(1, SH), kW = PW / Math.max(1, SW);
-    const Wp = PW, reserve = SH * GRID.reserveB * k, topPad = SH * .04 * k;   /* 12-03: 可用高按版心(画布只到版心·越界会裁)——满屏待 Casey 裁(full-bleed 面) */
+    /* 地脚(页底留白) = max(页高 12%, 到小六面体边界的距离+8px 间隙)——12-03 Casey #3: 卡不得入侵小六面体的范围(边界由 RushiDial.top 统一定义) */
+    let cubeTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : SH * .84;
+    if (!(cubeTop > 0) || cubeTop > SH) cubeTop = SH * .84;   /* 启动首帧宿主尺寸未就绪(0×0)→边界为负→地脚倒挂→arc 半径为负炸首帧(12-03 探针实证): 不合理就退回 84% */
+    const Wp = PW, reserve = Math.min(SH * .5, Math.max(SH * GRID.reserveB, SH - cubeTop + 8)) * k, topPad = SH * .04 * k;   /* 地脚上限屏高一半(兜底) */
     const land = (SW / Math.max(1, SH)) >= GRID.landRatio, ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
     const maxCh = Hp - reserve - topPad, maxCw = SW * .92 * kW;
     let ch = maxCh, cw = ch / ratio;

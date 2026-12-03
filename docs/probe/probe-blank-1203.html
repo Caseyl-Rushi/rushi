@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-03 Casey: 电脑上进入灯语壁「什么都没有」(手机正常) — 电脑尺寸复现: __errs / 卡矩形 / 卡上暗像素比 / 右上红点 / 小六面体占位 -->
+<iframe id="f" style="position:absolute;left:0;top:0;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search), F = document.getElementById('f');
+F.style.width = (Q.get('w') || 636) + 'px'; F.style.height = (Q.get('h') || 1087) + 'px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'blank', caught: [] };
+function tickLoop(w) { var t0 = w.performance.now(), n = 0; var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = (e && e.stack || e.message || String(e)).toString().slice(0, 400); } if (n > 600) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); }
+setTimeout(function () {
+  var w = F.contentWindow, n = 0;
+  if (!w.loop) { R.why = 'no loop'; dump(); return; }
+  var stop = tickLoop(w);
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; dump(); return; }
+  (function wait() {
+    n++; var ready = false;
+    try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95; } catch (e) {}
+    if (!ready && n < 500) return setTimeout(wait, 25);
+    try {
+      setTimeout(function () {
+        try {
+          var D = w.__lampDebug;
+          R.win = { w: w.innerWidth, h: w.innerHeight, dpr: w.devicePixelRatio };
+          R.pageRect = w.pageRect(); R.errs = (w.__errs || []).slice(0, 6);
+          R.errlog = (function () { try { return JSON.parse(w.localStorage.getItem('rushi.errlog') || '[]').slice(-3); } catch (e) { return 'ERR'; } })();
+          R.rect = D.art().rect; R.state = D.state ? D.state() : null;
+          R.dial = (w.RushiDial && w.RushiDial.geo) ? w.RushiDial.geo() : null;
+          var cvm = w.document.getElementById('cv'), g = cvm.getContext('2d'), dpr0 = w.devicePixelRatio || 1, r = D.art().rect;
+          var pc = w.FaceLampWall.paperCanvas, pg = pc.getContext('2d'), Rc0 = w.pageRect(), sx = pc.width / Rc0.w, sy = pc.height / Rc0.h;
+          var pimg = pg.getImageData(0, 0, pc.width, pc.height).data, pd = 0, pt = 0; for (var q = 0; q < pimg.length; q += 32) { pt++; if ((pimg[q] + pimg[q + 1] + pimg[q + 2]) / 3 < 150) pd++; } R.paperDark = +(pd / pt).toFixed(4); R.paper = pc.width + 'x' + pc.height;
+          try { var oc = w.document.createElement('canvas'); oc.width = 256; oc.height = Math.round(256 * pc.height / pc.width); oc.getContext('2d').drawImage(pc, 0, 0, oc.width, oc.height); R.paperPng = oc.toDataURL('image/png'); } catch (e) {}
+          var x0 = Math.round(r.x * dpr0), y0 = Math.round(r.y * dpr0), ww = Math.round(r.w * dpr0), hh = Math.round(r.h * dpr0);
+          var img = g.getImageData(x0, y0, ww, hh).data, dark = 0, tot = 0;
+          for (var i = 0; i < img.length; i += 16) { tot++; if ((img[i] + img[i + 1] + img[i + 2]) / 3 < 140) dark++; }
+          R.cardPx = { x0: x0, y0: y0, w: ww, h: hh, darkFrac: +(dark / tot).toFixed(4) };
+          var gm = cvm.getContext('2d'), dpr = dpr0;
+          var px = gm.getImageData(Math.round((w.innerWidth - 40) * dpr), Math.round(20 * dpr), Math.round(40 * dpr), Math.round(40 * dpr)).data, red = 0;
+          for (var j = 0; j < px.length; j += 4) { if (px[j] > 180 && px[j + 1] < 90 && px[j + 2] < 90) red++; }
+          R.redDotPx = red;
+          R.sheet = (function () { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); return ls ? { n: ls.cards.length, top: ls.cards[ls.cards.length - 1] } : 'null'; } catch (e) { return 'ERR ' + e.message; } })();
+        } catch (e) { R.why = 'ex ' + e.message; }
+        R.verdict = 'INFO'; stop(); dump();
+      }, 800);
+    } catch (e) { R.why = 'ex ' + e.message; stop(); dump(); }
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>
