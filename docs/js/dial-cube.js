@@ -79,7 +79,7 @@
   /* ── 指针三口 ───────────────────────────────────────────────────── */
   function down(x, y) {
     if (!hit(x, y)) return false;
-    S.drag = true; S.armed = false; S.x0 = S.lx = S.ox = x; S.y0 = S.ly = S.oy = y; S.lt = root.performance.now();
+    S.drag = true; S.armed = false; S.x0 = S.lx = S.ox = x; S.y0 = S.ly = S.oy = y; S.lt = S.lt0 = root.performance.now();
     ac();                                                   // 手势里顺手解锁音频
     clearTimeout(S.timer);
     S.timer = setTimeout(() => {                             // 摁住超阈值 → armed（期间位移>8px 不算：那是拨不是摁）
@@ -115,9 +115,11 @@
     }
     S.lx = x; S.ly = y; S.lt = now;
   }
+  const TAP_MS = 250;                                   // 12-03 卡014 出生件: 轻触(未 armed·位移<8px·按住<TAP_MS)=上方弹设置中心
   function up() {
     if (!S.drag) return;
     S.drag = false; clearTimeout(S.timer);
+    if (!S.armed && Math.hypot(S.lx - S.x0, S.ly - S.y0) <= 8 && root.performance.now() - S.lt0 <= TAP_MS) { const h = host(); if (h && h.tap) h.tap(); snd.da(); return; }   // 轻触=设置(Casey 12-02 七条④)
     if (S.armed) {                                 // 松手=承诺：宿主推进（停在哪面进哪面·没扳=回原面）
       S.armed = false; const h = host(); if (h && h.release) h.release();
       snd.luo(); haptic('snap');
