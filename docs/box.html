@@ -62,7 +62,8 @@
 <script src="js/idb.js"></script>   <!-- 11-24 第1步地基: IndexedDB 镜像仓(七键入仓·备份·双读) -->
 <script src="js/dial-cube.js"></script>   <!-- 11-27 卡010: 小六面体拨杆(常态纯物理·armed 换面·松手轻门) -->
 <script src="js/planets.js"></script>   <!-- 11-1 行星月亮升格: 开普勒历算·五星五色 -->   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
-<script src="js/wall-lamp.js"></script>   <!-- 11-30 卡011-1: 灯语壁(面1)从 box.html 搬出·零行为变更(加载时只需 body/RSPAL·bus/faceNow 调用时取) -->
+<script src="js/wall-lamp.js"></script>
+  <script src="js/sign-pad.js"></script>   <!-- 12-04 规范③: 署名签字版(手写签名+印章排·拖章盖章) -->   <!-- 11-30 卡011-1: 灯语壁(面1)从 box.html 搬出·零行为变更(加载时只需 body/RSPAL·bus/faceNow 调用时取) -->
 <script src="js/card-schema.js"></script>   <!-- 11-30 卡011-2: 统一卡片格式(纯数据·不碰 box 全局·存储走 RSData·说明书 docs/设计决策/统一卡片格式-说明书-2026-11-30.md) -->
 
 <script>
@@ -4090,7 +4091,7 @@ function onDown(x, y) {
 
     clearTimeout(holdTimer);
 
-    holdTimer = setTimeout(() => { if (dragging && Math.hypot(lastX - downX, lastY - downY) < 40) beginRetract(); }, 300);   /* 11-23 修(P-05 Casey 折叠屏真机「很难收缩」): 判据改为「到点(300ms)时位移<40px」——微抖不杀长按; 真拖动越 40px 即 clearTimeout(见 onMove); 历史注: 10-17 由 9px 曼哈顿改 24px 欧氏 */
+    /* 12-04 Casey 定: 房态「摁住收回」退役(不留后路)——回主界面只认双击小六面体(DIAL_HOST.double→beginRetract)。历史: 11-11 定本·11-23 P-05 判据修订·11-27 小盒出生后成第二套触发·12-04 退。 */
 
     cv.classList.add('grabbing');
 
@@ -4282,8 +4283,7 @@ addEventListener('keydown', e => {
 
   if (e.key !== 'Escape') return;
 
-  if (mode === 'room') beginRetract();
-
+  /* 12-04: ESC 退出同退(「按不住的兜底」=后路); 桌面回主界面也走双击小六面体 */
   else if (mode === 'toRoom') beginCatch();
 
 });

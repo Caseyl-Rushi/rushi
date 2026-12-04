@@ -213,97 +213,36 @@ root.FaceLampWall = (function () {
 
   css.textContent = [
 
-    '#lampWrite{position:fixed;inset:0;display:none;z-index:8;touch-action:none;font-family:Georgia,\'Songti SC\',\'STSong\',\'SimSun\',serif}',   /* 12-03 #3: 写层自己管触摸·不给宿主「摁住收回」介入 */
-
+    '#lampWrite{position:fixed;inset:0;display:none;z-index:8;touch-action:none;font-family:Georgia,\'Songti SC\',\'STSong\',\'SimSun\',serif}',   /* 12-04 Casey 五图返工: 写层「无纸」——只有一片 dim(点它=收当前区) + 贴卡而居的区面板; 没有任何一层「纸」 */
     '#lampWrite.on{display:block}',
-
     '.lamp-dim{position:absolute;inset:0;background:var(--lw-dim);opacity:0;transition:opacity .5s}',
-
     '#lampWrite.on .lamp-dim{opacity:1}',
-
-    '.lamp-paper{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,88vw);max-height:72vh;overflow:hidden;background:var(--lw-paper-hi-97);border-radius:3px;padding:32px 38px 34px;box-shadow:0 0 0 1px var(--lw-shadow-1),0 22px 70px var(--lw-shadow-2);transition:transform .55s cubic-bezier(.22,.68,.32,1),opacity .45s}',
-
-    '.lamp-to{font:11px/1 Consolas,monospace;letter-spacing:.32em;color:var(--lw-ink3);margin-bottom:15px;user-select:none}',
-
-    '.lamp-to b{font-weight:400;color:var(--lw-ink2);cursor:pointer;border-bottom:1px solid var(--lw-ink2-40);padding-bottom:2px;margin-left:2px}',
-
-    '.lamp-menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(300px,80vw);background:var(--lw-paper-hi-97);border:1px solid var(--lw-ink3-35);padding:14px 16px;display:none;z-index:2}',
-
-    '.lamp-menu.on{display:block}',
-
-    '.lamp-menu-title{font:10px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);margin-bottom:12px}',
-
-    '.lamp-menu-item{font:15px/1 inherit;color:var(--lw-ink1);padding:9px 2px;border-bottom:1px solid var(--lw-ink3-0);cursor:pointer;display:flex;justify-content:space-between;align-items:baseline}',
-
+    /* 正文编辑器: 一个透明 textarea·位置/大小 = 卡的留言区(由 JS 按 faceLayout 每帧同步)·字直接写在卡上 */
+    '.lamp-ta{position:absolute;display:none;background:none;border:none;outline:none;resize:none;overflow:hidden;color:var(--lw-ink1);caret-color:var(--lw-seal);padding:0;margin:0;line-height:1.9;z-index:2;touch-action:auto;-webkit-appearance:none}',
+    '#lampWrite[data-zone="body"] .lamp-ta{display:block}',
+    /* 致菜单: 锚在卡致区下方(靠近屏底自动翻上)·宽随致区·卡本身不变 */
+    '.lamp-menu{position:absolute;display:none;min-width:160px;max-width:min(300px,80vw);background:var(--lw-paper-hi-97);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:12px 16px 10px;box-shadow:0 8px 26px var(--lw-shadow-2b);z-index:3;animation:lampMenuIn .32s cubic-bezier(.2,.7,.2,1) both}',
+    '#lampWrite[data-zone="to"] .lamp-menu{display:block}',
+    '@keyframes lampMenuIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}',
+    '.lamp-menu-title{font:10px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);margin-bottom:10px}',
+    '.lamp-menu-item{font:15px/1 Consolas,monospace;color:var(--lw-ink1);padding:9px 2px;border-bottom:1px solid var(--lw-ink3-0);cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:18px}',
     '.lamp-menu-item:hover{color:var(--lw-seal)}',
-
-    '.lamp-menu-item small{font:10px/1 Consolas,monospace;color:var(--lw-ink3);letter-spacing:.1em}',
-
+    '.lamp-menu-item small{font:10px/1 Consolas,monospace;color:var(--lw-ink3);letter-spacing:.1em;white-space:nowrap}',
     '.lamp-menu-item.off{opacity:.4;cursor:default}',
-
     '.lamp-menu-item.off:hover{color:var(--lw-ink1)}',
-
-    /* 10-26 Casey: 署名移到右侧(原左下与「按住印章」重叠); 日期让位到左侧 */
-
-    '.lamp-sign{position:absolute;right:64px;bottom:52px;font:11px/1 Consolas,monospace;letter-spacing:.22em;color:var(--lw-ink3);cursor:pointer;user-select:none}',
-
-    '.lamp-sign b{font-weight:400;color:var(--lw-ink2);border-bottom:1px solid var(--lw-ink2-40);padding-bottom:1px;margin-left:2px}',
-
-    '.lamp-date{position:absolute;left:38px;bottom:30px;font:11px/1 Consolas,monospace;letter-spacing:.14em;color:var(--lw-ink3);opacity:0;transition:opacity .8s}',
-
-    '#lampWrite.sealed .lamp-date{opacity:1}',
-
-    '.lamp-ta{width:100%;min-height:132px;background:none;border:none;outline:none;resize:none;font:19px/1.92 inherit;color:var(--lw-ink1);caret-color:var(--lw-seal);display:block}',
-
-    '.lamp-ta::placeholder{color:var(--lw-ink4)}',
-
-    '.lamp-hint{font:10px/1 Consolas,monospace;letter-spacing:.28em;color:var(--lw-ink4);margin-top:16px;user-select:none}',
-
-    '.lamp-seal{position:absolute;right:28px;bottom:-12px;width:26px;height:26px;border-radius:50%;background:var(--lw-seal);border:none;box-shadow:0 0 0 1px var(--lw-seal-40),0 0 16px var(--lw-seal-38);opacity:0;pointer-events:none;transition:opacity .6s;cursor:grab;padding:0}',
-
-    '.lamp-seal.on{opacity:1;pointer-events:auto}',
-
-    '.lamp-seal:active{cursor:grabbing}',
-
-    '#lampWrite.sealed .lamp-paper{transform:translate(-50%,-50%) scale(.9);opacity:0}',
-
-    '.lamp-env{position:fixed;width:46px;height:31px;background:var(--lw-paper-hi-96);box-shadow:0 0 0 1px var(--lw-shadow-1b),0 5px 22px var(--lw-shadow-2b);display:none;z-index:9;border-radius:2px;pointer-events:none}',
-
-    '.lamp-env.on{display:block}',
-
-    '.lamp-env::after{content:\'\';position:absolute;left:50%;top:50%;width:30px;height:20px;transform:translate(-50%,-50%);border:1px solid var(--lw-seal-40);border-radius:1px}',
-
-    '.lamp-box{position:fixed;left:50%;top:24px;transform:translateX(-50%);width:200px;height:46px;display:flex;align-items:center;justify-content:center;font:11px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);border:1px solid var(--lw-ink3-0);border-radius:3px;opacity:0;transition:opacity .4s,border-color .25s,background .25s,color .25s;pointer-events:none;z-index:8}',
-
-    '#lampWrite.posting .lamp-box{opacity:.92;border-color:var(--lw-ink3-35);background:var(--lw-paper-hi-05)}',
-
-    '#lampWrite.posting .lamp-box.hot{border-color:var(--lw-seal-60);color:var(--lw-seal);background:var(--lw-seal-06)}',
-
-    /* 11-30 卡011-4 素面: 只盖住卡的编辑画布(自己吃指针·多指) + 工具条(笔·撤·贴图·收笔) */
-
+    /* 信面(画布)上各区正在编辑时的描边提示——由画布画, 不在这里 */
+    '#lampLamp{position:fixed;z-index:8;height:6px;border-radius:3px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;background:var(--lw-seal)}',
+    '#lampLamp.red{background:var(--lw-lamp-red);box-shadow:0 0 16px var(--lw-lamp-red),0 0 4px var(--lw-lamp-red)}',
     '#lampArt{position:fixed;z-index:7;touch-action:none;display:none;outline:none}',
-
     '#lampArt.on{display:block}',
-
     '#lampTools{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:none;gap:8px;z-index:8}',
-
-    '#lampTools.on{display:flex;animation:lwToolsIn .42s cubic-bezier(.2,.7,.2,1) both}',   /* 12-03 Casey #4 订正: 进编辑=自上方落下(缓起缓停·六面体那种浮升观感) */
+    '#lampTools.on{display:flex;animation:lwToolsIn .42s cubic-bezier(.2,.7,.2,1) both}',
     '@keyframes lwToolsIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translate(-50%,0)}}',
-    '#lampTools.off{display:flex;animation:lwToolsOut .3s cubic-bezier(.4,0,.6,1) both}',   /* 12-03 #6: 退出编辑·向上升起收走 */
+    '#lampTools.off{display:flex;animation:lwToolsOut .3s cubic-bezier(.4,0,.6,1) both}',
     '@keyframes lwToolsOut{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-18px)}}',
-
     '#lampTools button{font:12px/1 Consolas,monospace;letter-spacing:.2em;color:var(--lw-ink2);background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:9px 12px 9px 14px;cursor:pointer}',
-
     '#lampTools button.act{color:var(--lw-seal);border-color:var(--lw-seal-60);background:var(--lw-seal-06)}',
-
-    /* 12-01 卡011-5 手势: 信面那层透明触摸层(只盖卡) + 卡上方的灯(拓黄·丢却转朱红) */
-
     '#lampTouch{position:fixed;z-index:6;touch-action:none;display:none}',
-
-    '#lampLamp{position:fixed;z-index:8;height:6px;border-radius:3px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;background:var(--lw-lamp);box-shadow:0 0 16px var(--lw-lamp),0 0 4px var(--lw-lamp);transform-origin:center}',
-
-    '#lampLamp.red{background:var(--lw-lamp-red);box-shadow:0 0 16px var(--lw-lamp-red),0 0 4px var(--lw-lamp-red)}'
-
   ].join('\n');
 
   document.head.appendChild(css);
@@ -366,380 +305,155 @@ root.FaceLampWall = (function () {
 
   wrap.id = 'lampWrite';
 
-  wrap.innerHTML = '<div class="lamp-dim"></div>' +
-
-    '<div class="lamp-paper">' +
-
-    '<div class="lamp-to">致 <b>自己</b></div>' +
-
-    '<textarea class="lamp-ta" placeholder="" spellcheck="false"></textarea>' +
-
-    '<div class="lamp-sign">署名 <b>印</b></div>' +
-
-    '<div class="lamp-date"></div>' +
-
-    '<div class="lamp-hint">写完 · 按住印章投递</div>' +
-
-    '<button class="lamp-seal" aria-label="封缄投递"></button>' +
-
-    '<div class="lamp-menu"><div class="lamp-menu-title">这封信去哪</div></div>' +
-
-    '</div>' +
-
-    '<div class="lamp-box">如是 · 第一期 在路上</div>';
-
-  const envEl = document.createElement('div');
-
-  envEl.className = 'lamp-env';
-
+  wrap.innerHTML = '<div class="lamp-dim"></div>' +                              /* 12-04 五图返工: 无纸。dim=点外收区 */
+    '<textarea class="lamp-ta" spellcheck="false" aria-label="正文"></textarea>' +        /* 正文编辑器(贴卡留言区) */
+    '<div class="lamp-menu"><div class="lamp-menu-title">这封信去哪</div></div>';          /* 致菜单(贴卡致区) */
   document.body.appendChild(wrap);
-
-  document.body.appendChild(envEl);
 
   const ta = wrap.querySelector('.lamp-ta');
 
-  const toB = wrap.querySelector('.lamp-to b');
-
-  const seal = wrap.querySelector('.lamp-seal');
-
-  const boxEl = wrap.querySelector('.lamp-box');
-
-  const dimEl = wrap.querySelector('.lamp-dim');
-  ['touchstart', 'touchmove', 'touchend'].forEach(function (ty) { wrap.addEventListener(ty, function (e) { e.stopPropagation(); }, { passive: false }); });   /* 12-03 #3: 拦住宿主 document 层触摸监听——点纸外=收笔(不是摁住收回) */
-
-
-
-  function toName(t) {
-
-    const o = TO_OPTIONS.find(x => x.key === t);
-
-    return o ? o.label : (t === 'kan' ? '如是' : (t === 'everybody' ? '众人' : '私藏'));
-
-  }
-
-  function refreshTo() { toB.textContent = toName(draft.to); }
-
-  /* 八答⑥: 去向菜单(邮箱式·点「致＿」展开); 朋友/陌生人=路还没通(置灰可点但提示) */
-
   const menuEl = wrap.querySelector('.lamp-menu');
 
-  toB.addEventListener('click', (e) => { e.stopPropagation(); menuEl.classList.toggle('on'); });
+  const dimEl = wrap.querySelector('.lamp-dim');
 
-  menuEl.addEventListener('click', (e) => e.stopPropagation());
+  /* 12-04 五图返工: 「致」与「署名」不再有 DOM 字——它们画在信面(canvas)上; 这里的 toB/signB 删除 */
 
-  document.addEventListener('pointerdown', (e) => { if (!menuEl.contains(e.target) && e.target !== toB) menuEl.classList.remove('on'); });
-
-  TO_OPTIONS.forEach(o => {
-
+  /* ── 致菜单项 + dim 收区 + textarea 输入(12-04 五图返工: 事件随旧段一起被切·这里重绑) ── */
+  TO_OPTIONS.forEach(function (o) {
     const div = document.createElement('div');
-
-    const open = o.key === 'me' || o.key === 'rushi';
-
-    div.className = 'lamp-menu-item' + (open ? '' : ' off');
-
+    const open = o.key === 'me' || o.key === 'rushi';                               /* 朋友/陌生人: 路没通·灰 */
+    div.className = 'lamp-menu-item' + (open ? '' : ' off'); div.dataset.key = o.key;
     div.innerHTML = '<span>' + o.label + '</span><small>' + (open ? o.note : '路还没通') + '</small>';
-
-    div.addEventListener('click', () => {
-
-      if (!open) { return; }                        /* 未通路: 只看不选(不弹提示——空) */
-
-      draft.to = o.key === 'rushi' ? 'kan' : o.key; /* 内部仍用 kan 表示编辑部信箱 */
-
-      refreshTo(); menuEl.classList.remove('on');
-
-      syncDraftToCard();                                                             /* 12-02 卡011-8 */
-
+    div.addEventListener('click', function (e) {
+      e.stopPropagation(); if (!open) return;
+      const card = claimSheet(); if (!card) return;
+      draft.to = o.key; syncDraftToCard(true);                                            /* 选了收件人=完成「致」区编辑(draft.to 是「致」的真相·sync 时写进卡) */
+      closeZone();                                                                  /* 一次只干一件事——选完即收·回读态 */
     });
-
     menuEl.appendChild(div);
-
   });
+  menuEl.addEventListener('click', function (e) { e.stopPropagation(); });
+  dimEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); closeZone(); });   /* 点编辑区外=只收当前区·回读态 */
+  ta.addEventListener('input', function () { draft.body = ta.value; syncDraftToCard(); });                       /* 字一落即进卡(真相源) */
 
-  /* 八答⑦: 署名切换(印/匿名); 号永不上信——信上只有名与印 */
-
-  const signB = wrap.querySelector('.lamp-sign b');
-
-  function refreshSign() { signB.textContent = draft.signed ? '印' : '匿名'; }
-
-  signB.parentElement.addEventListener('click', () => { draft.signed = !draft.signed; refreshSign(); syncDraftToCard(); });   /* 12-02 卡011-8 */
-
-  refreshSign();
-
-  refreshTo();
-
-
-
-  /* 停笔 1.2s → 邮戳浮现（重量只在封缄·不在输入） */
-
-  let sealTimer = null;
-
-  ta.addEventListener('input', () => {
-
-    draft.body = ta.value;
-
-    syncDraftToCard();                                                                 /* 12-02 卡011-8: 字写进卡(真相源) */
-
-    seal.classList.remove('on');
-
-    clearTimeout(sealTimer);
-
-    if (draft.body.trim()) sealTimer = setTimeout(() => seal.classList.add('on'), 1200);
-
-  });
-
-  ta.addEventListener('blur', () => { if (draft.body.trim()) seal.classList.add('on'); });
-
-
-
-  /* 点纸外=收笔回读态（草稿保留·不丢字） */
-
-  dimEl.addEventListener('pointerdown', e => { e.stopPropagation(); closeWrite(); });
-
-
-
-  /* 印章: 按住 320ms 下按 → 封缄 */
-
-  let pressT = 0, pressTimer = null;
-
-  seal.addEventListener('pointerdown', e => {
-
-    e.stopPropagation(); e.preventDefault();
-
-    pressT = faceNow();
-
-    seal.setPointerCapture && seal.setPointerCapture(e.pointerId);
-
-    pressTimer = setTimeout(() => sealLetter(), 320);
-
-  });
-
-  seal.addEventListener('pointerup', () => { clearTimeout(pressTimer); });
-
-
-
-  function sealLetter() {
-
-    if (!draft.body.trim()) return;
-
-    if (root.RSCard) { syncDraftToCard(); closeWrite(); return; }                       /* 12-02 卡011-8: 卡片路径——印章=收笔; 旧信流(私藏/拖拽投刊/旧键)退役, 上路只走第 5 步手势 */
-
-    if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('seal');
-
-    /* 八答⑧: 打上印章后, 信纸回落日期(数字+节气式放最后) */
-
-    const dateEl = wrap.querySelector('.lamp-date');
-
-    if (dateEl) dateEl.textContent = letterDate();
-
-    const signedField = draft.signed ? '印' : '匿名';
-
-    if (draft.to === 'me') {
-
-      /* 私藏：直接封口沉入信流（无拖拽） */
-
-      wrap.classList.add('sealed');
-
-      setTimeout(() => {
-
-        const newLetter = { from: 'me', to: 'me', body: draft.body + '\n〔' + signedField + ' · ' + letterDate() + '〕', ts: Date.now(), kind: 'letter' };
-
-        store.add(newLetter);
-
-        bus.emit({ type: 'lamp.letter', from: 'lamp-wall', letter: newLetter });   /* 10-26: 私藏信→物候架·信(引用) */
-
-        sinkAt = faceNow(); sinkTo = 'me';
-
-        resetWrite();
-
-      }, 520);
-
-    } else {
-
-      /* 致如是：折信成封 → 拖拽投递（唯一真邮筒=如是） */
-
-      wrap.classList.add('sealed');
-
-      setTimeout(() => { wrap.classList.remove('sealed'); wrap.classList.add('posting'); state = 'post'; startEnvDrag(); }, 520);
-
+  function toName(t) {
+    const o = TO_OPTIONS.find(x => x.key === t);
+    return o ? o.label : (t === 'kan' ? '如' : (t === 'everybody' ? '众人' : '私藏'));
+  }
+  /* ── 12-04 Casey 五图返工 · 写层「无纸」· 三区面板贴卡而居 ─────────────────────────────
+     一个区一个状态: zone='body' 只有正文编辑器(贴卡留言区·键盘); zone='to' 只有致菜单(锚卡致区);
+     zone='sign' 只有签字版(锚卡落款区·在 sign-pad.js); 没有任何叠层。面板位置每帧由 placePanels() 按
+     faceLayout(卡在屏幕上的真实格子)算——竖屏/横屏/折叠屏/阔折叠走同一条路(Casey 1)。 */
+  let zone = null;
+  const RS = () => (typeof pageRect === 'function' ? pageRect() : { x: 0, y: 0, w: innerWidth, h: innerHeight });
+  function rowScreen(r) {                                   /* 纸 px 行 → 屏幕 px 矩形(页=轴对齐矩形·满屏面页=整屏) */
+    const F = lastFace; if (!F || !r) return null; const R = RS(), k = R.w / 1024;
+    return { x: R.x + r.x * k, y: R.y + r.y * k, w: r.w * k, h: r.h * k };
+  }
+  function placePanels() {                                  /* 每帧: 把当前区的面板贴到卡的对应区上 */
+    if (!zone || state !== 'write' || !lastFace) return;
+    const L = lastFace.L, rows = L && L.rows; if (!rows) return;
+    if (zone === 'body') {
+      const r = rowScreen(rows.msg); if (!r) return;
+      const fs = Math.max(14, L.u * GRID.fonts.msg * (RS().w / 1024));   /* 字号跟卡上留言字号(屏幕 px) */
+      ta.style.left = r.x + 'px'; ta.style.top = r.y + 'px'; ta.style.width = r.w + 'px'; ta.style.height = r.h + 'px'; ta.style.fontSize = fs + 'px'; ta.style.lineHeight = '1.9';
+    } else if (zone === 'sign' && root.RSSignPad) {
+      const r = rowScreen(rows.from); if (r) root.RSSignPad.place(r, { w: innerWidth, h: innerHeight });
+    } else if (zone === 'to') {
+      const r = rowScreen(rows.to), F = lastFace; if (!r) return;
+      const mw = Math.max(160, Math.min(300, r.w)); menuEl.style.width = mw + 'px';
+      const mh = menuEl.offsetHeight || 150, H = innerHeight;
+      let x = (innerWidth - mw) / 2, y = (H - mh) / 2;       /* 12-04 Casey: 弹出内容一律放屏幕中间 */
+      menuEl.style.left = Math.round(Math.max(8, x)) + 'px'; menuEl.style.top = Math.round(Math.max(8, y)) + 'px';
     }
-
   }
-
-
-
-  /* 信封拖拽（拖拽起点=纸·终点=刊匣·无效松手弹回——信永远拖不丢） */
-
-  let dragging = false, ex = 0, ey = 0;
-
-  function startEnvDrag() {
-
-    const r = wrap.querySelector('.lamp-paper').getBoundingClientRect();
-
-    ex = r.left + r.width / 2; ey = r.top + r.height / 2;
-
-    envEl.style.left = (ex - 23) + 'px'; envEl.style.top = (ey - 15) + 'px';
-
-    envEl.classList.add('on');
-
-    dragging = true;
-
-    attachDrag();   /* 10-20: 拖拽期才监听 */
-
-  }
-
-  function envMove(x, y) {
-
-    if (!dragging) return;
-
-    ex = x; ey = y;
-
-    envEl.style.left = (x - 23) + 'px'; envEl.style.top = (y - 15) + 'px';
-
-    const b = boxEl.getBoundingClientRect();
-
-    const hot = x > b.left - 14 && x < b.right + 14 && y > b.top - 14 && y < b.bottom + 14;
-
-    boxEl.classList.toggle('hot', hot);
-
-  }
-
-  function envDrop(force) {
-
-    if (!dragging) return;
-
-    dragging = false;
-
-    detachDrag();   /* 10-20: 拖拽结束立刻卸载 */
-
-    const b = boxEl.getBoundingClientRect();
-
-    const hit = !force && ex > b.left - 14 && ex < b.right + 14 && ey > b.top - 14 && ey < b.bottom + 14;
-
-    if (hit) {
-
-      envEl.style.transition = 'left .28s cubic-bezier(.3,.7,.4,1), top .28s cubic-bezier(.3,.7,.4,1), opacity .3s .18s';
-
-      envEl.style.left = (b.left + b.width / 2 - 23) + 'px'; envEl.style.top = (b.top + b.height / 2 - 15) + 'px';
-
-      envEl.style.opacity = '0';
-
-      setTimeout(() => {
-
-        store.add({ from: 'me', to: 'kan', body: draft.body, ts: Date.now(), kind: 'letter', signed: draft.signed, dateStr: letterDate() });
-
-        sinkAt = faceNow(); sinkTo = 'kan';
-
-        postedAt = faceNow();
-
-        bus.emit({ type: 'mail.sent', from: id, to: 'box', payload: { to: 'kan' } });   /* 10-20 邮路第一段: 跨面通信 */
-
-        schedulePostmanReply();                                                          /* 10-20 萤火巷邮差回信(占位) */
-
-        resetWrite();
-
-      }, 320);
-
-    } else {
-
-      /* 弹回: 信封飞回纸位·重新展开继续写 */
-
-      envEl.style.transition = 'left .38s cubic-bezier(.2,.8,.3,1), top .38s cubic-bezier(.2,.8,.3,1)';
-
-      const r = wrap.querySelector('.lamp-paper').getBoundingClientRect();
-
-      envEl.style.left = (r.left + r.width / 2 - 23) + 'px'; envEl.style.top = (r.top + r.height / 2 - 15) + 'px';
-
-      setTimeout(() => {
-
-        envEl.style.transition = ''; envEl.classList.remove('on');
-
-        wrap.classList.remove('posting'); state = 'write';
-
-      }, 400);
-
-    }
-
-  }
-
-  /* 10-20 外审: 拖拽监听按需挂载/卸载——指针移出窗口丢 pointerup 时不再残留(配合 pointercancel 自动弹回) */
-
-  function onDragMove(e) { envMove(e.clientX, e.clientY); }
-
-  function onDragUp() { envDrop(); }
-
-  function onDragCancel() { envDrop(true); }
-
-  function attachDrag() {
-
-    window.addEventListener('pointermove', onDragMove, { passive: true });
-
-    window.addEventListener('pointerup', onDragUp);
-
-    window.addEventListener('pointercancel', onDragCancel);
-
-  }
-
-  function detachDrag() {
-
-    window.removeEventListener('pointermove', onDragMove);
-
-    window.removeEventListener('pointerup', onDragUp);
-
-    window.removeEventListener('pointercancel', onDragCancel);
-
-  }
-
-
-
-  function openWrite() {
-
+  function openWrite(z) {                                   /* 开一个区·只开这一个 */
     if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('panel');
-
-    state = 'write';
-
+    state = 'write'; zone = z || 'body'; wrap.dataset.zone = zone;
+    loadCardIntoDraft();                                    /* 卡上的字带进编辑器 */
     wrap.classList.add('on');
-
-    loadCardIntoDraft();                                                               /* 12-02 卡011-8: 开写层=把卡上的字带进来(只读) */
-
-    refreshTo();
-
-    setTimeout(() => ta.focus(), 60);
-
+    placePanels();
+    if (zone === 'body') { setTimeout(() => { placePanels(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 60); }   /* 只有正文区进键盘 */
+    else if (zone === 'sign') { ta.blur(); setTimeout(openSignPad, 60); }
+    else ta.blur();
+    syncArtLayer && syncArtLayer();                          /* 编辑态下信面留言段暂不画字(避免与编辑器重影)——由 drawCardFace 查 zone */
   }
-
-  function closeWrite() {
-
-    if (state === 'write' && draft.body) { try { syncDraftToCard(true); } catch (e) {} }   /* 12-02 卡011-8: 收笔=保存点——关写层前字一定在卡上(立即落盘) */
-
-    wrap.classList.remove('on', 'posting');
-
-    envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
-
-    boxEl.classList.remove('hot');
-
-    if (dragging) detachDrag();
-
-    dragging = false;   /* 10-20 外审②修复: 强制清拖拽态——否则 ESC/退面后残留, pointerup 可能重复投递 */
-
-    clearTimeout(sealTimer); seal.classList.remove('on');
-
+  function closeZone() {                                    /* 收当前区: 键盘落·面板收·回读态(卡与草稿不动) */
+    try { ta.blur(); } catch (e) {}
+    closeWrite();
+  }
+  let kickT = 0;
+  function noSealKick() { kickT = performance.now(); lampUpdate(0, 'down', 1); setTimeout(() => lampUpdate(0, GEST.dir, 0), 420); hapt('panel'); }   /* 没盖章: 卡抖 420ms·灯红一下 */
+  function kickOff() { const dt = performance.now() - kickT; return dt < 420 ? Math.sin(dt / 40) * 6 * (1 - dt / 420) : 0; }
+  function openSignPad() {                                  /* 签字版: 当前卡=摞顶在写的那张(认领)·位置由 sign-pad 自带 place 回调按卡落款区算 */
+    const card = claimSheet(); if (!card) { closeWrite(); return; }
+    if (!card.art) card.art = { strokes: [], images: [], paper: { dye: null }, thumb: null, sign: [] };
+    if (!Array.isArray(card.art.sign)) card.art.sign = [];
+    const r = lastFace && lastFace.rows && rowScreen(lastFace.rows.from);
+    root.RSSignPad.open(card, { anchor: r || null, onChange: function () { draft.signed = !!(card.stamps && card.stamps.length); syncDraftToCard(); } });
+  }
+  const CD0 = () => root.RSCard;
+  function drawSignature(g2, L, card, k) {                  /* 落款段: 左=签名笔迹·章按 pos 叠在签名区; 编辑中(zone=sign)描一圈淡朱边提示激活 */
+    const rF = L.rows.from, u = L.u, a = card.art || {};
+    const dateH = (CD0() && card.ts) ? u * 5.5 : 0;                                      /* 底部留给日期行 */
+    const bx = rF.x, by = rF.y, bw = rF.w * .6, bh = Math.max(u * 8, rF.h - dateH);       /* 署名行: 落款段上·左侧 60% */
+    const sealed = !!(card.stamps && card.stamps.length);
+    if (!sealed && !(a.sign && a.sign.length)) { g2.font = MONO(u * GRID.fonts.sign); g2.fillStyle = A('ink3', k); g2.fillText('署名 · 点此签名盖章', bx, by + Math.min(bh, u * 6) * .8); }
+    const X = t => bx + t * bw, Y = t => by + t * bh;
+    (a.sign || []).forEach(function (st) { paintStroke(g2, st, X, Y, bw, 1); });
+    (card.stamps || []).forEach(function (st) {                                          /* 章: 叠在签名右端(无签名则在署名行右端) */
+      const pos = Array.isArray(st.pos) ? st.pos : [.5, .5];               /* 旧章/种子章无 pos → 默认位 */
+      const d = Math.min(L.seal.d, bh * .8), px = bx + bw + pos[0] * (rF.w * .4 - d) + d / 2, py = by + pos[1] * (bh - d) + d / 2;
+      drawSealAt(g2, px, py, d, card, st, k);
+    });
+    if (zone === 'sign' && state === 'write') {              /* 激活提示: 落款区一圈淡朱边 */
+      g2.save(); g2.strokeStyle = A('zhuSeal', .35 * k); g2.lineWidth = Math.max(1, u * .6); g2.setLineDash([u * 2, u * 2]);
+      g2.strokeRect(bx - u * 2, by + u * 1.5, bw + u * 4, bh - u * 2); g2.restore();
+    }
+  }
+  function drawSealAt(g2, cx, cy, d, card, st, k) {         /* 朱印(中心+直径)·略歪按片号+章时间 */
+    const r = d / 2, rot = ((((card.id * 37) + ((st && st.at) || 0)) % 13) - 6) * Math.PI / 180;
+    g2.save(); g2.translate(cx, cy); g2.rotate(rot); g2.globalAlpha = .92 * k;
+    g2.fillStyle = A('zhuSeal', 1); g2.beginPath(); g2.arc(0, 0, r, 0, Math.PI * 2); g2.fill();
+    g2.strokeStyle = A('paperHi', .85); g2.lineWidth = Math.max(1, r * .09); g2.beginPath(); g2.arc(0, 0, r * .74, 0, Math.PI * 2); g2.stroke();
+    g2.restore(); g2.globalAlpha = 1;
+  }
+  function drawDialZone(g2, L) {                                                        /* 禁区可视化: 领地线以下淡红带(屏幕坐标→纸坐标)·卡边界描边·间隙标注 */
+    const R = RS(), SHp = R.h || 1, kp = L.Hp / SHp;
+    const g = root.RushiDial, top = g && g.top ? g.top() : SHp * .84, geo = g && g.geo ? g.geo() : null;
+    const yPaper = top * kp, x0 = geo ? (geo.cx - geo.r * 1.8) * (L.Wp / (R.w || 1)) : 0, x1 = geo ? (geo.cx + geo.r * 1.8) * (L.Wp / (R.w || 1)) : 0;
+    g2.save();
+    g2.fillStyle = 'rgba(233,61,21,.10)'; g2.fillRect(0, yPaper, L.Wp, L.Hp - yPaper);            /* 整条领地带 */
+    g2.fillStyle = 'rgba(233,61,21,.18)'; g2.fillRect(x0, yPaper, x1 - x0, L.Hp - yPaper);        /* 小盒实体区更深 */
+    g2.strokeStyle = 'rgba(233,61,21,.8)'; g2.lineWidth = 2; g2.setLineDash([8, 6]); g2.beginPath(); g2.moveTo(0, yPaper); g2.lineTo(L.Wp, yPaper); g2.stroke(); g2.setLineDash([]);
+    g2.strokeStyle = 'rgba(35,105,170,.9)'; g2.lineWidth = 2; g2.strokeRect(L.card.x, L.card.y, L.card.w, L.card.h);   /* 卡边界 */
+    g2.font = MONO(13); g2.fillStyle = 'rgba(233,61,21,.95)'; g2.textAlign = 'left'; g2.textBaseline = 'bottom';
+    g2.fillText('禁区 · 卡底距领地线 ' + Math.round((top - (L.card.y + L.card.h) / kp)) + 'px', 10, yPaper - 4);
+    g2.restore();
+  }
+  function zoneAt(evt) {                                    /* 点击落在哪一区(纸 px) */
+    const L = lastFace && lastFace.L; if (!L || evt.u == null || evt.v == null) return 'body';
+    const u = evt.u, v = evt.v, hit = r => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
+    if (hit(L.rows.to)) return 'to';
+    if (hit(L.rows.msg)) return 'body';
+    if (hit(L.rows.from) || (L.seal && hit({ x: L.seal.x - L.u * 2, y: L.seal.y - L.u * 2, w: L.seal.d + L.u * 4, h: L.seal.d + L.u * 4 }))) return 'sign';
+    return null;                                            /* 串码区/印鉴栏/纸外: 不可编辑不可点(规范④) */
+  }
+  function closeWrite() {                                   /* 收区: 清 zone·面板收·回读态; 卡不动 */
+    zone = null; try { delete wrap.dataset.zone; } catch (e) {}
+    try { if (root.RSSignPad) root.RSSignPad.close(); } catch (e) {}
+    if (state === 'write' && draft.body) { try { syncDraftToCard(true); } catch (e) {} }   /* 收笔=保存点 */
+    wrap.classList.remove('on');
+    dragging = false;
     state = 'read';
-
   }
-
   function resetWrite() {
 
     draft.body = ''; ta.value = '';
 
-    wrap.classList.remove('on', 'posting');
+    wrap.classList.remove('on');
 
-    envEl.classList.remove('on'); envEl.style.transition = ''; envEl.style.opacity = '';
-
-    boxEl.classList.remove('hot');
-
-    dragging = false;   /* 10-20 外审②修复: 同上 */
-
-    seal.classList.remove('on');
+    dragging = false;
 
     state = 'read';
 
@@ -770,11 +484,12 @@ root.FaceLampWall = (function () {
   const GRID = {
     cardW: .86,       /* 卡宽 = 页宽 × .86（页矮时按高收缩） */
     topBias: .38,     /* 摞心略偏上：卡顶 = 剩余高 × .38 */
+    dialGap: 16,      /* 12-04 Casey 两图返工: 卡底到小六面体领地线的最小间隙(屏幕 px)——卡不得压进禁区 */
     reserveB: .12,    /* 页底留跑道（摞边与手势）= 页高 × .12 */
     margin: 6,        /* 卡内四边留白（u）——版式稿 §六：四边不小于卡宽 6% */
     split: .75,       /* 左右分栏：内容宽的 3/4 */
     rows: { to: [6, 20], msg: [24, 104], from: [108, 136], code: [138, 144] },   /* 左栏四段 y 区间（u）——竖卡 100u×150u */
-    rowsLand: { to: [4, 12], msg: [14, 46], from: [48, 58], code: [60, 66] },   /* 12-03 Casey #1 横板: 横卡 150u×100u 的四段(u 以卡宽/100)·初排·真机看了再调 */
+    rowsLand: { to: [3, 8], msg: [10, 44], from: [46, 60], code: [61, 65] },   /* 12-04 两图返工: 横卡高只有 66.7u(宽 100u·3:2)——行表按真实卡高重排; 原按 100u 排·落款/串码画到卡外压进小六面体领地 */   /* 12-04 五图返工: 落款 22u(原 10u 点不到)·正文 49u·串码贴底 */   /* 12-03 Casey #1 横板: 横卡 150u×100u 的四段(u 以卡宽/100)·初排·真机看了再调 */
     landRatio: 1.15,  /* 页宽/页高 ≥ 此值 → 横卡(横屏·平板·电脑); 否则竖卡 */
     fonts: { label: 2.8, to: 4.2, msg: 4.6, msgLh: 6.6, sign: 3.0, date: 2.8, code: 2.6 },   /* 字号（u）: 串码 2.6u ≈ 手机 9px */
     sealD: 9          /* 朱印直径（u）·落款段右上 */
@@ -787,7 +502,7 @@ root.FaceLampWall = (function () {
     /* 地脚(页底留白) = max(页高 12%, 到小六面体边界的距离+8px 间隙)——12-03 Casey #3: 卡不得入侵小六面体的范围(边界由 RushiDial.top 统一定义) */
     let cubeTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : SH * .84;
     if (!(cubeTop > 0) || cubeTop > SH) cubeTop = SH * .84;   /* 启动首帧宿主尺寸未就绪(0×0)→边界为负→地脚倒挂→arc 半径为负炸首帧(12-03 探针实证): 不合理就退回 84% */
-    const Wp = PW, reserve = Math.min(SH * .5, Math.max(SH * GRID.reserveB, SH - cubeTop + 8)) * k, topPad = SH * .04 * k;   /* 地脚上限屏高一半(兜底) */
+    const Wp = PW, reserve = Math.min(SH * .5, Math.max(SH * GRID.reserveB, SH - cubeTop + GRID.dialGap)) * k, topPad = SH * .04 * k;   /* 地脚上限屏高一半(兜底) */
     const land = (SW / Math.max(1, SH)) >= GRID.landRatio, ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
     const maxCh = Hp - reserve - topPad, maxCw = SW * .92 * kW;
     let ch = maxCh, cw = ch / ratio;
@@ -839,7 +554,7 @@ root.FaceLampWall = (function () {
     const u = L.u, c = L.card;
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
     g2.save();
-    g2.translate(Rsc ? GEST.off.x * PW / Rsc.w : 0, (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-02 卡011-7: 下一张从下方浮上来 */
+    g2.translate((Rsc ? GEST.off.x * PW / Rsc.w : 0) + kickOff(), (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-04: 没盖章推不出去=卡抖(kickOff) */   /* 12-02 卡011-7: 下一张从下方浮上来 */
     g2.globalAlpha = Math.max(0, 1 - GEST.sendK) * riseAlpha(performance.now());
     /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
     g2.save();
@@ -870,7 +585,9 @@ root.FaceLampWall = (function () {
     let lines = wrapText(null, String(card.msg || ''), maxChars);
     const over = lines.length > maxLines;
     if (over) lines = lines.slice(0, maxLines);
+    const editingBody = zone === 'body' && state === 'write';                           /* 12-04 五图返工: 正文编辑中字由贴卡 textarea 显示·画布这段不画 */
     g2.fillStyle = A('ink0', k);
+    if (editingBody) lines = [];
     let ly = rM.y + lh * .95;
     for (let i = 0; i < lines.length; i++) {
       const last = over && i === lines.length - 1;
@@ -880,10 +597,9 @@ root.FaceLampWall = (function () {
     }
     g2.globalAlpha = 1;
     /* ③ 落款: 署名（印/匿名）· 日期（公历·节气）· 朱印 */
-    const rF = L.rows.from, CD = root.RSCard;
-    if (card.from) { g2.font = MONO(u * GRID.fonts.sign); g2.fillStyle = A('ink2', k); g2.fillText('署名 ' + (card.signed ? '印' : '匿名'), rF.x, rF.y + u * 4.2); }
-    if (CD && card.ts) { g2.font = MONO(u * GRID.fonts.date); g2.fillStyle = A('ink3', k); const d = CD.dateOf(card.ts); g2.fillText(d.num + ' · ' + d.term, rF.x, rF.y + u * 9.4); }
-    if (card.signed && card.stamps && card.stamps.length) drawSeal(g2, L.seal, card, k);
+    const rF = L.rows.from, CD = root.RSCard;                                            /* 12-04 五图返工: 落款段重排——署名行(签名笔迹/提示)在上·日期行在下·章叠在签名右端; 「印/匿名」字退役 */
+    drawSignature(g2, L, card, k);
+    if (CD && card.ts) { g2.font = MONO(u * GRID.fonts.date); g2.fillStyle = A('ink3', k); const d = CD.dateOf(card.ts); g2.fillText(d.num + ' · ' + d.term, rF.x, rF.y + rF.h - u * 1.6); }
     /* ④ 串码: 印在最下方·按段分开·淡墨等宽（用户不必看懂·机器一眼读出） */
     if (CD) { const rC = L.rows.code; g2.font = MONO(u * GRID.fonts.code); g2.fillStyle = A('ink3', k); g2.fillText(CD.codePretty(card), rC.x, rC.y + rC.h - u * .6); }
     /* 右栏: 印鉴栏——留白（给萤火巷·给其他人；如是没有点赞·但可以留下印鉴） */
@@ -917,6 +633,8 @@ root.FaceLampWall = (function () {
     const face = drawCardFace(g2, L, card, tide);
     if (TRASH.open && !trashCards().length) trashEmpty(g2, L, tide);                                  /* 空篓一行淡墨 */
     lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
+    try { placePanels(); } catch (e) {}                                                              /* 面板每帧贴卡(旋转/折叠加宽自适应) */
+    if (root.__dialZone) drawDialZone(g2, L);                                                          /* 12-04 Casey: 禁区可视化(探针/真机看一眼)——小六面体领地线(承重 27)与卡边界 */
 
     /* 沉入动画 / 「信在路上」刻痕: 旧投刊流程的反馈——第 5 步换手势时随之退 */
     const sinkAge = faceNow() - sinkAt;
@@ -1261,7 +979,7 @@ root.FaceLampWall = (function () {
     const fresh = !ART.card;                                   /* 这一下会不会认领(新卡) */
     const card = claimSheet(); if (!card) return;
     card.msg = body.slice(0, CD.MSG_MAX);
-    card.to = draft.to === 'kan' ? 'rushi' : 'me';            /* 朋友(外邮路)出生期未通·不开 */
+    card.to = (draft.to === 'kan' || draft.to === 'rushi') ? 'rushi' : 'me';   /* 朋友(外邮路)出生期未通·不开; 致菜单写 draft.to='rushi'·老路径写 'kan' */
     card.signed = !!draft.signed;
     if (!card.ts) card.ts = Date.now();                        /* 落笔日: 第一次落字那一刻 */
     if (now || fresh) saveArt(); else scheduleSave();          /* 认领那一刻与收笔那一刻立即落盘(不等兜底) */
@@ -1271,7 +989,6 @@ root.FaceLampWall = (function () {
     draft.body = c.msg || ''; ta.value = draft.body;
     draft.to = c.to === 'rushi' ? 'kan' : 'me';
     draft.signed = !!c.signed;
-    refreshTo(); refreshSign();
     return true;
   }
 
@@ -1400,12 +1117,15 @@ root.FaceLampWall = (function () {
     const p = screenToCard(x, y);
     if (inTrashMark(p)) { if (TRASH.open) closeTrash(); else openTrash(); resetOff(); return; }   /* 12-02 卡011-6: 右下「篓」= 进篓/回摞 */
     if (TRASH.open) return;                                                                  /* 篓内不编辑 */
-    openWrite();
-    if (p.v >= .04 && p.v <= .13) { try { toB.click(); } catch (e) {} }   /* 致 行(卡单位 6..20u) */
+    const L = lastFace && lastFace.L, cr = L && L.card, rr = ART.rect;                  /* 12-04 Casey 规范②: 点到哪格进哪格(致→菜单 / 正文→键盘 / 署名→签字版 / 其他不开)
+       zoneAt 吃的是纸 px(与 faceLayout 同尺)——这里把屏幕坐标按卡的屏幕矩形→纸矩形线性换算(screenToCard 给的是 0..1 卡单位·两套坐标不能混) */
+    if (!L || !cr || !rr) return;
+    const z = zoneAt({ u: cr.x + p.u * cr.w, v: cr.y + p.v * cr.h });
+    if (z) openWrite(z);
   }
   function sendSheet() {                     /* 发出: 认账(status→sent)·契约壁亮光(mail.sent)·物候架到货(lamp.letter)·纸升入光中 */
     const card = claimSheet(); if (!card || !root.RSCard) { springBack(); return; }
-    if (root.RSCard.isBlank(card) || !root.RSCard.canSend(card)) { springBack(); return; }
+    if (root.RSCard.isBlank(card) || !root.RSCard.canSend(card)) { if (card && !root.RSCard.isBlank(card) && !root.RSCard.hasSeal(card)) noSealKick(); springBack(); return; }   /* 12-04: 没盖章→抖一下·灯红 */
     root.RSCard.send(card, Date.now()); saveArt();
     hapt('seal');
     try {
@@ -1519,6 +1239,10 @@ root.FaceLampWall = (function () {
   window.__lampDebug = {
 
     state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to }),
+    zone: () => zone, zoneAt: (u, v) => zoneAt({ u: u, v: v }),
+    rowScreen: (n) => { const r = lastFace && lastFace.L && lastFace.L.rows && lastFace.L.rows[n]; return r ? rowScreen(r) : null; },
+    sealNow: () => { const c = claimSheet(); if (!c || !root.RSCard) return false; c.stamps = (c.stamps || []).filter(x => x && x.kind === 'seal' && x.sid !== 's_rushi'); c.stamps.push({ kind: 'seal', sid: 's_rushi', pos: [.62, .5], at: Date.now(), by: c.from || 'me' }); c.signed = true; syncDraftToCard(); return true; },   /* 探针用: 盖默认章(12-04 章是必须·发信前调) */
+    signPad: () => (root.RSSignPad ? root.RSSignPad.state() : null), canSend: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.canSend(c)); }, hasSeal: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.hasSeal(c)); },
 
     open: () => openWrite(),          /* 10-25 验写态用：直接开纸（不模拟点击） */
 
@@ -1596,7 +1320,9 @@ root.FaceLampWall = (function () {
 
       if (evt.type === 'retract') { closeWrite(); return; }   /* 宿主回缩通知: 先收笔 */
 
-      if (evt.type === 'down' && state === 'read') openWrite(); /* 读态触纸=落笔（趋光·点哪都可写） */
+      if (evt.type === 'down' && state === 'read') {                                 /* 12-04 Casey 规范②: 读态轻点按区进——致区→菜单·正文区→键盘·署名区→签字版; 其他区域(含串码)不开 */
+        const z = zoneAt(evt); if (z) openWrite(z);
+      }
 
     },
 

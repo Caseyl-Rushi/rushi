@@ -49,7 +49,7 @@
   }
 
   /* ── 一张卡的骨架: 缺的格补默认值, 未知的键(将来长大用的)原样保留 ── */
-  const emptyArt = () => ({ strokes: [], images: [], paper: { dye: null }, thumb: null });   /* 素面: 笔迹 · 贴图 · 纸底 · 缩略图 */
+  const emptyArt = () => ({ strokes: [], images: [], paper: { dye: null }, thumb: null, sign: [] });   /* 素面: 笔迹 · 贴图 · 纸底 · 缩略图 · sign=署名区手写签名(12-04 签字版·与 strokes 同格式) */
   function skeleton(fields, keepUnknown) {
     const f = fields || {};
     const c = keepUnknown ? Object.assign({}, f) : {};                  /* keepUnknown: 保留不认识的键 */
@@ -97,7 +97,9 @@
      空白纸(Casey 11-30 改定) = from 与 to 都为空 —— 纸还没被认领; 留言空、素面空的卡照样可寄(只有邮戳的明信片也值钱) */
   const isBlank = c => !str(c.from) && !str(c.to);
   const isFrozen = c => !!c && (c.status === 'sent' || c.status === 'received');   /* 认账: 寄出/收到即冻结 */
-  const canSend = c => !!c && c.status === 'writing' && !isBlank(c);
+  /* 12-04 Casey 定「章是如是必须的内容」: 发出要有章(署名可无·章不可无)。出生期: 没章 → 推不出去(卡抖·灯红) */
+  const hasSeal = c => !!(c && Array.isArray(c.stamps) && c.stamps.some(s => s && s.kind === 'seal'));
+  const canSend = c => !!c && c.status === 'writing' && !isBlank(c) && hasSeal(c);
   const canTrash = c => !!c && c.status === 'writing' && !isBlank(c);
 
   /* ── 状态只有四条路: writing→sent · writing→trashed · trashed→writing · 别人寄来的进来就是 received ── */
@@ -294,7 +296,7 @@
     KEY, FLAG, V, STATUS, KINDS, TO, TRASH_MS, MSG_MAX, STROKE_MAX, PTS_MAX,
     emptyStore, loadStore, saveStore, addCard, skeleton,
     normalize: { letter: normalizeLetter, doc: normalizeDoc }, fold,
-    validate, upgrade, isBlank, isFrozen, canSend, canTrash, send, trash, restore, purge, purgeDue,
+    validate, upgrade, isBlank, isFrozen, canSend, canTrash, hasSeal, send, trash, restore, purge, purgeDue,
     code, codePretty, checksum, decodeCode, name, installNo, setInstall, INST, CODE_VER, CODE_LEN, no, dateOf, termOf
   };
 })(typeof window !== 'undefined' ? window : globalThis);

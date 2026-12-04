@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"><iframe id="f" style="position:absolute;left:-9999px;top:0;border:0"></iframe><pre id="out" style="font:11px monospace">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search), W = +(Q.get('w') || 400), H = +(Q.get('h') || 760);
+var F = document.getElementById('f'); F.style.width = W + 'px'; F.style.height = H + 'px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { win: W + 'x' + H };
+setTimeout(function () {
+  var w = F.contentWindow; var t0 = w.performance.now(), n = 0;
+  var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) { R.loopErr = String(e.stack || e).slice(0, 300); } if (n > 60) { clearInterval(iv); try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.fire = e.message; } var m = 0; var iv2 = setInterval(function () { m++; try { w.loop(t0 + 6000 + m * 25); } catch (e) {} if (m > 200) { clearInterval(iv2); try { var Fc = w.__lampDebug.face(), Rc = w.pageRect(); R.face = { pageW: Fc.pageW, pageH: Fc.pageH, card: Fc.card, rows: Fc.rows, land: Fc.land }; R.page = Rc; R.win = w.innerWidth + 'x' + w.innerHeight; R.dial = w.RushiDial.geo(); R.dialTop = w.RushiDial.top(); R.msgRow = w.__lampDebug.rowScreen('msg'); R.fromRow = w.__lampDebug.rowScreen('from'); } catch (e) { R.probe = e.message; } var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); } }, 25); } }, 25);
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>
