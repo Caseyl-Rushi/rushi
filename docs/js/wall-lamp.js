@@ -1248,8 +1248,8 @@ root.FaceLampWall = (function () {
     syncTools();
     if (ART.side === 'front') { ART.editing = false; ART.layer && ART.layer.classList.remove('on'); toolsShow(false); }   /* 12-03 #6: 翻回信面=退出编辑·工具条收回 */
   }
-  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } ART.editing = false; if (ART.layer) ART.layer.classList.remove('on'); toolsShow(false); }
-  function artWake() { if (ART.side === 'back') { ART.layer && ART.layer.classList.add('on'); toolsShow(false); } }   /* 12-03 #6: 回到素面不自动出工具·落笔/轻触才升起 */
+  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } ART.editing = false; if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) { clearTimeout(ART.toolsT); ART.tools.classList.remove('on'); ART.tools.classList.remove('off'); } }   /* 12-04 加固: 离面直接清工具条(不靠 toolsShow 的 320ms 定时器——离面后定时器可能不跑·off 态(仍 display:flex)会挂住) */
+  function artWake() { const front = (typeof mode === 'undefined') || (mode === 'room' && viewFace === 1); if (ART.side === 'back' && front) { ART.layer && ART.layer.classList.add('on'); toolsShow(false); } }   /* 12-04 加固: 只有灯语壁在前台(mode==room·viewFace==1)才开编辑层——wake 被越权调用(如 restorePageCanvas 旧写法)也不会把字迹漏到盒态 */   /* 12-03 #6: 回到素面不自动出工具·落笔/轻触才升起 */
 
   /* ══ 卡011-8 邮路切读者（12-02）: 写层的字写进卡 · 旧键只读不写 · 物候架读卡 · 契约壁读卡 ══
      真相: 卡(rushi.card.v1)是唯一真相源; 旧 DOM 写层只是键盘——输入/去向/署名实时写进当前卡(认领在第一次落字);

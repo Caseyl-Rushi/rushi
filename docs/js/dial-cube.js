@@ -115,11 +115,17 @@
     }
     S.lx = x; S.ly = y; S.lt = now;
   }
-  const TAP_MS = 250;                                   // 12-03 卡014 出生件: 轻触(未 armed·位移<8px·按住<TAP_MS)=上方弹设置中心
+  const TAP_MS = 250, DBL_MS = 320;                    // 12-03 卡014 出生件: 轻触(未 armed·位移<8px·按住<TAP_MS)=上方弹设置中心; 12-04 Casey 规范②: 双击(两次轻触间隔<DBL_MS)=退回主界面
+  let lastTapAt = -1e9;
   function up() {
     if (!S.drag) return;
     S.drag = false; clearTimeout(S.timer);
-    if (!S.armed && Math.hypot(S.lx - S.x0, S.ly - S.y0) <= 8 && root.performance.now() - S.lt0 <= TAP_MS) { const h = host(); if (h && h.tap) h.tap(); snd.da(); return; }   // 轻触=设置(Casey 12-02 七条④)
+    if (!S.armed && Math.hypot(S.lx - S.x0, S.ly - S.y0) <= 8 && root.performance.now() - S.lt0 <= TAP_MS) {   // 轻触
+      const now = root.performance.now(), dbl = (now - lastTapAt) <= DBL_MS; lastTapAt = now;
+      const h = host();
+      if (dbl) { lastTapAt = -1e9; if (h && h.double) h.double(); snd.da(); haptic('snap'); return; }   // 12-04 规范②: 双击=退回主界面(宿主走摁住收回同一条路; 盒态下宿主自忽略)
+      if (h && h.tap) h.tap(); snd.da(); return;                                           // 单击=设置(Casey 12-02 七条④)
+    }
     if (S.armed) {                                 // 松手=承诺：宿主推进（停在哪面进哪面·没扳=回原面）
       S.armed = false; const h = host(); if (h && h.release) h.release();
       snd.luo(); haptic('snap');
@@ -288,7 +294,7 @@
   /* ── 桌面「划过」：鼠标掠过也拨得动它（手机无悬停·走 down/move 的「被摁着走」） ── */
   if (ON && root.addEventListener) root.addEventListener('mousemove', e => { if (!e.buttons) hover(e.clientX, e.clientY); }, { passive: true });
 
-  DIAL.top = () => { const g = geo(); return g.cy - g.r * 1.8; };   // 边界(12-03 Casey「给小六面体设置一个边界」): 立方体顶角最高到中心上方 r×1.73·再留一线——面内内容(卡等)的地脚不得越过这条线
+  DIAL.lastTap = () => lastTapAt;   // 探针读
   DIAL.top = () => { const g = geo(); return g.cy - g.r * 1.8; };   // 边界(12-03 Casey「给小六面体设置一个边界」): 立方体顶角最高到中心上方 r×1.73·再留一线——面内内容(卡等)的地脚不得越过这条线
   DIAL.hit = hit; DIAL.down = down; DIAL.move = move; DIAL.up = up; DIAL.active = active; DIAL.step = step; DIAL.draw = draw; DIAL.geo = geo;
   DIAL.state = () => ({ st: S.st, armed: S.armed, drag: S.drag, ry: +S.ry.toFixed(3), rx: +S.rx.toFixed(3), rise: +S.rise.toFixed(3) });

@@ -830,7 +830,9 @@ function dialStep(dt) {                                 /* 每帧(房态): 松�
   viewF = 1 - dialVF * DIAL_BACK; mD = viewFToM(viewF);
   window.__dial = { vf: +dialVF.toFixed(3), tgt: dialTgt, held: dialHeld, go: dialGo, face: viewFace };
 }
-window.DIAL_HOST = { mode: () => mode, size: () => ({ W, H }), vf: () => dialVF, held: () => dialHeld || dialGo, angles: () => ({ cyaw, cpitch }), tgt: () => dialTgt, arm: dialArm, turn: dialTurn, release: dialRelease, tap: function () { try { if (window.__rsSet) { if (window.__rsSet.isOn()) window.__rsSet.close(); else window.__rsSet.open(); } } catch (e) {} } };   /* 12-03 卡014 出生件: 轻触小六面体=设置中心「动·静」 */
+window.DIAL_HOST = { mode: () => mode, size: () => ({ W, H }), vf: () => dialVF, held: () => dialHeld || dialGo, angles: () => ({ cyaw, cpitch }), tgt: () => dialTgt, arm: dialArm, turn: dialTurn, release: dialRelease, tap: function () { try { if (window.__rsSet) { if (window.__rsSet.isOn()) window.__rsSet.close(); else window.__rsSet.open(); } } catch (e) {} },   /* 12-03 卡014 出生件: 轻触小六面体=设置中心「动·静」 */
+  /* 12-04 Casey 规范②: 小六面体=导航钮·双击=退回主界面——走摁住收回同一条路(beginRetract 四段 3000ms·不另造动画); 盒态下 beginRetract 自忽略(mode!=='room') */
+  double: function () { try { if (window.__rsSet && window.__rsSet.isOn()) window.__rsSet.close(); beginRetract(); } catch (e) { __errs.push('dial.double:' + (e && e.message)); } } };
 window.__motionGet = () => MOTION; window.__motionSet = (k) => { setMotion(k); };   /* 11-5 四点修正(继续有效): 击发后先转正再起展; 光纸背景房(虚化退役) */
 const UNFOLD_MS = +(qs.get('u') || 3000);   /* 11-11 Casey 暂定 3000(「比较合适」); ?u=ms 可钉(真机直接调速) */
 
@@ -864,7 +866,7 @@ function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(�
   for (let i = 0; i < FACES_ORDER.length; i++) {
     const f = FACES_ORDER[i]; if (!f || !f.__pageFit || !f.paperCanvas || !f.paper) continue;
     f.paperCanvas.width = 1024; f.paperCanvas.height = 1024; f.paper.w = 1024; f.paper.h = 1024;
-    f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位·下次进房重画 */
+    f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false;   /* 12-04 修(Casey 报「回盒后字迹与工具条浮在星空上」): 此处原调 f.wake()——wake 是生命周期钩子(灯语壁 wake=开素面编辑层), 回盒时越权唤醒把刚被 sleep 关掉的编辑层又打开; 实际无需调: __pageFit=false 已保证下次进房 fitPageCanvas 走 wake+draw(见上) */
   }
 }
 function revealFocus() {   /* 11-24 卡005(纸=光): 字浮现——进面那一刻整屏聚焦显影(与开机显影幕同一语言); ?noblur 同关 */
