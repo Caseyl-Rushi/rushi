@@ -4090,7 +4090,7 @@ function onDown(x, y) {
 
     clearTimeout(holdTimer);
 
-    holdTimer = setTimeout(() => { if (dragging && Math.hypot(lastX - downX, lastY - downY) < 40) beginRetract(); }, 300);   /* 11-23 修(P-05 Casey 折叠屏真机「很难收缩」): 判据改为「到点(300ms)时位移<40px」——微抖不杀长按; 真拖动越 40px 即 clearTimeout(见 onMove); 历史注: 10-17 由 9px 曼哈顿改 24px 欧氏 */
+    /* 12-04 Casey 定: 房态「摁住收回」退役(不留后路)——回主界面只认双击小六面体(DIAL_HOST.double→beginRetract)。历史: 11-11 定本·11-23 P-05 判据修订·11-27 小盒出生后成第二套触发·12-04 退。 */
 
     cv.classList.add('grabbing');
 
@@ -4282,8 +4282,7 @@ addEventListener('keydown', e => {
 
   if (e.key !== 'Escape') return;
 
-  if (mode === 'room') beginRetract();
-
+  /* 12-04: ESC 退出同退(「按不住的兜底」=后路); 桌面回主界面也走双击小六面体 */
   else if (mode === 'toRoom') beginCatch();
 
 });

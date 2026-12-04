@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-04 Casey 规范: ②区域分派(致/正文/署名 各自进·串码不开) · 退役摁住收回(房态摁 450ms 不收回) · 点外=回读态非主界面 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'zones', caught: [] }, steps = [], stop = null, w = null;
+function tickLoop(ww) { var t0 = ww.performance.now(), n = 0; var iv = setInterval(function () { n++; try { ww.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 1200) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); }
+function snap(tag) { var D = w.document, DBG = w.__lampDebug, wrap = D.getElementById('lampWrite'), ta = D.querySelector('#lampWrite .lamp-ta'), menu = D.querySelector('#lampWrite .lamp-menu'); steps.push({ tag: tag, mode: w.mode, state: DBG.state().state, zone: DBG.zone(), wrapOn: wrap.classList.contains('on'), menuOn: menu.classList.contains('on'), focus: D.activeElement === ta }); }
+function finish() { var st = function (tag) { for (var i = 0; i < steps.length; i++) if (steps[i].tag === tag) return steps[i]; };
+  R.steps = steps; R.errs = (w.__errs || []).slice(0, 4);
+  var ok = R.zoneMap.to === 'to' && R.zoneMap.body === 'body' && R.zoneMap.sign === 'sign' && R.zoneMap.code === null
+    && st('tapBody').zone === 'body' && st('tapBody').focus === true && st('tapBody').menuOn === false
+    && st('afterDim1').state === 'read' && st('afterDim1').wrapOn === false && st('afterDim1').mode === 'room' && st('afterDim1').zone === null
+    && st('tapTo').zone === 'to' && st('tapTo').menuOn === true && st('tapTo').focus === false
+    && st('afterDim2').state === 'read' && st('afterDim2').wrapOn === false
+    && st('tapCode').state === 'read' && st('tapCode').wrapOn === false
+    && st('tapSign').zone === 'sign' && st('tapSign').focus === false
+    && st('afterDim3').state === 'read'
+    && st('afterHold450').mode === 'room' && st('afterHold450').state === 'write' && st('afterHold450').zone === 'body'
+    && R.caught.length === 0 && R.errs.length === 0;
+  R.verdict = ok ? 'PASS' : 'FAIL'; stop(); dump(); }
+setTimeout(function () {
+  w = F.contentWindow;
+  if (!w.loop || !w.__lampDebug) { R.why = 'no loop/__lampDebug'; dump(); return; }
+  stop = tickLoop(w);
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; stop(); dump(); return; }
+  (function wait() {
+    var ready = false; try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); } catch (e) {}
+    if (!ready) { if ((R._n = (R._n || 0) + 1) > 600) { R.why = 'not ready'; stop(); dump(); return; } return setTimeout(wait, 25); }
+    try {
+      var D = w.document, DBG = w.__lampDebug;
+      R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+      var Fc = DBG.face(), rows = Fc.rows, card = Fc.card, Rc = w.pageRect(), php = Fc.pageH, k = Rc.w / 1024;
+      function toScreen(u, v) { return { x: Rc.x + u * k, y: Rc.y + v * (Rc.h / php) }; }
+      function tapAt(u, v, holdMs, cb) { var p = toScreen(u, v); w.onDown(p.x, p.y); setTimeout(function () { w.onUp(p.x, p.y); setTimeout(cb, 120); }, holdMs || 40); }
+      function tapDim(cb) { var dim = D.querySelector('#lampWrite .lamp-dim'); dim.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: 5, clientY: 5 })); setTimeout(cb, 120); }
+      R.rows = { to: rows.to, msg: rows.msg, from: rows.from, code: rows.code };
+      R.zoneMap = { to: DBG.zoneAt(rows.to.x + 5, rows.to.y + 5), body: DBG.zoneAt(rows.msg.x + 5, rows.msg.y + 5), sign: DBG.zoneAt(rows.from.x + 5, rows.from.y + 5), code: DBG.zoneAt(rows.code.x + 5, rows.code.y + 3), outside: DBG.zoneAt(2, 2) };
+      /* 出厂态 SEED 封信有 1.5s 兜底存盘——等它过去再点(探针环境虚拟时钟·真机无此问题) */
+      setTimeout(function () {
+        /* 1) 正文区 → body·聚焦·菜单关 */
+        tapAt(rows.msg.x + 20, rows.msg.y + 20, 40, function () { snap('tapBody');
+          tapDim(function () { snap('afterDim1');
+            /* 2) 致区 → to·菜单开·不聚焦 */
+            tapAt(rows.to.x + 10, rows.to.y + 8, 40, function () { snap('tapTo');
+              tapDim(function () { snap('afterDim2');
+                /* 3) 串码区 → 不开 */
+                tapAt(rows.code.x + 10, rows.code.y + 3, 40, function () { snap('tapCode');
+                  /* 4) 署名区 → sign·不聚焦 */
+                  tapAt(rows.from.x + 10, rows.from.y + 4, 40, function () { snap('tapSign');
+                    tapDim(function () { snap('afterDim3');
+                      /* 5) 摁住正文区 450ms → 仍 room(摁住收回退役)·进正文编辑 */
+                      tapAt(card.x + card.w * .3, card.y + card.h * .5, 450, function () { snap('afterHold450'); finish(); });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      }, 600);
+    } catch (e) { R.why = 'ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]; stop(); dump(); }
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

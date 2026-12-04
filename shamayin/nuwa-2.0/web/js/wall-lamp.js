@@ -439,7 +439,7 @@ root.FaceLampWall = (function () {
 
     div.innerHTML = '<span>' + o.label + '</span><small>' + (open ? o.note : '路还没通') + '</small>';
 
-    div.addEventListener('click', () => {
+    div.addEventListener('click', () => {   /* 12-04 规范②: 选了收件人=完成「致」区编辑 → 收区回读态 */
 
       if (!open) { return; }                        /* 未通路: 只看不选(不弹提示——空) */
 
@@ -493,7 +493,7 @@ root.FaceLampWall = (function () {
 
   /* 点纸外=收笔回读态（草稿保留·不丢字） */
 
-  dimEl.addEventListener('pointerdown', e => { e.stopPropagation(); closeWrite(); });
+  dimEl.addEventListener('pointerdown', e => { e.stopPropagation(); closeZone(); });   /* 12-04 规范②: 点编辑区外=只收当前区·回读态(不是主界面) */
 
 
 
@@ -691,23 +691,42 @@ root.FaceLampWall = (function () {
 
 
 
-  function openWrite() {
+  let zone = null;                                                                   /* 12-04 Casey 规范②: 当前编辑区 'body'|'to'|'sign' ——写层一次只进一个区; 点区外=收这个区(卡不动·回读态) */
+  function openWrite(z) {
 
     if (typeof RSSPRING !== 'undefined') RSSPRING.haptic('panel');
 
-    state = 'write';
+    state = 'write'; zone = z || 'body';
 
-    wrap.classList.add('on');
+    wrap.classList.add('on'); wrap.dataset.zone = zone;
 
     loadCardIntoDraft();                                                               /* 12-02 卡011-8: 开写层=把卡上的字带进来(只读) */
 
     refreshTo();
 
-    setTimeout(() => ta.focus(), 60);
+    if (zone === 'body') setTimeout(() => ta.focus(), 60);                            /* 只有正文区进键盘 */
+    else if (zone === 'to') { ta.blur(); setTimeout(() => menuEl.classList.add('on'), 30); }   /* 致区: 直接开菜单·不弹键盘 */
+
+    else { ta.blur(); }                                                                /* 署名区: 签字版(③)·此处先只收键盘 */
 
   }
 
-  function closeWrite() {
+  function zoneAt(evt) {                                                              /* 点击落在哪一区: 用最近一次信面格子(lastFace.L)——evt.u/v 是页坐标(纸px); 竖横卡通用 */
+    const L = lastFace && lastFace.L; if (!L || evt.u == null || evt.v == null) return 'body';
+    const u = evt.u, v = evt.v, hit = r => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
+    if (hit(L.rows.to)) return 'to';
+    if (hit(L.rows.msg)) return 'body';
+    if (hit(L.rows.from) || hit(L.seal)) return 'sign';
+    return null;                                                                       /* 串码区/印鉴栏/纸外: 不可编辑不可点(规范④) */
+  }
+  function closeZone() {                                                               /* 收当前区: 菜单关·键盘落·写层收起·回读态(卡与草稿不动) */
+    try { menuEl.classList.remove('on'); } catch (e) {}
+    try { ta.blur(); } catch (e) {}
+    closeWrite();
+  }
+
+  function closeWrite() {  zone = null; try { delete wrap.dataset.zone; } catch (e) {}   /* 12-04 规范②: 收区即清 */
+
 
     if (state === 'write' && draft.body) { try { syncDraftToCard(true); } catch (e) {} }   /* 12-02 卡011-8: 收笔=保存点——关写层前字一定在卡上(立即落盘) */
 
@@ -1519,6 +1538,7 @@ root.FaceLampWall = (function () {
   window.__lampDebug = {
 
     state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to }),
+    zone: () => zone, zoneAt: (u, v) => zoneAt({ u: u, v: v }),
 
     open: () => openWrite(),          /* 10-25 验写态用：直接开纸（不模拟点击） */
 
@@ -1596,7 +1616,9 @@ root.FaceLampWall = (function () {
 
       if (evt.type === 'retract') { closeWrite(); return; }   /* 宿主回缩通知: 先收笔 */
 
-      if (evt.type === 'down' && state === 'read') openWrite(); /* 读态触纸=落笔（趋光·点哪都可写） */
+      if (evt.type === 'down' && state === 'read') {                                 /* 12-04 Casey 规范②: 读态轻点按区进——致区→菜单·正文区→键盘·署名区→签字版; 其他区域(含串码)不开 */
+        const z = zoneAt(evt); if (z) openWrite(z);
+      }
 
     },
 
