@@ -123,20 +123,14 @@
       if (!S.el || !anchor) return; S.anchor = anchor; S.screen = screen || { w: innerWidth, h: innerHeight };
       const sw = S.screen.w, sh = S.screen.h, landscape = sw >= sh;
       S.el.classList.add('compact');                         /* 12-04: 签字版一律紧凑(无标题·手写区 56)——要能塞进卡与小六面体之间 */
-      S.el.style.width = Math.max(180, Math.min(460, landscape ? (anchor.x - 16) : anchor.w)) + 'px';   /* 竖屏: 宽=卡宽; 横屏: 宽=卡左侧空白 */
+      S.el.style.width = Math.max(180, Math.min(460, anchor.w)) + 'px';   /* 宽=卡宽(夹在 180..460) */
       const W = S.el.offsetWidth || 360, H = S.el.offsetHeight || 200;
       const dialTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : sh;   /* 小六面体领地上沿(承重 27) */
       let x, y;
-      if (landscape) {                                        /* 横屏: 卡左侧空白(竖向对齐落款区)·放不下再下方 */
-        x = 8; y = anchor.y + anchor.h - H;
-        if (x + W > anchor.x - 8) { x = Math.max(8, anchor.x + anchor.w / 2 - W / 2); y = anchor.y + anchor.h + 8; }
-      } else {                                              /* 竖屏: 落款区下方 */
-        x = anchor.x + anchor.w / 2 - W / 2; y = anchor.y + anchor.h + 8;
-        if (y + H > dialTop - 8 && y + H > dialTop + 40) y = Math.max(8, anchor.y - H - 8);   /* 下方撞小六面体且推不动(>40): 放落款区上方; 推得动则留给下面的轻推 */
-      }
+      x = (sw - W) / 2; y = (sh - H) / 2;                   /* 12-04 Casey: 弹出内容一律放屏幕中间(不再贴卡) */
+      if (y + H > dialTop - 8) y = Math.max(8, (dialTop - 8 + 0) / 2 - H / 2);   /* 居中后若压到小六面体领地(承重 27): 在领地上方的区域里居中 */
       x = Math.max(8, Math.min(sw - W - 8, x));
-      if (y + H > dialTop - 8 && y + H <= dialTop + 40) y = dialTop - H - 8;    /* 只轻推(≤48px)避让小六面体; 推不动就保持贴卡(签字版 z 高于小盒·可盖) */
-      y = Math.max(8, y);
+      y = Math.max(8, Math.min(sh - H - 8, y));
       if (!(x >= 0) || !(y >= 0)) { (root.__errs = root.__errs || []).push('signpad place NaN ' + JSON.stringify(anchor) + ' W' + W + ' H' + H); return; }
       S.el.style.left = Math.round(x) + 'px'; S.el.style.top = Math.round(y) + 'px';
     },

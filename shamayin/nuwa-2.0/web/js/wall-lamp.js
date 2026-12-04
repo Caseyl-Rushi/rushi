@@ -362,11 +362,9 @@ root.FaceLampWall = (function () {
     } else if (zone === 'to') {
       const r = rowScreen(rows.to), F = lastFace; if (!r) return;
       const mw = Math.max(160, Math.min(300, r.w)); menuEl.style.width = mw + 'px';
-      let x = r.x, y = r.y + r.h + 6;                        /* 默认: 致区正下方 */
       const mh = menuEl.offsetHeight || 150, H = innerHeight;
-      if (y + mh > H - 8) y = r.y - mh - 6;                  /* 靠屏底: 翻到致区上方 */
-      if (x + mw > innerWidth - 8) x = innerWidth - 8 - mw;  /* 靠右缘: 收进来 */
-      menuEl.style.left = Math.max(8, x) + 'px'; menuEl.style.top = Math.max(8, y) + 'px';
+      let x = (innerWidth - mw) / 2, y = (H - mh) / 2;       /* 12-04 Casey: 弹出内容一律放屏幕中间 */
+      menuEl.style.left = Math.round(Math.max(8, x)) + 'px'; menuEl.style.top = Math.round(Math.max(8, y)) + 'px';
     }
   }
   function openWrite(z) {                                   /* 开一个区·只开这一个 */
@@ -419,6 +417,19 @@ root.FaceLampWall = (function () {
     g2.fillStyle = A('zhuSeal', 1); g2.beginPath(); g2.arc(0, 0, r, 0, Math.PI * 2); g2.fill();
     g2.strokeStyle = A('paperHi', .85); g2.lineWidth = Math.max(1, r * .09); g2.beginPath(); g2.arc(0, 0, r * .74, 0, Math.PI * 2); g2.stroke();
     g2.restore(); g2.globalAlpha = 1;
+  }
+  function drawDialZone(g2, L) {                                                        /* 禁区可视化: 领地线以下淡红带(屏幕坐标→纸坐标)·卡边界描边·间隙标注 */
+    const R = RS(), SHp = R.h || 1, kp = L.Hp / SHp;
+    const g = root.RushiDial, top = g && g.top ? g.top() : SHp * .84, geo = g && g.geo ? g.geo() : null;
+    const yPaper = top * kp, x0 = geo ? (geo.cx - geo.r * 1.8) * (L.Wp / (R.w || 1)) : 0, x1 = geo ? (geo.cx + geo.r * 1.8) * (L.Wp / (R.w || 1)) : 0;
+    g2.save();
+    g2.fillStyle = 'rgba(233,61,21,.10)'; g2.fillRect(0, yPaper, L.Wp, L.Hp - yPaper);            /* 整条领地带 */
+    g2.fillStyle = 'rgba(233,61,21,.18)'; g2.fillRect(x0, yPaper, x1 - x0, L.Hp - yPaper);        /* 小盒实体区更深 */
+    g2.strokeStyle = 'rgba(233,61,21,.8)'; g2.lineWidth = 2; g2.setLineDash([8, 6]); g2.beginPath(); g2.moveTo(0, yPaper); g2.lineTo(L.Wp, yPaper); g2.stroke(); g2.setLineDash([]);
+    g2.strokeStyle = 'rgba(35,105,170,.9)'; g2.lineWidth = 2; g2.strokeRect(L.card.x, L.card.y, L.card.w, L.card.h);   /* 卡边界 */
+    g2.font = MONO(13); g2.fillStyle = 'rgba(233,61,21,.95)'; g2.textAlign = 'left'; g2.textBaseline = 'bottom';
+    g2.fillText('禁区 · 卡底距领地线 ' + Math.round((top - (L.card.y + L.card.h) / kp)) + 'px', 10, yPaper - 4);
+    g2.restore();
   }
   function zoneAt(evt) {                                    /* 点击落在哪一区(纸 px) */
     const L = lastFace && lastFace.L; if (!L || evt.u == null || evt.v == null) return 'body';
@@ -473,11 +484,12 @@ root.FaceLampWall = (function () {
   const GRID = {
     cardW: .86,       /* 卡宽 = 页宽 × .86（页矮时按高收缩） */
     topBias: .38,     /* 摞心略偏上：卡顶 = 剩余高 × .38 */
+    dialGap: 16,      /* 12-04 Casey 两图返工: 卡底到小六面体领地线的最小间隙(屏幕 px)——卡不得压进禁区 */
     reserveB: .12,    /* 页底留跑道（摞边与手势）= 页高 × .12 */
     margin: 6,        /* 卡内四边留白（u）——版式稿 §六：四边不小于卡宽 6% */
     split: .75,       /* 左右分栏：内容宽的 3/4 */
     rows: { to: [6, 20], msg: [24, 104], from: [108, 136], code: [138, 144] },   /* 左栏四段 y 区间（u）——竖卡 100u×150u */
-    rowsLand: { to: [4, 11], msg: [13, 62], from: [64, 86], code: [88, 96] },   /* 12-04 五图返工: 落款 22u(原 10u 点不到)·正文 49u·串码贴底 */   /* 12-03 Casey #1 横板: 横卡 150u×100u 的四段(u 以卡宽/100)·初排·真机看了再调 */
+    rowsLand: { to: [3, 8], msg: [10, 44], from: [46, 60], code: [61, 65] },   /* 12-04 两图返工: 横卡高只有 66.7u(宽 100u·3:2)——行表按真实卡高重排; 原按 100u 排·落款/串码画到卡外压进小六面体领地 */   /* 12-04 五图返工: 落款 22u(原 10u 点不到)·正文 49u·串码贴底 */   /* 12-03 Casey #1 横板: 横卡 150u×100u 的四段(u 以卡宽/100)·初排·真机看了再调 */
     landRatio: 1.15,  /* 页宽/页高 ≥ 此值 → 横卡(横屏·平板·电脑); 否则竖卡 */
     fonts: { label: 2.8, to: 4.2, msg: 4.6, msgLh: 6.6, sign: 3.0, date: 2.8, code: 2.6 },   /* 字号（u）: 串码 2.6u ≈ 手机 9px */
     sealD: 9          /* 朱印直径（u）·落款段右上 */
@@ -490,7 +502,7 @@ root.FaceLampWall = (function () {
     /* 地脚(页底留白) = max(页高 12%, 到小六面体边界的距离+8px 间隙)——12-03 Casey #3: 卡不得入侵小六面体的范围(边界由 RushiDial.top 统一定义) */
     let cubeTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : SH * .84;
     if (!(cubeTop > 0) || cubeTop > SH) cubeTop = SH * .84;   /* 启动首帧宿主尺寸未就绪(0×0)→边界为负→地脚倒挂→arc 半径为负炸首帧(12-03 探针实证): 不合理就退回 84% */
-    const Wp = PW, reserve = Math.min(SH * .5, Math.max(SH * GRID.reserveB, SH - cubeTop + 8)) * k, topPad = SH * .04 * k;   /* 地脚上限屏高一半(兜底) */
+    const Wp = PW, reserve = Math.min(SH * .5, Math.max(SH * GRID.reserveB, SH - cubeTop + GRID.dialGap)) * k, topPad = SH * .04 * k;   /* 地脚上限屏高一半(兜底) */
     const land = (SW / Math.max(1, SH)) >= GRID.landRatio, ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
     const maxCh = Hp - reserve - topPad, maxCw = SW * .92 * kW;
     let ch = maxCh, cw = ch / ratio;
@@ -622,6 +634,7 @@ root.FaceLampWall = (function () {
     if (TRASH.open && !trashCards().length) trashEmpty(g2, L, tide);                                  /* 空篓一行淡墨 */
     lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
     try { placePanels(); } catch (e) {}                                                              /* 面板每帧贴卡(旋转/折叠加宽自适应) */
+    if (root.__dialZone) drawDialZone(g2, L);                                                          /* 12-04 Casey: 禁区可视化(探针/真机看一眼)——小六面体领地线(承重 27)与卡边界 */
 
     /* 沉入动画 / 「信在路上」刻痕: 旧投刊流程的反馈——第 5 步换手势时随之退 */
     const sinkAge = faceNow() - sinkAt;

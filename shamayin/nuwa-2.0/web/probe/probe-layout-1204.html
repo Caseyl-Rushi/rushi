@@ -17,9 +17,15 @@ function finish() { var st = function (t) { for (var i = 0; i < steps.length; i+
   function near(a, b, tol) { return a && b && Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol && Math.abs(a.w - b.w) <= tol && Math.abs(a.h - b.h) <= tol; }
   R.steps = steps; R.errs = (w.__errs || []).slice(0, 4);
   var b = st('body'), t = st('to'), s = st('sign');
+  var sw2 = w.innerWidth, sh2 = w.innerHeight;
+  function centered(r) { return Math.abs((r.x + r.w / 2) - sw2 / 2) <= 60 && Math.abs((r.y + r.h / 2) - sh2 / 2) <= 120; }   /* 12-04 Casey: 弹出一律居中(纵向允许为避让小六面体上移) */
+  var cardB = R.card ? (R.card.y + R.card.h) * (R.page.h / R.pageH) : 0;      /* 卡底(屏幕 px) */
+  R.cardBottom = Math.round(cardB); R.cardOK = cardB <= b.dialTop - 4;
+  R.codeInside = !!(R.rows && R.rows.code && R.card && (R.rows.code.y + R.rows.code.h) <= R.card.y + R.card.h + .5);   /* 串码行必须在卡内 */
   var ok = b && b.zone === 'body' && b.taShown && !b.menuShown && !b.padShown && near(b.ta, b.msgRow, 3)
-    && t && t.zone === 'to' && !t.taShown && t.menuShown && !t.padShown && t.menu.y >= t.toRow.y + t.toRow.h - 2 && t.menu.y - (t.toRow.y + t.toRow.h) <= 14 && t.menu.x >= t.toRow.x - 2 && t.menu.x <= t.toRow.x + t.toRow.w
-    && s && s.zone === 'sign' && !s.taShown && !s.menuShown && s.padShown && s.pad && (s.pad.y + s.pad.h <= s.dialTop + 41 || s.pad.x + s.pad.w <= s.dial.x0 || s.pad.x >= s.dial.x1) && (s.pad.y >= s.fromRow.y + s.fromRow.h - 2 ? s.pad.y - (s.fromRow.y + s.fromRow.h) <= 14 : (s.fromRow.y - (s.pad.y + s.pad.h) <= 14) || (s.pad.x + s.pad.w <= s.fromRow.x && s.fromRow.x - (s.pad.x + s.pad.w) <= 14 && s.pad.y + s.pad.h > s.fromRow.y && s.pad.y < s.fromRow.y + s.fromRow.h))
+    && t && t.zone === 'to' && !t.taShown && t.menuShown && !t.padShown && centered(t.menu)
+    && s && s.zone === 'sign' && !s.taShown && !s.menuShown && s.padShown && s.pad && centered(s.pad) && s.pad.y + s.pad.h <= s.dialTop - 4
+    && R.cardOK && R.codeInside
     && !b.paper && !t.paper && !s.paper
     && R.caught.length === 0 && R.errs.length === 0;
   R.verdict = ok ? 'PASS' : 'FAIL'; stop(); dump(); }
