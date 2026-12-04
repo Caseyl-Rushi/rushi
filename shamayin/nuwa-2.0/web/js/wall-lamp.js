@@ -378,7 +378,7 @@ root.FaceLampWall = (function () {
 
     '<div class="lamp-date"></div>' +
 
-    '<div class="lamp-hint">写完 · 按住印章投递</div>' +
+    '<div class="lamp-hint">写完 · 纸向上推发出 · 没盖章推不出去</div>' +
 
     '<button class="lamp-seal" aria-label="封缄投递"></button>' +
 
@@ -461,7 +461,7 @@ root.FaceLampWall = (function () {
 
   function refreshSign() { signB.textContent = draft.signed ? '印' : '匿名'; }
 
-  signB.parentElement.addEventListener('click', () => { draft.signed = !draft.signed; refreshSign(); syncDraftToCard(); });   /* 12-02 卡011-8 */
+  signB.parentElement.addEventListener('click', (e) => { e.stopPropagation(); openSignPad(); });   /* 12-04 Casey 规范③: 署名区=签字版(手写签名+一排印章·拖章到名字上=盖章); 「印/匿名」切换退役 */
 
   refreshSign();
 
@@ -501,19 +501,8 @@ root.FaceLampWall = (function () {
 
   let pressT = 0, pressTimer = null;
 
-  seal.addEventListener('pointerdown', e => {
-
-    e.stopPropagation(); e.preventDefault();
-
-    pressT = faceNow();
-
-    seal.setPointerCapture && seal.setPointerCapture(e.pointerId);
-
-    pressTimer = setTimeout(() => sealLetter(), 320);
-
-  });
-
-  seal.addEventListener('pointerup', () => { clearTimeout(pressTimer); });
+  /* 12-04 Casey 规范③: 「按住印章投递」退役——章在签字版拖到名字上; 发出走第 5 步(纸向上推)·无章推不出去 */
+  seal.style.display = 'none';
 
 
 
@@ -707,10 +696,37 @@ root.FaceLampWall = (function () {
     if (zone === 'body') setTimeout(() => ta.focus(), 60);                            /* 只有正文区进键盘 */
     else if (zone === 'to') { ta.blur(); setTimeout(() => menuEl.classList.add('on'), 30); }   /* 致区: 直接开菜单·不弹键盘 */
 
-    else { ta.blur(); }                                                                /* 署名区: 签字版(③)·此处先只收键盘 */
+    else { ta.blur(); setTimeout(openSignPad, 60); }                                 /* 署名区: 开签字版(12-04 规范③) */
 
   }
 
+  let kickT = 0;
+  function noSealKick() { kickT = performance.now(); lampUpdate(0, 'down', 1); setTimeout(() => lampUpdate(0, GEST.dir, 0), 420); hapt('panel'); }   /* 没盖章: 卡抖 420ms·灯红一下(丢弃色)——提示去署名区盖章 */
+  function kickOff() { const dt = performance.now() - kickT; return dt < 420 ? Math.sin(dt / 40) * 6 * (1 - dt / 420) : 0; }   /* 抖动位移(纸px)·给 drawCardFace 平移 */
+  function openSignPad() {                                                                /* 签字版: 当前卡=摞顶在写的那张(认领)·写回走 syncDraftToCard */
+    const card = claimSheet(); if (!card) return;
+    if (!card.art) card.art = { strokes: [], images: [], paper: { dye: null }, thumb: null, sign: [] };
+    if (!Array.isArray(card.art.sign)) card.art.sign = [];
+    root.RSSignPad.open(card, { onChange: function () { draft.signed = !!(card.stamps && card.stamps.length); refreshSign(); syncDraftToCard(); } });
+  }
+  function drawSignature(g2, L, card, k) {                                              /* 落款段: 左=签名笔迹(手写·归一坐标画进 rows.from 左半)·章按 pos 叠在签名区右上 */
+    const rF = L.rows.from, u = L.u, a = card.art || {};
+    const bx = rF.x, by = rF.y, bw = rF.w * .62, bh = rF.h;                           /* 签名区: 落款段左侧 62% */
+    if (card.from) { g2.font = MONO(u * GRID.fonts.sign); g2.fillStyle = A('ink2', k); g2.fillText('署名 ' + ((card.stamps && card.stamps.length) ? '' : '（未盖章）'), bx, by + u * 3.2); }
+    const X = t => bx + t * bw, Y = t => by + u * 3.8 + t * (bh - u * 4.2);
+    (a.sign || []).forEach(function (s) { paintStroke(g2, s, X, Y, bw, 1); });        /* 签名笔迹 */
+    (card.stamps || []).forEach(function (st) {                                        /* 每枚章: pos 是签字版手写区坐标(0..1)→映射到签名区 */
+      const px = st.pos ? bx + st.pos[0] * bw : L.seal.x + L.seal.d / 2, py = st.pos ? Y(st.pos[1]) : L.seal.y + L.seal.d / 2;
+      drawSealAt(g2, px, py, L.seal.d, card, st, k);
+    });
+  }
+  function drawSealAt(g2, cx, cy, d, card, st, k) {                                 /* drawSeal 的定位版(中心+直径)·略歪按片号+章时间 */
+    const r = d / 2, rot = ((((card.id * 37) + ((st && st.at) || 0)) % 13) - 6) * Math.PI / 180;
+    g2.save(); g2.translate(cx, cy); g2.rotate(rot); g2.globalAlpha = .92 * k;
+    g2.fillStyle = A('zhuSeal', 1); g2.beginPath(); g2.arc(0, 0, r, 0, Math.PI * 2); g2.fill();
+    g2.strokeStyle = A('paperHi', .85); g2.lineWidth = Math.max(1, r * .09); g2.beginPath(); g2.arc(0, 0, r * .74, 0, Math.PI * 2); g2.stroke();
+    g2.restore(); g2.globalAlpha = 1;
+  }
   function zoneAt(evt) {                                                              /* 点击落在哪一区: 用最近一次信面格子(lastFace.L)——evt.u/v 是页坐标(纸px); 竖横卡通用 */
     const L = lastFace && lastFace.L; if (!L || evt.u == null || evt.v == null) return 'body';
     const u = evt.u, v = evt.v, hit = r => u >= r.x && u <= r.x + r.w && v >= r.y && v <= r.y + r.h;
@@ -726,6 +742,7 @@ root.FaceLampWall = (function () {
   }
 
   function closeWrite() {  zone = null; try { delete wrap.dataset.zone; } catch (e) {}   /* 12-04 规范②: 收区即清 */
+  try { if (root.RSSignPad) root.RSSignPad.close(); } catch (e) {}
 
 
     if (state === 'write' && draft.body) { try { syncDraftToCard(true); } catch (e) {} }   /* 12-02 卡011-8: 收笔=保存点——关写层前字一定在卡上(立即落盘) */
@@ -858,7 +875,7 @@ root.FaceLampWall = (function () {
     const u = L.u, c = L.card;
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
     g2.save();
-    g2.translate(Rsc ? GEST.off.x * PW / Rsc.w : 0, (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-02 卡011-7: 下一张从下方浮上来 */
+    g2.translate((Rsc ? GEST.off.x * PW / Rsc.w : 0) + kickOff(), (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-04: 没盖章推不出去=卡抖(kickOff) */   /* 12-02 卡011-7: 下一张从下方浮上来 */
     g2.globalAlpha = Math.max(0, 1 - GEST.sendK) * riseAlpha(performance.now());
     /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
     g2.save();
@@ -902,7 +919,7 @@ root.FaceLampWall = (function () {
     const rF = L.rows.from, CD = root.RSCard;
     if (card.from) { g2.font = MONO(u * GRID.fonts.sign); g2.fillStyle = A('ink2', k); g2.fillText('署名 ' + (card.signed ? '印' : '匿名'), rF.x, rF.y + u * 4.2); }
     if (CD && card.ts) { g2.font = MONO(u * GRID.fonts.date); g2.fillStyle = A('ink3', k); const d = CD.dateOf(card.ts); g2.fillText(d.num + ' · ' + d.term, rF.x, rF.y + u * 9.4); }
-    if (card.signed && card.stamps && card.stamps.length) drawSeal(g2, L.seal, card, k);
+    drawSignature(g2, L, card, k);                                                        /* 12-04 规范③: 署名区=签名笔迹+章(每枚按 pos) */
     /* ④ 串码: 印在最下方·按段分开·淡墨等宽（用户不必看懂·机器一眼读出） */
     if (CD) { const rC = L.rows.code; g2.font = MONO(u * GRID.fonts.code); g2.fillStyle = A('ink3', k); g2.fillText(CD.codePretty(card), rC.x, rC.y + rC.h - u * .6); }
     /* 右栏: 印鉴栏——留白（给萤火巷·给其他人；如是没有点赞·但可以留下印鉴） */
@@ -1424,7 +1441,7 @@ root.FaceLampWall = (function () {
   }
   function sendSheet() {                     /* 发出: 认账(status→sent)·契约壁亮光(mail.sent)·物候架到货(lamp.letter)·纸升入光中 */
     const card = claimSheet(); if (!card || !root.RSCard) { springBack(); return; }
-    if (root.RSCard.isBlank(card) || !root.RSCard.canSend(card)) { springBack(); return; }
+    if (root.RSCard.isBlank(card) || !root.RSCard.canSend(card)) { if (card && !root.RSCard.isBlank(card) && !root.RSCard.hasSeal(card)) noSealKick(); springBack(); return; }   /* 12-04: 没盖章→抖一下·灯红 */
     root.RSCard.send(card, Date.now()); saveArt();
     hapt('seal');
     try {
@@ -1539,6 +1556,8 @@ root.FaceLampWall = (function () {
 
     state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to }),
     zone: () => zone, zoneAt: (u, v) => zoneAt({ u: u, v: v }),
+    sealNow: () => { const c = claimSheet(); if (!c || !root.RSCard) return false; c.stamps = (c.stamps || []).filter(x => x && x.kind === 'seal' && x.sid !== 's_rushi'); c.stamps.push({ kind: 'seal', sid: 's_rushi', pos: [.62, .5], at: Date.now(), by: c.from || 'me' }); c.signed = true; syncDraftToCard(); return true; },   /* 探针用: 盖默认章(12-04 章是必须·发信前调) */
+    signPad: () => (root.RSSignPad ? root.RSSignPad.state() : null), canSend: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.canSend(c)); }, hasSeal: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.hasSeal(c)); },
 
     open: () => openWrite(),          /* 10-25 验写态用：直接开纸（不模拟点击） */
 

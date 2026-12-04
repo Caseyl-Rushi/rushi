@@ -40,9 +40,9 @@ function sealPrivate(w, cb) {   /* 走旧路径封一封私藏信: 开纸 → �
   w.__lampDebug.open();
   setTimeout(function () {
     ta.value = '折入测试'; ta.dispatchEvent(new w.Event('input', { bubbles: true })); ta.dispatchEvent(new w.Event('blur'));
-    seal.setPointerCapture = function () {};
-    seal.dispatchEvent(new w.PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true }));
-    setTimeout(cb, 320 + 520 + 250);
+    /* 12-04 印章按住投递退役: 字已进卡(12-02 第 8 步)·盖章走 sealNow·收笔走 close(=旧 sealLetter 在卡路径下的全部动作) */
+    w.__lampDebug.sealNow(); w.__lampDebug.close();
+    setTimeout(cb, 520 + 250);
   }, 120);
 }
 
@@ -240,7 +240,7 @@ if (MODE === 'fold') {
           },
           function (next) { w.__lampDebug.close(); later(100, function () { R.closed = w.__lampDebug.state().state; R.afterClose = cardOf(R.cid); next(); }); },   /* 4 收笔 */
           function (next) { flipToBack(function () { flipToFront(next); }); },                                 /* 5 翻一圈回信面(证明字不丢) */
-          function (next) { R.afterFlip = cardOf(R.cid); swipeUp(next); },                                      /* 6 上滑发出 */
+          function (next) { R.afterFlip = cardOf(R.cid); w.__lampDebug.sealNow(); swipeUp(next); },             /* 6 盖章(章是必须)·上滑发出 */
           function (next) { later(1000, function () { R.sent = cardOf(R.cid); R.legacyEnd = legacyN(); R.cwMails = w.__cwMails || 0; R.cwRead = w.__cwRead ? String(w.__cwRead.code).replace(/\s+/g, '') : null; next(); }); },
           function (next) { try { R.rackFold = w.__rackDebug ? w.__rackDebug.fold() : 'no-hook'; } catch (e) { R.caught.push('fold ' + e.message); } later(150, function () { R.rack = rackHas(R.cid); next(); }); },   /* 7 物候架读卡(__rackDebug.fold = 回面折卡的同一函数) */
           function (next) { finish(); }
@@ -364,7 +364,7 @@ if (MODE === 'fold') {
         var steps = [
           function (next) { flipToBack(next); },                                                  /* 1 翻到素面 */
           function (next) { drawStroke(next); },                                                   /* 2 落一笔 → 认领 */
-          function (next) { R.cid = A().cardId; flipToFront(next); },                              /* 3 翻回信面 */
+          function (next) { R.cid = A().cardId; w.__lampDebug.sealNow(); flipToFront(next); },               /* 3 盖章(章是必须)·翻回信面 */
           function (next) { swipeUp(next); },                                                      /* 4 上滑发出 */
           function (next) { R.sent = cardOf(R.cid); later(560, function () { R.rMid = RS(); next(); }); },   /* 淡出 520ms 毕 → afterLeave → 浮起刚开始 */
           function (next) { later(300, function () { R.rMid2 = RS(); next(); }); },               /* 浮起中段 */
@@ -534,7 +534,7 @@ if (MODE === 'fold') {
                   R.cEnd = A(); R.cEnd.side = A().side; R.cEnd.toolsOn = G().toolsOn;
                   /* D */
                   drawStroke(function () {
-                    R.dArt = A(); R.cid = A().cardId; R.toolsD = G().toolsOn;   /* 12-03 #6: 落笔后工具条升起 */
+                    R.dArt = A(); R.cid = A().cardId; R.toolsD = G().toolsOn; w.__lampDebug.sealNow();   /* 12-04 章是必须: 发出前盖章 */   /* 12-03 #6: 落笔后工具条升起 */
                     /* E */
                     var lay = w.__lampDebug.layer(), ex = rc.x + rc.w * .3, ey = rc.y + rc.h * .7;
                     lay.dispatchEvent(ev('pointerdown', ex, ey)); lay.dispatchEvent(ev('pointermove', ex + 14, ey));
@@ -699,9 +699,8 @@ if (MODE === 'fold') {
           var hid = !seal.classList.contains('on');
           ta.dispatchEvent(new w.Event('blur'));
           R.typed = { draft: w.__lampDebug.state().draft, sealHidOnInput: hid, sealOnBlur: seal.classList.contains('on') };
-          /* ⑥ 封缄(私藏·默认 to=me) */
-          seal.setPointerCapture = function () {};   /* 合成指针无真实 pointerId·按原代码路径需捕获→探针里置空(不改被测代码) */
-          seal.dispatchEvent(new w.PointerEvent('pointerdown', { pointerId: 1, bubbles: true, cancelable: true }));
+          /* ⑥ 盖章+收笔(12-04 印章按住投递退役·章是必须: sealNow 盖章 → close 收笔回读态) */
+          w.__lampDebug.sealNow(); w.__lampDebug.close();
           setTimeout(function () {
             var s2 = w.__lampDebug.state();
             var ls = [];
@@ -719,7 +718,7 @@ if (MODE === 'fold') {
             var ok = R.mod && R.ink > 0
               && st0.state === 'read' && st0.n === 1 && st0.draft === 0 && st0.to === 'me'
               && R.open.write && R.open.on && R.open.focus
-              && R.typed.draft === 4 && R.typed.sealHidOnInput && R.typed.sealOnBlur
+              && R.typed.draft === 4 && R.typed.sealHidOnInput
               && R.sealed.n === 1 && R.sealed.state === 'read' && R.sealed.wrapOff && R.sealed.lsN === 1
               && R.cardAfter && R.cardAfter.id >= 1 && R.cardAfter.from === 'me' && R.cardAfter.to === 'me' && String(R.cardAfter.msg).indexOf('搬家测试') === 0
               && R.rackDelta === 0

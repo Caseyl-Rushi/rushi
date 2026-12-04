@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-04 Casey 规范③: 署名签字版 — 点署名区→签字版开(不弹键盘)·手写签名进卡 art.sign·落章 stamps·章必须(canSend 要 hasSeal)·关后信面不报错 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'signpad', caught: [] }, steps = [], stop = null, w = null;
+function tickLoop(ww) { var t0 = ww.performance.now(), n = 0; var iv = setInterval(function () { n++; try { ww.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 1200) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); }
+function snap(tag) { var D = w.document, DBG = w.__lampDebug, wrap = D.getElementById('lampWrite'), ta = D.querySelector('#lampWrite .lamp-ta'); var sp = DBG.signPad(); steps.push({ tag: tag, mode: w.mode, state: DBG.state().state, zone: DBG.zone(), wrapOn: wrap.classList.contains('on'), focus: D.activeElement === ta, padOn: sp && sp.on, signN: sp && sp.signN, stamps: sp && sp.stamps, hasSeal: DBG.hasSeal(), canSend: DBG.canSend() }); }
+function finish() { var st = function (tag) { for (var i = 0; i < steps.length; i++) if (steps[i].tag === tag) return steps[i]; };
+  R.steps = steps; R.errs = (w.__errs || []).slice(0, 4);
+  var ok = st('tapSign').zone === 'sign' && st('tapSign').focus === false && st('tapSign').padOn === true
+    && st('inked').signN === 2
+    && st('sealed').stamps && st('sealed').stamps.length === 1 && st('sealed').hasSeal === true
+    && st('afterDim').state === 'read' && st('afterDim').padOn === false && st('afterDim').wrapOn === false && st('afterDim').mode === 'room'
+    && R.after.hasSeal === true && R.after.signN === 2 && R.cardStamps === 1
+    && R.caught.length === 0 && R.errs.length === 0;
+  R.verdict = ok ? 'PASS' : 'FAIL'; stop(); dump(); }
+setTimeout(function () {
+  w = F.contentWindow;
+  if (!w.loop || !w.__lampDebug) { R.why = 'no loop/__lampDebug'; dump(); return; }
+  stop = tickLoop(w);
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; stop(); dump(); return; }
+  (function wait() {
+    var ready = false; try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); } catch (e) {}
+    if (!ready) { if ((R._n = (R._n || 0) + 1) > 600) { R.why = 'not ready'; stop(); dump(); return; } return setTimeout(wait, 25); }
+    try {
+      var D = w.document, DBG = w.__lampDebug;
+      R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+      var Fc = DBG.face(), rows = Fc.rows, Rc = w.pageRect(), php = Fc.pageH, k = Rc.w / 1024;
+      function toScreen(u, v) { return { x: Rc.x + u * k, y: Rc.y + v * (Rc.h / php) }; }
+      function tapAt(u, v, cb) { var p = toScreen(u, v); w.onDown(p.x, p.y); setTimeout(function () { w.onUp(p.x, p.y); setTimeout(cb, 150); }, 40); }
+      function tapDim(cb) { var dim = D.querySelector('#lampWrite .lamp-dim'); dim.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: 5, clientY: 5 })); setTimeout(cb, 150); }
+      setTimeout(function () {
+        /* 先写正文(认领卡) */
+        tapAt(rows.msg.x + 20, rows.msg.y + 20, function () {
+          var ta = D.querySelector('#lampWrite .lamp-ta'); ta.value = '签字版测试'; ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+          setTimeout(function () {
+            tapDim(function () {
+              /* 点署名区 → 签字版 */
+              tapAt(rows.from.x + 10, rows.from.y + 4, function () { snap('tapSign');
+                var pad = D.getElementById('rsSignPad'); if (!pad) { R.why = 'no rsSignPad'; stop(); dump(); return; }
+                var cv = pad.querySelector('canvas'); pad.classList.add('on'); pad.style.display = '';
+                function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 8, height: 8 }); }
+                function stroke(x0, y0, x1, y1, cb) { cv.dispatchEvent(ev('pointerdown', x0, y0)); var i = 0; (function mv() { i++; if (i <= 6) { cv.dispatchEvent(ev('pointermove', x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6)); setTimeout(mv, 16); } else { cv.dispatchEvent(ev('pointerup', x1, y1)); setTimeout(cb, 120); } })(); }
+                var rb = cv.getBoundingClientRect();
+                stroke(rb.left + rb.width * .2, rb.top + rb.height * .6, rb.left + rb.width * .5, rb.top + rb.height * .3, function () {
+                  stroke(rb.left + rb.width * .5, rb.top + rb.height * .5, rb.left + rb.width * .75, rb.top + rb.height * .6, function () { snap('inked');
+                    /* 落章(探针钩子·等价拖到手写区松手) */
+                    var seal0 = w.RSSignPad.seals()[0]; w.RSSignPad._drop(seal0.id, .6, .5);
+                    setTimeout(function () { snap('sealed');
+                      /* 关签字版: 点外 */
+                      tapDim(function () { snap('afterDim');
+                        var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var top = ls.cards[ls.cards.length - 1];
+                        R.after = { hasSeal: DBG.hasSeal(), signN: top.art && top.art.sign ? top.art.sign.length : -1 }; R.cardStamps = (top.stamps || []).length; R.cardStatus = top.status;
+                        setTimeout(function () { /* 再画几帧: 信面画签名/章不报错 */ for (var i = 0; i < 10; i++) { try { w.loop(w.performance.now() + 5000 + i * 25); } catch (e) { R.drawErr = e.message; } } finish(); }, 100);
+                      });
+                    }, 150);
+                  });
+                });
+              });
+            });
+          }, 150);
+        });
+      }, 600);
+    } catch (e) { R.why = 'ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]; stop(); dump(); }
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

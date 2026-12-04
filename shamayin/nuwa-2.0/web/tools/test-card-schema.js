@@ -26,7 +26,10 @@ const D = 86400000, T0 = 1760000000000;
   t('blank cannot send/trash', !C.canSend(c) && !C.canTrash(c));
   t('send blank throws', await throws(() => C.send(c)));
   const cEmpty = C.addCard(s, { from: 'me', to: 'me' });                 // 只有邮戳的明信片
-  t('claimed empty card can send', !C.isBlank(cEmpty) && C.canSend(cEmpty));
+  t('claimed but no seal: cannot send (12-04 章是必须)', !C.isBlank(cEmpty) && !C.hasSeal(cEmpty) && !C.canSend(cEmpty));
+  t('send without seal throws', await throws(() => C.send(cEmpty)));
+  cEmpty.stamps = [{ kind: 'seal', sid: 's_rushi', pos: [.6, .5], at: T0, by: 'me' }]; cEmpty.signed = true;
+  t('sealed: can send', C.hasSeal(cEmpty) && C.canSend(cEmpty));
 
   /* 4 · 状态四条路 + 认账冻结 */
   C.send(cEmpty, 1000); t('sent records sentAt', cEmpty.status === 'sent' && cEmpty.sentAt === 1000);
