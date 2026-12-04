@@ -864,7 +864,7 @@ function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(�
   for (let i = 0; i < FACES_ORDER.length; i++) {
     const f = FACES_ORDER[i]; if (!f || !f.__pageFit || !f.paperCanvas || !f.paper) continue;
     f.paperCanvas.width = 1024; f.paperCanvas.height = 1024; f.paper.w = 1024; f.paper.h = 1024;
-    f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位·下次进房重画 */
+    f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false;   /* 12-04 修(Casey 报「回盒后字迹与工具条浮在星空上」): 此处原调 f.wake()——wake 是生命周期钩子(灯语壁 wake=开素面编辑层), 回盒时越权唤醒把刚被 sleep 关掉的编辑层又打开; 实际无需调: __pageFit=false 已保证下次进房 fitPageCanvas 走 wake+draw(见上) */
   }
 }
 function revealFocus() {   /* 11-24 卡005(纸=光): 字浮现——进面那一刻整屏聚焦显影(与开机显影幕同一语言); ?noblur 同关 */
