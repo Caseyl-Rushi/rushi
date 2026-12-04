@@ -8,7 +8,7 @@ F.addEventListener('load', function () { try { this.contentWindow.requestAnimati
 var R = { MODE: 'zones', caught: [] }, steps = [], stop = null, w = null;
 function tickLoop(ww) { var t0 = ww.performance.now(), n = 0; var iv = setInterval(function () { n++; try { ww.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 1200) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
 function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); }
-function snap(tag) { var D = w.document, DBG = w.__lampDebug, wrap = D.getElementById('lampWrite'), ta = D.querySelector('#lampWrite .lamp-ta'), menu = D.querySelector('#lampWrite .lamp-menu'); steps.push({ tag: tag, mode: w.mode, state: DBG.state().state, zone: DBG.zone(), wrapOn: wrap.classList.contains('on'), menuOn: menu.classList.contains('on'), focus: D.activeElement === ta }); }
+function snap(tag) { var D = w.document, DBG = w.__lampDebug, wrap = D.getElementById('lampWrite'), ta = D.querySelector('#lampWrite .lamp-ta'), menu = D.querySelector('#lampWrite .lamp-menu'); steps.push({ tag: tag, mode: w.mode, state: DBG.state().state, zone: DBG.zone(), wrapOn: wrap.classList.contains('on'), menuOn: w.getComputedStyle(menu).display !== 'none', focus: D.activeElement === ta }); }
 function finish() { var st = function (tag) { for (var i = 0; i < steps.length; i++) if (steps[i].tag === tag) return steps[i]; };
   R.steps = steps; R.errs = (w.__errs || []).slice(0, 4);
   var ok = R.zoneMap.to === 'to' && R.zoneMap.body === 'body' && R.zoneMap.sign === 'sign' && R.zoneMap.code === null

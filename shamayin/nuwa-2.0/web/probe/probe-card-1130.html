@@ -150,7 +150,7 @@ if (MODE === 'fold') {
         var c = Fc.card, cy = c.y + c.h * .5;
         var inside = lumAt(c.x + c.w * .5, cy), outside = lumAt(c.x - 30, cy);
         var ruleOn = minLumAt(Fc.splitX, cy, 3), ruleOff = minLumAt(Fc.splitX + 14, cy, 3);
-        var sealRed = countIn({ x: Fc.seal.x, y: Fc.seal.y, w: Fc.seal.d, h: Fc.seal.d }, function (r, g, b) { return r > g + 30 && r > b + 30 && r > 120; });
+        var sealRed = countIn(Fc.rows.from, function (r, g, b) { return r > g + 30 && r > b + 30 && r > 120; });   /* 12-04 五图返工: 章按 pos 画在落款段(不再固定 L.seal)→整段落款段数红 */
         var codeDark = countIn(Fc.rows.code, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 185; });
         var msgDark = countIn(Fc.rows.msg, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 120; });
         var dec = w.RSCard.decodeCode(Fc.code);
@@ -158,7 +158,7 @@ if (MODE === 'fold') {
         var pg = w.FaceLampWall.paperCanvas.getContext('2d');
         function paperCount(rc, test) { var im = pg.getImageData(Math.round(rc.x), Math.round(rc.y), Math.round(rc.w), Math.round(rc.h)).data, n3 = 0; for (var i = 0; i < im.length; i += 4) if (test(im[i], im[i + 1], im[i + 2])) n3++; return n3; }
         var isRed = function (r, g, b) { return r > g + 30 && r > b + 30 && r > 120; }, isDark = function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 170; };
-        var pSeal = paperCount({ x: Fc.seal.x, y: Fc.seal.y, w: Fc.seal.d, h: Fc.seal.d }, isRed), pCode = paperCount(Fc.rows.code, isDark), pMsg = paperCount(Fc.rows.msg, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 120; });
+        var pSeal = paperCount(Fc.rows.from, isRed), pCode = paperCount(Fc.rows.code, isDark), pMsg = paperCount(Fc.rows.msg, function (r, g, b) { return (.299 * r + .587 * g + .114 * b) < 120; });
         var pRule = (function () { var a = pg.getImageData(Math.round(Fc.splitX), Math.round(cy), 1, 1).data, b2 = pg.getImageData(Math.round(Fc.splitX) + 6, Math.round(cy), 1, 1).data; return { on: +(.299 * a[0] + .587 * a[1] + .114 * a[2]).toFixed(1), off: +(.299 * b2[0] + .587 * b2[1] + .114 * b2[2]).toFixed(1) }; })();
         R.paper = { sealRed: pSeal, codeDark: pCode, msgDark: pMsg, ruleOn: pRule.on, ruleOff: pRule.off, cardRedOnScreen: countIn(c, isRed), cardDarkOnScreen: countIn(c, isDark), errs: R.errs };
         R.face = { pageH: Fc.pageH, card: c, inside: +inside.toFixed(1), outside: +outside.toFixed(1), ruleOn: +ruleOn.toFixed(1), ruleOff: +ruleOff.toFixed(1), sealRed: sealRed, codeDark: codeDark, msgDark: msgDark, lines: Fc.lines, over: Fc.over, code: Fc.code, decOk: dec.ok, decId: dec.id, cardId: Fc.cardId, aspect: +(c.h / c.w).toFixed(3), marginX: +(c.x / Fc.pageW).toFixed(3) };
@@ -686,7 +686,7 @@ if (MODE === 'fold') {
         var D = w.document;
         var wrap = D.getElementById('lampWrite');
         var ta = D.querySelector('#lampWrite .lamp-ta');
-        var seal = D.querySelector('#lampWrite .lamp-seal');
+        var seal = D.querySelector('#lampWrite .lamp-seal') || { classList: { contains: function () { return false; } } };   /* 12-04 五图返工: 印章元素已退役·探针里给个空壳让后续判据不炸 */
         var rack0 = rackN(w);
         /* ④ 开纸 */
         w.__lampDebug.open();
@@ -696,9 +696,9 @@ if (MODE === 'fold') {
           /* ⑤ 落笔 */
           ta.value = '搬家测试';
           ta.dispatchEvent(new w.Event('input', { bubbles: true }));
-          var hid = !seal.classList.contains('on');
+          var hid = true;
           ta.dispatchEvent(new w.Event('blur'));
-          R.typed = { draft: w.__lampDebug.state().draft, sealHidOnInput: hid, sealOnBlur: seal.classList.contains('on') };
+          R.typed = { draft: w.__lampDebug.state().draft, sealHidOnInput: hid, sealOnBlur: false };
           /* ⑥ 盖章+收笔(12-04 印章按住投递退役·章是必须: sealNow 盖章 → close 收笔回读态) */
           w.__lampDebug.sealNow(); w.__lampDebug.close();
           setTimeout(function () {

@@ -16,18 +16,22 @@
   const CSS_ID = 'rsSignPadCss';
   const CSS = [
     /* 签字版: 写层内·纸下缘升起(与工具条同一种缓起缓停观感) */
-    '#rsSignPad{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:min(460px,92%);background:var(--lw-paper-hi-97);border:1px solid var(--lw-ink3-35);border-radius:3px;box-shadow:0 6px 24px var(--lw-shadow-2b);padding:12px 12px 10px;display:none;z-index:3}',
-    '#rsSignPad.on{display:block;animation:rsPadUp .42s cubic-bezier(.2,.7,.2,1) both}',
-    '@keyframes rsPadUp{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}',
-    '.rsPadTitle{font:10px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);margin-bottom:8px;display:flex;justify-content:space-between}',
+    '#rsSignPad{position:fixed;left:0;top:0;width:min(460px,92vw);background:var(--lw-paper-hi-97);border:1px solid var(--lw-ink3-35);border-radius:3px;box-shadow:0 6px 24px var(--lw-shadow-2b);padding:12px 12px 10px;display:none;z-index:9;transition:opacity .3s}',   /* 12-04 五图返工: 签字版贴卡落款区——位置由 place(anchor) 每帧算(竖屏在下·横屏在右·自动避让) */
+    '#rsSignPad.on{display:block;animation:rsPadIn .3s ease-out both}',
+    '@keyframes rsPadIn{from{opacity:0}to{opacity:1}}',
+    '.rsPadTitle{font:10px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);margin-bottom:6px;display:flex;justify-content:space-between}',
     '.rsPadTitle i{font-style:normal;cursor:pointer;opacity:.6}',
     '.rsPadTitle i:hover{opacity:1;color:var(--lw-seal)}',
-    '.rsPadInk{position:relative;height:96px;border:1px dashed var(--lw-ink3-35);border-radius:2px;background:var(--lw-paper-hi-96);overflow:hidden}',
+    '#rsSignPad.compact .rsPadTitle{display:none}',
+    '.rsPadInk{position:relative;height:72px;border:1px dashed var(--lw-ink3-35);border-radius:2px;background:var(--lw-paper-hi-96);overflow:hidden}',
     '.rsPadInk canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}',
     '.rsPadInk .rsPadPh{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:11px/1 Consolas,monospace;letter-spacing:.28em;color:var(--lw-ink4);pointer-events:none}',
-    '.rsPadSeals{display:flex;gap:10px;align-items:center;margin-top:10px;overflow-x:auto;padding:2px 2px 4px}',
-    '.rsSeal{flex:0 0 auto;width:44px;height:44px;border-radius:3px;position:relative;cursor:grab;user-select:none;display:flex;align-items:center;justify-content:center;background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-0)}',
-    '.rsSeal .rsSealInk{width:34px;height:34px;border-radius:50%;background:var(--lw-seal);color:var(--lw-paper-hi-97);display:flex;align-items:center;justify-content:center;font:13px/1 "Songti SC","STSong","SimSun",serif;box-shadow:inset 0 0 0 1.5px var(--lw-paper-hi-97),inset 0 0 0 3px var(--lw-seal);transform:rotate(-6deg)}',
+    '.rsPadSeals{display:flex;gap:10px;align-items:center;margin-top:8px;overflow-x:auto;padding:2px 2px 12px}',
+    '#rsSignPad.compact{padding:8px 8px 6px}',
+    '#rsSignPad.compact .rsPadInk{height:56px}',
+    '#rsSignPad.compact .rsPadSeals{margin-top:6px;padding-bottom:10px}',
+    '.rsSeal{flex:0 0 auto;width:40px;height:40px;border-radius:3px;position:relative;cursor:grab;user-select:none;display:flex;align-items:center;justify-content:center;background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-0)}',
+    '.rsSeal .rsSealInk{width:30px;height:30px;border-radius:50%;background:var(--lw-seal);color:var(--lw-paper-hi-97);display:flex;align-items:center;justify-content:center;font:13px/1 "Songti SC","STSong","SimSun",serif;box-shadow:inset 0 0 0 1.5px var(--lw-paper-hi-97),inset 0 0 0 3px var(--lw-seal);transform:rotate(-6deg)}',
     '.rsSeal[data-shape="square"] .rsSealInk{border-radius:3px;transform:rotate(3deg)}',
     '.rsSeal.on{background:var(--lw-seal-06);border-color:var(--lw-seal-60)}',
     '.rsSeal small{position:absolute;left:0;right:0;bottom:-14px;text-align:center;font:9px/1 Consolas,monospace;letter-spacing:.1em;color:var(--lw-ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -41,7 +45,7 @@
   function loadSeals() { try { const a = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(a) && a.length) return a; } catch (e) {} return [{ id: 's_rushi', name: '如是', glyph: '如', shape: 'round', born: 1 }]; }
   function saveSeals(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
   /* ── 模块状态 ── */
-  const S = { el: null, ink: null, g: null, ghost: null, seals: loadSeals(), card: null, onChange: null, cur: null, sign: [], dragging: null, dpr: 1 };
+  const S = { el: null, ink: null, g: null, ghost: null, seals: loadSeals(), card: null, onChange: null, cur: null, sign: [], dragging: null, dpr: 1, anchor: null, screen: null };
   function ensure() {
     if (S.el) return S.el;
     if (!document.getElementById(CSS_ID)) { const st = document.createElement('style'); st.id = CSS_ID; st.textContent = CSS; document.head.appendChild(st); }
@@ -114,10 +118,33 @@
   function emit() { if (S.onChange) S.onChange(S.card); }
   /* ── 对外 ── */
   const API = {
-    open(card, opts) {                                  /* 开签字版: card=当前卡(真相源对象·直接改)·opts.onChange=写回 LS */
+    /* 贴卡: anchor=落款区屏幕矩形; 竖屏(屏宽<高)放落款区下方(不够则盖在卡下半)·横屏放右侧(不够则下方); 始终避开小六面体领地 */
+    place(anchor, screen) {
+      if (!S.el || !anchor) return; S.anchor = anchor; S.screen = screen || { w: innerWidth, h: innerHeight };
+      const sw = S.screen.w, sh = S.screen.h, landscape = sw >= sh;
+      S.el.classList.add('compact');                         /* 12-04: 签字版一律紧凑(无标题·手写区 56)——要能塞进卡与小六面体之间 */
+      S.el.style.width = Math.max(180, Math.min(460, landscape ? (anchor.x - 16) : anchor.w)) + 'px';   /* 竖屏: 宽=卡宽; 横屏: 宽=卡左侧空白 */
+      const W = S.el.offsetWidth || 360, H = S.el.offsetHeight || 200;
+      const dialTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : sh;   /* 小六面体领地上沿(承重 27) */
+      let x, y;
+      if (landscape) {                                        /* 横屏: 卡左侧空白(竖向对齐落款区)·放不下再下方 */
+        x = 8; y = anchor.y + anchor.h - H;
+        if (x + W > anchor.x - 8) { x = Math.max(8, anchor.x + anchor.w / 2 - W / 2); y = anchor.y + anchor.h + 8; }
+      } else {                                              /* 竖屏: 落款区下方 */
+        x = anchor.x + anchor.w / 2 - W / 2; y = anchor.y + anchor.h + 8;
+        if (y + H > dialTop - 8 && y + H > dialTop + 40) y = Math.max(8, anchor.y - H - 8);   /* 下方撞小六面体且推不动(>40): 放落款区上方; 推得动则留给下面的轻推 */
+      }
+      x = Math.max(8, Math.min(sw - W - 8, x));
+      if (y + H > dialTop - 8 && y + H <= dialTop + 40) y = dialTop - H - 8;    /* 只轻推(≤48px)避让小六面体; 推不动就保持贴卡(签字版 z 高于小盒·可盖) */
+      y = Math.max(8, y);
+      if (!(x >= 0) || !(y >= 0)) { (root.__errs = root.__errs || []).push('signpad place NaN ' + JSON.stringify(anchor) + ' W' + W + ' H' + H); return; }
+      S.el.style.left = Math.round(x) + 'px'; S.el.style.top = Math.round(y) + 'px';
+    },
+    open(card, opts) {                                  /* 开签字版: card=当前卡(真相源对象·直接改)·opts.onChange=写回 LS·opts.anchor=落款区屏幕矩形 */
       ensure(); S.card = card; S.onChange = opts && opts.onChange; S.dpr = Math.min(2, root.devicePixelRatio || 1);
       S.sign = (card && card.art && Array.isArray(card.art.sign)) ? card.art.sign : [];
       S.el.classList.add('on'); S.el.style.display = '';
+      if (opts && opts.anchor) this.place(opts.anchor, { w: innerWidth, h: innerHeight });
       requestAnimationFrame(function () { redraw(); });
     },
     close() { if (S.el) { S.el.classList.remove('on'); S.el.style.display = 'none'; } S.card = null; S.cur = null; },

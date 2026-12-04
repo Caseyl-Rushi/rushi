@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-04 Casey 五图返工 · 版式探针: 三窗(竖/横/方折叠)各验——一次只开一个区面板·正文编辑器贴卡留言区(≤2px)·致菜单在致区旁·签字版贴落款区且不进小六面体领地·无「纸」元素 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9;font:11px monospace">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search), W = +(Q.get('w') || 400), H = +(Q.get('h') || 760), TAG = Q.get('t') || 'portrait';
+var F = document.getElementById('f'); F.style.width = W + 'px'; F.style.height = H + 'px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'layout-' + TAG, win: W + 'x' + H, caught: [] }, steps = [], stop = null, w = null;
+function tickLoop(ww) { var t0 = ww.performance.now(), n = 0; var iv = setInterval(function () { n++; try { ww.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 1500) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); }
+function rect(el) { var r = el.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; }
+function vis(el) { return w.getComputedStyle(el).display !== 'none' && w.getComputedStyle(el).visibility !== 'hidden'; }   /* 只看 display/visibility——入场动画的 opacity 由时间决定·不作判据 */
+function snap(tag) { var D = w.document, DBG = w.__lampDebug, ta = D.querySelector('#lampWrite .lamp-ta'), menu = D.querySelector('#lampWrite .lamp-menu'), pad = D.getElementById('rsSignPad'), paper = D.querySelector('#lampWrite .lamp-paper');
+  var sp = DBG.signPad(); steps.push({ tag: tag, zone: DBG.zone(), state: DBG.state().state, taShown: vis(ta), menuShown: vis(menu), padShown: !!(sp && sp.on), paper: !!paper, ta: rect(ta), menu: rect(menu), pad: pad ? rect(pad) : null, msgRow: DBG.rowScreen('msg'), toRow: DBG.rowScreen('to'), fromRow: DBG.rowScreen('from'), dialTop: w.RushiDial ? Math.round(w.RushiDial.top()) : H, dial: (function () { var g = w.RushiDial ? w.RushiDial.geo() : null; return g ? { x0: Math.round(g.cx - g.r * 1.8), x1: Math.round(g.cx + g.r * 1.8) } : { x0: 0, x1: 0 }; })() }); }
+function finish() { var st = function (t) { for (var i = 0; i < steps.length; i++) if (steps[i].tag === t) return steps[i]; };
+  function near(a, b, tol) { return a && b && Math.abs(a.x - b.x) <= tol && Math.abs(a.y - b.y) <= tol && Math.abs(a.w - b.w) <= tol && Math.abs(a.h - b.h) <= tol; }
+  R.steps = steps; R.errs = (w.__errs || []).slice(0, 4);
+  var b = st('body'), t = st('to'), s = st('sign');
+  var ok = b && b.zone === 'body' && b.taShown && !b.menuShown && !b.padShown && near(b.ta, b.msgRow, 3)
+    && t && t.zone === 'to' && !t.taShown && t.menuShown && !t.padShown && t.menu.y >= t.toRow.y + t.toRow.h - 2 && t.menu.y - (t.toRow.y + t.toRow.h) <= 14 && t.menu.x >= t.toRow.x - 2 && t.menu.x <= t.toRow.x + t.toRow.w
+    && s && s.zone === 'sign' && !s.taShown && !s.menuShown && s.padShown && s.pad && (s.pad.y + s.pad.h <= s.dialTop + 41 || s.pad.x + s.pad.w <= s.dial.x0 || s.pad.x >= s.dial.x1) && (s.pad.y >= s.fromRow.y + s.fromRow.h - 2 ? s.pad.y - (s.fromRow.y + s.fromRow.h) <= 14 : (s.fromRow.y - (s.pad.y + s.pad.h) <= 14) || (s.pad.x + s.pad.w <= s.fromRow.x && s.fromRow.x - (s.pad.x + s.pad.w) <= 14 && s.pad.y + s.pad.h > s.fromRow.y && s.pad.y < s.fromRow.y + s.fromRow.h))
+    && !b.paper && !t.paper && !s.paper
+    && R.caught.length === 0 && R.errs.length === 0;
+  R.verdict = ok ? 'PASS' : 'FAIL'; stop(); dump(); }
+setTimeout(function () {
+  w = F.contentWindow;
+  if (!w.loop || !w.__lampDebug) { R.why = 'no loop/__lampDebug'; dump(); return; }
+  stop = tickLoop(w);
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; stop(); dump(); return; }
+  (function wait() {
+    var ready = false; try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); } catch (e) {}
+    if (!ready) { if ((R._n = (R._n || 0) + 1) > 600) { R.why = 'not ready'; stop(); dump(); return; } return setTimeout(wait, 25); }
+    try {
+      var D = w.document, DBG = w.__lampDebug;
+      R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+      var Fc = DBG.face(), rows = Fc.rows, Rc = w.pageRect(), php = Fc.pageH, k = Rc.w / 1024;
+      R.card = Fc.card; R.rows = rows; R.page = Rc; R.pageH = php; R.win = w.innerWidth + 'x' + w.innerHeight;
+      function toScreen(u, v) { return { x: Rc.x + u * k, y: Rc.y + v * (Rc.h / php) }; }
+      function tapAt(u, v, cb) { var p = toScreen(u, v); w.onDown(p.x, p.y); setTimeout(function () { w.onUp(p.x, p.y); setTimeout(cb, 200); }, 40); }
+      function tapDim(cb) { var dim = D.querySelector('#lampWrite .lamp-dim'); dim.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: 5, clientY: 5 })); setTimeout(cb, 200); }
+      setTimeout(function () {
+        tapAt(rows.msg.x + 20, rows.msg.y + 20, function () { for (var i = 0; i < 6; i++) w.loop(w.performance.now() + 5000 + i * 25); snap('body');
+          tapDim(function () {
+            tapAt(rows.to.x + 10, rows.to.y + 8, function () { for (var i = 0; i < 6; i++) w.loop(w.performance.now() + 5000 + i * 25); snap('to');
+              tapDim(function () {
+                tapAt(rows.from.x + 10, rows.from.y + 4, function () { for (var i = 0; i < 8; i++) w.loop(w.performance.now() + 5000 + i * 25); snap('sign');
+                  tapDim(function () { snap('closed'); finish(); });
+                });
+              });
+            });
+          });
+        });
+      }, 600);
+    } catch (e) { R.why = 'ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]; stop(); dump(); }
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>
