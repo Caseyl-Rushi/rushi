@@ -485,6 +485,10 @@ root.FaceLampWall = (function () {
     cardW: .86,       /* 卡宽 = 页宽 × .86（页矮时按高收缩） */
     topBias: .38,     /* 摞心略偏上：卡顶 = 剩余高 × .38 */
     dialGap: 16,      /* 12-04 Casey 两图返工: 卡底到小六面体领地线的最小间隙(屏幕 px)——卡不得压进禁区 */
+    topPadR: .04,     /* 12-05 承重 29「先分格后落墨」: 以下像素比例全部收进格子表——版式唯一真相源; 顶部留白占屏高 */
+    cardWMax: .92,    /* 卡宽 ≤ 屏宽 92% */
+    reserveMaxR: .5,  /* 地脚上限占屏高 */
+    dialTopFallback: .84,  /* 小六面体边界不可用时的退路(屏高比例) */
     reserveB: .12,    /* 页底留跑道（摞边与手势）= 页高 × .12 */
     margin: 6,        /* 卡内四边留白（u）——版式稿 §六：四边不小于卡宽 6% */
     split: .75,       /* 左右分栏：内容宽的 3/4 */
@@ -500,11 +504,11 @@ root.FaceLampWall = (function () {
     /* 可用区按屏幕算(页/版心尺规左右=短边/11 对卡留白太大——卡是光场上的纸, 不是书页): 屏高去顶 4%·底 12% 跑道; 卡宽 ≤ 屏宽 92% */
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null, SW = Rsc ? Rsc.w : PW, SH = Rsc ? Rsc.h : Hp, k = Hp / Math.max(1, SH), kW = PW / Math.max(1, SW);
     /* 地脚(页底留白) = max(页高 12%, 到小六面体边界的距离+8px 间隙)——12-03 Casey #3: 卡不得入侵小六面体的范围(边界由 RushiDial.top 统一定义) */
-    let cubeTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : SH * .84;
-    if (!(cubeTop > 0) || cubeTop > SH) cubeTop = SH * .84;   /* 启动首帧宿主尺寸未就绪(0×0)→边界为负→地脚倒挂→arc 半径为负炸首帧(12-03 探针实证): 不合理就退回 84% */
-    const Wp = PW, reserve = Math.min(SH * .5, Math.max(SH * GRID.reserveB, SH - cubeTop + GRID.dialGap)) * k, topPad = SH * .04 * k;   /* 地脚上限屏高一半(兜底) */
+    let cubeTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : SH * GRID.dialTopFallback;
+    if (!(cubeTop > 0) || cubeTop > SH) cubeTop = SH * GRID.dialTopFallback;   /* 启动首帧宿主尺寸未就绪(0×0)→边界为负→地脚倒挂→arc 半径为负炸首帧(12-03 探针实证): 不合理就退回 84% */
+    const Wp = PW, reserve = Math.min(SH * GRID.reserveMaxR, Math.max(SH * GRID.reserveB, SH - cubeTop + GRID.dialGap)) * k, topPad = SH * GRID.topPadR * k;   /* 地脚上限屏高一半(兜底) */
     const land = (SW / Math.max(1, SH)) >= GRID.landRatio, ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
-    const maxCh = Hp - reserve - topPad, maxCw = SW * .92 * kW;
+    const maxCh = Hp - reserve - topPad, maxCw = SW * GRID.cardWMax * kW;
     let ch = maxCh, cw = ch / ratio;
     if (cw > maxCw) { cw = maxCw; ch = cw * ratio; }
     const u = cw / 100;
@@ -513,10 +517,31 @@ root.FaceLampWall = (function () {
     GRID.land = land; GRID.ratio = ratio;
     const rowsDef = land ? GRID.rowsLand : GRID.rows;
     const row = r => ({ x: x + m, y: y + r[0] * u, w: Lw, h: (r[1] - r[0]) * u });
-    return { Wp: Wp, Hp: Hp, u: u, card: { x: x, y: y, w: cw, h: ch },
+    const lastGrid = { Wp: Wp, Hp: Hp, u: u, card: { x: x, y: y, w: cw, h: ch },
       L: { x: x + m, y: y + m, w: Lw, h: ch - 2 * m }, R: { x: x + m + Lw, y: y + m, w: innerW - Lw, h: ch - 2 * m },
       rows: { to: row(rowsDef.to), msg: row(rowsDef.msg), from: row(rowsDef.from), code: row(rowsDef.code) },
-      seal: { x: x + m + Lw - GRID.sealD * u, y: y + rowsDef.from[0] * u, d: GRID.sealD * u }, land: land };
+      seal: { x: x + m + Lw - GRID.sealD * u, y: y + rowsDef.from[0] * u, d: GRID.sealD * u }, land: land, cubeTop: cubeTop, k: k };
+    gridCheck(lastGrid, ch, u, x, y, Lw, m, rowsDef, cubeTop, k);
+    return lastGrid;
+  }
+  /* ── 承重 29 · 格子表不变量自检(12-05): 版式算完当场验——不靠肉眼、不等真机 ──
+     ① 每段在卡内 ② 致/正文/落款/串码 四段互不重叠 ③ 卡底 ≤ 小六面体领地线 − 间隙 ④ 卡在页内
+     违反 → __gridBad 记一条(探针读)·console.warn 一次(同一原因不刷屏)。 */
+  const gridBad = [], gridWarned = {};
+  function gridCheck(G, ch, u, x, y, Lw, m, rowsDef, cubeTop, k) {
+    const bad = [];
+    const rows = G && G.rows; if (!rows) return;
+    const cardB = y + ch, cardR = x + G.card.w;
+    ['to', 'msg', 'from', 'code'].forEach(function (n) { const r = rows[n]; if (!r) { bad.push('row-missing:' + n); return; }
+      if (r.y < y - .5 || r.y + r.h > cardB + .5) bad.push('row-outside-card:' + n);
+      if (r.x < x - .5 || r.x + r.w > cardR + .5) bad.push('row-outside-x:' + n); });
+    const order = ['to', 'msg', 'from', 'code'];
+    for (let i = 1; i < order.length; i++) { const a = rows[order[i - 1]], b = rows[order[i]]; if (a && b && a.y + a.h > b.y + .5) bad.push('rows-overlap:' + order[i - 1] + '/' + order[i]); }
+    if (cubeTop > 0 && (cardB / k) > cubeTop - GRID.dialGap + .5) bad.push('card-into-dial-zone:' + Math.round(cardB / k) + '>' + Math.round(cubeTop - GRID.dialGap));
+    if (G.card.x < -.5 || G.card.y < -.5 || cardR > G.Wp + .5 || cardB > G.Hp + .5) bad.push('card-outside-page');
+    if (!bad.length) return;
+    bad.forEach(function (b) { if (gridBad.indexOf(b) < 0) gridBad.push(b); if (!gridWarned[b]) { gridWarned[b] = 1; try { console.warn('[grid] ' + b); } catch (e) {} } });
+    root.__gridBad = gridBad.slice(-20);
   }
 
   /* 摞顶这张纸：卡片册里 id 最大的「在写」卡；没有 → 一张未认领的新纸（from/to 空·号 = 下一个连号·不入册；
@@ -1240,6 +1265,7 @@ root.FaceLampWall = (function () {
 
     state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to }),
     zone: () => zone, zoneAt: (u, v) => zoneAt({ u: u, v: v }),
+    gridBad: () => (root.__gridBad || []).slice(),                        /* 探针: 格子表不变量违反记录 */
     rowScreen: (n) => { const r = lastFace && lastFace.L && lastFace.L.rows && lastFace.L.rows[n]; return r ? rowScreen(r) : null; },
     sealNow: () => { const c = claimSheet(); if (!c || !root.RSCard) return false; c.stamps = (c.stamps || []).filter(x => x && x.kind === 'seal' && x.sid !== 's_rushi'); c.stamps.push({ kind: 'seal', sid: 's_rushi', pos: [.62, .5], at: Date.now(), by: c.from || 'me' }); c.signed = true; syncDraftToCard(); return true; },   /* 探针用: 盖默认章(12-04 章是必须·发信前调) */
     signPad: () => (root.RSSignPad ? root.RSSignPad.state() : null), canSend: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.canSend(c)); }, hasSeal: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.hasSeal(c)); },
