@@ -57,6 +57,7 @@ CASES = [
     ("card-shapeP", "probe/probe-shape-1205.html?t=portrait&w=400&h=760", "PASS", 60000),   # 12-05 卡形定本: 竖窗默认竖卡·角拉<45°弹回·≥45°翻横·偏好记住·内容不丢
     ("card-shapeL", "probe/probe-shape-1205.html?t=landscape&w=800&h=400", "PASS", 60000),   # 12-05 横窗默认横卡·翻竖·异形显示居中不拉伸
     ("card-back", "probe/probe-back-1206.html?w=400&h=760", "PASS", 60000),   # 12-06 背面编辑区定本: 落笔不开门·轻点开门·笔迹钳卡内·卡外轻点退出·禁捏合
+    ("card-flipkeep", "probe/probe-flip-back.html", "PASS", 60000),   # 12-06 截图1: 翻回正面卡不丢(saveArt 以 LS 为底合并)·翻背面未轻点不可写
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),

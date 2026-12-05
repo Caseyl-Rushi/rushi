@@ -24,21 +24,21 @@ setTimeout(function () {
     var c = cardScr(); R.card = c;
     /* ① 直接落笔画一笔: 工具条不该出现 */
     PE('pointerdown', c.x + c.w * .3, c.y + c.h * .3); PE('pointermove', c.x + c.w * .5, c.y + c.h * .4); PE('pointerup', c.x + c.w * .5, c.y + c.h * .4); pump(4);
-    R.t1_toolsAfterInk = toolsOn(); R.t1_strokes = dbg().art().strokes;
+    R.t1_toolsAfterInk = toolsOn();   /* ① 未开门落笔: 不画·不开门 */ R.t1_strokes = dbg().art().strokesList().length;   /* 12-06 Casey 定本: 翻到背面不可写——未轻点前落笔不画(strokes 应为 0) */
+    /* ② 卡内轻点: 工具条落下 + editing(定本: 先开门再写) */
+    PE('pointerdown', c.x + c.w * .5, c.y + c.h * .5); setTimeout(function () { PE('pointerup', c.x + c.w * .5, c.y + c.h * .5); pump(4);
+      R.t2_toolsAfterTap = toolsOn(); R.t2_editing = toolsOn();
     /* ③ 拉出卡外: 末点钳在 0..1 */
     PE('pointerdown', c.x + c.w * .8, c.y + c.h * .3); PE('pointermove', c.x + c.w * 1.6, c.y + c.h * 1.9); PE('pointerup', c.x + c.w * 1.6, c.y + c.h * 1.9); pump(4);
     var R3 = dbg().art(); R.t3_strokeCount = R3.strokes; var st = R3.strokesList ? R3.strokesList() : null; if (!st || !st.length) { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1') || '{}'), cc = ls.cards && ls.cards[ls.cards.length - 1]; st = cc && cc.art ? cc.art.strokes : []; } R.t3_saved = st.length; if (!st.length) { R.why = 'no stroke'; R._stop(); dump(); return; } var last = st[st.length - 1].pts, lp = last[last.length - 1];
     R.t3_lastPt = [+lp[0].toFixed(3), +lp[1].toFixed(3)]; R.t3_clamped = lp[0] >= 0 && lp[0] <= 1 && lp[1] >= 0 && lp[1] <= 1;
-    /* ② 卡内轻点: 工具条落下 + editing */
-    PE('pointerdown', c.x + c.w * .5, c.y + c.h * .5); setTimeout(function () { PE('pointerup', c.x + c.w * .5, c.y + c.h * .5); pump(4);
-      R.t2_toolsAfterTap = toolsOn(); R.t2_editing = toolsOn();
       /* ④ 卡外轻点: 退出编辑 */
       PE('pointerdown', c.x + c.w * 1.3, c.y + c.h * .5, 7, w.document.getElementById('lampTouch')); setTimeout(function () { PE('pointerup', c.x + c.w * 1.3, c.y + c.h * .5, 7, w.document.getElementById('lampTouch')); pump(4);
         R.t4_toolsAfterOutside = toolsOn(); R.t4_editing = toolsOn();
         /* ⑤ 第二指: 不进捏合 */
         PE('pointerdown', c.x + c.w * .3, c.y + c.h * .6, 7); PE('pointerdown', c.x + c.w * .7, c.y + c.h * .6, 8); pump(2); R.t5_pinch = !!dbg().art().pinch; PE('pointerup', c.x + c.w * .3, c.y + c.h * .6, 7); PE('pointerup', c.x + c.w * .7, c.y + c.h * .6, 8); pump(4);
         R.caught = (w.__errs || []).slice(0, 3);
-        R.verdict = (!R.t1_toolsAfterInk && R.t1_strokes >= 1 && R.t3_clamped && R.t2_toolsAfterTap && R.t2_editing && !R.t4_toolsAfterOutside && !R.t4_editing && !R.t5_pinch && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+        R.verdict = (!R.t1_toolsAfterInk && R.t1_strokes === 0 && R.t3_clamped && R.t2_toolsAfterTap && R.t2_editing && !R.t4_toolsAfterOutside && !R.t4_editing && !R.t5_pinch && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
         R._stop(); dump();
       }, 40);
     }, 40);
