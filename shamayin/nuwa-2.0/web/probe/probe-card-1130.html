@@ -288,7 +288,7 @@ if (MODE === 'fold') {
             var bEnd = null; try { var bs = bar.querySelectorAll('button'); for (var k = 0; k < bs.length; k++) { if ((bs[k].textContent || '').indexOf('收笔') >= 0) bEnd = bs[k]; } } catch (e) {}
             if (!bEnd) { fail('no 收笔'); stop(); return; }
             bEnd.click(); later(400, function () {                           /* 收笔 → 回信面 → 工具收回 */
-              R.sideEnd = A().side; R.toolsEnd = DBG.toolsOn(); R.editingEnd = DBG.editing();
+              R.sideEnd = A().side; R.toolsEnd = DBG.toolsOn(); R.editingEnd = DBG.editing();   /* 12-06 Casey: 收笔=只退出编辑态·仍留背面 */
               R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
               var expectLand = (win.w / win.h) >= 1.15;
               var ok = R.land === expectLand
@@ -298,7 +298,7 @@ if (MODE === 'fold') {
                 /* toolsBefore/editingBefore 不在此判(card-back 探针专判「未轻点不开门」; 本探针取层即开门) */
                 && R.toolsAfterInk === true && R.editingAfterInk === true            /* 12-06: DBG.layer() 钩子=已轻点开门 → 工具条落下 */
                 && R.toolsAnim === 'lwToolsIn'
-                && R.sideEnd === 'front' && R.toolsEnd === false && R.editingEnd === false
+                && R.sideEnd === 'back' && R.toolsEnd === false && R.editingEnd === false   /* 12-06: 收笔不翻面 */
                 && R.caught.length === 0 && R.errs && R.errs.length === 0;
               R.verdict = ok ? 'PASS' : 'FAIL';
               stop(); dump();

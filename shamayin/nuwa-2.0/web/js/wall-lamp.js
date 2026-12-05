@@ -772,7 +772,7 @@ root.FaceLampWall = (function () {
     ART.bPen = mk('笔', function () { ART.tool = ART.tool === 'pen' ? 'hand' : 'pen'; syncTools(); });
     mk('撤', undoArt);
     mk('贴图', function () { ART.file && ART.file.click(); });
-    mk('收笔', function () { flipSide('front'); });
+    mk('收笔', function () { if (ART.cur) endStroke(); saveArt(); setEdit(false); });   /* 12-06 Casey: 收笔=只退出编辑态(工具条·角标收起·留在背面素面); 回正面走翻面手势 */
     const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
     fi.addEventListener('change', function () { if (fi.files && fi.files[0]) pickImage(fi.files[0]); fi.value = ''; });
     bar.appendChild(fi); ART.file = fi;
