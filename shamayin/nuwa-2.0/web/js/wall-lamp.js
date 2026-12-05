@@ -1324,7 +1324,8 @@ root.FaceLampWall = (function () {
     corner: () => ({ active: CORNER.active, a: CORNER.a, corner: CORNER.corner }),
     sheetRaw: () => sheet(),
     shape: () => { const c = sheet(); if (c && c.shape && root.RSCard && !root.RSCard.isBlank(c)) return c.shape; return (lastFace && lastFace.L) ? (lastFace.L.land ? 'landscape' : 'portrait') : null; },   /* 空纸的形=当前格子表(屏幕/偏好)·已认领的卡才认 card.shape */
-    cornerHit: (x, y) => cornerHit(x, y),                        /* 探针: 格子表不变量违反记录 */
+    cornerHit: (x, y) => cornerHit(x, y),
+    cornerSet: (a) => { CORNER.a = a; CORNER.active = false; },   /* 截图用: 钉角度 */                        /* 探针: 格子表不变量违反记录 */
     rowScreen: (n) => { const r = lastFace && lastFace.L && lastFace.L.rows && lastFace.L.rows[n]; return r ? rowScreen(r) : null; },
     sealNow: () => { const c = claimSheet(); if (!c || !root.RSCard) return false; c.stamps = (c.stamps || []).filter(x => x && x.kind === 'seal' && x.sid !== 's_rushi'); c.stamps.push({ kind: 'seal', sid: 's_rushi', pos: [.62, .5], at: Date.now(), by: c.from || 'me' }); c.signed = true; syncDraftToCard(); return true; },   /* 探针用: 盖默认章(12-04 章是必须·发信前调) */
     signPad: () => (root.RSSignPad ? root.RSSignPad.state() : null), canSend: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.canSend(c)); }, hasSeal: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.hasSeal(c)); },
