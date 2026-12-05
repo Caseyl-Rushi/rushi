@@ -653,7 +653,7 @@ root.FaceLampWall = (function () {
     /* 10-27 外审⑥-四1: 确定性——风化用的墙钟 1s 缓存(draw 不裸 Date.now; 跨边界抖动防) */
     if (lampClockAt < 0 || performance.now() - lampClockAt > 1000) { lampClockAt = performance.now(); lampClock = Date.now(); }
     /* 底: 素纸微光（中央比四周亮一线·无框）——纸=光（卡005）: 这就是「纸」的定义本体 */
-    const Hp = (g2.canvas && g2.canvas.height) || PH;
+    const Hp = (env && env.pagePh) || (this && this.paper && this.paper.h) || PH;   /* 12-05 修: 页高读 env.pagePh/paper.h(1024 坐标)——画布现在按 k 倍分辨率画, canvas.height 是像素不是坐标 */
     if (this && this.paper) { this.paper.w = PW; this.paper.h = Hp; }   /* 宿主页路径以 paper.h 为纸高(只贴 paper.h 行)——画布被 fitPageCanvas 改高后必须同步, 否则只贴上半截(11-30 探针实证) */
     g2.fillStyle = C('paper'); g2.fillRect(0, 0, PW, Hp);
     const cg = g2.createRadialGradient(PW / 2, Hp * .42, 40, PW / 2, Hp * .42, Math.max(PW, Hp) * .78);
