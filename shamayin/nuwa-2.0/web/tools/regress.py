@@ -56,6 +56,7 @@ CASES = [
     ("card-layoutN4", "probe/probe-layout-1204.html?t=wide&w=1180&h=840", "PASS", 60000),   # 12-04 两图返工: 电脑宽窗(Casey 真机尺寸)·卡不进领地·弹出示居中   # 12-04 Casey 规范③: 署名签字版(手写签名进卡·拖章盖章·章是必须 canSend)   # 12-04 Casey 规范: 区域分派(致/正文/署名/串码)·摁住收回退役·点外回读态   # 对照: 单击只弹设置·不回盒   # 12-04 Casey bug1: 素面编辑后回盒·编辑层与工具条不得漏在星空上   # 12-03 #1: 横窗(820×420)→横卡 3:2·宽 ≤88%   # 12-03: 设置中心出生件——拨「静」→mo=jing·风雨慢时钟走·存盘 rushi.motion=jing·拨回 dong   # 12-03: 默认(headless 无偏好)→自转在动·零报错   # 12-02 卡011-8: 邮路切读者(写层字进卡·旧键不增·发出→物候架信标签读卡·契约壁读串码)   # 12-02 卡011-7: 摞(发出后新纸从下方浮上来 700ms·到位灯亮一下·纸边恒三层·新纸未认领)   # 12-02 卡011-6: 纸篓(丢却→右下「篓」轻点进·n=1·days=3→右滑换卡→上滑取回 writing·回摞→再丢→73h purge→篓空)   # 12-01 卡011-5: 手势(空白纸灯不亮·轻点进编辑·按住右滑翻面·已动即笔·上滑三段发出 sent·下滑红光丢却 trashed)·idb=0 不依赖 IDB
     ("card-shapeP", "probe/probe-shape-1205.html?t=portrait&w=400&h=760", "PASS", 60000),   # 12-05 卡形定本: 竖窗默认竖卡·角拉<45°弹回·≥45°翻横·偏好记住·内容不丢
     ("card-shapeL", "probe/probe-shape-1205.html?t=landscape&w=800&h=400", "PASS", 60000),   # 12-05 横窗默认横卡·翻竖·异形显示居中不拉伸
+    ("card-back", "probe/probe-back-1206.html?w=400&h=760", "PASS", 60000),   # 12-06 背面编辑区定本: 落笔不开门·轻点开门·笔迹钳卡内·卡外轻点退出·禁捏合
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
