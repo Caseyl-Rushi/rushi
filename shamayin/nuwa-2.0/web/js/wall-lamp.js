@@ -1049,6 +1049,10 @@ root.FaceLampWall = (function () {
     t.addEventListener('pointermove', function (e) { if (!GEST.id && !CORNER.active) return; e.preventDefault(); e.stopPropagation(); gMove(e); }, { passive: false });
     t.addEventListener('pointerup', function (e) { if (!GEST.id && !CORNER.active) return; e.stopPropagation(); gUp(e); }, { passive: false });
     t.addEventListener('pointercancel', function (e) { if (!GEST.id && !CORNER.active) return; gUp(e, true); }, { passive: false });
+    /* 12-05 卡角翻形修(Casey 真机「卡住了」): 鼠标/手指拉出 #lampTouch 区域再松手——capture 在部分环境不可靠, window 兜底收 pointerup(任何位置松手都算) */
+    window.addEventListener('pointerup', function (e) { if (CORNER.active && e.pointerId === CORNER.id) gUp(e); }, true);
+    window.addEventListener('pointercancel', function (e) { if (CORNER.active && e.pointerId === CORNER.id) gUp(e, true); }, true);
+    window.addEventListener('blur', function () { if (CORNER.active) gUp({ pointerId: CORNER.id, timeStamp: performance.now() }, true); }, true);
     ['touchstart', 'touchmove', 'touchend'].forEach(function (ty) { t.addEventListener(ty, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });
     document.body.appendChild(t); GEST.touch = t;
     const lp = document.createElement('div'); lp.id = 'lampLamp'; document.body.appendChild(lp); GEST.lamp = lp;
