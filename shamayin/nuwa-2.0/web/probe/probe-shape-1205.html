@@ -19,11 +19,11 @@ function finish() { R.steps = steps; R.errs = (w.__errs || []).slice(0, 4); R.pr
   function aspect(c) { return c && c.h > 0 ? +(c.w / c.h).toFixed(2) : 0; }
   var aspDef = expDef === 'landscape' ? 1.5 : .67, aspFlip = expDef === 'landscape' ? .67 : 1.5;
   var ok = def && def.shape === expDef && Math.abs(aspect(def.card) - aspDef) < .04 && def.gridBad === 0
-    && big && big.shape === expFlip && Math.abs(aspect(big.card) - aspFlip) < .04 && big.gridBad === 0
+    && big && big.shape === expFlip && Math.abs(aspect(big.card) - aspFlip) < .04 && big.gridBad === 0 && Math.abs(big.corner.a) < .02
     && R.pref === expFlip
     && R.cornerHits && R.cornerHits.center === null && R.cornerHits.tl !== null && R.cornerHits.br !== null
     && R.msgKept === true
-    && small && small.shape === expDef
+    && small && small.shape === expDef && Math.abs(small.corner.a) < .02                                      /* 12-05 修二: 弹回后角度必须归零(之前漏判=假绿) */
     && R.caught.length === 0 && R.errs.length === 0 && !R.loopErr;
   R.verdict = ok ? 'PASS' : 'FAIL'; stop(); dump(); }
 setTimeout(function () {
@@ -55,7 +55,7 @@ setTimeout(function () {
       .then(function () { return later(200, function () { var dim = w.document.querySelector('#lampWrite .lamp-dim'); dim.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: 2, clientY: 2 })); }); })
       .then(function () { return later(250, function () { R.msgKept = (function () { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var cc = ls.cards[ls.cards.length - 1]; return String(cc.msg) === '卡形测试'; } catch (e) { return false; } })(); }); })
       .then(function () { return new Promise(function (res) { OUT_UP = true; dragCorner(-0.5, res); }); })   /* -29° 且在卡外松手(Casey 真机 bug 复现): 必须弹回 */
-      .then(function () { return later(450, function () { snap('afterSmall'); }); })
+      .then(function () { return later(450, function () { pump(20); snap('afterSmall'); }); })   /* 12-05 修二: 快照前推进动画帧——弹回必须归零 */
       .then(function () { return new Promise(function (res) { dragCorner(1.2, res); }); })           /* +69°: 翻形 */
       .then(function () { return later(250, function () { pump(12); snap('afterBig'); finish(); }); })
       .catch(function (e) { R.why = 'chain ' + e.message; stop(); dump(); });

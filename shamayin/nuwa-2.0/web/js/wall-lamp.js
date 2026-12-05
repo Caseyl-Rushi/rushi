@@ -1167,7 +1167,7 @@ root.FaceLampWall = (function () {
   function cornerRot(now) {                   /* 松手弹回: 角度回 0(easeOutCubic 320ms) */
     if (!CORNER.anim) return CORNER.a;
     const t = Math.min(1, (now - CORNER.anim.t0) / CORNER.anim.dur), k = Math.pow(1 - t, 3);
-    const a = CORNER.anim.from * k; if (t >= 1) CORNER.anim = null; return a;
+    const a = CORNER.anim.from * k; CORNER.a = a; if (t >= 1) { CORNER.anim = null; CORNER.a = 0; } return a;   /* 12-05 修二: 角度写回 CORNER.a(动画走完归零)——否则弹回后卡停在斜位 */
   }
   function resetOff() { GEST.off.x = 0; GEST.off.y = 0; GEST.anim = null; GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0); if (ART.side === 'back') toolsShow(!!ART.editing); }   /* 12-03 #6: 只在编辑态回升 */
   function springBack() {                    /* 弹回: 纸回原位·灯灭(320ms · 果里果气收尾) */
