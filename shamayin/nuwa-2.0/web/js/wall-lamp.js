@@ -471,9 +471,9 @@ root.FaceLampWall = (function () {
 
   const GOLD = P.mix('tuohuang', 'paperHi', .45);
 
-  const SERIF = (px) => px + 'px Georgia,"Songti SC","STSong","SimSun",serif';
+  const SERIF = (px) => Math.max(1, Math.round(px)) + 'px Georgia,"Songti SC","STSong","SimSun",serif';   /* 12-05 修: 字号取整像素(电脑 DPR=1 小数字号发虚) */
 
-  const MONO = (px) => px + 'px Consolas,"SF Mono",monospace';
+  const MONO = (px) => Math.max(1, Math.round(px)) + 'px Consolas,"SF Mono",monospace';
 
   /* ══ 卡011-3 信面版式（11-30 Casey §九 · 版式稿 §二/§六）: 一张格子配置 + 一个绘制函数——改版式不动骨 ══
      页坐标: 宽恒 1024（纸 px）· 高 = 纸高（竖屏约 1946 · 横屏约 540·fitPageCanvas 定）；卡 = 光场上的一张纸：
@@ -584,11 +584,14 @@ root.FaceLampWall = (function () {
 
   function drawCardFace(g2, L, card, k) {   /* k: 显影/退潮系数 0..1；返回留言排版信息给光层用 */
     const u = L.u, c = L.card;
+    /* 12-05 修(Casey: 电脑上字体发虚): 卡上文字坐标吸附整像素——小数坐标的 fillText 在 DPR=1 下走亚像素抗锯齿→发虚; 手机 DPR≥2 看不出 */
+    const rawFT = g2.fillText.bind(g2); g2.fillText = function (t, x, y, mw) { return rawFT(t, Math.round(x), Math.round(y), mw); };
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
     g2.save();
     const rot = cornerRot(performance.now());                                             /* 12-05 卡角轻拉: 卡绕中心跟手旋转 */
     if (rot) { g2.translate(L.card.x + L.card.w / 2, L.card.y + L.card.h / 2); g2.rotate(rot); g2.translate(-(L.card.x + L.card.w / 2), -(L.card.y + L.card.h / 2)); }
-    g2.translate((Rsc ? GEST.off.x * PW / Rsc.w : 0) + kickOff(), (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-04: 没盖章推不出去=卡抖(kickOff) */   /* 12-02 卡011-7: 下一张从下方浮上来 */
+    g2.translate((Rsc ? GEST.off.x * PW / Rsc.w : 0) + kickOff(), (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-04: 没盖章推不出去=卡抖(kickOff) */
+    drawStackEdges(g2, L, k * riseAlpha(performance.now()));                                       /* 12-05: 纸边与卡同一变换 */   /* 12-02 卡011-7: 下一张从下方浮上来 */
     g2.globalAlpha = Math.max(0, 1 - GEST.sendK) * riseAlpha(performance.now());
     /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
     g2.save();
@@ -640,6 +643,7 @@ root.FaceLampWall = (function () {
     if (TRASH.open) drawTrashWash(g2, L, k);                                                        /* 12-02 卡011-6: 篓衣(淡灰罩+日子) */
     if (!TRASH.open || trashCards().length) drawTrashMark(g2, L, k);                                 /* 篓门字(空篓不画) */
     g2.restore();
+    g2.fillText = rawFT;                                                                             /* 12-05: 恢复(只对卡上文字取整) */
     return { lines: lines, over: over, maxChars: maxChars };
   }
 
@@ -663,7 +667,7 @@ root.FaceLampWall = (function () {
     gestFrame(performance.now());                                             /* 12-01 卡011-5: 弹回缓动 / 发出淡出 每帧推进 */
     if (TRASH.open) trashCards(true);                                                               /* 12-02 卡011-6: 篓开时每帧刷一次列表 */
     const L = faceLayout(Hp), card = TRASH.open ? (trashCard() || sheet()) : sheet();                   /* 篓里画篓中卡; 空篓画空纸(只为了版式坐标) */
-    drawStackEdges(g2, L, tide * riseAlpha(performance.now()));                                       /* 12-02 卡011-7: 底下三层纸边(跟着新卡一起淡入) */
+    /* 12-05 Casey 真机图三: 纸边挪进 drawCardFace 的同一变换(跟卡转·跟卡移)——原先在外面画死的矩形, 卡角一转就穿帮 */
     const face = drawCardFace(g2, L, card, tide);
     if (TRASH.open && !trashCards().length) trashEmpty(g2, L, tide);                                  /* 空篓一行淡墨 */
     lastFace = { L: L, card: card, Hp: Hp, lines: face.lines, over: face.over, maxChars: face.maxChars };
@@ -1243,12 +1247,24 @@ root.FaceLampWall = (function () {
   function riseK(now) { return RISE.t0 > -1e17 ? Math.min(1, (now - RISE.t0) / RISE.ms) : 1; }   /* 0→1 */
   function riseOffY(L, now) { const t = riseK(now); return RISE.t0 > -1e17 ? (1 - (1 - Math.pow(1 - t, 3))) * L.card.h * RISE.from : 0; }   /* easeOutCubic: 从 +from 到 0 */
   function riseAlpha(now) { const t = riseK(now); return RISE.t0 > -1e17 ? Math.min(1, t * 1.6) : 1; }              /* 浮起前 60% 淡入 */
-  function drawStackEdges(g2, L, k) {                           /* 纸边: 底下三层·越往下越淡·略窄·略低 */
+  function drawStackEdges(g2, L, k) {                           /* 纸边(12-05 重画·Casey 真机图三): 底下三层·在卡的坐标系里画(调用方已套卡的旋转/位移)——
+     不画完整矩形框, 只画每层露出来的一条底边 + 两小段侧边; 极细纸色线 + 极淡墨线; 越往下越淡; 边线带微不匀(手工纸) */
     const c = L.card, u = L.u;
-    for (let i = 1; i <= STACK_EDGES; i++) {
+    for (let i = STACK_EDGES; i >= 1; i--) {                    /* 从最底层画起(上层盖住上层该盖的部分) */
       const dy = i * u * 1.6, dx = i * u * .9, a = (.34 - i * .09) * k;
-      g2.fillStyle = A('paperHi', a); g2.fillRect(c.x + dx, c.y + dy, c.w - dx * 2, c.h);
-      g2.strokeStyle = A('ink3', .10 * k); g2.lineWidth = 1; g2.strokeRect(Math.round(c.x + dx) + .5, Math.round(c.y + dy) + .5, Math.round(c.w - dx * 2) - 1, Math.round(c.h) - 1);
+      const x0 = c.x + dx, x1 = c.x + c.w - dx, y = c.y + c.h + dy - u * .2;
+      /* 每层露出的纸面: 一条窄带(不是整张) */
+      g2.fillStyle = A('paperHi', a); g2.fillRect(x0, y - u * 1.4, x1 - x0, u * 1.4);
+      /* 底边: 纸色线带微不匀(三个点微抖·手工纸感) */
+      g2.strokeStyle = A('ink3', .09 * k); g2.lineWidth = Math.max(1, u * .25);
+      g2.beginPath();
+      const seg = 6, wob = u * .35;
+      g2.moveTo(x0, y + (i % 2 ? .3 : -.3) * wob);
+      for (let j = 1; j <= seg; j++) { const t = j / seg, wx = x0 + (x1 - x0) * t, wy = y + Math.sin(t * 7 + i * 2.1) * wob; g2.lineTo(wx, wy); }
+      g2.stroke();
+      /* 两侧露出的短边 */
+      g2.strokeStyle = A('ink3', .07 * k); g2.lineWidth = 1;
+      g2.beginPath(); g2.moveTo(x0, y - u * 1.6); g2.lineTo(x0, y - u * .2); g2.moveTo(x1, y - u * 1.6); g2.lineTo(x1, y - u * .2); g2.stroke();
     }
   }
 
