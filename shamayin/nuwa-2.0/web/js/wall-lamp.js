@@ -716,7 +716,12 @@ root.FaceLampWall = (function () {
 
     {
       const active = (typeof mode !== 'undefined' && mode === 'room' && viewFace === 1);   /* 只有灯语壁是活动面时编辑层/触摸层/灯才显示(盒态/别的面不显示) */
-      if (ART.side === 'back') { syncArtLayer(L); if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools && !GEST.hold) toolsShow(active && !!ART.editing); } }   /* 12-03 #6: 工具条跟编辑态走(素面≠编辑中) */
+      if (active && ART.side === 'back' || ART.layer) {                      /* 背面时建层并贴卡; 层已存在时(翻回正面/离面)每帧继续管显隐 */
+  const showArt = active && ART.side === 'back';               /* 12-06 修(Casey 图1/图2): 笔迹层=活动面且在背面才显示——以前只在 back 分支里贴/显隐, 翻回正面或离开面后层留在原地(图2 盖在六面体上); 第一次进背面 artRect 为空时没贴上就显示了(图1 缩在左上角) */
+  syncArtLayer(L);                                                   /* 每帧都贴卡(正面也贴, 回背面时层已在卡上) */
+  ART.layer.classList.toggle('on', showArt && !!ART.rect);          /* 没贴上卡之前不显示 */
+  if (ART.tools && !GEST.hold) toolsShow(showArt && !!ART.editing);
+}
       syncGesture(L, active);                                                /* 12-01 卡011-5: 触摸层/灯对位·纸随手位移同步到两层 */
     }
 
@@ -757,7 +762,7 @@ root.FaceLampWall = (function () {
   }
   function ensureArtLayer() {              /* 一次建: 画布 + 工具条(笔·撤·贴图·收笔) + 文件选择 */
     if (ART.layer) return;
-    const cvA = document.createElement('canvas'); cvA.id = 'lampArt'; cvA.className = 'on';
+    const cvA = document.createElement('canvas'); cvA.id = 'lampArt';   /* 12-06 修(Casey 图1): 建层时不带 on——默认 300×150 在 (0,0), 一建就显示会缩在左上角; 由每帧 toggle 决定 */
     document.body.appendChild(cvA);
     ART.layer = cvA; ART.lctx = cvA.getContext('2d');
     cvA.addEventListener('pointerdown', artDown, { passive: false });
@@ -801,8 +806,8 @@ root.FaceLampWall = (function () {
     ensureArtLayer();
     const r = artRect(L); if (!r) return;
     const dpr = Math.min(2, root.devicePixelRatio || 1);
-    const same = ART.rect && Math.abs(ART.rect.x - r.x) < .5 && Math.abs(ART.rect.y - r.y) < .5 && Math.abs(ART.rect.w - r.w) < .5 && Math.abs(ART.rect.h - r.h) < .5 && ART.dpr === dpr;
-    ART.rect = r; ART.dpr = dpr;
+    const same = ART.rectA && Math.abs(ART.rectA.x - r.x) < .5 && Math.abs(ART.rectA.y - r.y) < .5 && Math.abs(ART.rectA.w - r.w) < .5 && Math.abs(ART.rectA.h - r.h) < .5 && ART.dpr === dpr;   /* 12-06 修(Casey 图1): 判「层已贴好」只认本函数自己写的 rectA——ART.rect 还被正面触摸层 syncGesture 每帧写, 第一次翻到背面时 same 误判为真→层停在默认 300×150 缩在左上角 */
+    ART.rectA = r; ART.rect = r; ART.dpr = dpr;
     if (same) return;
     const s = ART.layer.style; s.left = r.x + 'px'; s.top = r.y + 'px'; s.width = r.w + 'px'; s.height = r.h + 'px';
     ART.layer.width = Math.max(2, Math.round(r.w * dpr)); ART.layer.height = Math.max(3, Math.round(r.h * dpr));
@@ -1397,6 +1402,8 @@ root.FaceLampWall = (function () {
 
     paperURL: () => paper.toDataURL('image/png'),
 
+    syncArt: () => syncArtLayer(lastFace && lastFace.L),          /* 12-06 探针: 手动贴层 */
+    artRect: () => artRect(lastFace && lastFace.L),
     openEdit: () => { if (ART.side === 'back') setEdit(true); },   /* 12-06 探针用: 等价于用户轻点开门(翻到背面不可写·轻点才进编辑态) */
     flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
 
