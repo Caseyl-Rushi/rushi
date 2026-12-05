@@ -484,6 +484,8 @@ root.FaceLampWall = (function () {
   const GRID = {
     cardW: .86,       /* 卡宽 = 页宽 × .86（页矮时按高收缩） */
     topBias: .38,     /* 摞心略偏上：卡顶 = 剩余高 × .38 */
+    cornerR: .18,      /* 12-05 卡角热区: 卡短边 × 此比例 */
+    flipDeg: 45,       /* 12-05 翻形阈值: 拉过此角度松手即翻 */
     dialGap: 16,      /* 12-04 Casey 两图返工: 卡底到小六面体领地线的最小间隙(屏幕 px)——卡不得压进禁区 */
     topPadR: .04,     /* 12-05 承重 29「先分格后落墨」: 以下像素比例全部收进格子表——版式唯一真相源; 顶部留白占屏高 */
     cardWMax: .92,    /* 卡宽 ≤ 屏宽 92% */
@@ -507,7 +509,12 @@ root.FaceLampWall = (function () {
     let cubeTop = (root.RushiDial && root.RushiDial.top) ? root.RushiDial.top() : SH * GRID.dialTopFallback;
     if (!(cubeTop > 0) || cubeTop > SH) cubeTop = SH * GRID.dialTopFallback;   /* 启动首帧宿主尺寸未就绪(0×0)→边界为负→地脚倒挂→arc 半径为负炸首帧(12-03 探针实证): 不合理就退回 84% */
     const Wp = PW, reserve = Math.min(SH * GRID.reserveMaxR, Math.max(SH * GRID.reserveB, SH - cubeTop + GRID.dialGap)) * k, topPad = SH * GRID.topPadR * k;   /* 地脚上限屏高一半(兜底) */
-    const land = (SW / Math.max(1, SH)) >= GRID.landRatio, ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
+    /* 12-05 卡形定本(Casey): 卡形由卡自己决定(shape)——新纸按屏幕方向给默认, 用户翻过形则按偏好; 屏幕与卡形不同时整卡按原形缩小居中(不拉伸不改形) */
+    const screenLand = (SW / Math.max(1, SH)) >= GRID.landRatio;
+    let cardShape = null;
+    try { const c = sheet(); cardShape = (c && c.shape && root.RSCard && !root.RSCard.isBlank(c)) ? c.shape : null; } catch (e) {}   /* 已认领的卡才有形; 未认领新纸的形由屏幕/偏好决定(skeleton 默认 portrait 不算) */
+    if (!cardShape) { let pref = null; try { pref = localStorage.getItem('rushi.card.shape.pref'); } catch (e) {} cardShape = (pref === 'landscape' || pref === 'portrait') ? pref : (screenLand ? 'landscape' : 'portrait'); }
+    const land = cardShape === 'landscape', ratio = land ? (2 / 3) : 1.5;   /* 高/宽 */
     const maxCh = Hp - reserve - topPad, maxCw = SW * GRID.cardWMax * kW;
     let ch = maxCh, cw = ch / ratio;
     if (cw > maxCw) { cw = maxCw; ch = cw * ratio; }
@@ -579,6 +586,8 @@ root.FaceLampWall = (function () {
     const u = L.u, c = L.card;
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
     g2.save();
+    const rot = cornerRot(performance.now());                                             /* 12-05 卡角轻拉: 卡绕中心跟手旋转 */
+    if (rot) { g2.translate(L.card.x + L.card.w / 2, L.card.y + L.card.h / 2); g2.rotate(rot); g2.translate(-(L.card.x + L.card.w / 2), -(L.card.y + L.card.h / 2)); }
     g2.translate((Rsc ? GEST.off.x * PW / Rsc.w : 0) + kickOff(), (Rsc ? GEST.off.y * L.Hp / Rsc.h : 0) - GEST.sendK * 80 + riseOffY(L, performance.now()));   /* 12-04: 没盖章推不出去=卡抖(kickOff) */   /* 12-02 卡011-7: 下一张从下方浮上来 */
     g2.globalAlpha = Math.max(0, 1 - GEST.sendK) * riseAlpha(performance.now());
     /* 纸: 比光场略亮的一张·软影（光与影成对——有亮处必有暗处） */
@@ -847,7 +856,7 @@ root.FaceLampWall = (function () {
     loadArtStore();
     const CD = root.RSCard; if (!CD || !ART.store) return null;
     if (ART.card) return ART.card;
-    ART.card = CD.addCard(ART.store, { from: 'me', to: 'me' });
+    ART.card = CD.addCard(ART.store, { from: 'me', to: 'me', shape: (lastFace && lastFace.L && lastFace.L.land) ? 'landscape' : 'portrait' });   /* 12-05 卡形定本: 认领那刻按当前形写进卡·随卡走 */
     saveArt();
     return ART.card;
   }
@@ -1024,6 +1033,7 @@ root.FaceLampWall = (function () {
        任意阶段松手或回拉=弹回。已动即笔: 编辑态里这一按只要落过墨, 停下再久也不触发对纸。未认领之纸(from/to 都空)灯不亮·滑了只弹回。
      灯: #lampLamp 一条软光在卡上方(拓黄·丢却转朱红暗调); 灯与工具条二选一(对纸时工具条让位)。
      触感走 RSSPRING.haptic(?haptic=1 探针·iOS 无震动词→声补偿待接)。参数: ?hold=ms ?flip=卡宽比例 ?pull1/2/3=卡高比例 */
+  const CORNER = { active: false, id: null, cx: 0, cy: 0, a0: 0, a: 0, corner: null };   /* 12-05 卡角轻拉翻形: 按在卡角→卡跟手旋转·≥45° 松手翻形·否则弹回 */
   const GEST = {
     holdMs: +(qs.get('hold') || 350), slop: 8, flipK: +(qs.get('flip') || .30),
     p1: +(qs.get('pull1') || .12), p2: +(qs.get('pull2') || .35), p3: +(qs.get('pull3') || .50),
@@ -1036,9 +1046,9 @@ root.FaceLampWall = (function () {
     if (GEST.touch) return;
     const t = document.createElement('div'); t.id = 'lampTouch';
     t.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); try { t.setPointerCapture(e.pointerId); } catch (err) {} gDown(e); }, { passive: false });
-    t.addEventListener('pointermove', function (e) { if (!GEST.id) return; e.preventDefault(); e.stopPropagation(); gMove(e); }, { passive: false });
-    t.addEventListener('pointerup', function (e) { if (!GEST.id) return; e.stopPropagation(); gUp(e); }, { passive: false });
-    t.addEventListener('pointercancel', function (e) { if (!GEST.id) return; gUp(e, true); }, { passive: false });
+    t.addEventListener('pointermove', function (e) { if (!GEST.id && !CORNER.active) return; e.preventDefault(); e.stopPropagation(); gMove(e); }, { passive: false });
+    t.addEventListener('pointerup', function (e) { if (!GEST.id && !CORNER.active) return; e.stopPropagation(); gUp(e); }, { passive: false });
+    t.addEventListener('pointercancel', function (e) { if (!GEST.id && !CORNER.active) return; gUp(e, true); }, { passive: false });
     ['touchstart', 'touchmove', 'touchend'].forEach(function (ty) { t.addEventListener(ty, function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false }); });
     document.body.appendChild(t); GEST.touch = t;
     const lp = document.createElement('div'); lp.id = 'lampLamp'; document.body.appendChild(lp); GEST.lamp = lp;
@@ -1062,7 +1072,23 @@ root.FaceLampWall = (function () {
     lp.style.opacity = stage ? String(.25 + .75 * Math.min(1, frac / GEST.p2)) : '0';
     lp.style.transform = 'scaleX(' + (.5 + .5 * Math.min(1, frac / GEST.p2)).toFixed(3) + ')';
   }
+  function cornerHit(x, y) {                 /* 四角热区: 边长 = 卡短边 × GRID.cornerR */
+    const L = lastFace && lastFace.L; if (!L || ART.side !== 'front' || state === 'write') return null;
+    const R = RS(), k = R.w / L.Wp, c = L.card, sz = Math.min(c.w, c.h) * GRID.cornerR;   /* 热区边长(纸 px·与下面 px/py 同尺) */
+    const px = (x - R.x) / k, py = (y - R.y) / (R.h / L.Hp);                              /* 纸 px: x/y 各按页宽/页高换算(满屏面页=整屏) */
+    const corners = { tl: [c.x, c.y], tr: [c.x + c.w, c.y], bl: [c.x, c.y + c.h], br: [c.x + c.w, c.y + c.h] };
+    for (const key in corners) { const q = corners[key]; if (Math.abs(px - q[0]) <= sz && Math.abs(py - q[1]) <= sz) return key; }
+    return null;
+  }
   function gDown(e) {
+    const ch = cornerHit(e.clientX, e.clientY);
+    if (ch) {                                   /* 卡角: 翻形手势起手——不走对纸计时 */
+      CORNER.active = true; CORNER.id = e.pointerId; CORNER.corner = ch; CORNER.a = 0;
+      const L = lastFace.L, R = RS(), k = R.w / L.Wp, c = L.card;
+      CORNER.cx = R.x + (c.x + c.w / 2) * k; CORNER.cy = R.y + (c.y + c.h / 2) * (R.h / L.Hp);
+      CORNER.a0 = Math.atan2(e.clientY - CORNER.cy, e.clientX - CORNER.cx);
+      clearTimeout(GEST.timer); GEST.id = null; hapt('panel'); return;
+    }
     GEST.id = e.pointerId; GEST.x0 = e.clientX; GEST.y0 = e.clientY; GEST.t0 = e.timeStamp || performance.now();
     GEST.moved = false; GEST.inked = false; GEST.hold = false; GEST.axis = null; GEST.dx = GEST.dy = 0; GEST.stage = 0; GEST.frac = 0;
     clearTimeout(GEST.timer);
@@ -1075,6 +1101,11 @@ root.FaceLampWall = (function () {
     lampUpdate(0, GEST.dir, 0);
   }
   function gMove(e) {
+    if (CORNER.active && e.pointerId === CORNER.id) {
+      const a = Math.atan2(e.clientY - CORNER.cy, e.clientX - CORNER.cx);
+      CORNER.a = a - CORNER.a0; if (CORNER.a > Math.PI) CORNER.a -= 2 * Math.PI; if (CORNER.a < -Math.PI) CORNER.a += 2 * Math.PI;
+      return true;
+    }
     if (!GEST.hold) { if (Math.hypot(e.clientX - GEST.x0, e.clientY - GEST.y0) > GEST.slop) { GEST.moved = true; clearTimeout(GEST.timer); } return false; }
     const r = ART.rect; if (!r) return false;
     GEST.dx = e.clientX - GEST.x0; GEST.dy = e.clientY - GEST.y0;
@@ -1093,6 +1124,12 @@ root.FaceLampWall = (function () {
     return true;
   }
   function gUp(e, cancelled) {
+    if (CORNER.active && e.pointerId === CORNER.id) {
+      CORNER.active = false; CORNER.id = null;
+      const deg = CORNER.a * 180 / Math.PI;
+      if (!cancelled && Math.abs(deg) >= GRID.flipDeg) flipCardShape(); else CORNER.anim = { t0: performance.now(), from: CORNER.a, dur: 320 };
+      return;
+    }
     clearTimeout(GEST.timer);
     const wasHold = GEST.hold, dur = (e.timeStamp || performance.now()) - GEST.t0;
     GEST.id = null;
@@ -1113,6 +1150,20 @@ root.FaceLampWall = (function () {
     }
     resetOff();
     if (!cancelled && !GEST.moved && !GEST.inked && dur < GEST.holdMs) onTap(e.clientX, e.clientY);   /* 轻点=进编辑 */
+  }
+  function flipCardShape() {                /* 翻形: 新纸改默认形 + 记偏好; 已认领的卡改 card.shape; 内容按新格子表重排(签名/章/贴图按格子比例重落位) */
+    const next = (lastFace && lastFace.L && lastFace.L.land) ? 'portrait' : 'landscape';   /* 新形 = 当前形的反面 */
+    try { localStorage.setItem('rushi.card.shape.pref', next); } catch (e) {}                    /* 偏好: 下次进灯语墙默认用它 */
+    loadArtStore();                                                                                 /* 已认领的卡: 形写回 store 里的那张(不是 sheet() 的临时副本) */
+    const sc = ART.card && ART.store && ART.store.cards.filter(function (x) { return x.id === ART.card.id; })[0];
+    if (sc) { sc.shape = next; saveArt(); }
+    CORNER.a = 0; CORNER.anim = null; hapt('seal');
+    lastFace = null;                                     /* 下一帧 faceLayout 按新形重算格子 */
+  }
+  function cornerRot(now) {                   /* 松手弹回: 角度回 0(easeOutCubic 320ms) */
+    if (!CORNER.anim) return CORNER.a;
+    const t = Math.min(1, (now - CORNER.anim.t0) / CORNER.anim.dur), k = Math.pow(1 - t, 3);
+    const a = CORNER.anim.from * k; if (t >= 1) CORNER.anim = null; return a;
   }
   function resetOff() { GEST.off.x = 0; GEST.off.y = 0; GEST.anim = null; GEST.stage = 0; GEST.frac = 0; lampUpdate(0, GEST.dir, 0); if (ART.side === 'back') toolsShow(!!ART.editing); }   /* 12-03 #6: 只在编辑态回升 */
   function springBack() {                    /* 弹回: 纸回原位·灯灭(320ms · 果里果气收尾) */
@@ -1265,7 +1316,11 @@ root.FaceLampWall = (function () {
 
     state: () => ({ state: state, n: mail.length, draft: draft.body.length, to: draft.to }),
     zone: () => zone, zoneAt: (u, v) => zoneAt({ u: u, v: v }),
-    gridBad: () => (root.__gridBad || []).slice(),                        /* 探针: 格子表不变量违反记录 */
+    gridBad: () => (root.__gridBad || []).slice(),
+    corner: () => ({ active: CORNER.active, a: CORNER.a, corner: CORNER.corner }),
+    sheetRaw: () => sheet(),
+    shape: () => { const c = sheet(); if (c && c.shape && root.RSCard && !root.RSCard.isBlank(c)) return c.shape; return (lastFace && lastFace.L) ? (lastFace.L.land ? 'landscape' : 'portrait') : null; },   /* 空纸的形=当前格子表(屏幕/偏好)·已认领的卡才认 card.shape */
+    cornerHit: (x, y) => cornerHit(x, y),                        /* 探针: 格子表不变量违反记录 */
     rowScreen: (n) => { const r = lastFace && lastFace.L && lastFace.L.rows && lastFace.L.rows[n]; return r ? rowScreen(r) : null; },
     sealNow: () => { const c = claimSheet(); if (!c || !root.RSCard) return false; c.stamps = (c.stamps || []).filter(x => x && x.kind === 'seal' && x.sid !== 's_rushi'); c.stamps.push({ kind: 'seal', sid: 's_rushi', pos: [.62, .5], at: Date.now(), by: c.from || 'me' }); c.signed = true; syncDraftToCard(); return true; },   /* 探针用: 盖默认章(12-04 章是必须·发信前调) */
     signPad: () => (root.RSSignPad ? root.RSSignPad.state() : null), canSend: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.canSend(c)); }, hasSeal: () => { const c = claimSheet(); return !!(c && root.RSCard && root.RSCard.hasSeal(c)); },
