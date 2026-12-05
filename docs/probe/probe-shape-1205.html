@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-05 卡形定本(Casey): 默认按屏幕 · 卡角轻拉≥45°翻形(记偏好) · <45°弹回 · 异形显示整卡缩小居中不拉伸 · 角热区只在四角 · 翻形内容不丢 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;border:0"></iframe>
+<pre id="out" style="font:11px monospace">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search), W = +(Q.get('w') || 400), H = +(Q.get('h') || 760), TAG = Q.get('t') || 'portrait';
+var F = document.getElementById('f'); F.style.width = W + 'px'; F.style.height = H + 'px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'shape-' + TAG, win: W + 'x' + H, caught: [] }, steps = [], stop = null, w = null;
+function tickLoop(ww) { var t0 = ww.performance.now(), n = 0; var iv = setInterval(function () { n++; try { ww.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 2000) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+function snap(tag) { var sh = null; try { sh = w.__lampDebug.sheetRaw ? w.__lampDebug.sheetRaw() : null; } catch (e) {} steps.push({ tag: tag, raw: sh ? (JSON.stringify({ to: sh.to, from: sh.from, shape: sh.shape, status: sh.status }) + ' blank=' + w.RSCard.isBlank(sh)) : null, shape: w.__lampDebug.shape(), card: w.__lampDebug.face() && w.__lampDebug.face().card, corner: w.__lampDebug.corner(), gridBad: w.__lampDebug.gridBad().length }); }
+function later(ms, fn) { return new Promise(function (res) { setTimeout(function () { try { fn(); } catch (e) { R.why = R.why || ('ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]); } res(); }, ms); }); }
+function pump(n) { for (var q = 0; q < n; q++) { try { w.loop(w.performance.now() + 9000 + q * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 300); } } }
+function finish() { R.steps = steps; R.errs = (w.__errs || []).slice(0, 4); R.pref = w.localStorage.getItem('rushi.card.shape.pref');
+  var st = function (t) { for (var i = 0; i < steps.length; i++) if (steps[i].tag === t) return steps[i]; };
+  var def = st('default'), big = st('afterBig'), small = st('afterSmall');
+  var expDef = TAG === 'landscape' ? 'landscape' : 'portrait', expFlip = expDef === 'landscape' ? 'portrait' : 'landscape';
+  function aspect(c) { return c && c.h > 0 ? +(c.w / c.h).toFixed(2) : 0; }
+  var aspDef = expDef === 'landscape' ? 1.5 : .67, aspFlip = expDef === 'landscape' ? .67 : 1.5;
+  var ok = def && def.shape === expDef && Math.abs(aspect(def.card) - aspDef) < .04 && def.gridBad === 0
+    && big && big.shape === expFlip && Math.abs(aspect(big.card) - aspFlip) < .04 && big.gridBad === 0 && Math.abs(big.corner.a) < .02
+    && R.pref === expFlip
+    && R.cornerHits && R.cornerHits.center === null && R.cornerHits.tl !== null && R.cornerHits.br !== null
+    && R.msgKept === true
+    && small && small.shape === expDef && Math.abs(small.corner.a) < .02                                      /* 12-05 修二: 弹回后角度必须归零(之前漏判=假绿) */
+    && R.caught.length === 0 && R.errs.length === 0 && !R.loopErr;
+  R.verdict = ok ? 'PASS' : 'FAIL'; stop(); dump(); }
+setTimeout(function () {
+  w = F.contentWindow;
+  if (!w.loop || !w.__lampDebug) { R.why = 'no loop/__lampDebug'; dump(); return; }
+  stop = tickLoop(w);
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; stop(); dump(); return; }
+  (function wait() {
+    var ready = false; try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); } catch (e) {}
+    if (!ready) { if ((R._n = (R._n || 0) + 1) > 800) { R.why = 'not ready'; stop(); dump(); return; } return setTimeout(wait, 25); }
+    try { R.caught = []; w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+    try { w.localStorage.removeItem('rushi.card.shape.pref'); } catch (e) {}
+    var DBG = w.__lampDebug, Rc = w.pageRect();
+    var Fc = DBG.face(), c = Fc.card, k = Rc.w / Fc.pageW, ky = Rc.h / Fc.pageH;
+    function S(px, py) { return { x: Rc.x + px * k, y: Rc.y + py * ky }; }
+    var mid = S(c.x + c.w / 2, c.y + c.h / 2), tl = S(c.x + c.w * .05, c.y + c.h * .05), br = S(c.x + c.w * .95, c.y + c.h * .95);
+    R.cornerHits = { center: DBG.cornerHit(mid.x, mid.y), tl: DBG.cornerHit(tl.x, tl.y), br: DBG.cornerHit(br.x, br.y) };
+    function PE(type, x, y, id) { var el = w.document.getElementById('lampTouch'); el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id || 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 })); }
+    var OUT_UP = false;                                                                                 /* 12-05 真机 bug 复现: pointerup 发到卡外(window 而非 #lampTouch) */
+    function dragCorner(ang, cb) {                      /* 按住右下角·绕卡中心转过 ang 弧度·松手 */
+      var F2 = DBG.face(), c2 = F2.card, p = S(c2.x + c2.w * .95, c2.y + c2.h * .95);
+      var cx = S(c2.x + c2.w / 2, c2.y + c2.h / 2), cy0 = cx.y, a0 = Math.atan2(p.y - cx.y, p.x - cx.x), len = Math.hypot(p.x - cx.x, p.y - cx.y);
+      PE('pointerdown', p.x, p.y); R.cDown = (R.cDown || []).concat([JSON.stringify(w.__lampDebug.corner()) + '@' + Math.round(p.x) + ',' + Math.round(p.y) + ' state=' + w.__lampDebug.state()]);
+      var n = 8, i = 0; (function mv() { i++; PE('pointermove', cx.x + Math.cos(a0 + ang * i / n) * len, cx.y + Math.sin(a0 + ang * i / n) * len); if (i < n) setTimeout(mv, 20); else { var ux = cx.x + Math.cos(a0 + ang) * len, uy = cy0 + Math.sin(a0 + ang) * len; if (OUT_UP) w.dispatchEvent(new w.PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'mouse', isPrimary: true, clientX: ux, clientY: uy, buttons: 0 })); else PE('pointerup', ux, uy); setTimeout(cb, 60); } })();
+    }
+    later(600, function () { snap('default'); })
+      .then(function () { return later(50, function () { var m = DBG.face().rows.msg, mp = S(m.x + 20, m.y + 20); PE('pointerdown', mp.x, mp.y); setTimeout(function () { PE('pointerup', mp.x, mp.y); }, 40); }); })
+      .then(function () { return later(200, function () { var ta = w.document.querySelector('#lampWrite .lamp-ta'); if (ta) { ta.value = '卡形测试'; ta.dispatchEvent(new w.Event('input', { bubbles: true })); } }); })
+      .then(function () { return later(200, function () { var dim = w.document.querySelector('#lampWrite .lamp-dim'); dim.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: 2, clientY: 2 })); }); })
+      .then(function () { return later(250, function () { R.msgKept = (function () { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); var cc = ls.cards[ls.cards.length - 1]; return String(cc.msg) === '卡形测试'; } catch (e) { return false; } })(); }); })
+      .then(function () { return new Promise(function (res) { OUT_UP = true; dragCorner(-0.5, res); }); })   /* -29° 且在卡外松手(Casey 真机 bug 复现): 必须弹回 */
+      .then(function () { return later(450, function () { pump(20); snap('afterSmall'); }); })   /* 12-05 修二: 快照前推进动画帧——弹回必须归零 */
+      .then(function () { return new Promise(function (res) { dragCorner(1.2, res); }); })           /* +69°: 翻形 */
+      .then(function () { return later(250, function () { pump(12); snap('afterBig'); finish(); }); })
+      .catch(function (e) { R.why = 'chain ' + e.message; stop(); dump(); });
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

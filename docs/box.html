@@ -855,8 +855,14 @@ function fitPageCanvas() {   /* 11-13 全场景: 宽恒 1024·首 fit 定页高;
   const f = FACES_ORDER[viewFace]; if (!f || !f.paperCanvas || !f.paper) return;
   const R = pageRect(); if (R.w < 40 || R.h < 40) return;
   const pw = 1024, php = pagePhNow();
-  if (f.paperCanvas.width !== pw || f.__pageFit !== true || f.__lastPagePh !== php) {
-    if (f.paperCanvas.width !== pw || f.__pageFit !== true) { f.paperCanvas.width = pw; f.paperCanvas.height = php; }
+  /* 12-05 修(Casey: 电脑全屏字体发虚·手机不): 纸画布恒 1024 宽→全屏被浏览器放大 ~1.9 倍贴屏→字糊。
+     解: 画布按 k 倍分辨率画(k = ceil(屏宽×DPR / 1024)·上限 2), ctx.scale(k)——各面仍按 1024 坐标画, 一行不改; 贴图源坐标乘 k */
+  const pk = Math.max(1, Math.min(2, Math.ceil(R.w * DPR / pw)));
+  if (f.paperCanvas.width !== pw * pk || f.__pageFit !== true || f.__lastPagePh !== php || f.__pk !== pk) {
+    if (f.paperCanvas.width !== pw * pk || f.__pageFit !== true || f.__pk !== pk) {
+      f.paperCanvas.width = pw * pk; f.paperCanvas.height = php * pk;
+      f.__g.setTransform(pk, 0, 0, pk, 0, 0); f.__pk = pk;           /* 像素 k 倍·坐标不变 */
+    }
     f.paper.w = pw;
     f.__pageFit = true; f.__lastPagePh = php;
     f.__drawn = false; if (f.wake) f.wake();   /* needsPaint 置位 */
@@ -867,6 +873,7 @@ function restorePageCanvas() {   /* 回盒: 被 fit 过的纸还原 1024×1024(�
   for (let i = 0; i < FACES_ORDER.length; i++) {
     const f = FACES_ORDER[i]; if (!f || !f.__pageFit || !f.paperCanvas || !f.paper) continue;
     f.paperCanvas.width = 1024; f.paperCanvas.height = 1024; f.paper.w = 1024; f.paper.h = 1024;
+    try { f.__g.setTransform(1, 0, 0, 1, 0, 0); } catch (e) {} f.__pk = 1;   /* 12-05: 还原 k 倍 */
     f.__pageFit = false; f.__lastPagePh = 1024; f.__drawn = false;   /* 12-04 修(Casey 报「回盒后字迹与工具条浮在星空上」): 此处原调 f.wake()——wake 是生命周期钩子(灯语壁 wake=开素面编辑层), 回盒时越权唤醒把刚被 sleep 关掉的编辑层又打开; 实际无需调: __pageFit=false 已保证下次进房 fitPageCanvas 走 wake+draw(见上) */
   }
 }
@@ -3183,7 +3190,8 @@ else { lightsK += (lightsTgt - lightsK) * (1 - Math.exp(-(nG - __lightsT) / 220)
       if (aPg > .003) {
         const vh = Math.min(php, fPg.paper.h - roomScroll);
         ctx.save(); ctx.globalAlpha = aPg; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(fPg.paperCanvas, 0, roomScroll, fPg.paperCanvas.width, vh, R.x, R.y, R.w, R.h * vh / php);   /* 长页: 只贴可视窗(源窗口随滚动) */
+        const pk = fPg.__pk || 1;                                                                                                  /* 12-05: 画布 k 倍分辨率·源坐标乘 k */
+        ctx.drawImage(fPg.paperCanvas, 0, roomScroll * pk, fPg.paperCanvas.width, vh * pk, R.x, R.y, R.w, R.h * vh / php);   /* 长页: 只贴可视窗(源窗口随滚动) */
         ctx.restore();
       }
       try { document.documentElement.style.setProperty('--rushi-wc', (pageWcNow() * R.w / 1024).toFixed(1) + 'px'); } catch (e) {}   /* DOM 卡跟随版心 */

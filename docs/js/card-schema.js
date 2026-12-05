@@ -60,6 +60,7 @@
     c.msg = str(f.msg).slice(0, MSG_MAX);
     c.from = str(f.from);                                               /* 空 = 未认领 */
     c.signed = !!f.signed;
+    c.shape = f.shape === 'landscape' ? 'landscape' : 'portrait';          /* 12-05 卡形定本: 竖/横在写字台成形时定下·随卡走(寄出换屏不改·显示时自适应) */
     c.stamps = Array.isArray(f.stamps) ? f.stamps.filter(okStamp) : [];
     c.art = Object.assign(emptyArt(), f.art || {});
     if (!Array.isArray(c.art.strokes)) c.art.strokes = [];
@@ -223,6 +224,7 @@
     if (typeof c.msg !== 'string' || c.msg.length > MSG_MAX) p.push('msg');
     if (typeof c.from !== 'string') p.push('from');
     if (typeof c.signed !== 'boolean') p.push('signed');
+    if (c.shape !== 'portrait' && c.shape !== 'landscape') p.push('shape');
     if (!Array.isArray(c.stamps) || !c.stamps.every(okStamp)) p.push('stamps');
     const a = c.art;
     if (!a || !Array.isArray(a.strokes) || !Array.isArray(a.images) || !a.paper) p.push('art');
