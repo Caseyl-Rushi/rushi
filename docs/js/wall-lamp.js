@@ -716,7 +716,12 @@ root.FaceLampWall = (function () {
 
     {
       const active = (typeof mode !== 'undefined' && mode === 'room' && viewFace === 1);   /* 只有灯语壁是活动面时编辑层/触摸层/灯才显示(盒态/别的面不显示) */
-      if (ART.side === 'back') { syncArtLayer(L); if (ART.layer) { ART.layer.classList.toggle('on', active); if (ART.tools && !GEST.hold) toolsShow(active && !!ART.editing); } }   /* 12-03 #6: 工具条跟编辑态走(素面≠编辑中) */
+      if (active && ART.side === 'back' || ART.layer) {                      /* 背面时建层并贴卡; 层已存在时(翻回正面/离面)每帧继续管显隐 */
+  const showArt = active && ART.side === 'back';               /* 12-06 修(Casey 图1/图2): 笔迹层=活动面且在背面才显示——以前只在 back 分支里贴/显隐, 翻回正面或离开面后层留在原地(图2 盖在六面体上); 第一次进背面 artRect 为空时没贴上就显示了(图1 缩在左上角) */
+  syncArtLayer(L);                                                   /* 每帧都贴卡(正面也贴, 回背面时层已在卡上) */
+  ART.layer.classList.toggle('on', showArt && !!ART.rect);          /* 没贴上卡之前不显示 */
+  if (ART.tools && !GEST.hold) toolsShow(showArt && !!ART.editing);
+}
       syncGesture(L, active);                                                /* 12-01 卡011-5: 触摸层/灯对位·纸随手位移同步到两层 */
     }
 
@@ -757,7 +762,7 @@ root.FaceLampWall = (function () {
   }
   function ensureArtLayer() {              /* 一次建: 画布 + 工具条(笔·撤·贴图·收笔) + 文件选择 */
     if (ART.layer) return;
-    const cvA = document.createElement('canvas'); cvA.id = 'lampArt'; cvA.className = 'on';
+    const cvA = document.createElement('canvas'); cvA.id = 'lampArt';   /* 12-06 修(Casey 图1): 建层时不带 on——默认 300×150 在 (0,0), 一建就显示会缩在左上角; 由每帧 toggle 决定 */
     document.body.appendChild(cvA);
     ART.layer = cvA; ART.lctx = cvA.getContext('2d');
     cvA.addEventListener('pointerdown', artDown, { passive: false });
@@ -772,7 +777,7 @@ root.FaceLampWall = (function () {
     ART.bPen = mk('笔', function () { ART.tool = ART.tool === 'pen' ? 'hand' : 'pen'; syncTools(); });
     mk('撤', undoArt);
     mk('贴图', function () { ART.file && ART.file.click(); });
-    mk('收笔', function () { flipSide('front'); });
+    mk('收笔', function () { if (ART.cur) endStroke(); saveArt(); setEdit(false); });   /* 12-06 Casey: 收笔=只退出编辑态(工具条·角标收起·留在背面素面); 回正面走翻面手势 */
     const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
     fi.addEventListener('change', function () { if (fi.files && fi.files[0]) pickImage(fi.files[0]); fi.value = ''; });
     bar.appendChild(fi); ART.file = fi;
@@ -780,6 +785,10 @@ root.FaceLampWall = (function () {
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') saveArt(); });
     root.addEventListener('pagehide', saveArt);
     syncTools();
+  }
+  function setEdit(on) {                    /* 12-06 Casey: 编辑态唯一开关——标记 / 工具条 / 重画 art 层(角标·提示随之) 一起动; 任何地方不得直接改 ART.editing */
+    if (!!ART.editing === !!on) { if (on && ART.lctx) drawArtLayer(); return; }
+    ART.editing = !!on; toolsShow(!!on && ART.side === 'back'); if (ART.lctx) drawArtLayer();
   }
   function toolsShow(on) {                /* 12-03 #4/#6: 工具条落下/升起(on=自上落下·off=向上升起后隐藏) */
     const t = ART.tools; if (!t) return;
@@ -789,7 +798,7 @@ root.FaceLampWall = (function () {
   function syncTools() {
     if (!ART.tools) return;
     toolsShow(ART.side === 'back' && !!ART.editing);
-    if (ART.side === 'back' && ART.lctx) drawArtLayer();       /* 12-06: 编辑态切换→直角标显隐 */
+    if (ART.side === 'back' && ART.lctx) drawArtLayer();       /* 12-06: 编辑态切换→直角标显隐(状态由 setEdit 独管, 这里只同步显示) */
     ART.layer.classList.toggle('on', ART.side === 'back');
     if (ART.bPen) { ART.bPen.classList.toggle('act', ART.tool === 'pen'); ART.bPen.textContent = ART.tool === 'pen' ? '笔' : '手'; }
   }
@@ -797,8 +806,8 @@ root.FaceLampWall = (function () {
     ensureArtLayer();
     const r = artRect(L); if (!r) return;
     const dpr = Math.min(2, root.devicePixelRatio || 1);
-    const same = ART.rect && Math.abs(ART.rect.x - r.x) < .5 && Math.abs(ART.rect.y - r.y) < .5 && Math.abs(ART.rect.w - r.w) < .5 && Math.abs(ART.rect.h - r.h) < .5 && ART.dpr === dpr;
-    ART.rect = r; ART.dpr = dpr;
+    const same = ART.rectA && Math.abs(ART.rectA.x - r.x) < .5 && Math.abs(ART.rectA.y - r.y) < .5 && Math.abs(ART.rectA.w - r.w) < .5 && Math.abs(ART.rectA.h - r.h) < .5 && ART.dpr === dpr;   /* 12-06 修(Casey 图1): 判「层已贴好」只认本函数自己写的 rectA——ART.rect 还被正面触摸层 syncGesture 每帧写, 第一次翻到背面时 same 误判为真→层停在默认 300×150 缩在左上角 */
+    ART.rectA = r; ART.rect = r; ART.dpr = dpr;
     if (same) return;
     const s = ART.layer.style; s.left = r.x + 'px'; s.top = r.y + 'px'; s.width = r.w + 'px'; s.height = r.h + 'px';
     ART.layer.width = Math.max(2, Math.round(r.w * dpr)); ART.layer.height = Math.max(3, Math.round(r.h * dpr));
@@ -832,8 +841,11 @@ root.FaceLampWall = (function () {
     g.clearRect(0, 0, W, H);
     if (ART.card && ART.card.art && ART.card.art.paper && ART.card.art.paper.dye) { g.fillStyle = ART.card.art.paper.dye; g.fillRect(0, 0, W, H); }
     paintArt(g, W, H, ART.card, ART.view);
+    if (!ART.editing) {                       /* 12-06 Casey: 背面未编辑态——背景一行提示「轻点开始写」(极淡·开门即隐) */
+      const fs = Math.max(12, Math.min(W, H) * .045); g.font = fs + 'px Georgia,"Songti SC","STSong","SimSun",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = A('ink3', .32); g.fillText('轻点开始写', W / 2, H * .5); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    }
     if (ART.editing) {                       /* 12-06 Casey: 编辑态四角 L 形直角标——可写范围的边界(极淡墨·收笔即隐) */
-      const arm = Math.min(W, H) * .06, m = Math.min(W, H) * .025; g.strokeStyle = A('ink3', .45); g.lineWidth = Math.max(1, Math.min(W, H) * .004); g.lineCap = 'square';
+      const arm = Math.min(W, H) * .06, m = Math.min(W, H) * .025; g.strokeStyle = A('ink3', .45); g.lineWidth = Math.max(1.5, Math.min(W, H) * .006); g.lineCap = 'square';   /* 12-06: dpr1 下 1px 太细看不清 */
       [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(function (q) { g.beginPath(); g.moveTo(q[0] + q[2] * arm, q[1]); g.lineTo(q[0], q[1]); g.lineTo(q[0], q[1] + q[3] * arm); g.stroke(); });
     }
   }
@@ -872,6 +884,15 @@ root.FaceLampWall = (function () {
   function saveArt() {                      /* 存: 走 RSData(LS 真相源 + IDB 镜像) */
     clearTimeout(ART.saveT); ART.saveT = 0;
     if (!ART.store || !root.RSCard || !root.RSData) return;
+    /* 12-06 修(Casey「翻回正面卡丢在一边」): ART.store 是进面时的快照——正面正文/致/署名走别的路径直接改 LS, 快照没跟上; 整体写回会把它们覆盖成空白。
+       解: 写回前以 LS 为底重新读入, 只把本卡的 art(笔迹/贴图/纸色) 覆盖上去 */
+    try {
+      const CD = root.RSCard; let fresh = null; try { fresh = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {}
+      if (fresh && Array.isArray(fresh.cards) && ART.card) {
+        const mine = fresh.cards.filter(function (x) { return x.id === ART.card.id; })[0];
+        if (mine) { const a0 = mine.art; Object.assign(mine, JSON.parse(JSON.stringify(ART.card))); mine.art = JSON.parse(JSON.stringify(ART.card.art || a0)); ART.store = fresh; ART.card = mine; }   /* 本卡所有字段以 ART.card 为准(含 msg 等)·其余卡以 LS 为准 */
+      }
+    } catch (e) {}
     try { root.RSData.set(root.RSCard.KEY, JSON.stringify(ART.store)); } catch (e) {}
     lastFace && (lastFace.card = sheet());   /* 信面那边同步换上这张纸 */
   }
@@ -908,6 +929,7 @@ root.FaceLampWall = (function () {
     const hi = hitImage(p);
     if (hi >= 0) { ART.drag = { kind: 'img', i: hi, p0: p, im0: Object.assign({}, ART.card.art.images[hi]) }; return; }
     if (ART.tool !== 'pen') { ART.drag = { kind: 'pan', p0: p, view0: { scale: ART.view.scale, ox: ART.view.ox, oy: ART.view.oy } }; return; }
+    if (!ART.editing) { ART.cur = { c: 'ink1', pts: [], t0: 0, t: 0, w: 0, _tap: true }; return; }   /* 12-06 Casey 定本: 翻到背面不可写——轻点才进编辑态; 这里只记一个「候选轻点」(artUp 判定) */
     const card = claimSheet(); if (!card) return;
     const now = e.timeStamp || performance.now();
     ART.cur = { c: 'ink1', pts: [[Math.max(0, Math.min(1, p.u)), Math.max(0, Math.min(1, p.v)), ART.wMax * .55]], t0: now, t: now, w: ART.wMax * .55 };
@@ -930,7 +952,7 @@ root.FaceLampWall = (function () {
       v.ox = clampView(ART.drag.view0.ox + (p.u - ART.drag.p0.u) * k, k); v.oy = clampView(ART.drag.view0.oy + (p.v - ART.drag.p0.v) * k, k);
       drawArtLayer(); return;
     }
-    if (!ART.cur) return;
+    if (!ART.cur || ART.cur._tap) return;                           /* 12-06: 非编辑态的候选轻点不记点(动了就不是轻点·artUp 丢弃) */
     const pts = ART.cur.pts, last = pts[pts.length - 1];
     const d = Math.hypot(p.u - last[0], p.v - last[1]);
     if (d * ART.rect.w < ART.minPx) return;          /* 太密不记 */
@@ -966,11 +988,12 @@ root.FaceLampWall = (function () {
     if (ART.pinch) { if (Object.keys(ART.ptrs).length < 2) { ART.pinch = null; scheduleSave(); } return; }
     if (ART.drag) { ART.drag = null; scheduleSave(); return; }
     /* 12-06 Casey: 轻点判定——按下起了一个点但未移动·未落墨(inked 只在 move 时置)·<350ms = 轻点。卡内轻点=进编辑态(工具条落下·那一个点不入卡); 卡外轻点=收笔退出 */
-    const dur = (e.timeStamp || performance.now()) - (GEST.t0 || 0), tap = !GEST.moved && !GEST.inked && dur < GEST.holdMs && ART.cur && ART.cur.pts.length <= 1;
+    const dur = (e.timeStamp || performance.now()) - (GEST.t0 || 0), tap = !GEST.moved && !GEST.inked && dur < GEST.holdMs && ART.cur && (ART.cur._tap || ART.cur.pts.length <= 1);
     if (tap) { ART.cur = null; drawArtLayer(); }
+    if (ART.cur && ART.cur._tap) { ART.cur = null; return; }            /* 12-06: 非编辑态按住拖动 = 不是轻点也不是写字(没开门)·丢弃 */
     if (ART.cur) { endStroke(); return; }
     if (tap) { const p = screenToCard(e.clientX, e.clientY); const inside = p.u >= 0 && p.u <= 1 && p.v >= 0 && p.v <= 1;
-      if (inside) { if (!ART.editing) { ART.editing = true; toolsShow(true); } } else if (ART.editing) { ART.editing = false; toolsShow(false); } }
+      if (inside) setEdit(true); else setEdit(false); }
   }
   function endStroke() {                   /* 收笔: 出锋(首尾变细)·入卡·约存 */
     const s = ART.cur; ART.cur = null; if (!s || !ART.card) return;
@@ -1010,12 +1033,12 @@ root.FaceLampWall = (function () {
   function flipSide(to) {                  /* 翻面(第 5 步换真手势): 回信面=收笔(存+缩略图) */
     const was = ART.side; ART.side = to === 'back' ? 'back' : 'front';
     if (was === ART.side) return;
-    if (ART.side === 'front') { if (ART.cur) endStroke(); saveArt(); makeThumb(); ART.view = { scale: 1, ox: 0, oy: 0 }; ART.editing = false; }   /* 12-06: 回信面=退出编辑态(工具条不残留·直角标不残留) */
+    if (ART.side === 'front') { if (ART.cur) endStroke(); saveArt(); makeThumb(); ART.view = { scale: 1, ox: 0, oy: 0 }; }   /* 12-06: 回信面=退出编辑态(工具条不残留·直角标不残留) */
     else { loadArtStore(); }
     syncTools();
-    if (ART.side === 'front') { ART.editing = false; ART.layer && ART.layer.classList.remove('on'); toolsShow(false); }   /* 12-03 #6: 翻回信面=退出编辑·工具条收回 */
+    if (ART.side === 'front') { ART.layer && ART.layer.classList.remove('on'); setEdit(false); }   /* 12-03 #6: 翻回信面=退出编辑·工具条收回 */
   }
-  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } ART.editing = false; if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) { clearTimeout(ART.toolsT); ART.tools.classList.remove('on'); ART.tools.classList.remove('off'); } }   /* 12-04 加固: 离面直接清工具条(不靠 toolsShow 的 320ms 定时器——离面后定时器可能不跑·off 态(仍 display:flex)会挂住) */
+  function artSleep() { if (ART.side === 'back' || ART.card) { if (ART.cur) endStroke(); saveArt(); } setEdit(false); if (ART.layer) ART.layer.classList.remove('on'); if (ART.tools) { clearTimeout(ART.toolsT); ART.tools.classList.remove('on'); ART.tools.classList.remove('off'); } }   /* 12-04 加固: 离面直接清工具条(不靠 toolsShow 的 320ms 定时器——离面后定时器可能不跑·off 态(仍 display:flex)会挂住) */
   function artWake() { const front = (typeof mode === 'undefined') || (mode === 'room' && viewFace === 1); if (ART.side === 'back' && front) { ART.layer && ART.layer.classList.add('on'); toolsShow(false); } }   /* 12-04 加固: 只有灯语壁在前台(mode==room·viewFace==1)才开编辑层——wake 被越权调用(如 restorePageCanvas 旧写法)也不会把字迹漏到盒态 */   /* 12-03 #6: 回到素面不自动出工具·落笔/轻触才升起 */
 
   /* ══ 卡011-8 邮路切读者（12-02）: 写层的字写进卡 · 旧键只读不写 · 物候架读卡 · 契约壁读卡 ══
@@ -1208,7 +1231,7 @@ root.FaceLampWall = (function () {
     }
   }
   function onTap(x, y) {                     /* 轻点进编辑(信面): 点到哪格编哪格——留言=键盘(旧写层) · 致=去向菜单 */
-    if (ART.side !== 'front') { if (ART.editing) { ART.editing = false; toolsShow(false); } return; }   /* 12-06 Casey: 背面编辑态·卡外轻点 = 收笔退出 */
+    if (ART.side !== 'front') { setEdit(false); return; }   /* 12-06 Casey: 背面编辑态·卡外轻点 = 收笔退出 */
     const p = screenToCard(x, y);
     if (inTrashMark(p)) { if (TRASH.open) closeTrash(); else openTrash(); resetOff(); return; }   /* 12-02 卡011-6: 右下「篓」= 进篓/回摞 */
     if (TRASH.open) return;                                                                  /* 篓内不编辑 */
@@ -1298,7 +1321,7 @@ root.FaceLampWall = (function () {
     const left = (root.RSCard.TRASH_MS - (Date.now() - (c.trashedAt || 0))) / 86400000;
     return Math.max(1, Math.ceil(left));
   }
-  function openTrash() { TRASH.open = true; TRASH.idx = 0; TRASH.list = null; ART.editing = false; if (ART.side === 'back') flipSide('front'); toolsShow(false); }
+  function openTrash() { TRASH.open = true; TRASH.idx = 0; TRASH.list = null; setEdit(false); if (ART.side === 'back') flipSide('front'); toolsShow(false); }
   function closeTrash() { TRASH.open = false; TRASH.list = null; ART.card = null; blankSheet = null; loadArtStore(); lastFace && (lastFace.card = sheet()); }
   function trashStep(d) { const n = trashCards(true).length; if (!n) return; TRASH.idx = ((TRASH.idx + d) % n + n) % n; resetOff(); }
   function purgeOnce(t) {                                       /* 三日清: 到日子真删 · 回面时跑一次 · 不提示 */
@@ -1379,6 +1402,9 @@ root.FaceLampWall = (function () {
 
     paperURL: () => paper.toDataURL('image/png'),
 
+    syncArt: () => syncArtLayer(lastFace && lastFace.L),          /* 12-06 探针: 手动贴层 */
+    artRect: () => artRect(lastFace && lastFace.L),
+    openEdit: () => { if (ART.side === 'back') setEdit(true); },   /* 12-06 探针用: 等价于用户轻点开门(翻到背面不可写·轻点才进编辑态) */
     flip: (to) => flipSide(to || (ART.side === 'front' ? 'back' : 'front')),   /* 11-30 卡011-4: 翻面(第 5 步换真手势前的门) */
 
     draft: () => ({ state: state, body: (draft.body || '').slice(0, 40), to: draft.to, signed: draft.signed }),
@@ -1392,7 +1418,7 @@ root.FaceLampWall = (function () {
 
     undo: () => undoArt(),
 
-    layer: () => ART.layer,
+    layer: () => { if (ART.side === 'back') setEdit(true); return ART.layer; },   /* 12-06: 探针取背面层=等价于已轻点开门(真机不经过此钩子) */
 
     pickImage: (file) => pickImage(file),
 

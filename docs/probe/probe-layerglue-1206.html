@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-06 Casey 图1/图2: 背面笔迹层(#lampArt DOM canvas) 必须始终贴卡; 翻回正面/收盒(含编辑态下收盒) 必须隐藏 (外壳同 probe-leak-1204: 禁 rAF + setInterval 伪造帧) -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; };
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'art-layer-glue', caught: [] }, w = null;
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+function dbg() { return w.__lampDebug; }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { try { w.loop(t0 + 4000 + (R._k = (R._k || 0) + 1) * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 200); } } }
+function until(pred, max, cb) { var k = 0; (function step() { tick(4); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) { R.why = R.why || ('timeout at ' + (R.stage || '?') + ' mode=' + w.mode); R.verdict = 'FAIL'; return dump(); } setTimeout(step, 5); })(); }
+function enterLamp(cb) { try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {} R.stage = 'enter'; until(function () { return w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!dbg().face(); }, 200, function () { tick(10); cb(); }); }
+function cardScr() { var d = dbg().face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
+function layerRect() {            /* 读 style(每帧 syncArtLayer 写) + class */
+  var l = w.document.getElementById('lampArt'); if (!l) return { on: false, x: -1, y: -1, w: 0, h: 0, cw: 0 };
+  return { x: parseFloat(l.style.left) || 0, y: parseFloat(l.style.top) || 0, w: parseFloat(l.style.width) || 0, h: parseFloat(l.style.height) || 0, on: l.classList.contains('on'), cw: l.width };
+}
+function near(a, b) { return Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2 && Math.abs(a.w - b.w) < 2 && Math.abs(a.h - b.h) < 2; }
+setTimeout(function () {
+  w = F.contentWindow; if (!w.loop || !w.__lampDebug) { R.why = 'no loop'; R.verdict = 'FAIL'; dump(); return; }
+  enterLamp(function () {
+    R.stage = 'first-back'; R.front = layerRect();                       /* 正面: 层未建/不显示 */
+    dbg().flip('back'); tick(10); R.back1 = layerRect(); R.card1 = cardScr();   /* 冷启动第一次进背面: 层须立刻贴卡(图1) */
+    dbg().openEdit(); tick(4); R.editOpen = { editing: dbg().art().editing, on: layerRect().on };
+    R.stage = 'retract-editing'; w.beginRetract();                       /* 图2 路径: 编辑态下直接收盒 */
+    until(function () { return w.mode === 'cube'; }, 200, function () {
+      tick(40); R.editExit = layerRect(); R.modeEditExit = w.mode;
+      enterLamp(function () {                                        /* 再进面 */
+        R.stage = 'second-back'; dbg().flip('back'); tick(10); R.back2 = layerRect();
+        dbg().flip('front'); tick(10); R.front2 = layerRect();
+        R.stage = 'retract-2'; w.beginRetract();
+        until(function () { return w.mode === 'cube'; }, 200, function () {
+          tick(40); R.afterExit = layerRect(); R.modeAfter = w.mode; R.caught = (w.__errs || []).slice(0, 3);
+          R.verdict = (R.front.on === false && near(R.back1, R.card1) && R.back1.on === true && R.back1.cw === Math.round(R.card1.w * Math.min(2, w.devicePixelRatio || 1))   /* 层画布按 dpr 倍分辨率 */
+            && R.editOpen.editing === true && R.editOpen.on === true && R.editExit.on === false && R.modeEditExit === 'cube'
+            && near(R.back2, R.card1) && R.back2.on === true && R.front2.on === false && R.afterExit.on === false && R.modeAfter === 'cube'
+            && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+          dump();
+        });
+      });
+    });
+  });
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

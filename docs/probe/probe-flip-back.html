@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-06 Casey 截图1「翻回正面卡丢在一边」: 正面写字认领 → 翻背面 → 轻点开门 → 画一笔 → 翻回正面 → LS 里这张卡的 to/msg/from 必须还在 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;border:0"></iframe>
+<pre id="out" style="font:11px monospace">PENDING</pre>
+<script>
+window.onerror = function (m, s, l, c) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; };
+var F = document.getElementById('f'); F.style.width = '400px'; F.style.height = '760px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'flip-keep', caught: [] }, w = null;
+function pump(n) { for (var q = 0; q < n; q++) { try { w.loop(w.performance.now() + 9000 + q * 25); } catch (e) { R.loopErr = String(e.stack || e).slice(0, 200); } } }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+function PE(type, x, y, el) { el.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: 10 })); }
+function cardScr() { var d = w.__lampDebug.face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
+function lsCard() { try { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); return ls.cards[ls.cards.length - 1]; } catch (e) { return null; } }
+setTimeout(function () {
+  w = F.contentWindow; if (!w.loop || !w.__lampDebug) { R.why = 'no loop'; dump(); return; }
+  var t0 = w.performance.now(), n = 0; var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) {} }, 25); R._stop = function () { clearInterval(iv); };
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {}
+  (function wait() { var ok = false; try { ok = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); } catch (e) {}
+    if (!ok) { if ((R._n = (R._n || 0) + 1) > 800) { R.why = 'not ready'; R._stop(); dump(); return; } return setTimeout(wait, 25); }
+    pump(10);
+    var c = cardScr();
+    /* 正面: 点正文区 → 写字 → 点区外收起(认领: to=me·msg 入卡) */
+    PE('pointerdown', c.x + c.w * .5, c.y + c.h * .35, w.document.getElementById('lampTouch')); setTimeout(function () { PE('pointerup', c.x + c.w * .5, c.y + c.h * .35, w.document.getElementById('lampTouch')); pump(6);
+      var ta = w.document.querySelector('#lampWrite .lamp-ta');
+      if (!ta) { R.why = 'no ta'; R._stop(); dump(); return; }
+      ta.value = '翻面不丢字'; ta.dispatchEvent(new w.Event('input', { bubbles: true })); pump(6);
+      var dim = w.document.querySelector('#lampWrite .lamp-dim'); if (dim) dim.dispatchEvent(new w.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, clientX: 2, clientY: 2 })); pump(6);
+      var c0 = lsCard();
+      /* 探针直接把 msg 写进 LS(模拟正面已写好)——正文同步路径不是本探针对象 */
+      if (c0) { c0.msg = '翻面不丢字'; w.localStorage.setItem('rushi.card.v1', JSON.stringify((function () { var ls = JSON.parse(w.localStorage.getItem('rushi.card.v1')); ls.cards[ls.cards.length - 1] = c0; return ls; })())); }
+      pump(4); c0 = lsCard(); R.before = c0 ? { to: c0.to, msg: c0.msg } : null;
+      /* 翻背面 → 轻点开门 → 画一笔 → 翻回 */
+      w.__lampDebug.flip('back'); pump(8);
+      c = cardScr(); var lay = w.document.getElementById('lampArt');
+      PE('pointerdown', c.x + c.w * .5, c.y + c.h * .5, lay); setTimeout(function () { PE('pointerup', c.x + c.w * .5, c.y + c.h * .5, lay); pump(4);
+        R.editing = w.__lampDebug.art().editing;
+        PE('pointerdown', c.x + c.w * .3, c.y + c.h * .3, lay); PE('pointermove', c.x + c.w * .6, c.y + c.h * .6, lay); PE('pointerup', c.x + c.w * .6, c.y + c.h * .6, lay); pump(6);
+        R.strokes = w.__lampDebug.art().strokesList().length;
+        w.__lampDebug.flip('front'); pump(10);
+        var c1 = lsCard(); R.after = c1 ? { to: c1.to, msg: c1.msg, strokes: c1.art && c1.art.strokes ? c1.art.strokes.length : -1 } : null;
+        R.caught = (w.__errs || []).slice(0, 3);
+        R.verdict = (R.before && R.before.msg === '翻面不丢字' && R.after && R.after.msg === '翻面不丢字' && R.after.to === R.before.to && R.after.strokes === 1 && R.editing === true && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+        R._stop(); dump();
+      }, 40);
+    }, 40);
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>
