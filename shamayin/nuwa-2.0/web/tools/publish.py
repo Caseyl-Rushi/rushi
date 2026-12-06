@@ -19,6 +19,14 @@ shutil.copytree(SRC, DST, ignore=shutil.ignore_patterns(".zwork", "archive"))
 io.open(os.path.join(DST, "build.json"), "w", encoding="utf-8").write(
     json.dumps({"ver": ver, "ts": now.isoformat(timespec="seconds"), "commit": h}, ensure_ascii=False))
 
+# 12-06(Casey: 发布了手机仍是旧版): GitHub Pages 自带 max-age=600 缓存·主屏 PWA 更固执——给 box.html 里所有 js/ 脚本引用加 ?v=<ver>，每次发布必拿新文件
+import re
+bp = os.path.join(DST, "box.html")
+html = io.open(bp, encoding="utf-8").read()
+html2, n = re.subn(r'(<script[^>]*src=")(js/[^"?]+)(")', lambda m: m.group(1) + m.group(2) + "?v=" + ver + m.group(3), html)
+io.open(bp, "w", encoding="utf-8", newline="").write(html2)
+print("box.html: %d script refs versioned (?v=%s)" % (n, ver))
+
 subprocess.run(["git", "-C", REPO, "add", "docs"], check=True)
 r = subprocess.run(["git", "-C", REPO, "commit", "-m", "publish: " + ver], capture_output=True, text=True)
 print("published " + ver + " -> docs/")
