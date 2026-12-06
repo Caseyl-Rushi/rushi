@@ -585,7 +585,10 @@ root.FaceLampWall = (function () {
   function drawCardFace(g2, L, card, k) {   /* k: 显影/退潮系数 0..1；返回留言排版信息给光层用 */
     const u = L.u, c = L.card;
     /* 12-05 修(Casey: 电脑上字体发虚): 卡上文字坐标吸附整像素——小数坐标的 fillText 在 DPR=1 下走亚像素抗锯齿→发虚; 手机 DPR≥2 看不出 */
-    const rawFT = g2.fillText.bind(g2); g2.fillText = function (t, x, y, mw) { return rawFT(t, Math.round(x), Math.round(y), mw); };
+    if (!g2.__rsSnapFT) {                   /* 12-06 根因修(Casey worklog: Maximum call stack size exceeded): 原先每帧都 bind 一次再包一层 → 包装链每帧+1, 灯语壁里待几分钟就爆栈, 该帧画到一半断掉(卡被切一半/编辑框不居中/工具条乱)。每个画布上下文只包一次 */
+      const rawFT = g2.fillText.bind(g2); g2.__rsSnapFT = true;
+      g2.fillText = function (t, x, y, mw) { return rawFT(t, Math.round(x), Math.round(y), mw); };
+    }
     const Rsc = (typeof pageRect === 'function') ? pageRect() : null;   /* 12-01 卡011-5: 纸随手——整卡随手指平移(CSS px → 纸 px)·发出时升入光中淡出 */
     g2.save();
     const rot = cornerRot(performance.now());                                             /* 12-05 卡角轻拉: 卡绕中心跟手旋转 */
@@ -646,7 +649,7 @@ root.FaceLampWall = (function () {
     if (TRASH.open) drawTrashWash(g2, L, k);                                                        /* 12-02 卡011-6: 篓衣(淡灰罩+日子) */
     if (!TRASH.open || trashCards().length) drawTrashMark(g2, L, k);                                 /* 篓门字(空篓不画) */
     g2.restore();
-    g2.fillText = rawFT;                                                                             /* 12-05: 恢复(只对卡上文字取整) */
+    /* 12-05 原此处「恢复 fillText」——背面分支提前 return 跳过了它, 在背面每帧多包一层→爆栈(12-06 根因); 现改为每个画布只包一次(见函数开头), 无需恢复 */                                                                             
     return { lines: lines, over: over, maxChars: maxChars };
   }
 

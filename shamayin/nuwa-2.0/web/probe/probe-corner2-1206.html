@@ -11,7 +11,7 @@ var R = { MODE: 'corner2', caught: [] }, w = null, K = 0;
 function dump() { if (R._dumped) return; R._dumped = true; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
 function dbg() { return w.__lampDebug; }
 function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { K++; try { w.loop(t0 + 4000 + K * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 200); } } }
-function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) { R.why = R.why || ('timeout at ' + (R.stage || '?')); R.verdict = 'FAIL'; return dump(); } setTimeout(step, 5); })(); }
+function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) { R.why = R.why || ('timeout at ' + (R.stage || '?')); R.verdict = 'FAIL'; try { R.st = [w.mode, w.viewFace, +w.contentAOf(1).toFixed(2), (w.__errs || []).slice(0, 3)]; } catch (e) { R.stErr = String(e); } return dump(); } setTimeout(step, 5); })(); }
 function PE(type, x, y, el) { (el || w.document.getElementById('lampTouch')).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: 10 })); }
 function tap(x, y, el) { PE('pointerdown', x, y, el); PE('pointerup', x, y, el); }
 function cardScr() { var d = dbg().face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
@@ -20,7 +20,10 @@ function artEl() { return w.document.getElementById('lampArt'); }
 setTimeout(function () {
   w = F.contentWindow; if (!w.loop || !w.__lampDebug) { R.why = 'no loop'; R.verdict = 'FAIL'; dump(); return; }
   try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {}
+  /* 12-06 守卫: drawCardFace 不得每帧重包 g2.fillText(旧代码每帧+1 层→几分钟爆栈·卡被切一半) —— 连跑多帧后 fillText 必须仍是同一个函数 */
+  try { var FW = w.FaceLampWall, origDraw = FW.draw; FW.draw = function (g, env) { R.g = g; return origDraw.call(this, g, env); }; } catch (e) { R.wrapErr = String(e); }
   R.stage = 'enter'; until(function () { return w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!dbg().face(); }, 400, function () {
+    R.ft0 = R.g && R.g.fillText;
     tick(10); var c = cardScr();
     /* ── 正面: 篓(右下角·在角热区内) 轻点 → 篓开(不被角吃) ── */
     R.stage = 'front-trash'; tap(c.x + c.w * .9, c.y + c.h * .95); tick(6); R.trashTap = dbg().trash().open; R.cornerAfterTrashTap = dbg().corner().active;
@@ -48,7 +51,8 @@ setTimeout(function () {
     PE('pointermove', c.x + c.w * .6, c.y + c.h * .7, lay); tick(1); PE('pointerup', c.x + c.w * .6, c.y + c.h * .7, lay); tick(6);
     R.strokesDrawn = dbg().art().strokesList().length - n0; R.aAfterDraw = dbg().corner().a;
     R.caught = (w.__errs || []).slice(0, 3);
-    R.verdict = (R.trashTap === true && R.cornerAfterTrashTap === false && R.trashTap2 === false
+    R.ftSame = !!R.g && R.g.fillText === R.ft0; R.ftMarked = !!(R.g && R.g.__rsSnapFT);
+    R.verdict = (R.ftSame && R.ftMarked && R.trashTap === true && R.cornerAfterTrashTap === false && R.trashTap2 === false
       && R.zoneTap === 'to' && R.zoneState === 'write'
       && R.cornerHitBk === 'br' && R.editing0 === false && R.cornerActiveInEdit === false
       && Math.abs(R.aDuring) >= 45 && R.editingDuringDrag === false && R.ghostDuring === '0'
