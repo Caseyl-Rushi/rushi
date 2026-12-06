@@ -4,7 +4,8 @@
 import os, sys, time, subprocess, urllib.request
 
 WEB = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # web/
-CMD = [sys.executable, "-m", "http.server", "8001", "--directory", WEB]
+# 12-06: 改用带 no-cache 头的 devserver.py(裸 http.server 不发缓存头→iOS/华为浏览器吃启发式缓存拿旧脚本)
+CMD = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "devserver.py"), "8001"]
 
 def alive():
     try:
