@@ -20,7 +20,7 @@
     '#rsSignPad.on{display:block;animation:rsPadIn .3s ease-out both}',
     '@keyframes rsPadIn{from{opacity:0}to{opacity:1}}',
     '.rsPadTitle{font:10px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);margin-bottom:6px;display:flex;justify-content:space-between}',
-    '.rsPadTitle i{font-style:normal;cursor:pointer;opacity:.6}',
+    '.rsPadTitle i{font-style:normal;cursor:pointer;opacity:.6;margin-left:14px;touch-action:manipulation}',
     '.rsPadTitle i:hover{opacity:1;color:var(--lw-seal)}',
     '#rsSignPad.compact .rsPadTitle{display:none}',
     '.rsPadInk{position:relative;height:72px;border:1px dashed var(--lw-ink3-35);border-radius:2px;background:var(--lw-paper-hi-96);overflow:hidden}',
@@ -29,7 +29,7 @@
     '.rsPadInk .rsPadPh{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:11px/1 Consolas,monospace;letter-spacing:.28em;color:var(--lw-ink4);pointer-events:none}',
     '.rsPadSeals{display:flex;gap:10px;align-items:center;margin-top:8px;overflow-x:auto;padding:2px 2px 12px}',
     '#rsSignPad.compact{padding:8px 8px 6px}',
-    '#rsSignPad.compact .rsPadInk{height:56px}',
+    '#rsSignPad.compact .rsPadInk{height:120px}',   /* 12-06 Casey(手写板太小不容易写): 56→120; 卡上显示区不变 */
     '#rsSignPad.compact .rsPadSeals{margin-top:6px;padding-bottom:10px}',
     '.rsSeal{flex:0 0 auto;width:40px;height:40px;border-radius:3px;position:relative;cursor:grab;user-select:none;display:flex;align-items:center;justify-content:center;background:var(--lw-paper-hi-96);border:1px solid var(--lw-ink3-0)}',
     '.rsSeal .rsSealInk{width:30px;height:30px;border-radius:50%;background:var(--lw-seal);color:var(--lw-paper-hi-97);display:flex;align-items:center;justify-content:center;font:13px/1 "Songti SC","STSong","SimSun",serif;box-shadow:inset 0 0 0 1.5px var(--lw-paper-hi-97),inset 0 0 0 3px var(--lw-seal);transform:rotate(-6deg)}',
@@ -51,7 +51,7 @@
     if (S.el) return S.el;
     if (!document.getElementById(CSS_ID)) { const st = document.createElement('style'); st.id = CSS_ID; st.textContent = CSS; document.head.appendChild(st); }
     const el = document.createElement('div'); el.id = 'rsSignPad';
-    el.innerHTML = '<div class="rsPadTitle"><span>签 名 · 盖 章</span><i data-act="clear">清笔</i></div>'
+    el.innerHTML = '<div class="rsPadTitle"><span>签 名 · 盖 章</span><span><i data-act="undo">撤一笔</i><i data-act="clear">重置</i></span></div>'   /* 12-06 Casey: 字和印都要能重来——撤一笔(只退最后一笔) + 重置(字与印一起清) */
       + '<div class="rsPadInk"><canvas></canvas><div class="rsPadPh">在此签名 · 或把章拖到这里</div></div>'
       + '<div class="rsPadSeals"></div>';
     document.body.appendChild(el); S.el = el;
@@ -59,7 +59,8 @@
     S.g.addEventListener('pointerdown', inkDown, { passive: false });
     S.g.addEventListener('pointermove', inkMove, { passive: false });
     S.g.addEventListener('pointerup', inkUp); S.g.addEventListener('pointercancel', inkUp);
-    el.querySelector('[data-act="clear"]').addEventListener('click', function (e) { e.stopPropagation(); S.sign = []; S.card && (S.card.art.sign = []); redraw(); emit(); });
+    el.querySelector('[data-act="clear"]').addEventListener('click', function (e) { e.stopPropagation(); S.sign = []; if (S.card) { S.card.art.sign = []; S.card.stamps = []; S.card.signed = false; } redraw(); emit(); });   /* 重置=字与印一起清 */
+    el.querySelector('[data-act="undo"]').addEventListener('click', function (e) { e.stopPropagation(); if (!S.sign.length) return; S.sign.pop(); if (S.card) S.card.art.sign = S.sign; redraw(); emit(); });   /* 撤一笔=只退最后一笔 */
     renderSeals();
     return el;
   }

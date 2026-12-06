@@ -390,7 +390,7 @@ root.FaceLampWall = (function () {
     if (!card.art) card.art = { strokes: [], images: [], paper: { dye: null }, thumb: null, sign: [] };
     if (!Array.isArray(card.art.sign)) card.art.sign = [];
     const r = lastFace && lastFace.rows && rowScreen(lastFace.rows.from);
-    root.RSSignPad.open(card, { anchor: r || null, onChange: function () { draft.signed = !!(card.stamps && card.stamps.length); syncDraftToCard(); } });
+    root.RSSignPad.open(card, { anchor: r || null, onChange: function () { draft.signed = !!(card.stamps && card.stamps.length); syncDraftToCard(true); } });   /* 12-06 Casey(签名上卡延迟): 一笔/一章落定即存(不走 1.5s 兜底) */
   }
   const CD0 = () => root.RSCard;
   function drawSignature(g2, L, card, k) {                  /* 落款段: 左=签名笔迹·章按 pos 叠在签名区; 编辑中(zone=sign)描一圈淡朱边提示激活 */
@@ -402,8 +402,10 @@ root.FaceLampWall = (function () {
     const X = t => bx + t * bw, Y = t => by + t * bh;
     (a.sign || []).forEach(function (st) { paintStroke(g2, st, X, Y, bw, 1); });
     (card.stamps || []).forEach(function (st) {                                          /* 章: 叠在签名右端(无签名则在署名行右端) */
-      const pos = Array.isArray(st.pos) ? st.pos : [.5, .5];               /* 旧章/种子章无 pos → 默认位 */
-      const d = Math.min(L.seal.d, bh * .8), px = bx + bw + pos[0] * (rF.w * .4 - d) + d / 2, py = by + pos[1] * (bh - d) + d / 2;
+      const d = Math.min(L.seal.d, bh * .8); let px, py;
+      if (Array.isArray(st.pos)) {                                              /* 12-06 Casey(板上与签名重合·卡上分两处): 签字板拖来的章=落点在同一归一坐标(签名盒内)·夹在盒内 */
+        px = bx + d / 2 + Math.min(1, Math.max(0, st.pos[0])) * (bw - d); py = by + d / 2 + Math.min(1, Math.max(0, st.pos[1])) * (bh - d);
+      } else { const pos = [.5, .5]; px = bx + bw + pos[0] * (rF.w * .4 - d) + d / 2; py = by + pos[1] * (bh - d) + d / 2; }   /* 旧章/种子章无 pos → 署名右端默认位 */
       drawSealAt(g2, px, py, d, card, st, k);
     });
     if (zone === 'sign' && state === 'write') {              /* 激活提示: 落款区一圈淡朱边 */
@@ -897,7 +899,9 @@ root.FaceLampWall = (function () {
       const CD = root.RSCard; let fresh = null; try { fresh = JSON.parse(localStorage.getItem(CD.KEY)); } catch (e) {}
       if (fresh && Array.isArray(fresh.cards) && ART.card) {
         const mine = fresh.cards.filter(function (x) { return x.id === ART.card.id; })[0];
-        if (mine) { const a0 = mine.art; Object.assign(mine, JSON.parse(JSON.stringify(ART.card))); mine.art = JSON.parse(JSON.stringify(ART.card.art || a0)); ART.store = fresh; ART.card = mine; }   /* 本卡所有字段以 ART.card 为准(含 msg 等)·其余卡以 LS 为准 */
+        if (mine) { const a0 = mine.art; Object.assign(mine, JSON.parse(JSON.stringify(ART.card))); mine.art = JSON.parse(JSON.stringify(ART.card.art || a0));
+          const mi = fresh.cards.indexOf(mine); if (mi >= 0) fresh.cards[mi] = ART.card;   /* 12-06 根因修(Casey: 章拖不上去·笔迹只能写一次): 存档里放回**原对象**——签字板/写层攥着 ART.card 这个引用; 原先 ART.card = mine 换成新对象, 签字板手里的成了孤儿→之后的章/第二笔永远进不了存档 */
+          Object.assign(ART.card, mine); ART.store = fresh; }   /* 本卡所有字段以 ART.card 为准(含 msg 等)·其余卡以 LS 为准 */
       }
     } catch (e) {}
     try { root.RSData.set(root.RSCard.KEY, JSON.stringify(ART.store)); } catch (e) {}
