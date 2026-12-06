@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-06 Casey 三件: (c) 角上轻点不当翻形 → 篓(右下)/致(左上) 可点 · (b1) 致行整行可点 · (b2) 背面非编辑态拉角翻形 / 角上轻点进编辑 / 编辑态角上起笔照画
+     注意: 不用 DBG.layer()(它=已开门)——背面元素直接取 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; };
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'corner2', caught: [] }, w = null, K = 0;
+function dump() { if (R._dumped) return; R._dumped = true; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+function dbg() { return w.__lampDebug; }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { K++; try { w.loop(t0 + 4000 + K * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 200); } } }
+function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) { R.why = R.why || ('timeout at ' + (R.stage || '?')); R.verdict = 'FAIL'; return dump(); } setTimeout(step, 5); })(); }
+function PE(type, x, y, el) { (el || w.document.getElementById('lampTouch')).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: 10 })); }
+function tap(x, y, el) { PE('pointerdown', x, y, el); PE('pointerup', x, y, el); }
+function cardScr() { var d = dbg().face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
+function pref() { try { return w.localStorage.getItem('rushi.card.shape.pref'); } catch (e) { return null; } }
+function artEl() { return w.document.getElementById('lampArt'); }
+setTimeout(function () {
+  w = F.contentWindow; if (!w.loop || !w.__lampDebug) { R.why = 'no loop'; R.verdict = 'FAIL'; dump(); return; }
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {}
+  R.stage = 'enter'; until(function () { return w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!dbg().face(); }, 400, function () {
+    tick(10); var c = cardScr();
+    /* ── 正面: 篓(右下角·在角热区内) 轻点 → 篓开(不被角吃) ── */
+    R.stage = 'front-trash'; tap(c.x + c.w * .9, c.y + c.h * .95); tick(6); R.trashTap = dbg().trash().open; R.cornerAfterTrashTap = dbg().corner().active;
+    tap(c.x + c.w * .9, c.y + c.h * .95); tick(6); R.trashTap2 = dbg().trash().open;                 /* 再点 = 回摞 */
+    /* ── 正面: 致 字(左上角·在角热区内) 轻点 → 进「致」区 ── */
+    R.stage = 'front-to'; tap(c.x + c.w * .08, c.y + c.h * .05); tick(6); R.zoneTap = dbg().zone(); R.zoneState = dbg().state().state;
+    try { dbg().close(); } catch (e) {} tick(6);
+    /* ── 背面(非编辑态): 拉角翻形 ── */
+    R.stage = 'back-flip'; dbg().flip('back'); tick(10); var lay = artEl(); c = cardScr();
+    var sz = Math.min(c.w, c.h) * .18, cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+    var p0 = { x: c.x + c.w - sz * .5, y: c.y + c.h - sz * .5 };                  /* 右下角热区内 */
+    R.cornerHitBk = dbg().cornerHit(p0.x, p0.y); R.editing0 = dbg().art().editing; R.shape0 = dbg().shape(); R.pref0 = pref();
+    var th0 = Math.atan2(p0.y - cy, p0.x - cx), r0 = Math.hypot(p0.x - cx, p0.y - cy);
+    PE('pointerdown', p0.x, p0.y, lay); tick(2);
+    for (var i = 1; i <= 6; i++) { var th = th0 + (Math.PI / 3) * i / 6; PE('pointermove', cx + r0 * Math.cos(th), cy + r0 * Math.sin(th), lay); tick(1); }
+    R.aDuring = Math.round(dbg().corner().a * 180 / Math.PI); R.ghostDuring = artEl().style.opacity; R.editingDuringDrag = dbg().art().editing;
+    PE('pointerup', cx + r0 * Math.cos(th0 + Math.PI / 3), cy + r0 * Math.sin(th0 + Math.PI / 3), lay); tick(20);
+    R.shape1 = dbg().shape(); R.pref1 = pref(); R.aAfter = dbg().corner().a; R.ghostAfter = artEl().style.opacity;
+    /* ── 背面: 角上轻点(不动) → 进编辑态 ── */
+    R.stage = 'back-corner-tap'; c = cardScr(); sz = Math.min(c.w, c.h) * .18;
+    tap(c.x + c.w - sz * .5, c.y + c.h - sz * .5, lay); tick(6); R.editTap = dbg().art().editing; R.cornerAfterTap = dbg().corner().active;
+    /* ── 背面编辑态: 角上起笔画线 → 照画(不被翻形吃) ── */
+    R.stage = 'back-edit-corner-draw'; c = cardScr(); sz = Math.min(c.w, c.h) * .18; var n0 = dbg().art().strokesList().length;
+    PE('pointerdown', c.x + c.w - sz * .5, c.y + c.h - sz * .5, lay); tick(2); R.cornerActiveInEdit = dbg().corner().active;
+    PE('pointermove', c.x + c.w * .6, c.y + c.h * .7, lay); tick(1); PE('pointerup', c.x + c.w * .6, c.y + c.h * .7, lay); tick(6);
+    R.strokesDrawn = dbg().art().strokesList().length - n0; R.aAfterDraw = dbg().corner().a;
+    R.caught = (w.__errs || []).slice(0, 3);
+    R.verdict = (R.trashTap === true && R.cornerAfterTrashTap === false && R.trashTap2 === false
+      && R.zoneTap === 'to' && R.zoneState === 'write'
+      && R.cornerHitBk === 'br' && R.editing0 === false && R.cornerActiveInEdit === false
+      && Math.abs(R.aDuring) >= 45 && R.editingDuringDrag === false && R.ghostDuring === '0'
+      && R.shape1 !== R.shape0 && R.pref1 && R.pref1 !== R.pref0 && Math.abs(R.aAfter) < .02 && R.ghostAfter === ''
+      && R.editTap === true && R.cornerAfterTap === false && R.strokesDrawn === 1 && Math.abs(R.aAfterDraw) < .02
+      && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+    dump();
+  });
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

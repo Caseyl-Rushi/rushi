@@ -61,6 +61,7 @@ CASES = [
     ("card-layerglue", "probe/probe-layerglue-1206.html", "PASS", 60000),   # 12-06 图1/图2: 背面笔迹层始终贴卡·翻正面/收盒(含编辑态)必隐藏
     ("card-dragfreeze", "probe/probe-dragfreeze-1206.html?drag=1", "PASS", 60000),   # 12-06 桌面拖窗规则: 拖动中冻结·松手排一次·最小 640×480
     ("card-dragfreeoff", "probe/probe-dragfreeze-1206.html?drag=0", "PASS", 60000),   # 12-06 手机路径: 事件即排(照旧)
+    ("card-corner2", "probe/probe-corner2-1206.html", "PASS", 60000),   # 12-06: 角上轻点不被吃(篓/致)·背面拉角翻形·角上轻点进编辑·编辑态角上起笔照画
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),

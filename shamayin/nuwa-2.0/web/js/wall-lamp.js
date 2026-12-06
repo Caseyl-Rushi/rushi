@@ -601,7 +601,10 @@ root.FaceLampWall = (function () {
     g2.restore();
     g2.strokeStyle = A('ink3', .16 * k); g2.lineWidth = 1;
     g2.strokeRect(Math.round(c.x) + .5, Math.round(c.y) + .5, Math.round(c.w) - 1, Math.round(c.h) - 1);
-    if (ART.side === 'back') { g2.restore(); return { lines: [], over: false, maxChars: 0 }; }   /* 素面: 只有纸——内容在编辑层(用户的那一面) */
+    if (ART.side === 'back') {
+      if (rot && ART.card) { g2.save(); g2.translate(c.x, c.y); paintArt(g2, c.w, c.h, ART.card, { scale: 1, ox: 0, oy: 0 }); g2.restore(); }   /* 12-06 b2: 背面翻形时笔迹随卡转(画进纸画布·DOM 编辑层同时隐·见 syncArtLayer) */
+      g2.restore(); return { lines: [], over: false, maxChars: 0 };
+    }   /* 素面: 只有纸——内容在编辑层(用户的那一面) */
     /* 分栏线: 淡墨细线（左 3/4 | 右 1/4 印鉴栏） */
     const sx = Math.round(L.R.x) + .5;
     g2.strokeStyle = A('ink2', .38 * k); g2.lineWidth = 1;
@@ -612,8 +615,8 @@ root.FaceLampWall = (function () {
     g2.font = MONO(u * GRID.fonts.label); g2.fillStyle = A('ink3', k);
     g2.fillText('致', rTo.x, rTo.y + u * 4.6);
     const labW = g2.measureText('致').width + u * 1.2;
+    g2.strokeStyle = A('ink3', (card.to ? .34 : .45) * k); g2.beginPath(); g2.moveTo(rTo.x + labW, rTo.y + u * 5.6); g2.lineTo(rTo.x + rTo.w, rTo.y + u * 5.6); g2.stroke();   /* 12-06 Casey b1: 致后始终一条下划线——未认领=地址线虚位(浓)·有名字=名字坐线上(淡) */
     if (card.to) { g2.font = SERIF(u * GRID.fonts.to); g2.fillStyle = A('ink1', k); g2.fillText(toName(card.to), rTo.x + labW, rTo.y + u * 5.2); }
-    else { g2.strokeStyle = A('ink3', .45 * k); g2.beginPath(); g2.moveTo(rTo.x + labW, rTo.y + u * 5.6); g2.lineTo(rTo.x + rTo.w, rTo.y + u * 5.6); g2.stroke(); }   /* 未认领: 地址线虚位 */
     /* ② 留言: 写满为止·不滚动；满了墨色淡下 */
     const rM = L.rows.msg, fs = u * GRID.fonts.msg, lh = u * GRID.fonts.msgLh;
     g2.font = SERIF(fs);
@@ -720,6 +723,7 @@ root.FaceLampWall = (function () {
   const showArt = active && ART.side === 'back';               /* 12-06 修(Casey 图1/图2): 笔迹层=活动面且在背面才显示——以前只在 back 分支里贴/显隐, 翻回正面或离开面后层留在原地(图2 盖在六面体上); 第一次进背面 artRect 为空时没贴上就显示了(图1 缩在左上角) */
   syncArtLayer(L);                                                   /* 每帧都贴卡(正面也贴, 回背面时层已在卡上) */
   ART.layer.classList.toggle('on', showArt && !!ART.rect);          /* 没贴上卡之前不显示 */
+  ART.layer.style.opacity = (ART.side === 'back' && (CORNER.active || CORNER.anim)) ? '0' : '';   /* 12-06 b2: 背面翻形时笔迹已画进纸画布·DOM 层隐(不用 display:none 以免丢事件) */
   if (ART.tools && !GEST.hold) toolsShow(showArt && !!ART.editing);
 }
       syncGesture(L, active);                                                /* 12-01 卡011-5: 触摸层/灯对位·纸随手位移同步到两层 */
@@ -907,6 +911,8 @@ root.FaceLampWall = (function () {
   function widthOf(speed) { const t = ART.wMax / (1 + speed * ART.speedK); return Math.max(ART.wMin, Math.min(ART.wMax, t)); }
   function artDown(e) {
     e.preventDefault(); e.stopPropagation();
+    const chC = cornerHit(e.clientX, e.clientY);   /* 12-06 b2(Casey): 背面卡角 = 翻形手势(非编辑态; 编辑态 cornerHit 返回空→照画) */
+    if (chC) { try { ART.layer.setPointerCapture(e.pointerId); } catch (err) {} cornerStart(e, chC); return; }
     /* 12-06 Casey: 工具条只在「轻点」进编辑态后落下——落笔是写不是开门; 开门判定在 artUp(未移动·未落墨·<350ms) */
     try { ART.layer.setPointerCapture(e.pointerId); } catch (err) {}
     ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -936,6 +942,7 @@ root.FaceLampWall = (function () {
     drawArtLayer();                                                                   /* 起笔一个点 */
   }
   function artMove(e) {
+    if (CORNER.active && e.pointerId === CORNER.id) { e.preventDefault(); e.stopPropagation(); gMove(e); return; }   /* 12-06 b2: 卡角手势·角度跟手走 gMove 角分支 */
     if (!ART.ptrs[e.pointerId]) return;
     e.preventDefault(); e.stopPropagation();
     ART.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -983,6 +990,7 @@ root.FaceLampWall = (function () {
     drawArtLayer();
   }
   function artUp(e) {
+    if (CORNER.active && e.pointerId === CORNER.id) { gUp(e); return; }   /* 12-06 b2: 卡角手势收尾走 gUp 角分支(翻形/弹回/轻点进编辑) */
     if (GEST.id === e.pointerId) { const wasHeld = GEST.hold; gUp(e); if (wasHeld) { delete ART.ptrs[e.pointerId]; return; } }   /* 12-01 卡011-5: 对纸态松手也必须把指针从表里删掉(否则下一次落指被当成第二指·手势被取消) */
     delete ART.ptrs[e.pointerId];
     if (ART.pinch) { if (Object.keys(ART.ptrs).length < 2) { ART.pinch = null; scheduleSave(); } return; }
@@ -1115,22 +1123,25 @@ root.FaceLampWall = (function () {
     lp.style.transform = 'scaleX(' + (.5 + .5 * Math.min(1, frac / GEST.p2)).toFixed(3) + ')';
   }
   function cornerHit(x, y) {                 /* 四角热区: 边长 = 卡短边 × GRID.cornerR */
-    const L = lastFace && lastFace.L; if (!L || ART.side !== 'front' || state === 'write') return null;
+    const L = lastFace && lastFace.L; if (!L || state === 'write') return null;
+    if (ART.side === 'back' && ART.editing) return null;   /* 12-06 b2(Casey): 背面非编辑态也可拉角翻形; 编辑态整卡是画布·角上起笔照画 */
     const R = RS(), k = R.w / L.Wp, c = L.card, sz = Math.min(c.w, c.h) * GRID.cornerR;   /* 热区边长(纸 px·与下面 px/py 同尺) */
     const px = (x - R.x) / k, py = (y - R.y) / (R.h / L.Hp);                              /* 纸 px: x/y 各按页宽/页高换算(满屏面页=整屏) */
     const corners = { tl: [c.x, c.y], tr: [c.x + c.w, c.y], bl: [c.x, c.y + c.h], br: [c.x + c.w, c.y + c.h] };
     for (const key in corners) { const q = corners[key]; if (Math.abs(px - q[0]) <= sz && Math.abs(py - q[1]) <= sz) return key; }
     return null;
   }
+  function cornerStart(e, ch) {             /* 12-06: 卡角翻形起手抽成函数——正面 gDown / 背面 artDown 同用 */
+    CORNER.active = true; CORNER.id = e.pointerId; CORNER.corner = ch; CORNER.a = 0;
+    CORNER.moved = false; CORNER.x0 = e.clientX; CORNER.y0 = e.clientY; CORNER.t0 = e.timeStamp || performance.now();   /* 12-06: 记起点/起手时刻——没移动就松手=轻点 */
+    const L = lastFace.L, R = RS(), k = R.w / L.Wp, c = L.card;
+    CORNER.cx = R.x + (c.x + c.w / 2) * k; CORNER.cy = R.y + (c.y + c.h / 2) * (R.h / L.Hp);
+    CORNER.a0 = Math.atan2(e.clientY - CORNER.cy, e.clientX - CORNER.cx);
+    clearTimeout(GEST.timer); GEST.id = null; hapt('panel');
+  }
   function gDown(e) {
     const ch = cornerHit(e.clientX, e.clientY);
-    if (ch) {                                   /* 卡角: 翻形手势起手——不走对纸计时 */
-      CORNER.active = true; CORNER.id = e.pointerId; CORNER.corner = ch; CORNER.a = 0;
-      const L = lastFace.L, R = RS(), k = R.w / L.Wp, c = L.card;
-      CORNER.cx = R.x + (c.x + c.w / 2) * k; CORNER.cy = R.y + (c.y + c.h / 2) * (R.h / L.Hp);
-      CORNER.a0 = Math.atan2(e.clientY - CORNER.cy, e.clientX - CORNER.cx);
-      clearTimeout(GEST.timer); GEST.id = null; hapt('panel'); return;
-    }
+    if (ch) { cornerStart(e, ch); return; }    /* 卡角: 翻形手势起手——不走对纸计时 */
     GEST.id = e.pointerId; GEST.x0 = e.clientX; GEST.y0 = e.clientY; GEST.t0 = e.timeStamp || performance.now();
     GEST.moved = false; GEST.inked = false; GEST.hold = false; GEST.axis = null; GEST.dx = GEST.dy = 0; GEST.stage = 0; GEST.frac = 0;
     clearTimeout(GEST.timer);
@@ -1144,6 +1155,7 @@ root.FaceLampWall = (function () {
   }
   function gMove(e) {
     if (CORNER.active && e.pointerId === CORNER.id) {
+      if (Math.hypot(e.clientX - CORNER.x0, e.clientY - CORNER.y0) > GEST.slop) CORNER.moved = true;   /* 12-06: 真移动了才算翻形手势 */
       const a = Math.atan2(e.clientY - CORNER.cy, e.clientX - CORNER.cx);
       CORNER.a = a - CORNER.a0; if (CORNER.a > Math.PI) CORNER.a -= 2 * Math.PI; if (CORNER.a < -Math.PI) CORNER.a += 2 * Math.PI;
       return true;
@@ -1168,6 +1180,12 @@ root.FaceLampWall = (function () {
   function gUp(e, cancelled) {
     if (CORNER.active && e.pointerId === CORNER.id) {
       CORNER.active = false; CORNER.id = null;
+      const durC = (e.timeStamp || performance.now()) - (CORNER.t0 || 0);
+      if (!cancelled && !CORNER.moved && durC < GEST.holdMs) {           /* 12-06 修(Casey b1 + card-trash 根因): 角上按住不动就松手 = 普通轻点, 不当翻形——篓(右下)/致(左上) 不再被角热区吃掉 */
+        CORNER.a = 0; CORNER.anim = null;
+        if (ART.side === 'front') onTap(e.clientX, e.clientY); else setEdit(true);   /* 背面角上轻点 = 和点卡面一样进编辑态(12-06 b2) */
+        return;
+      }
       const deg = CORNER.a * 180 / Math.PI;
       if (!cancelled && Math.abs(deg) >= GRID.flipDeg) flipCardShape(); else CORNER.anim = { t0: performance.now(), from: CORNER.a, dur: 320 };
       return;
@@ -1196,6 +1214,7 @@ root.FaceLampWall = (function () {
   function flipCardShape() {                /* 翻形: 新纸改默认形 + 记偏好; 已认领的卡改 card.shape; 内容按新格子表重排(签名/章/贴图按格子比例重落位) */
     const next = (lastFace && lastFace.L && lastFace.L.land) ? 'portrait' : 'landscape';   /* 新形 = 当前形的反面 */
     try { localStorage.setItem('rushi.card.shape.pref', next); } catch (e) {}                    /* 偏好: 下次进灯语墙默认用它 */
+    if (ART.card) saveArt();                                            /* 12-06 b2: 背面翻形前先存——刚画的笔迹(1.5s 兜底前)不丢 */
     loadArtStore();                                                                                 /* 已认领的卡: 形写回 store 里的那张(不是 sheet() 的临时副本) */
     const sc = ART.card && ART.store && ART.store.cards.filter(function (x) { return x.id === ART.card.id; })[0];
     if (sc) { sc.shape = next; saveArt(); }
