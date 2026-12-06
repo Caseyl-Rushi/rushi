@@ -218,7 +218,7 @@ root.FaceLampWall = (function () {
     '.lamp-dim{position:absolute;inset:0;background:var(--lw-dim);opacity:0;transition:opacity .5s}',
     '#lampWrite.on .lamp-dim{opacity:1}',
     /* 正文编辑器: 一个透明 textarea·位置/大小 = 卡的留言区(由 JS 按 faceLayout 每帧同步)·字直接写在卡上 */
-    '.lamp-ta{position:absolute;display:none;background:none;border:none;outline:none;resize:none;overflow:hidden;color:var(--lw-ink1);caret-color:var(--lw-seal);padding:0;margin:0;line-height:1.9;z-index:2;touch-action:auto;-webkit-appearance:none}',
+    '.lamp-ta{position:absolute;display:none;background:none;border:1px dashed rgba(0,0,0,.22);border-radius:4px;outline:none;resize:none;overflow:hidden;color:var(--lw-ink1);caret-color:var(--lw-seal);padding:0 6px;margin:0;line-height:1.9;z-index:2;touch-action:auto;-webkit-appearance:none;box-sizing:border-box}',   /* 12-06 Casey: 正文编辑区加一圈淡墨虚线框——原为全透明看不出编辑区域 */
     '#lampWrite[data-zone="body"] .lamp-ta{display:block}',
     /* 致菜单: 锚在卡致区下方(靠近屏底自动翻上)·宽随致区·卡本身不变 */
     '.lamp-menu{position:absolute;display:none;min-width:160px;max-width:min(300px,80vw);background:var(--lw-paper-hi-97);border:1px solid var(--lw-ink3-35);border-radius:3px;padding:12px 16px 10px;box-shadow:0 8px 26px var(--lw-shadow-2b);z-index:3;animation:lampMenuIn .32s cubic-bezier(.2,.7,.2,1) both}',
