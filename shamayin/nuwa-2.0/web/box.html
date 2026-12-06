@@ -859,8 +859,8 @@ function fitPageCanvas() {   /* 11-13 全场景: 宽恒 1024·首 fit 定页高;
      解: 画布按 k 倍分辨率画(k = ceil(屏宽×DPR / 1024)·上限 2), ctx.scale(k)——各面仍按 1024 坐标画, 一行不改; 贴图源坐标乘 k */
   const pk = Math.max(1, Math.min(2, Math.ceil(R.w * DPR / pw)));
   if (f.paperCanvas.width !== pw * pk || f.__pageFit !== true || f.__lastPagePh !== php || f.__pk !== pk) {
-    if (f.paperCanvas.width !== pw * pk || f.__pageFit !== true || f.__pk !== pk) {
-      f.paperCanvas.width = pw * pk; f.paperCanvas.height = php * pk;
+    if (f.paperCanvas.width !== pw * pk || f.paperCanvas.height !== php * pk || f.__pageFit !== true || f.__pk !== pk) {   /* 12-06 修(Casey 真机「卡被切一半」排查): 页高变了画布也要跟着改高——原来只在宽/倍数变时才改, 页高单独变(改窗宽)时画布还是旧高度, 新页比画布长→贴出来被平切 */
+      f.paperCanvas.width = pw * pk; f.paperCanvas.height = php * pk;                        /* 改高会清空画布并重置变换——下一行重设变换, 随后立即重画 */
       f.__g.setTransform(pk, 0, 0, pk, 0, 0); f.__pk = pk;           /* 像素 k 倍·坐标不变 */
     }
     f.paper.w = pw;
