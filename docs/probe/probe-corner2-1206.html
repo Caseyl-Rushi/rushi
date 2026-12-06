@@ -12,7 +12,7 @@ function dump() { if (R._dumped) return; R._dumped = true; var d = document.crea
 function dbg() { return w.__lampDebug; }
 function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { K++; try { w.loop(t0 + 4000 + K * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 200); } } }
 function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) { R.why = R.why || ('timeout at ' + (R.stage || '?')); R.verdict = 'FAIL'; try { R.st = [w.mode, w.viewFace, +w.contentAOf(1).toFixed(2), (w.__errs || []).slice(0, 3)]; } catch (e) { R.stErr = String(e); } return dump(); } setTimeout(step, 5); })(); }
-function PE(type, x, y, el) { (el || w.document.getElementById('lampTouch')).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: 10 })); }
+function PE(type, x, y, el) { (el || w.document.getElementById('lampTouch')).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: window.__pw || 10 })); }
 function tap(x, y, el) { PE('pointerdown', x, y, el); PE('pointerup', x, y, el); }
 function cardScr() { var d = dbg().face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
 function pref() { try { return w.localStorage.getItem('rushi.card.shape.pref'); } catch (e) { return null; } }
@@ -43,13 +43,15 @@ setTimeout(function () {
     PE('pointerup', cx + r0 * Math.cos(th0 + Math.PI / 3), cy + r0 * Math.sin(th0 + Math.PI / 3), lay); tick(20);
     R.shape1 = dbg().shape(); R.pref1 = pref(); R.aAfter = dbg().corner().a; R.ghostAfter = artEl().style.opacity;
     /* ── 背面: 角上轻点(不动) → 进编辑态 ── */
-    R.stage = 'back-corner-tap'; c = cardScr(); sz = Math.min(c.w, c.h) * .18;
+    R.stage = 'back-corner-tap'; window.__pw = 40;   /* 12-06 iOS 口径: 触摸接触面宽度 40(旧手掌过滤 >28 会把它当手掌丢掉→整卡不可点) */ c = cardScr(); sz = Math.min(c.w, c.h) * .18;
     tap(c.x + c.w - sz * .5, c.y + c.h - sz * .5, lay); tick(6); R.editTap = dbg().art().editing; R.cornerAfterTap = dbg().corner().active;
     /* ── 背面编辑态: 角上起笔画线 → 照画(不被翻形吃) ── */
     R.stage = 'back-edit-corner-draw'; c = cardScr(); sz = Math.min(c.w, c.h) * .18; var n0 = dbg().art().strokesList().length;
     PE('pointerdown', c.x + c.w - sz * .5, c.y + c.h - sz * .5, lay); tick(2); R.cornerActiveInEdit = dbg().corner().active;
     PE('pointermove', c.x + c.w * .6, c.y + c.h * .7, lay); tick(1); PE('pointerup', c.x + c.w * .6, c.y + c.h * .7, lay); tick(6);
     R.strokesDrawn = dbg().art().strokesList().length - n0; R.aAfterDraw = dbg().corner().a;
+    /* 卡中央轻点(非卡角·接触面宽 40) → 必须进编辑态(手掌过滤已退役) */
+    R.stage = 'back-center-tap'; var bEnd = Array.prototype.filter.call(w.document.querySelectorAll('button'), function (x) { return x.textContent.trim() === '收笔'; })[0]; if (bEnd) bEnd.click(); tick(3); R.editBeforeCenter = dbg().art().editing; c = cardScr(); tap(c.x + c.w * .5, c.y + c.h * .5, lay); tick(6); R.editTapCenter = dbg().art().editing;
     R.caught = (w.__errs || []).slice(0, 3);
     R.ftSame = !!R.g && R.g.fillText === R.ft0; R.ftMarked = !!(R.g && R.g.__rsSnapFT);
     R.verdict = (R.ftSame && R.ftMarked && R.trashTap === true && R.cornerAfterTrashTap === false && R.trashTap2 === false
@@ -57,7 +59,7 @@ setTimeout(function () {
       && R.cornerHitBk === 'br' && R.editing0 === false && R.cornerActiveInEdit === false
       && Math.abs(R.aDuring) >= 45 && R.editingDuringDrag === false && R.ghostDuring === '0'
       && R.shape1 !== R.shape0 && R.pref1 && R.pref1 !== R.pref0 && Math.abs(R.aAfter) < .02 && R.ghostAfter === ''
-      && R.editTap === true && R.cornerAfterTap === false && R.strokesDrawn === 1 && Math.abs(R.aAfterDraw) < .02
+      && R.editTap === true && R.cornerAfterTap === false && R.strokesDrawn === 1 && Math.abs(R.aAfterDraw) < .02 && R.editBeforeCenter === false && R.editTapCenter === true
       && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
     dump();
   });

@@ -781,7 +781,7 @@ root.FaceLampWall = (function () {
     cvA.addEventListener('touchstart', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });   /* 拦住宿主的触摸监听(摁住收回/滚页) */
     cvA.addEventListener('touchmove', function (e) { e.preventDefault(); e.stopPropagation(); }, { passive: false });
     cvA.addEventListener('touchend', function (e) { e.stopPropagation(); }, { passive: false });
-    const bar = document.createElement('div'); bar.id = 'lampTools'; bar.className = 'on';
+    const bar = document.createElement('div'); bar.id = 'lampTools';   /* 12-06 修(Casey iOS: 进背面工具栏退出一闪): 原建时带 on(可见)再被 toolsShow(false) 收起→闪一下; 建时不带类=默认隐藏(display:none) */
     const mk = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(); }); bar.appendChild(b); return b; };
     ART.bPen = mk('笔', function () { ART.tool = ART.tool === 'pen' ? 'hand' : 'pen'; syncTools(); });
     mk('撤', undoArt);
@@ -936,7 +936,7 @@ root.FaceLampWall = (function () {
     }
     if (ids.length > 2) return;
     if (e.pointerType === 'touch' && !e.isPrimary) return;                       /* 只认第一指 */
-    if (e.pointerType === 'touch' && (e.width || 0) > 28) return;               /* 接触面过大 = 手掌, 不认 */
+    /* 12-06 修(Casey iOS 背面整卡不可点/无笔迹): 原「接触面宽度>28=手掌不认」的过滤——iOS 报的触摸接触面宽度单位不同, 正常手指也被判成手掌→落笔与轻点全丢(卡角不走此过滤, 所以只有卡角能点)。接触面宽度各平台口径不一, 不可靠: 过滤退役, 单指规则已够 */
     const p = screenToCard(e.clientX, e.clientY);
     if (p.u < -0.02 || p.u > 1.02 || p.v < -0.02 || p.v > 1.02) return;         /* 卡外不算 */
     const hi = hitImage(p);
