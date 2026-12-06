@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-06 签字板四件守卫: 签名/章即时上卡(<400ms) · 第一笔存盘后第二笔/章仍进存档(孤儿引用 bug) · 撤一笔 · 重置清字与印 · 手写板高度 -->
+<iframe id="f" style="position:absolute;left:0;top:0;width:390px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var F = document.getElementById('f'), R = { MODE: 'signpad2' }, w = null, K = 0;
+window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; try { R.jsErr = m + ' L' + l; dump(); } catch (e) {} };
+F.addEventListener('load', function () { try { var cw = this.contentWindow; cw.__rsRAFq = []; cw.requestAnimationFrame = function (fn) { if (fn && fn.name === 'loop') return 0; cw.__rsRAFq.push(fn); return 0; }; } catch (e) {} });
+function dump() { if (R._dumped) return; R._dumped = true; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+function fail(why) { R.why = why; R.verdict = 'FAIL'; dump(); }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { K++; try { w.loop(t0 + 4000 + K * 25); } catch (e) { R.loopErr = String(e).slice(0, 120); } } }
+function flushRaf() { var rq = w.__rsRAFq; if (rq) { while (rq.length) { try { rq.shift()(); } catch (e) { R.rafErr = String(e).slice(0, 120); } } } }
+function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) return fail('timeout ' + (R.stage || '?')); setTimeout(step, 5); })(); }
+function PE(type, x, y, el, pid) { (el || w.document.getElementById('lampTouch')).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: pid || 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: 10 })); }
+function tap(x, y, el) { PE('pointerdown', x, y, el); PE('pointerup', x, y, el); }
+function cardScr() { var d = w.__lampDebug.face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
+function cardSign() { var c = w.__lampDebug.sheetRaw(); return c && c.art && c.art.sign ? c.art.sign.length : -1; }
+function cardStamps() { var c = w.__lampDebug.sheetRaw(); return c ? (c.stamps || []).length : -1; }
+function cardSigned() { var c = w.__lampDebug.sheetRaw(); return c ? !!c.signed : null; }
+/* 等条件成立, 返回用了多少真实 ms(上限 max) */
+function waitMs(pred, max, cb) { var t0 = Date.now(); (function step() { tick(1); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(Date.now() - t0); if (Date.now() - t0 > max) return cb(-1); setTimeout(step, 40); })(); }
+function stroke(cv, ir, fy) { var y0 = ir.top + ir.height * (fy || .5), x0 = ir.left + ir.width * .3, x1 = ir.left + ir.width * .7; PE('pointerdown', x0, y0, cv); tick(1); for (var i = 1; i <= 6; i++) { PE('pointermove', x0 + (x1 - x0) * i / 6, y0 + (i % 2 ? 2 : -2), cv); tick(1); } PE('pointerup', x1, y0, cv); tick(2); }
+function dropSeal(pad, ink, fx, fy, cb) { var seal = pad.querySelector('.rsSeal:not(.rsAdd)'); if (!seal) return cb(false); var sr = seal.getBoundingClientRect(), ir = ink.getBoundingClientRect(); PE('pointerdown', sr.left + sr.width / 2, sr.top + sr.height / 2, seal, 9); tick(1); PE('pointermove', ir.left + ir.width * fx, ir.top + ir.height * fy, seal, 9); tick(1); PE('pointerup', ir.left + ir.width * fx, ir.top + ir.height * fy, seal, 9); tick(2); cb(true); }
+setTimeout(function () { try {
+  w = F.contentWindow; if (!w.loop || !w.__lampDebug) return fail('no loop');
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {}
+  R.stage = 'enter';
+  until(function () { return w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); }, 400, function () {
+    tick(10); var c = cardScr();
+    R.stage = 'open-pad'; if (w.__rsRAFq) w.__rsRAFq.length = 0; tap(c.x + c.w * .3, c.y + c.h * .86); tick(8);
+    until(function () { var p0 = w.document.getElementById('rsSignPad'); return !!(p0 && p0.classList.contains('on')); }, 40, function () {
+      flushRaf(); tick(2);
+      var pad = w.document.getElementById('rsSignPad'), ink = pad.querySelector('.rsPadInk'), cv = ink.querySelector('canvas'), ir = ink.getBoundingClientRect();
+      R.inkH = Math.round(ir.height);
+      /* ① 第一笔 → 即时上卡 */
+      R.stage = 'stroke1'; R.s0 = cardSign(); stroke(cv, ir, .5);
+      waitMs(function () { return cardSign() === 1; }, 3000, function (ms1) { R.ms1 = ms1;
+        /* 等 1.5s 兜底早过(存盘已发生·对象未换) → 第二笔必须仍进存档(孤儿 bug 守卫) */
+        R.stage = 'stroke2'; setTimeout(function () { tick(3); stroke(cv, ir, .7);
+          waitMs(function () { return cardSign() === 2; }, 3000, function (ms2) { R.ms2 = ms2;
+            /* ② 章 → 即时上卡 */
+            R.stage = 'seal'; dropSeal(pad, ink, .7, .5, function () {
+              waitMs(function () { return cardStamps() === 1 && cardSigned() === true; }, 3000, function (ms3) { R.ms3 = ms3;
+                /* ③ 撤一笔 → 只退最后一笔(2→1)·章不动 */
+                R.stage = 'undo'; var ub = pad.querySelector('[data-act="undo"]'); R.hasUndo = !!ub; if (ub) ub.click(); tick(3);
+                waitMs(function () { return cardSign() === 1; }, 2000, function (ms4) { R.ms4 = ms4; R.stampsAfterUndo = cardStamps();
+                  /* ④ 重置 → 字与印一起清 */
+                  R.stage = 'reset'; var rb = pad.querySelector('[data-act="clear"]'); R.hasReset = !!rb; if (rb) rb.click(); tick(3);
+                  waitMs(function () { return cardSign() === 0 && cardStamps() === 0 && cardSigned() === false; }, 2000, function (ms5) { R.ms5 = ms5;
+                    R.caught = (w.__errs || []).slice(0, 3);
+                    R.verdict = (R.inkH >= 110 && R.s0 === 0 && R.ms1 >= 0 && R.ms1 < 400 && R.ms2 >= 0 && R.ms2 < 400 && R.ms3 >= 0 && R.ms3 < 400
+                      && R.hasUndo && R.ms4 >= 0 && R.ms4 < 400 && R.stampsAfterUndo === 1 && R.hasReset && R.ms5 >= 0 && R.ms5 < 400 && !R.rafErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+                    dump();
+                  });
+                });
+              });
+            });
+          });
+        }, 2200);
+      });
+    });
+  });
+} catch (e) { fail('body: ' + String(e && e.stack || e).slice(0, 200)); } }, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>
