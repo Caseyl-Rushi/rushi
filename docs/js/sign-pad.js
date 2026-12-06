@@ -22,7 +22,8 @@
     '.rsPadTitle{font:10px/1 Consolas,monospace;letter-spacing:.3em;color:var(--lw-ink3);margin-bottom:6px;display:flex;justify-content:space-between}',
     '.rsPadTitle i{font-style:normal;cursor:pointer;opacity:.6;margin-left:14px;touch-action:manipulation}',
     '.rsPadTitle i:hover{opacity:1;color:var(--lw-seal)}',
-    '#rsSignPad.compact .rsPadTitle{display:none}',
+    '#rsSignPad.compact .rsPadTitle{display:flex;margin-bottom:5px}',   /* 12-06 修(Casey: 没看到撤一笔/重置): 紧凑模式原先整条标题栏 display:none, 按钮跟着一起没了(旧「清笔」也从未露过)——只藏标题文字, 按钮露出 */
+    '#rsSignPad.compact .rsPadTitle>span:first-child{display:none}',
     '.rsPadInk{position:relative;height:72px;border:1px dashed var(--lw-ink3-35);border-radius:2px;background:var(--lw-paper-hi-96);overflow:hidden}',
     '.rsPadInk canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}',
     '.rsSeal{touch-action:none}',   /* 12-06 修(Casey: 章拖不上去): 手机浏览器会把手势抢去滚动/选中→指针被抓走→松手事件丢; 禁默认手势 */
