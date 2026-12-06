@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-06 Casey 定本·桌面拖窗规则: 拖动中不重排(版式/纸高冻结)·松手 120ms 排一次(gridBad=[])·最小 640×480·?drag=0 照旧立即
+     外壳(同 probe-leak/layerglue): 禁 rAF + setInterval/手动推 loop(虚拟时间一致)——headless 下自然 rAF 时间戳与 performance.now() 脱节, 展开判定不成立 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:1180px;height:840px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+window.onerror = function (m, s, l) { var i = document.createElement('i'); i.textContent = ' [ERR ' + m + ' L' + l + '] '; document.getElementById('out').appendChild(i); };
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var DRAG = (new URLSearchParams(location.search).get('drag') || '1') !== '0';
+var R = { MODE: 'drag-freeze', drag: DRAG, caught: [] }, w = null, K = 0, TRACE = new URLSearchParams(location.search).has('trace');
+function tr(s) { if (!TRACE) return; var i = document.createElement('i'); i.textContent = '[' + s + '] '; document.getElementById('out').appendChild(i); }
+function dump() { if (R._dumped) return; R._dumped = true; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').appendChild(document.createTextNode(' DONE ' + (R.verdict || '') + ' ' + (R.why || ''))); }
+function dbg() { return w.__lampDebug; }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { K++; try { w.loop(t0 + 4000 + K * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 200); } } }
+function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) { R.why = R.why || ('timeout at ' + (R.stage || '?')); R.verdict = 'FAIL'; return dump(); } if (k % 20 === 1) tr((R.stage || '') + '#' + k + ' ' + Math.round(w.performance.now()) + ' ' + (function () { try { return w.mode + '/' + w.viewFace + '/' + (w.contentAOf(1) || 0).toFixed(2) + ' inner=' + w.innerWidth + 'x' + w.innerHeight; } catch (e) { return '?'; } })()); setTimeout(step, 5); })(); }
+/* 改 iframe 尺寸 → 等内部视口跟上 → 推几帧 → 合成 resize 事件 → 推帧 → cb (15ms 内读=事件已处理·远没到 120ms; 200ms=已排一次) */
+function setWin(wpx, hpx, wait, cb) {
+  F.style.width = wpx + 'px'; F.style.height = hpx + 'px';
+  until(function () { return w.innerWidth === wpx && w.innerHeight === hpx; }, 200, function () {
+    tick(3); try { w.dispatchEvent(new w.Event('resize')); } catch (e) { R.evErr = e.message; } tick(2);
+    setTimeout(function () { tick(2); cb(); }, wait);
+  });
+}
+function wait(ms, cb) { setTimeout(function () { tick(2); cb(); }, ms); }
+function hs() { var s = w.__hostSize(); return { W: s.W, H: s.H, CVW: s.CVW, CVH: s.CVH, dragging: s.dragging }; }
+function card() { var c = dbg().face().card; return { x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) }; }
+function sameCard(a, b) { return a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h; }
+function cardScr() { var d = dbg().face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
+function snap(tag) { R[tag] = hs(); R[tag + '_card'] = card(); R[tag + '_grid'] = (dbg().gridBad() || []).length; tr(tag + ' W=' + R[tag].W + ' H=' + R[tag].H + ' CV=' + R[tag].CVW + 'x' + R[tag].CVH + ' dr=' + R[tag].dragging); }
+var PH0 = 0;
+/* 步骤链(每步一个函数) */
+function stGrow1() { R.stage = 'grow1'; setWin(1240, 800, 15, function () { snap('S1'); stGrow2(); }); }
+function stGrow2() { R.stage = 'grow2'; setWin(1300, 760, 15, function () { snap('S2'); stGrow3(); }); }
+function stGrow3() { R.stage = 'grow3'; setWin(1360, 720, 15, function () { snap('S3'); R.S3_ph = w.FaceLampWall.__lastPagePh; stSettle(); }); }
+function stSettle() { R.stage = 'settle'; wait(200, function () { snap('S4'); stShrink(); }); }
+function stShrink() { R.stage = 'shrink'; setWin(1200, 600, 15, function () { snap('S5'); wait(200, function () { snap('S6'); stMin(); }); }); }
+function stMin() {
+  R.stage = 'min'; setWin(500, 400, 200, function () {
+    snap('S7'); var cs = cardScr(); R.S7_cardScr = { r: Math.round(cs.x), b: Math.round(cs.y + cs.h), w: Math.round(cs.w) }; R.S7_dialTop = Math.round(w.RushiDial.top());
+    stGrowMin();
+  });
+}
+function stGrowMin() {
+  R.stage = 'grow-from-min'; setWin(700, 500, 15, function () { snap('S8'); wait(200, function () { snap('S9'); finish(); }); });
+}
+function finish() {
+  R.caught = (w.__errs || []).slice(0, 3);
+  var ok;
+  if (DRAG) {   /* 桌面规则: 拖动中冻结 · 松手排一次 · 最小尺寸 */
+    ok = R.S0.W === 1180 && R.S0.H === 840 && R.S0_freeze === true
+      && R.S1.W === 1180 && R.S1.H === 840 && R.S1.dragging === true && R.S1.CVW === 1240 && sameCard(R.S1_card, R.S0_card)
+      && R.S2.W === 1180 && R.S2.H === 840 && R.S2.dragging === true
+      && R.S3.W === 1180 && R.S3.H === 840 && R.S3.dragging === true && R.S3.CVW === 1360 && sameCard(R.S3_card, R.S0_card) && R.S3_ph === PH0
+      && R.S4.W === 1360 && R.S4.H === 720 && R.S4.dragging === false && R.S4.CVW === 1360 && R.S4.CVH === 720 && R.S4_grid === 0 && !sameCard(R.S4_card, R.S0_card)
+      && R.S5.W === 1360 && R.S5.H === 720 && R.S5.dragging === false && R.S5.CVW === 1360
+      && R.S6.W === 1200 && R.S6.H === 600 && R.S6_grid === 0
+      && R.S7.W === 640 && R.S7.H === 480 && R.S7.CVW === 640 && R.S7.CVH === 480 && R.S7_grid === 0
+      && R.S7_cardScr.r >= 0 && R.S7_cardScr.w + R.S7_cardScr.r <= 640 && R.S7_cardScr.b <= R.S7_dialTop - 16
+      && R.S8.W === 640 && R.S8.H === 480 && R.S8.dragging === true
+      && R.S9.W === 700 && R.S9.H === 500 && R.S9.dragging === false && R.S9_grid === 0;
+  } else {      /* ?drag=0(手机路径): 事件即排 */
+    ok = R.S0_freeze === false && R.S1.W === 1240 && R.S1.H === 800 && R.S1_grid === 0 && R.S3.W === 1360 && R.S3.H === 720 && R.S7.W === 500 && R.S7.H === 400 && R.S7_grid === 0;
+  }
+  R.verdict = (ok && !R.loopErr && R.caught.length === 0) ? 'PASS' : 'FAIL'; dump();
+}
+setTimeout(function () {
+  w = F.contentWindow; if (!w.loop || !w.__lampDebug || !w.__hostSize) { R.why = 'no loop/__lampDebug/__hostSize'; R.verdict = 'FAIL'; dump(); return; }
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {}
+  R.stage = 'enter'; until(function () { return w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!dbg().face(); }, 600, function () {
+    tick(10); wait(300, function () { snap('S0'); PH0 = w.FaceLampWall.__lastPagePh; R.S0_freeze = w.__hostSize().freeze; stGrow1(); });
+  });
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&drag=' + (DRAG ? 1 : 0) + '&cb=' + Date.now();
+</script></body></html>
