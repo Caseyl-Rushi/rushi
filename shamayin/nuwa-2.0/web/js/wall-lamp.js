@@ -355,7 +355,7 @@ root.FaceLampWall = (function () {
     const L = lastFace.L, rows = L && L.rows; if (!rows) return;
     if (zone === 'body') {
       const r = rowScreen(rows.msg); if (!r) return;
-      const fs = Math.max(14, L.u * GRID.fonts.msg * (RS().w / 1024));   /* 字号跟卡上留言字号(屏幕 px) */
+      const fs = Math.max(16, L.u * GRID.fonts.msg * (RS().w / 1024));   /* 字号跟卡上留言字号(屏幕 px); 12-06 iOS: 下限 16px——小于 16 时 iOS 聚焦即放大页面(视口 maximum-scale=1 已双保险) */
       ta.style.left = r.x + 'px'; ta.style.top = r.y + 'px'; ta.style.width = r.w + 'px'; ta.style.height = r.h + 'px'; ta.style.fontSize = fs + 'px'; ta.style.lineHeight = '1.9';
     } else if (zone === 'sign' && root.RSSignPad) {
       const r = rowScreen(rows.from); if (r) root.RSSignPad.place(r, { w: innerWidth, h: innerHeight });
