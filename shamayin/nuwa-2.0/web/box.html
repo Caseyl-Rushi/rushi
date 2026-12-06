@@ -935,15 +935,15 @@ function tapDone(x, y) {                              /* 11-11 Casey 定本②: 
 }
 
 /* ══ 12-06 Casey 定本·桌面拖窗规则: 拖动中不重排(画面冻结在上一档·新露出的边用底色补)·松手 120ms 后按最终尺寸重排一次;
-       桌面窗排版下限 640×480(低于按最小尺寸排版·贴左上·右下被窗口裁掉); 只管桌面(鼠标/触控板)·手机地址栏伸缩照旧;
-       ?drag=0 关 / ?drag=1 强制。封装 app 后窗口由 app 管(全屏+窗口化+最小分辨率 640×480)——这里是浏览器期的内层保险, 两层同值 ══ */
-const MIN_W = 640, MIN_H = 480;
+       只管桌面(鼠标/触控板)·手机地址栏伸缩照旧; ?drag=0 关 / ?drag=1 强制。
+       排版下限: 浏览器期不设(12-06 Casey 裁「选1」——小窗里套 640 下限会把画面挤偏裁边: 502 宽实测卡片右移·右边裁 61px;
+       窗口多小按多小排=手机布局·卡片居中不裁); 封装 app 后由 app 窗口强制最小 640×480, MIN_W/MIN_H 只是这个声明值 ══ */
+const MIN_W = 640, MIN_H = 480;               /* 声明的最小分辨率(封装后由 app 窗口强制; 浏览器期排版不套用) */
 var DRAG_FREEZE = qs.has('drag') ? qs.get('drag') !== '0' : !!(window.matchMedia && matchMedia('(pointer: fine) and (min-width: 600px)').matches);   /* 桌面 = 鼠标/触控板 且 开窗 ≥600 宽(浏览器窗最窄约 500; 420 探针/手机仿真不算)·启动时判一次 */
 var CVW = 0, CVH = 0;                        /* 主画布当前 CSS 尺寸: 拖动中跟窗口(盖住窗口)·内容按 W/H 冻结 */
 var dragWin = false, rsT = 0, lastBg = PAPER_BASE;      /* dragWin=窗口拖动中(画面外有新露出的边)——不能叫 dragging: 那是六面体拨转的既有变量(12-06 撞名教训) · lastBg=上一帧铺底色(补边用) */
-function sizeLive() {                        /* 窗口现在的尺寸(桌面套最小尺寸下限; 手机原样) */
-  const fw = innerWidth, fh = innerHeight;
-  return DRAG_FREEZE ? { w: Math.max(MIN_W, fw), h: Math.max(MIN_H, fh) } : { w: fw, h: fh };
+function sizeLive() {                        /* 窗口现在的尺寸(浏览器期不套排版下限·多小按多小排) */
+  return { w: innerWidth, h: innerHeight };
 }
 function resizeLive() {                      /* 拖动中每个事件: 只让主画布盖住窗口·W/H 与一切版式不动 */
   const s = sizeLive(), w2 = Math.max(W, s.w), h2 = Math.max(H, s.h);
@@ -961,7 +961,7 @@ function resize() {
   DPR = Math.min(2, devicePixelRatio || 1);
 
   clearTimeout(rsT); rsT = 0; dragWin = false;     /* 12-06: 完整重排=解冻(桌面松手 120ms 后走到这里) */
-  const sz = sizeLive(); W = sz.w; H = sz.h;       /* 12-06 桌面最小 640×480: 低于按最小尺寸排版·贴左上(右下被窗口裁掉) */
+  const sz = sizeLive(); W = sz.w; H = sz.h;       /* 12-06: 浏览器期不套排版下限(Casey 选1) */
 
   cv.width = W * DPR; cv.height = H * DPR;
   cv.style.width = W + 'px'; cv.style.height = H + 'px'; CVW = W; CVH = H;   /* 10-30 华为真机修: canvas 替换元素不设 CSS 尺寸则显示=属性物理尺寸——DPR3 手机画布 3 倍大钉左上(画面集中左上角根因) */
