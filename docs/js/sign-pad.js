@@ -25,6 +25,7 @@
     '#rsSignPad.compact .rsPadTitle{display:none}',
     '.rsPadInk{position:relative;height:72px;border:1px dashed var(--lw-ink3-35);border-radius:2px;background:var(--lw-paper-hi-96);overflow:hidden}',
     '.rsPadInk canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}',
+    '.rsSeal{touch-action:none}',   /* 12-06 修(Casey: 章拖不上去): 手机浏览器会把手势抢去滚动/选中→指针被抓走→松手事件丢; 禁默认手势 */
     '.rsPadInk .rsPadPh{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:11px/1 Consolas,monospace;letter-spacing:.28em;color:var(--lw-ink4);pointer-events:none}',
     '.rsPadSeals{display:flex;gap:10px;align-items:center;margin-top:8px;overflow-x:auto;padding:2px 2px 12px}',
     '#rsSignPad.compact{padding:8px 8px 6px}',
@@ -81,13 +82,14 @@
   }
   /* ── 手写 ── */
   function inkPt(e) { const r = S.g.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), .012]; }
-  function inkDown(e) { e.preventDefault(); e.stopPropagation(); try { S.g.setPointerCapture(e.pointerId); } catch (err) {} S.cur = { pts: [inkPt(e)], c: 'ink1' }; S.el.querySelector('.rsPadPh').style.display = 'none'; }
+  function inkDown(e) { e.preventDefault(); e.stopPropagation(); try { S.g.setPointerCapture(e.pointerId); } catch (err) {} if (S.g.width !== inkSize()[0] || S.g.height !== inkSize()[1]) { redraw(); } S.cur = { pts: [inkPt(e)], c: 'ink1' }; S.el.querySelector('.rsPadPh').style.display = 'none'; }   /* 12-06 修(Casey: 笔迹偏左上): 画布像素尺寸只在整张重画时更新——落笔前发现尺寸不符先量一次, 否则按旧尺寸画 */
   function inkMove(e) { if (!S.cur) return; e.preventDefault(); const p = inkPt(e); const l = S.cur.pts[S.cur.pts.length - 1]; if (Math.hypot((p[0] - l[0]) * 300, (p[1] - l[1]) * 100) < 1.2) return; S.cur.pts.push(p); redrawSeg(S.cur.pts.length - 1); }
   function inkUp(e) { if (!S.cur) return; const s = S.cur; S.cur = null; if (s.pts.length < 2) return; if (s.pts.length >= 4) { s.pts[0][2] *= .45; s.pts[1][2] *= .75; s.pts[s.pts.length - 1][2] *= .45; s.pts[s.pts.length - 2][2] *= .75; } S.sign.push(s); if (S.card) { S.card.art.sign = S.sign; } redraw(); emit(); }
   /* ── 画 ── */
-  function X(u) { return u * S.g.width / S.dpr; } function Y(t) { return t * S.g.height / S.dpr; }
+  function inkSize() { const r = S.ink.getBoundingClientRect(); return [Math.max(1, Math.round(r.width * S.dpr)), Math.max(1, Math.round(r.height * S.dpr))]; }   /* 12-06 修(Casey: 笔迹偏左上): 画布像素尺寸=手写区屏幕矩形×dpr; 原用 clientWidth 在手机缩放下量错(176 宽量成 348) */
+  function X(u) { return u * S.g.width; } function Y(t) { return t * S.g.height; }   /* 12-06 根因修(Casey: 笔迹偏左上·与触控不重合): 画布已按 dpr 放大·ctx 未 scale, 原再除 dpr → DPR>1 时笔迹落在左上四分之一; 画布像素=归一化×画布尺寸, 线宽/章径本就带 dpr */
   function drawStroke(g, s) { const pts = s.pts; g.strokeStyle = '#2a2622'; g.lineCap = 'round'; g.lineJoin = 'round'; for (let i = 1; i < pts.length; i++) { const p0 = pts[i - 1], p1 = pts[i]; g.lineWidth = Math.max(1, p0[2] * 300 * S.dpr); g.beginPath(); if (i === 1) { g.moveTo(X(p0[0]), Y(p0[1])); g.lineTo(X(p1[0]), Y(p1[1])); } else { const pm = pts[i - 2]; g.moveTo((X(pm[0]) + X(p0[0])) / 2, (Y(pm[1]) + Y(p0[1])) / 2); g.quadraticCurveTo(X(p0[0]), Y(p0[1]), (X(p0[0]) + X(p1[0])) / 2, (Y(p0[1]) + Y(p1[1])) / 2); } g.stroke(); } }
-  function redraw() { S.g.width = S.ink.clientWidth * S.dpr; S.g.height = S.ink.clientHeight * S.dpr; const g = S.g.getContext('2d'); g.clearRect(0, 0, S.g.width, S.g.height); S.sign.forEach(function (s) { drawStroke(g, s); }); drawStamps(g); }
+  function redraw() { const sz = inkSize(); S.g.width = sz[0]; S.g.height = sz[1]; const g = S.g.getContext('2d'); g.clearRect(0, 0, S.g.width, S.g.height); S.sign.forEach(function (s) { drawStroke(g, s); }); drawStamps(g); }
   function redrawSeg(i) { const g = S.g.getContext('2d'); if (i >= 1) { const pts = S.cur.pts; drawStroke(g, { pts: pts.slice(Math.max(0, i - 2), i + 1) }); } }
   function drawStamps(g) {                                   /* 已落的章画在手写区(按 pos) */
     const card = S.card; if (!card) return; (card.stamps || []).forEach(function (st) { if (!st.pos) return; const s = S.seals.filter(function (x) { return x.id === st.sid; })[0] || S.seals[0]; const r = 17 * S.dpr, cx = X(st.pos[0]), cy = Y(st.pos[1]); g.save(); g.translate(cx, cy); g.rotate(((((card.id || 1) * 37 + (st.at || 0)) % 13) - 6) * Math.PI / 180); g.globalAlpha = .92; g.fillStyle = '#E93D15'; g.beginPath(); if ((s.shape || 'round') === 'square') g.rect(-r, -r, r * 2, r * 2); else g.arc(0, 0, r, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(236,234,226,.85)'; g.lineWidth = Math.max(1, r * .09); g.beginPath(); if ((s.shape || 'round') === 'square') g.strokeRect(-r * .74, -r * .74, r * 1.48, r * 1.48); else g.arc(0, 0, r * .74, 0, 6.2832); g.stroke(); g.fillStyle = 'rgba(236,234,226,.95)'; g.font = Math.round(r * .95) + 'px "Songti SC","STSong","SimSun",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s.glyph || '印', 0, 1); g.restore(); }); }
