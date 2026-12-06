@@ -6,7 +6,7 @@
 
 <meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">   <!-- 12-06 Casey iOS: 背面只有右下角可点——iOS 对小字号输入框聚焦时自动放大页面且不复原, 固定定位的笔迹层与手指坐标错开; maximum-scale=1 关掉这个自动放大(卡内双指语义另有处理, 不受影响) -->
     <meta name="theme-color" content="#ECEAE2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -25,7 +25,8 @@
   #cv { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: filter 1.05s cubic-bezier(.22,.61,.21,1), transform 1.05s cubic-bezier(.22,.61,.21,1); }   /* 11-4 复查②: 系统长按让路 */
    #cv.boot-blur { filter: blur(15px) brightness(1.05) saturate(.94); transform: scale(1.02); }
    @keyframes rsReveal { from { filter: blur(9px) brightness(1.06); } to { filter: blur(0) brightness(1); } }
-   #cv.rsReveal { animation: rsReveal .55s cubic-bezier(.2,.7,.2,1) both; }
+   #cv.rsReveal { animation: rsReveal .55s cubic-bezier(.2,.7,.2,1) both; }
+
    @media (prefers-reduced-motion: reduce) { #cv { transition: none; } #cv.rsReveal { animation: none; } #cv.boot-blur { filter: none; transform: none; } }   /* 12-03 Casey 裁「出生应有」: 系统减弱动态→显影幕不过渡(直接清晰) */   /* 11-24 卡005: 字浮现——进面=屏点亮+聚焦显影(果里果气) */   /* 11-24 加载画面: 模糊盖住真源即位那一跳·到位后显影; scale 补 blur 边缘 */
 
   #cv.grabbing { cursor: grabbing; }
@@ -48,23 +49,23 @@
 
 <!-- 国色300 唯一色源 + φ 版式基准（2026-10-23；仅加载，不改绘制） -->
 
-<script src="js/palette.js"></script>
+<script src="js/palette.js?v=20261206-1939-ec171df"></script>
 
-<script src="js/layout-phi.js"></script>
+<script src="js/layout-phi.js?v=20261206-1939-ec171df"></script>
 
-<script src="js/spring.js"></script>
+<script src="js/spring.js?v=20261206-1939-ec171df"></script>
 
-<script src="js/faces-rack.js"></script>
+<script src="js/faces-rack.js?v=20261206-1939-ec171df"></script>
 
-<script src="js/faces-lane.js"></script>
+<script src="js/faces-lane.js?v=20261206-1939-ec171df"></script>
 
-<script src="js/stars-catalog.js"></script>
-<script src="js/idb.js"></script>   <!-- 11-24 第1步地基: IndexedDB 镜像仓(七键入仓·备份·双读) -->
-<script src="js/dial-cube.js"></script>   <!-- 11-27 卡010: 小六面体拨杆(常态纯物理·armed 换面·松手轻门) -->
-<script src="js/planets.js"></script>   <!-- 11-1 行星月亮升格: 开普勒历算·五星五色 -->   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
-<script src="js/wall-lamp.js"></script>
-  <script src="js/sign-pad.js"></script>   <!-- 12-04 规范③: 署名签字版(手写签名+印章排·拖章盖章) -->   <!-- 11-30 卡011-1: 灯语壁(面1)从 box.html 搬出·零行为变更(加载时只需 body/RSPAL·bus/faceNow 调用时取) -->
-<script src="js/card-schema.js"></script>   <!-- 11-30 卡011-2: 统一卡片格式(纯数据·不碰 box 全局·存储走 RSData·说明书 docs/设计决策/统一卡片格式-说明书-2026-11-30.md) -->
+<script src="js/stars-catalog.js?v=20261206-1939-ec171df"></script>
+<script src="js/idb.js?v=20261206-1939-ec171df"></script>   <!-- 11-24 第1步地基: IndexedDB 镜像仓(七键入仓·备份·双读) -->
+<script src="js/dial-cube.js?v=20261206-1939-ec171df"></script>   <!-- 11-27 卡010: 小六面体拨杆(常态纯物理·armed 换面·松手轻门) -->
+<script src="js/planets.js?v=20261206-1939-ec171df"></script>   <!-- 11-1 行星月亮升格: 开普勒历算·五星五色 -->   <!-- 10-30 真实星图: HYG v40 裁剪 8920 颗(肉眼可见)·348 命名 -->
+<script src="js/wall-lamp.js?v=20261206-1939-ec171df"></script>
+  <script src="js/sign-pad.js?v=20261206-1939-ec171df"></script>   <!-- 12-04 规范③: 署名签字版(手写签名+印章排·拖章盖章) -->   <!-- 11-30 卡011-1: 灯语壁(面1)从 box.html 搬出·零行为变更(加载时只需 body/RSPAL·bus/faceNow 调用时取) -->
+<script src="js/card-schema.js?v=20261206-1939-ec171df"></script>   <!-- 11-30 卡011-2: 统一卡片格式(纯数据·不碰 box 全局·存储走 RSData·说明书 docs/设计决策/统一卡片格式-说明书-2026-11-30.md) -->
 
 <script>
 
@@ -675,12 +676,18 @@ function bonsaiM() {                        /* 盆景态相机 mD(负=盒外); �
 
 const SPIN_V = 6 * DEG / 1000;              /* 11-1 Casey: 每分钟一圈(360°/60s=6°/s) */              /* 10-28 修正(Casey 问题3): 0.8°/s 看不出→6°/s(一面约 15s·可感知的慢转) */
 
-const SPIN_ON = qs.get('spin') !== '0';     /* ?spin=0 关自转(测试确定性·B帧基准用) */
-/* 12-03 Casey 裁「出生应有」(外审 P3-14): 尊重系统「减弱动态效果」—— 持续动停(自转·呼吸·日月呼吸·雨雪下落), 回应动留(手势·转场·显影到位).
-   慢世界的「慢」是节奏不是晃动: 减少动态去掉的是「一直在动」, 保留「你碰它才动」. 呼吸停在中值(不是关灯); 雨雪冻在当前帧(天还在, 只是不落).
-   ?rm=1 强开 / ?rm=0 强关(真机验收); 系统开关变化即时跟随. */
-let REDUCED = qs.has('rm') ? qs.get('rm') === '1' : (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-if (typeof matchMedia === 'function' && !qs.has('rm')) { try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', e => { REDUCED = e.matches; }); } catch (e) {} }
+const SPIN_ON = qs.get('spin') !== '0';     /* ?spin=0 关自转(测试确定性·B帧基准用) */
+
+/* 12-03 Casey 裁「出生应有」(外审 P3-14): 尊重系统「减弱动态效果」—— 持续动停(自转·呼吸·日月呼吸·雨雪下落), 回应动留(手势·转场·显影到位).
+
+   慢世界的「慢」是节奏不是晃动: 减少动态去掉的是「一直在动」, 保留「你碰它才动」. 呼吸停在中值(不是关灯); 雨雪冻在当前帧(天还在, 只是不落).
+
+   ?rm=1 强开 / ?rm=0 强关(真机验收); 系统开关变化即时跟随. */
+
+let REDUCED = qs.has('rm') ? qs.get('rm') === '1' : (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+if (typeof matchMedia === 'function' && !qs.has('rm')) { try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq.addEventListener) mq.addEventListener('change', e => { REDUCED = e.matches; }); } catch (e) {} }
+
 const RM_FREEZE_T = 0;                     /* 雨雪冻结时刻: 钉一个相位(0)——冻住的雨丝位置可复现(确定性) */
 /* 12-03 Casey 裁「动·静」一档(如是自己的性格开关·非无障碍): 静=更慢, 不是静止——
    自转 6°/s→2°/s · 呼吸周期 ×2 · 日月呼吸相位 ×½ · 风雨相位 ×½(雨雪下落与横飘同缓; 晴天风的载体=云形·生长堆后补)。
@@ -3988,7 +3995,8 @@ if (mode === 'cube' && !holdArmed && !unfoldPending) {   /* 11-8 重落: 真呼�
   const tB = ((cwT != null ? cwT : now) % 8000) / 8000;
   lightsTgt = .10 + .38 * (0.5 - 0.5 * Math.cos(tB * Math.PI * 2));
 }
-    { const mk = motionK(); M_PH += dt * mk * BREATH[0]; wxT += dt * mk; }   /* 12-03「静」: 慢时钟推进(呼吸相位·风雨时间)·REDUCED 时下游已钉 */
+    { const mk = motionK(); M_PH += dt * mk * BREATH[0]; wxT += dt * mk; }   /* 12-03「静」: 慢时钟推进(呼吸相位·风雨时间)·REDUCED 时下游已钉 */
+
     if (!dragging && SPIN_ON && !REDUCED) { cyaw += SPIN_V * motionK() * dt; }   /* 12-03: 减弱动态→不自转; 「静」→更慢(非静止) */
 
     if (!dragging) {
@@ -5491,7 +5499,8 @@ if (qs.has('dbg')) window.__dbg = () => ({
 
   woke, dragging, viewFace, enterFace,
 
-  rm: REDUCED, mo: MOTION, wxT: +wxT.toFixed(3), cyaw: cyaw, mode: mode,   /* 12-03: 减弱动态开关(探针/真机验收读) + 自转角(验证停转) */
+  rm: REDUCED, mo: MOTION, wxT: +wxT.toFixed(3), cyaw: cyaw, mode: mode,   /* 12-03: 减弱动态开关(探针/真机验收读) + 自转角(验证停转) */
+
   fps: Math.round(lastFps), tdImgs: window.__tdPerfN || 0, tdClips: window.__tdClipN || 0, errs: (window.__errs || []).slice(-5), wx: WX.name, wind: +windNow(performance.now()).toFixed(2), awake: FACES_ORDER.filter(f => f.__state === 'awake').map(f => f.__i)
 
 });
