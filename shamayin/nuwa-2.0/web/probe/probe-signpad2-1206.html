@@ -42,14 +42,14 @@ setTimeout(function () { try {
             R.stage = 'seal'; dropSeal(pad, ink, .7, .5, function () {
               waitMs(function () { return cardStamps() === 1 && cardSigned() === true; }, 3000, function (ms3) { R.ms3 = ms3;
                 /* ③ 撤一笔 → 只退最后一笔(2→1)·章不动 */
-                R.stage = 'undo'; var ub = pad.querySelector('[data-act="undo"]'); R.hasUndo = !!ub; if (ub) ub.click(); tick(3);
+                R.stage = 'undo'; var ub = pad.querySelector('[data-act="undo"]'); R.hasUndo = !!ub; var ubr = ub ? ub.getBoundingClientRect() : null; R.undoVisible = !!(ubr && ubr.width > 10 && ubr.height > 8 && w.getComputedStyle(ub).display !== 'none' && w.getComputedStyle(ub).visibility !== 'hidden' && ubr.top >= 0 && ubr.bottom <= w.innerHeight);   /* 12-06: 按钮必须真的可见(紧凑模式曾把标题栏整条藏掉) */ if (ub) ub.click(); tick(3);
                 waitMs(function () { return cardSign() === 1; }, 2000, function (ms4) { R.ms4 = ms4; R.stampsAfterUndo = cardStamps();
                   /* ④ 重置 → 字与印一起清 */
-                  R.stage = 'reset'; var rb = pad.querySelector('[data-act="clear"]'); R.hasReset = !!rb; if (rb) rb.click(); tick(3);
+                  R.stage = 'reset'; var rb = pad.querySelector('[data-act="clear"]'); R.hasReset = !!rb; var rbr = rb ? rb.getBoundingClientRect() : null; R.resetVisible = !!(rbr && rbr.width > 10 && rbr.height > 8 && w.getComputedStyle(rb).display !== 'none'); if (rb) rb.click(); tick(3);
                   waitMs(function () { return cardSign() === 0 && cardStamps() === 0 && cardSigned() === false; }, 2000, function (ms5) { R.ms5 = ms5;
                     R.caught = (w.__errs || []).slice(0, 3);
                     R.verdict = (R.inkH >= 110 && R.s0 === 0 && R.ms1 >= 0 && R.ms1 < 400 && R.ms2 >= 0 && R.ms2 < 400 && R.ms3 >= 0 && R.ms3 < 400
-                      && R.hasUndo && R.ms4 >= 0 && R.ms4 < 400 && R.stampsAfterUndo === 1 && R.hasReset && R.ms5 >= 0 && R.ms5 < 400 && !R.rafErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+                      && R.hasUndo && R.undoVisible === true && R.ms4 >= 0 && R.ms4 < 400 && R.stampsAfterUndo === 1 && R.hasReset && R.resetVisible === true && R.ms5 >= 0 && R.ms5 < 400 && !R.rafErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
                     dump();
                   });
                 });
