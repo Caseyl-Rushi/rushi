@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
-  for (const total of [10, 120]) {
+  for (const total of [10, 120, 1000]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
     const T0 = Date.now(), D = 864e5;
     await ctx.addInitScript(d => {
@@ -22,8 +22,9 @@ const { chromium } = require('playwright');
       const f = FaceRack, d = window.__rackDebug, N = 150; let tot = 0, mx = 0, warm = 0;
       for (let i = 0; i < 20; i++) { d.setRot(-50 + i * .3); const t0 = performance.now(); f.draw(f.__g, { t: t0, pagePh: f.paper.h, pageWc: 881 }); warm += performance.now() - t0; }   // 先转一圈把小图都画出来（只算一次的成本） */
       const c0 = d.cache();
+      const cold = [0, 0, 0].map(function () { d.cacheClear(); const t1 = performance.now(); f.draw(f.__g, { t: t1, pagePh: f.paper.h, pageWc: 881 }); return +(performance.now() - t1).toFixed(1); });   /* 冷首帧：小图全丢了之后的第一帧（进面首帧的真实成本） */
       for (let i = 0; i < N; i++) { d.setRot(-50 + i * .12); const t0 = performance.now(); f.draw(f.__g, { t: t0, pagePh: f.paper.h, pageWc: 881 }); const dt = performance.now() - t0; tot += dt; if (dt > mx) mx = dt; }
-      return { n: d.state().n[0], step: +d.step().toFixed(2), order: d.order().length, warmAvg: +(warm / 20).toFixed(2), avg: +(tot / N).toFixed(3), max: +mx.toFixed(2), cache: d.cache(), cache0: c0, grid: d.gridBad() };
+      return { n: d.state().n[0], step: +d.step().toFixed(2), order: d.order().length, warmAvg: +(warm / 20).toFixed(2), cold: cold, avg: +(tot / N).toFixed(3), max: +mx.toFixed(2), cache: d.cache(), cache0: c0, grid: d.gridBad() };
     });
     console.log('卡 ' + total + ' 张: ' + JSON.stringify(r) + (errs.length ? ' PAGEERR ' + JSON.stringify(errs.slice(0, 2)) : ''));
     await ctx.close();

@@ -28,9 +28,9 @@ function ok(k, v, info) { R.ok[k] = !!v; if (info !== undefined) R[k + '_i'] = i
 function dump() { if (_dumped) return; _dumped = true; R.failed = Object.keys(R.ok).filter(function (k) { return !R.ok[k]; }); R.verdict = (!R.failed.length && !R.loopErr && !(R.caught || []).length && !R.fatal) ? 'PASS' : 'FAIL'; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + R.verdict + ' ' + R.failed.join(','); }
 function dbg() { return w.__rackDebug; }
 function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { try { w.loop(t0 + 4000 + (R._k = (R._k || 0) + 1) * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 300); } } }
-function until(pred, max, cb, stage) { var k = 0; (function step() { tick(4); var good = false; try { good = pred(); } catch (e) {} if (good) return cb(); if (k++ >= max) { R.fatal = R.fatal || ('timeout at ' + stage + ' mode=' + w.mode + ' view=' + w.viewFace); return dump(); } setTimeout(step, 5); })(); }
+function until(pred, max, cb, stage) { var k = 0; (function step() { tick(4); var good = false; try { good = pred(); } catch (e) {} if (good) return cb(); if (k++ >= max) { R.fatal = R.fatal || ('timeout at ' + (stage || 'hold-open') + ' mode=' + w.mode + ' view=' + w.viewFace); return dump(); } setTimeout(step, 5); })(); }   /* stage 没给时写清楚是哪一类（揃住打开那一步没单独命名） */
 function wait(ms, cb) { setTimeout(cb, ms); }
-function enterRack(cb, stage) { try { w.armHold(); w.fireHold(); w.unfoldFace = 2; } catch (e) { R.fatal = 'enter ' + e; return dump(); } until(function () { return w.mode === 'room' && w.viewFace === 2 && !!w.__rackDebug && !!w.FaceRack; }, 300, function () { tick(12); cb(); }, stage || 'enter'); }
+function enterRack(cb, stage) { try { w.armHold(); w.fireHold(); w.unfoldFace = 2; } catch (e) { R.fatal = 'enter ' + e; return dump(); } until(function () { return w.mode === 'room' && w.viewFace === 2 && !!w.__rackDebug && !!w.FaceRack; }, 600, function () { tick(12); cb(); }, stage || 'enter'); }
 
 /* ── 坐标与像素 ── */
 function cssAt(dx, dy) { var m = dbg().state().map, Rp = w.pageRect(), k = 1024 / Rp.w; return { x: Rp.x + (m.x0 + dx * m.s) / k, y: Rp.y + (m.y0 + (dy - (m.lift || 0)) * m.s) / k }; }   /* 设计 → CSS（含宽屏上的整幅上移 lift） */
@@ -45,13 +45,14 @@ var norm = function (a) { return ((a % 360) + 540) % 360 - 180; };
 /* ── 合成手势（打在手势层上）── */
 function pev(type, x, y) { var el = w.document.getElementById('rackTouch'); el.dispatchEvent(new w.PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 })); }
 function drag(x0, y0, x1, y1, steps, settle, cb, gap) { pev('pointerdown', x0, y0); var i = 0; (function nx() { i++; if (i > steps) { pev('pointerup', x1, y1); tick(2); return wait(settle, function () { tick(8); cb(); }); } var k = i / steps; pev('pointermove', x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); tick(1); wait(gap || 60, nx); })(); }   /* 慢慢拖（默认每步 60ms·惯性小）；松手后推几帧动画才走 */
-function tapAt(p, cb) { pev('pointerdown', p.x, p.y); wait(40, function () { pev('pointerup', p.x, p.y); tick(6); wait(300, function () { tick(6); cb(); }); }); }
+function tapAt(p, cb) { var el = w.document.getElementById('rackTouch'), o = { pointerId: 7, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0 }; el.dispatchEvent(new w.PointerEvent('pointerdown', Object.assign({ buttons: 1 }, o))); el.dispatchEvent(new w.PointerEvent('pointerup', Object.assign({ buttons: 0 }, o))); tick(6); wait(300, function () { tick(6); cb(); }); }   /* 轻点在页面内一次发完：这个环境的定时器被拖慢，隔着远程调用去掐 350ms 会把轻点误判成长按 */
 function newestReceived() { var cs = JSON.parse(localStorage.getItem('rushi.card.v1')).cards.filter(function (c) { return c.status === 'received' && (c.kind || 'postcard') === 'postcard'; }).sort(function (a, b) { return (b.sentAt || b.ts) - (a.sentAt || b.ts); }); return cs[0]; }   /* 最新的那封收件（开机时灯语壁会自己放进「如是的第一封来信」，所以不能写死是几号） */
 function onSlot(st) { var r = st.rot, m = (r + 50) / 12.413793103448283; return Math.abs(m - Math.round(m)) < .02 && !st.snap; }
 
 setTimeout(function () {
-  w = F.contentWindow; if (!w.loop || !w.__rackDebug) { R.fatal = 'no loop'; return dump(); }
+  w = F.contentWindow; if (!w) { R.fatal = 'no window'; return dump(); }
   try { w.addEventListener('blur', function (e) { e.stopImmediatePropagation(); R.blurStopped = (R.blurStopped || 0) + 1; }, true); } catch (e) {}   /* 无头浏览器启动时焦点会自己晃：窗口失焦本应取消手势（页面的行为是对的），探针里拦掉并计数，不让它干扰 */
+  until(function () { return typeof w.loop === 'function' && !!w.__rackDebug && !!w.FaceRack && w.mode === 'cube' && typeof w.armHold === 'function'; }, 300, function () {   /* 先等盒子真的起来：冷启动慢的时候 1.5 秒不够 */
   try { w.FaceRack.on('rack.open', function (m) { R.openMsg = m && m.payload; }); } catch (e) { R.fatal = 'bus ' + e; return dump(); }
   enterRack(function () {
     R.errs0 = (w.__errs || []).length;
@@ -128,8 +129,8 @@ setTimeout(function () {
             ok('hold-opens', R.o200 === false && R.o460 === true, '200ms=' + R.o200 + ' 460ms=' + R.o460);
             ok('open-goes-to-door', !!m && m.cardId === R.newest && m.dest === 0 && m.vol === 'inbox', JSON.stringify(m) + ' newest=' + R.newest);
             R.went = !!(m && m.went);
-            var fin = function () { R.viewAfterOpen = w.viewFace; var l0 = dbg().layer(); ok('layer-hidden-on-other-face', !R.went || !l0 || l0.display === 'none', JSON.stringify(l0)); ok('open-lands-on-wall', !R.went || w.viewFace === 0, 'went=' + R.went + ' view=' + w.viewFace); leaveTest(); };
-            if (R.went) until(function () { return w.mode === 'room' && w.viewFace === 0; }, 300, fin, 'goRoom'); else fin();
+            var fin = function () { R.viewAfterOpen = w.viewFace; var l0 = dbg().layer(); ok('layer-hidden-on-other-face', !R.went || !l0 || l0.display === 'none', JSON.stringify(l0)); ok('open-lands-on-wall', !R.went || w.viewFace === 0, 'went=' + R.went + ' view=' + w.viewFace); ok('go-room-really-backs-off', !R.went || (R.maxVF || 0) > .8, '转面过程中页面松动度最高到 ' + (R.maxVF || 0).toFixed(2) + '（不到 .8＝没有后退·是硬切）'); leaveTest(); };
+            if (R.went) until(function () { R.maxVF = Math.max(R.maxVF || 0, +w.dialVF || 0); return w.mode === 'room' && w.viewFace === 0; }, 300, fin, 'goRoom'); else fin();
           });
         });
       });
@@ -152,7 +153,7 @@ setTimeout(function () {
         }, 'reenter');
       }, 'leave');
     }
-  });
+  }); }, 'boot');
 }, 1500);
 F.src = '../box.html?spin=0&idb=0&cb=' + Date.now();
 </script></body></html>

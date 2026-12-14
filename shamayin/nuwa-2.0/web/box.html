@@ -809,12 +809,15 @@ function dialTurn(dir) {                                /* 过一挡=换一面(�
   else if (dir === -2) dialTgt = 5;
   else if (dir === 2) dialTgt = 4;
 }
-function goRoom(n) {   /* 12-14 物候架「打开」: 去某一面——与手指扳拨杆同一条路(后退-转-推进·过场不另造); 侧面之间按环序连扳几挡再松手; 拨杆关着或不在屋里=不去(返回 false·调用方自己留门) */ try { if (mode !== 'room' || n == null || n === viewFace || n < 0 || n > 3 || !DIAL_ON()) return false; } catch (e) { return false; } DIAL_HOST.arm(); const ringG = dialRing(); for (let gG = 0; dialTgt !== n && gG < 4; gG++) DIAL_HOST.turn(((ringG.indexOf(n) - ringG.indexOf(dialTgt) + 4) % 4 === 1) ? -1 : 1); DIAL_HOST.release(); return true; }
+function goRoom(n) {   /* 12-14 物候架「打开」: 去某一面——与手指扳拨杆同一条路(后退-转-推进·过场不另造); 侧面之间按环序连扳几挡再松手; 拨杆关着或不在屋里=不去(返回 false·调用方自己留门) */ try { if (mode !== 'room' || n == null || n === viewFace || n < 0 || n > 3 || !DIAL_ON() || dialHeld || dialGo || dialVF > .02) return false; } catch (e) { return false; } DIAL_HOST.arm(); const ringG = dialRing(); for (let gG = 0; dialTgt !== n && gG < 4; gG++) DIAL_HOST.turn(((ringG.indexOf(n) - ringG.indexOf(dialTgt) + 4) % 4 === 1) ? -1 : 1); goRoomAt = performance.now(); return true; }   /* 松手不在这里：等页面松到位（见 goRoomStep）——同一瞬间又扳又松，后退-转-推进一拍都不会发生，成了硬切 */
+var goRoomAt = 0;
+function goRoomStep() { if (!goRoomAt) return; if (mode !== 'room' || !dialHeld) { goRoomAt = 0; return; } if (dialVF >= .96 || performance.now() - goRoomAt > 900) { goRoomAt = 0; if (dialHeld && !dialGo) DIAL_HOST.release(); } }   /* 12-14 物候架「去某一面」第二拍：页面松到位（或等得太久）才松手 → 宿主照常推进切面 */
 function dialRelease() {                                /* 松手=承诺: 推进到 dialTgt(没扳=原面) */
   dialHeld = false; dialGo = true;
   if (dialTgt !== viewFace) { const f = FACES_ORDER[viewFace]; if (f) { bus.emit({ type: 'box.retract', from: 'box', to: f.id }); if (f.input) f.input({ type: 'retract', t: performance.now() }); } }
 }
-function dialStep(dt) {                                 /* 每帧(房态): 松动度缓动 + 相机弹簧跟向 dialTgt + 到位切面 */
+function dialStep(dt) {
+  goRoomStep();                                             /* 12-14 物候架「去某一面」：等页面松到位再松手 */                                 /* 每帧(房态): 松动度缓动 + 相机弹簧跟向 dialTgt + 到位切面 */
   const kV = 1 - Math.exp(-dt / (dialHeld ? 150 : 130));
   dialVF += ((dialHeld ? 1 : 0) - dialVF) * kV;
   if (!dialHeld && dialVF < .012) {

@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('PAGEERR', e.message));
   await page.goto('http://localhost:8001/' + name + (name.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now());
-  await page.waitForSelector('#PROBE_RESULT', { timeout: 120000 }).catch(() => console.log('TIMEOUT 等不到结果'));
+  await page.waitForSelector('#PROBE_RESULT', { timeout: 480000 }).catch(() => console.log('TIMEOUT 等不到结果'));
   const t = await page.evaluate(() => { const a = document.getElementById('PROBE_RESULT'), b = document.getElementById('out'); return (a ? a.textContent : '') + '||' + (b ? b.textContent : ''); });
   const body = t.split('||')[0] || t.split('||')[1];
   const i = body.indexOf('{');
