@@ -1085,7 +1085,7 @@ root.FaceLampWall = (function () {
        左右=翻面(纸随手·过 30% 卡宽松手即翻) · 上=出手(灯三段 12/35/50%·过 50% 松手即发) · 下=丢却(红光同构·过 50% 入纸篓);
        任意阶段松手或回拉=弹回。已动即笔: 编辑态里这一按只要落过墨, 停下再久也不触发对纸。未认领之纸(from/to 都空)灯不亮·滑了只弹回。
      灯: #lampLamp 一条软光在卡上方(拓黄·丢却转朱红暗调); 灯与工具条二选一(对纸时工具条让位)。
-     触感走 RSSPRING.haptic(?haptic=1 探针·iOS 无震动词→声补偿待接)。参数: ?hold=ms ?flip=卡宽比例 ?pull1/2/3=卡高比例 */
+     触感走 RSSPRING.haptic(默认开·?haptic=0 关·Casey 12-14 定·iOS 无震动词→声补偿待接)。参数: ?hold=ms ?flip=卡宽比例 ?pull1/2/3=卡高比例 */
   const CORNER = { active: false, id: null, cx: 0, cy: 0, a0: 0, a: 0, corner: null };   /* 12-05 卡角轻拉翻形: 按在卡角→卡跟手旋转·≥45° 松手翻形·否则弹回 */
   const GEST = {
     holdMs: +(qs.get('hold') || 350), slop: 8, flipK: +(qs.get('flip') || .30),

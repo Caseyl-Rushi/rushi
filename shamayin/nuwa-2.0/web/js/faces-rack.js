@@ -463,7 +463,7 @@
     resetGesture(); S.opened = false; S.openedCard = null; S.lift = 0; S.pulled = 0; S.pulledK = -1;
     S.snap = null; S.pullAnim = null; S.liftAnim = null; S.volAnim = null; S.volX = 0; S.restT = 0;
   }
-  function haptic() { try { if (window.RSSPRING && RSSPRING.haptic) RSSPRING.haptic('seal'); else if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }   /* 与小六面体摁住同一种震动（seal）：学一次处处会。注：网页原型里震动默认关着（?haptic=1 才开），全 app 一致 */
+  function haptic() { try { if (window.RSSPRING && RSSPRING.haptic) RSSPRING.haptic('seal'); else if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }   /* 与小六面体摁住同一种震动（seal）：学一次处处会。震动默认开（Casey 12-14 定）·?haptic=0 关；设备不支持（iOS Safari）就不震 */
   /* 主卡位处的轮缘方向：拖动量往这个方向投影＝转轮（上下为主，沿轮缘） */
   const TG = (() => { const a = GRID.MAIN * Math.PI / 180, x = GRID.R * Math.sin(a), y = GRID.RY * Math.cos(a); return { x: x, y: y, n: x * x + y * y }; })();
 

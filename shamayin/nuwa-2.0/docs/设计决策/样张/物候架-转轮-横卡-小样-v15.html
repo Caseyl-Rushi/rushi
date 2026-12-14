@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>物候架·转轮 横卡小样 v15</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3ecdc;font-family:"Songti SC","STSong","SimSun",serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+  #hud{position:fixed;left:12px;bottom:96px;font:11px/1.5 Consolas,monospace;color:#6b5d4a;opacity:.6;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud" style="display:none">横卡小样 v15 · 静态看样子 · ?rot=-25.17 把横卡转到主卡位 · ?all=land 全横卡 · ?debug</div>
+<script>
+(function(){
+  /* ─────────────────────────────────────────────────────────────────
+     横卡小样 v15（2026-12-14 · Casey：「cover flow 也有唱片封面不是标准矩形的时候，就按实际大小、实际长宽比挂上去」）
+     做法：卡片带着自己的形（竖卡 2:3 · 横卡 3:2）挂上轮缘。
+           横卡＝一张横过来的纸·纸量不变：高＝竖卡高×2/3，宽＝竖卡的高。
+           不用「等高」：横卡若与竖卡等高，宽会到 481px，超出手机屏宽。
+           上边挂在轮缘上（与正式版同）——横卡矮一些，底边就高一些。
+     几何与正式物候架同一套常数（格子表 v1.4）。这是看样子的静态图，不带手势。
+     ─────────────────────────────────────────────────────────────── */
+  var q = new URLSearchParams(location.search);
+  var DEBUG = q.has('debug');
+  if (DEBUG) document.getElementById('hud').style.display = '';
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function fit(){ DPR = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); }
+  fit(); addEventListener('resize', fit);
+
+  // ===== 坐标：设计空间 390×844·整体上移 84·其他屏等比贴右 =====
+  var DW = 390, DH = 844, LIFT = 84;
+  function map(){ var s = Math.min(W/DW, H/DH);
+    return { s:s, X:function(dx){ return W - (DW-dx)*s; }, Y:function(dy){ return (dy-LIFT)*s; } }; }
+
+  // ===== 轮（格子表 v1.4）=====
+  var HUB = {x:-250, y:95}, R = 596, RY = 733, VP = {x:195, y:-760};   // 设计坐标(未含上移·上移在 map 里统一做)
+  var N = 29, STEP = 360/N, TOP = 20, MAIN = -30;                       // 卡均匀布满整圈(循环)·主卡位角度
+  var TITLE = {x:62, y:150};
+  var PAPER = '#f7f1e3', INK = '#2a2622', INK3 = '#7a6f60';
+  var ALL_LAND = q.get('all') === 'land';
+  // 样例内容：shape＝这张卡的形（在写字台成形那刻定下·寄出换屏不改——承重 30）
+  var CARDS = [
+    {to:'Casey', msg:'灯还亮着，路还长，慢慢走。', from:'如是', age:120, shape:'P'},
+    {to:'Casey', msg:'你来啦。这面墙是你的写字台。', from:'如是', age:60, shape:'P'},
+    {to:'Casey', msg:'麦田金黄的时候，记得回来看一眼。巷口的灯比平时早亮了。', from:'如是', age:24, shape:'L'},
+    {to:'Casey', msg:'我把窗台上的那盆薄荷搬进来了，它长得很好。', from:'如是', age:9, shape:'P'},
+    {to:'Casey', msg:'今天的雨落了一整天，巷口的灯比平时早亮了。檐下的燕子回来了，还是去年那一窝。', from:'如是', age:0, shape:'L'},
+    {to:'Casey', msg:'巷口的灯亮了，我就知道你回来了。', from:'如是', age:0, shape:'P'},
+    {to:'Casey', msg:'风把纸吹起了一角，我替你压好了。', from:'如是', age:0, shape:'P'},
+    {to:'如是',  msg:'信已到巷口。风大，明日再走。', from:'邮差', age:0, shape:'P'},
+    {to:'Casey', msg:'檐下的燕子回来了，还是去年那一窝。不急，等你有空再回。', from:'如是', age:0, shape:'L'},
+    {to:'Casey', msg:'不急，等你有空再回。', from:'如是', age:0, shape:'P'}
+  ];
+  for (var ci = CARDS.length; ci < N; ci++) CARDS.push(CARDS[ci % 10]);
+  if (ALL_LAND) CARDS = CARDS.map(function(d){ return Object.assign({}, d, {shape:'L'}); });
+  function mix(a, b, t){
+    function h2(c){ return [parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]; }
+    var A = h2(a), B = h2(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(B[i]-v)*t); }).join(',')+')';
+  }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function wrap(s, maxW, g){ var out = [], line = '';
+    for (var i=0;i<s.length;i++){ var t = line + s[i];
+      if (g.measureText(t).width > maxW && line){ out.push(line); line = s[i]; } else line = t; }
+    if (line) out.push(line); return out; }
+
+  // ===== 状态 =====
+  var rot = 0;
+  function uOf(a){ a = ((a % 360) + 540) % 360 - 180; return clamp((TOP-a)/(TOP-MAIN), 0, 1); }   // 角度先折算到一圈以内(循环回来的卡才会从小变大)·0=最上面(小)·1=主卡位(大)
+  function angleOf(k){ return TOP - k*STEP + rot; }
+  function mainK(){ return ((Math.round((TOP + rot - MAIN)/STEP) % N) + N) % N; }
+  function rimPt(deg, k){ var a = deg*Math.PI/180; return {x:HUB.x + R*k*Math.cos(a), y:HUB.y - RY*k*Math.sin(a)}; }
+  function cardH(a){ return DH*(0.25 + 0.13*uOf(a)); }                        // 与正式版同一个「高」：0.25H（最上面）→ 0.38H（主卡位）
+  // 一张卡的尺寸：带着自己的形。横卡＝横过来的纸·纸量不变（高×2/3，宽＝竖卡的高）
+  function sizeOf(a, shape){ var h = cardH(a); return shape === 'L' ? {h: h*2/3, w: h} : {h: h, w: h/3*2}; }
+  // 一张卡的四角：上边挂在轮缘 · 基本竖直(略随轮缘倾斜·封顶) · 上窄下宽(竖线向灭点收拢)
+  function quad(a, shape, ox, oy){
+    var p = rimPt(a, 1), sz = sizeOf(a, shape), h = sz.h, hw = sz.w/2, ar = a*Math.PI/180;
+    var lean = clamp(R*Math.sin(ar)/(RY*Math.cos(ar)), -0.3, 0.3)*h*0.6;
+    var ty = p.y + (oy||0), by = ty + h, bx = p.x + lean + (ox||0);
+    function topX(xb){ return VP.x + (xb - VP.x)*(VP.y - ty)/(VP.y - by); }
+    var c = {};
+    c.a = {x:topX(bx-hw), y:ty}; c.b = {x:topX(bx+hw), y:ty};
+    c.d = {x:bx-hw, y:by};   c.e = {x:bx+hw, y:by};
+    c.TL = (c.a.x < c.b.x) ? c.a : c.b;  c.TR = (c.a.x < c.b.x) ? c.b : c.a;
+    c.BL = (c.d.x < c.e.x) ? c.d : c.e;  c.BR = (c.d.x < c.e.x) ? c.e : c.d;
+    return c;
+  }
+  // 画一张卡：竖卡在 170×255 里排·横卡在 255×170 里排（左右仍是「致」那一竖栏｜正文｜署名与印）
+  function drawCard(c, data, alpha){
+    var land = data.shape === 'L', W0 = land ? 255 : 170, H0 = land ? 170 : 255;
+    var fade = Math.min(1, Math.max(0, Math.log10(Math.max(data.age,1))/2.2));
+    var paper = fade > 0.02 ? mix(PAPER, '#d9cba8', fade*0.7) : PAPER, ink = mix(INK, INK3, fade*0.8);
+    g.save(); g.setTransform(DPR,0,0,DPR,0,0); g.globalAlpha = alpha;
+    g.shadowColor = 'rgba(40,32,20,'+(0.22*alpha)+')'; g.shadowBlur = 18; g.shadowOffsetY = 9;
+    g.beginPath(); g.moveTo(c.TL.x,c.TL.y); g.lineTo(c.TR.x,c.TR.y); g.lineTo(c.BR.x,c.BR.y); g.lineTo(c.BL.x,c.BL.y); g.closePath();
+    g.fillStyle = paper; g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(60,48,30,.12)'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.moveTo(c.TL.x,c.TL.y); g.lineTo(c.TR.x,c.TR.y); g.lineTo(c.BR.x,c.BR.y); g.lineTo(c.BL.x,c.BL.y); g.closePath(); g.clip();
+    g.setTransform(DPR*(c.TR.x-c.TL.x)/W0, DPR*(c.TR.y-c.TL.y)/W0, DPR*(c.BL.x-c.TL.x)/H0, DPR*(c.BL.y-c.TL.y)/H0, DPR*c.TL.x, DPR*c.TL.y);
+    g.fillStyle = ink; g.textBaseline = 'top'; g.textAlign = 'left';
+    g.font = '11px "Songti SC","STSong","SimSun",serif';
+    if (!land){
+      g.fillText('致 '+data.to, 13, 15);
+      g.strokeStyle = 'rgba(60,48,30,'+(0.18*(1-fade*0.6))+')'; g.beginPath(); g.moveTo(46, 12); g.lineTo(46, 243); g.stroke();
+      wrap(data.msg, 108, g).slice(0, 5).forEach(function(line, j){ g.fillText(line, 13, 44 + j*21); });
+      g.font = '10px "Songti SC","STSong","SimSun",serif';
+      g.fillText(data.from ? '—— '+data.from : '', 52, 214);
+      if (data.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')'; g.beginPath(); g.arc(33, 226, 6, 0, Math.PI*2); g.fill(); }
+      g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')'; g.font = '6.5px Consolas,monospace';
+      g.fillText('1 3071 0007 · 3 1 1 0 0', 13, 236);
+    } else {
+      g.fillText('致 '+data.to, 13, 14);
+      g.strokeStyle = 'rgba(60,48,30,'+(0.18*(1-fade*0.6))+')'; g.beginPath(); g.moveTo(46, 10); g.lineTo(46, 160); g.stroke();
+      wrap(data.msg, 198, g).slice(0, 3).forEach(function(line, j){ g.fillText(line, 13, 42 + j*21); });
+      g.font = '10px "Songti SC","STSong","SimSun",serif';
+      g.fillText(data.from ? '—— '+data.from : '', 192, 124);              // 横卡的署名与印放右下：下一张卡压在主卡左下·右边是露出来的
+      if (data.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')'; g.beginPath(); g.arc(176, 131, 6, 0, Math.PI*2); g.fill(); }
+      g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')'; g.font = '6.5px Consolas,monospace';
+      g.fillText('1 3071 0007 · 3 1 1 0 0', 13, 148);
+    }
+    g.restore();
+  }
+  function frame(){
+    g.setTransform(DPR,0,0,DPR,0,0);
+    var bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f8f2e4'); bg.addColorStop(1,'#e7dac2');
+    g.fillStyle = bg; g.fillRect(0,0,W,H);
+    (function(){ var s0 = Math.min(W/DW, H/DH), x0 = W - DW*s0;          // 画面只取设计范围(宽屏左侧不画轮的另一半)
+      g.save(); g.beginPath(); g.rect(x0, 0, DW*s0, H); g.clip(); })();
+    var M = map(), i;
+    g.lineWidth = 1; g.strokeStyle = DEBUG ? 'rgba(181,48,42,.30)' : 'rgba(90,78,60,.085)';
+    for (var a = 30; a >= -90; a -= 12){ var e = rimPt(a, 1.04);
+      g.beginPath(); g.moveTo(M.X(HUB.x), M.Y(HUB.y)); g.lineTo(M.X(e.x), M.Y(e.y)); g.stroke(); }
+    g.strokeStyle = DEBUG ? 'rgba(181,48,42,.55)' : 'rgba(90,78,60,.17)'; g.setLineDash(DEBUG ? [4,6] : []);
+    [1, 0.9].forEach(function(kk){ g.beginPath();
+      for (i = 0; i <= 60; i++){ var p = rimPt(40 - i*2.2, kk); if (i) g.lineTo(M.X(p.x), M.Y(p.y)); else g.moveTo(M.X(p.x), M.Y(p.y)); }
+      g.stroke(); });
+    g.setLineDash([]);
+    var order = []; for (i = 0; i < N; i++) order.push(i);
+    var norm = function(x){ return ((x % 360) + 540) % 360 - 180; };
+    order.sort(function(x, y){ return norm(angleOf(y)) - norm(angleOf(x)); });   // 按一圈以内的角度排
+    var mk = mainK();
+    for (i = 0; i < N; i++){
+      var k = order[i], ang = angleOf(k), al = 1;                      // 卡不淡出
+      if (al <= 0.01) continue;
+      var c = quad(ang, CARDS[k].shape, 0, 0);
+      drawCard(c, CARDS[k], al);
+    }
+    // 主卡位描一圈极淡的线：看得出哪张是主卡（仅 debug）
+    if (DEBUG){ g.strokeStyle = 'rgba(181,48,42,.5)'; g.setLineDash([3,4]); var mc = quad(angleOf(mk), CARDS[mk].shape, 0, 0);
+      g.strokeRect(mc.TL.x, mc.TL.y, mc.TR.x - mc.TL.x, mc.BL.y - mc.TL.y); g.setLineDash([]); }
+    // 遮罩：卡滑到台面这条线就沉下去（正式版规则 A）
+    var my = 731, soft = my - 24;
+    var gr = g.createLinearGradient(0, M.Y(soft), 0, M.Y(my)); gr.addColorStop(0, 'rgba(248,242,228,0)'); gr.addColorStop(1, 'rgb(248,242,228)');
+    g.fillStyle = gr; g.fillRect(0, M.Y(soft), W, (my - soft)*M.s);
+    var g2 = g.createLinearGradient(0, M.Y(my), 0, H); g2.addColorStop(0, 'rgb(248,242,228)'); g2.addColorStop(1, 'rgb(236,228,210)');
+    g.fillStyle = g2; g.fillRect(0, M.Y(my), W, H - M.Y(my));
+    g.fillStyle = 'rgba(79,143,158,.85)'; g.textBaseline = 'top'; g.textAlign = 'center';
+    g.font = Math.round(15*M.s)+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText('收件箱', M.X(TITLE.x), M.Y(TITLE.y));
+    g.fillStyle='rgba(79,143,158,.35)'; g.fillRect(M.X(TITLE.x) - 13*M.s, M.Y(TITLE.y + 20), 26*M.s, 1);
+    g.textAlign = 'left';
+    g.restore();
+    if (DEBUG){ g.fillStyle='rgba(181,48,42,.8)'; g.font='11px Consolas,monospace';
+      var ms = sizeOf(angleOf(mk), CARDS[mk].shape), mq = quad(angleOf(mk), CARDS[mk].shape, 0, 0);
+      g.fillText('rot '+rot.toFixed(1)+'  主卡#'+mk+' 形='+(CARDS[mk].shape === 'L' ? '横' : '竖')+'  主卡高 '+Math.round(ms.h)+' 宽 '+Math.round(ms.w)+'  上边 y '+Math.round(mq.TL.y)+' 下边 y '+Math.round(mq.BL.y), 12, 30); }
+  }
+  if (q.has('rot')) rot = +q.get('rot');
+  frame();
+  // 读数钩子（给出图脚本核数用）
+  window.__sample = { shape: function(k){ return CARDS[k].shape; }, size: function(k){ var s = sizeOf(angleOf(k), CARDS[k].shape); return {h: Math.round(s.h), w: Math.round(s.w)}; },
+    quad: function(k){ var c = quad(angleOf(k), CARDS[k].shape, 0, 0); return {TL:c.TL, TR:c.TR, BR:c.BR, BL:c.BL}; }, mainK: mainK, rot: function(){ return rot; } };
+})();
+</script>
+</body>
+</html>

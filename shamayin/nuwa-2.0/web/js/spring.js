@@ -8,7 +8,7 @@
      s.step(dt)                       // dt 秒；返回当前位置
      RSSPRING.simulate('snap', 1, 1.2, 1/120) // 采样
      RSSPRING.metrics('snap', 1, 1/120)       // {settle, overshoot}
-     RSSPRING.haptic('seal')          // 仅在 ?haptic=1 且设备支持时震动
+     RSSPRING.haptic('seal')          // 默认开（2026-12-14 Casey 定）·?haptic=0 关·设备不支持就不震
    说明：web 原型的震动只是探针；正式 App 用 Capacitor Haptics 替换 haptic()。
    ═══════════════════════════════════════════════════════════ */
 (function (root) {
@@ -41,8 +41,8 @@
     post: null         // 投递：不震，用光与形反馈
   });
 
-  /* 三、web 探针：默认关闭；?haptic=1 且设备支持时才震 */
-  const HAPTIC_ON = typeof location !== 'undefined' && /(?:^|[?&])haptic=1(?:&|$)/.test(location.search);
+  /* 三、触觉：默认开（2026-12-14 Casey 定「默认开」）·?haptic=0 关；设备不支持就不震（iOS Safari 没有 navigator.vibrate·网页里震不了）。仍然只给状态变化，不给每一次触摸 */
+  const HAPTIC_ON = !(typeof location !== 'undefined' && /(?:^|[?&])haptic=0(?:&|$)/.test(location.search));
   function haptic(kind) {
     if (!HAPTIC_ON) return false;
     const style = HAPTIC[kind];
