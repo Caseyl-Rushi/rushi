@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>物候架·转轮小样 v7 · 右下仰视·局部</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3ecdc;font-family:"Songti SC","STSong","SimSun",serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;left:12px;bottom:96px;font:11px/1.5 Consolas,monospace;color:#6b5d4a;opacity:.55;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">转轮 v7 · 右下局部 · ?mirror=1 镜像(左下) · ?debug 调试线 · ?still 静帧</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var STILL = q.has('still'), DEBUG = q.has('debug'), MIRROR = q.get('mirror') === '1';
+  if (STILL) document.getElementById('hud').style.display = 'none';
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function fit(){ DPR = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); }
+  fit(); addEventListener('resize', fit);
+
+  // ---- 设计空间 390×844(手机)·其他屏幕等比缩放·贴右(镜像贴左) ----
+  var DW = 390, DH = 844;
+  function map(){ var s = Math.min(W/DW, H/DH);
+    return { s:s, X:function(dx){ return MIRROR ? dx*s : W - (DW-dx)*s; }, Y:function(dy){ return dy*s; } }; }
+  // ---- 卡的下落弧线：上方进入 → 向右鼓出 → 右下角滑出 ----
+  var P0 = {x:164, y:-101}, P1 = {x:359, y:169}, P2 = {x:289, y:844};
+  function bez(t){ var u = 1-t; return {x:u*u*P0.x + 2*t*u*P1.x + t*t*P2.x, y:u*u*P0.y + 2*t*u*P1.y + t*t*P2.y}; }
+  function tan(t){ return {x:2*(1-t)*(P1.x-P0.x) + 2*t*(P2.x-P1.x), y:2*(1-t)*(P1.y-P0.y) + 2*t*(P2.y-P1.y)}; }
+  var T = [0.04, 0.20, 0.35, 0.49, 0.62, 0.73, 0.82, 0.91];     // 每张卡挂在弧线上的位置
+  var HUB = {x:78, y:288};                                        // 轮心(设计空间)·标题放这里
+  var VP  = {x:195, y:-760};                                      // 竖线灭点：在头顶上方·竖线向它收拢=仰望
+  var PULL = {x0:23, y0:397, x1:215, y1:726};                     // 拉出位：左下留空
+
+  var PAPER = '#f7f1e3', INK = '#2a2622', INK3 = '#7a6f60';
+  var CARDS = [
+    {to:'Casey', msg:'灯还亮着，路还长，慢慢走。', from:'如是', age:120},
+    {to:'Casey', msg:'你来啦。这面墙是你的写字台。', from:'如是', age:60},
+    {to:'Casey', msg:'麦田金黄的时候，记得回来看一眼。', from:'如是', age:24},
+    {to:'Casey', msg:'我把窗台上的那盆薄荷搬进来了，它长得很好。', from:'如是', age:9},
+    {to:'如是', msg:'信已到巷口。风大，明日再走。', from:'邮差', age:2},
+    {to:'Casey', msg:'今天的雨落了一整天，巷口的灯比平时早亮了。', from:'如是', age:0},
+    {to:'Casey', msg:'巷口的灯亮了，我就知道你回来了。', from:'如是', age:0},
+    {to:'Casey', msg:'风把纸吹起了一角，我替你压好了。', from:'如是', age:0}
+  ];
+  function smooth(t){ t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); }
+  function mix(a, b, t){
+    function h2(c){ return [parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]; }
+    var A = h2(a), B = h2(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(B[i]-v)*t); }).join(',')+')';
+  }
+  function wrap(s, maxW){ var out = [], line = '';
+    for (var i=0;i<s.length;i++){ var t = line + s[i];
+      if (g.measureText(t).width > maxW && line){ out.push(line); line = s[i]; } else line = t; }
+    if (line) out.push(line); return out; }
+  var W0 = 170, H0 = 255;                                         // 卡的本地坐标(文字按它排·再仿射到屏幕)
+
+  // 一张卡：挂点在弧线上·竖直(略随弧线倾斜)·上窄下宽(竖线向灭点收拢)
+  function quad(t, M){
+    var p = bez(t), d = tan(t), h = DH*(0.125 + 0.145*t), hw = h/3;
+    var lean = (d.x/d.y)*h*0.6;                                   // 随弧线微微倾斜
+    var ty = p.y, by = p.y + h, bx = p.x + lean, tx = p.x;
+    function topX(xb){ return VP.x + (xb - VP.x)*(VP.y - ty)/(VP.y - by); }   // 底边角点 → 沿指向灭点的线收到顶边
+    var c = {tx:tx, ty:ty, bx:bx, by:by, h:h, t:t};
+    c.a = {x:M.X(topX(bx-hw)), y:M.Y(ty)}; c.b = {x:M.X(topX(bx+hw)), y:M.Y(ty)};
+    c.d = {x:M.X(bx-hw), y:M.Y(by)};   c.e = {x:M.X(bx+hw), y:M.Y(by)};
+    c.TL = (c.a.x < c.b.x) ? c.a : c.b;  c.TR = (c.a.x < c.b.x) ? c.b : c.a;   // 镜像时文字仍从左往右
+    c.BL = (c.d.x < c.e.x) ? c.d : c.e;  c.BR = (c.d.x < c.e.x) ? c.e : c.d;
+    return c;
+  }
+  function drawCard(c, data, i, n){
+    var alpha = i < 3 ? 0.45 + 0.275*i : (i < n-2 ? 1 : (i === n-2 ? 0.34 : 0.12));   // 入场的淡入·滑出的淡出
+    var fade = Math.min(1, Math.max(0, Math.log10(Math.max(data.age,1))/2.2));
+    var paper = fade > 0.02 ? mix(PAPER, '#d9cba8', fade*0.7) : PAPER, ink = mix(INK, INK3, fade*0.8);
+    g.save(); g.setTransform(DPR,0,0,DPR,0,0); g.globalAlpha = alpha;
+    g.shadowColor = 'rgba(40,32,20,'+(0.22*alpha)+')'; g.shadowBlur = 18; g.shadowOffsetY = 9;
+    g.beginPath(); g.moveTo(c.TL.x,c.TL.y); g.lineTo(c.TR.x,c.TR.y); g.lineTo(c.BR.x,c.BR.y); g.lineTo(c.BL.x,c.BL.y); g.closePath();
+    g.fillStyle = paper; g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(60,48,30,.12)'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.moveTo(c.TL.x,c.TL.y); g.lineTo(c.TR.x,c.TR.y); g.lineTo(c.BR.x,c.BR.y); g.lineTo(c.BL.x,c.BL.y); g.clip();
+    g.setTransform(DPR*(c.TR.x-c.TL.x)/W0, DPR*(c.TR.y-c.TL.y)/W0, DPR*(c.BL.x-c.TL.x)/H0, DPR*(c.BL.y-c.TL.y)/H0, DPR*c.TL.x, DPR*c.TL.y);
+    g.fillStyle = ink; g.textBaseline = 'top';
+    g.font = '11px "Songti SC","STSong","SimSun",serif';
+    g.fillText('致 '+data.to, 13, 15);
+    g.strokeStyle = 'rgba(60,48,30,'+(0.18*(1-fade*0.6))+')'; g.beginPath(); g.moveTo(46, 12); g.lineTo(46, 243); g.stroke();
+    wrap(data.msg, 108).slice(0, 5).forEach(function(line, j){ g.fillText(line, 13, 44 + j*21); });
+    g.font = '10px "Songti SC","STSong","SimSun",serif';
+    g.fillText(data.from ? '—— '+data.from : '', 52, 214);
+    if (data.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')'; g.beginPath(); g.arc(33, 226, 6, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')'; g.font = '6.5px Consolas,monospace';
+    g.fillText('1 3071 0007 · 3 1 1 0 0', 13, 236);
+    g.restore();
+  }
+  function frame(){
+    g.setTransform(DPR,0,0,DPR,0,0);
+    var bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f8f2e4'); bg.addColorStop(1,'#e7dac2');
+    g.fillStyle = bg; g.fillRect(0,0,W,H);
+    var M = map(), i;
+    // 轮缘：沿下落弧线的一条淡线
+    g.strokeStyle = DEBUG ? 'rgba(181,48,42,.55)' : 'rgba(90,78,60,.16)'; g.lineWidth = 1; g.setLineDash(DEBUG ? [4,6] : []);
+    g.beginPath(); for (i = 0; i <= 40; i++){ var p = bez(i/40); if (i) g.lineTo(M.X(p.x), M.Y(p.y)); else g.moveTo(M.X(p.x), M.Y(p.y)); }
+    g.stroke(); g.setLineDash([]);
+    // 轮心：一枚很淡的小圆·标题在它下方
+    g.fillStyle = DEBUG ? 'rgba(181,48,42,.8)' : 'rgba(90,78,60,.22)';
+    g.beginPath(); g.arc(M.X(HUB.x), M.Y(HUB.y), 3.5*M.s, 0, Math.PI*2); g.fill();
+    var qs = T.map(function(t){ return quad(t, M); }), n = qs.length;
+    var order = []; for (i = n-1; i >= 0; i--) if (i >= n-2) order.push(i);        // 先画正在滑出的(从后面退走)
+    for (i = 0; i < n-2; i++) order.push(i);                                       // 再从上往下画·下面的压在上面
+    for (i = 0; i < order.length; i++) drawCard(qs[order[i]], CARDS[order[i] % CARDS.length], order[i], n);      // 上面的先画·下面的压在上面
+    g.fillStyle = 'rgba(79,143,158,.85)'; g.textBaseline = 'top'; g.textAlign = 'center';
+    g.font = Math.round(15*M.s)+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText('收件箱', M.X(HUB.x), M.Y(HUB.y + 14));
+    g.fillStyle='rgba(79,143,158,.35)'; g.fillRect(M.X(HUB.x) - 13*M.s, M.Y(HUB.y + 34), 26*M.s, 1);
+    g.textAlign = 'left';
+    if (DEBUG){
+      var r = Math.max(18, Math.min(34, Math.min(W,H)*0.062)), cyd = H - Math.max(r*2.2,36), dialTop = cyd - r*1.8;
+      g.fillStyle='rgba(181,48,42,.06)'; g.fillRect(0,dialTop,W,H-dialTop);
+      g.strokeStyle='rgba(181,48,42,.30)'; g.setLineDash([2,5]); g.beginPath(); g.moveTo(0,dialTop); g.lineTo(W,dialTop); g.stroke();
+      g.strokeStyle='rgba(46,110,140,.55)'; g.strokeRect(M.X(PULL.x0), M.Y(PULL.y0), (PULL.x1-PULL.x0)*M.s, (PULL.y1-PULL.y0)*M.s);
+      g.setLineDash([]);
+      g.fillStyle='rgba(46,110,140,.85)'; g.font='11px Consolas,monospace';
+      g.fillText('拉出位(左下留空)', Math.min(M.X(PULL.x0), M.X(PULL.x1)), M.Y(PULL.y0) - 15);
+      g.fillStyle='rgba(181,48,42,.8)'; g.fillText('轮心·标题', M.X(HUB.x) + 8, M.Y(HUB.y) - 6);
+      var m = qs[5];
+      g.fillText('主卡 底 '+Math.round(m.by/DH*100)+'%  顶宽'+Math.round(m.TR.x-m.TL.x)+' 底宽'+Math.round(m.BR.x-m.BL.x)+'', 16, 46);
+    }
+  }
+  frame();
+  window.__sample = { frame: frame, bez: bez, quad: quad };
+})();
+</script>
+</body>
+</html>

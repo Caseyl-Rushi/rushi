@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>物候架·转轮可拨小样 v10</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3ecdc;font-family:"Songti SC","STSong","SimSun",serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+  #hud{position:fixed;left:12px;bottom:96px;font:11px/1.5 Consolas,monospace;color:#6b5d4a;opacity:.6;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">转轮 v10 可拨 · 上下拖=转轮 · 轻触主卡=掉出/回位 · 滚轮=转轮 · ?mirror=1 镜像 · ?debug</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var DEBUG = q.has('debug'), MIRROR = q.get('mirror') === '1';
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function fit(){ DPR = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); }
+  fit(); addEventListener('resize', fit);
+
+  // ===== 坐标：设计空间 390×844·整体上移 84·其他屏等比·贴右(镜像贴左) =====
+  var DW = 390, DH = 844, LIFT = 84;
+  function map(){ var s = Math.min(W/DW, H/DH);
+    return { s:s, X:function(dx){ return MIRROR ? dx*s : W - (DW-dx)*s; }, Y:function(dy){ return (dy-LIFT)*s; },
+             IX:function(px){ var s = Math.min(W/DW, H/DH); return MIRROR ? px/s : DW - px/s; }, IY:function(py){ return py/Math.min(W/DW, H/DH) + LIFT; } }; }
+  // ===== 轮（格子表 v1.3）=====
+  var HUB = {x:-250, y:95}, R = 596, RY = 733, VP = {x:195, y:-760};     // 设计坐标(未含上移·上移在 map 里统一做)
+  var STEP = 12.4, N = 10, TOP = 20, MAIN = -30;            // 卡间距(度)·卡数·第一张的基准角度·主卡位角度
+  var ROT_MIN = MAIN - TOP, ROT_MAX = MAIN - TOP + (N-1)*STEP;   // 第一张在主卡位(不能再往上) … 最后一张在主卡位(不能再往下)
+  var TITLE = {x:62, y:150};
+  var PAPER = '#f7f1e3', INK = '#2a2622', INK3 = '#7a6f60';
+  var CARDS = [
+    {to:'Casey', msg:'灯还亮着，路还长，慢慢走。', from:'如是', age:120},
+    {to:'Casey', msg:'你来啦。这面墙是你的写字台。', from:'如是', age:60},
+    {to:'Casey', msg:'麦田金黄的时候，记得回来看一眼。', from:'如是', age:24},
+    {to:'Casey', msg:'我把窗台上的那盆薄荷搬进来了，它长得很好。', from:'如是', age:9},
+    {to:'Casey', msg:'今天的雨落了一整天，巷口的灯比平时早亮了。', from:'如是', age:0},
+    {to:'Casey', msg:'巷口的灯亮了，我就知道你回来了。', from:'如是', age:0},
+    {to:'Casey', msg:'风把纸吹起了一角，我替你压好了。', from:'如是', age:0},
+    {to:'如是',  msg:'信已到巷口。风大，明日再走。', from:'邮差', age:0},
+    {to:'Casey', msg:'檐下的燕子回来了，还是去年那一窝。', from:'如是', age:0},
+    {to:'Casey', msg:'不急，等你有空再回。', from:'如是', age:0}
+  ];
+  function mix(a, b, t){
+    function h2(c){ return [parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]; }
+    var A = h2(a), B = h2(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(B[i]-v)*t); }).join(',')+')';
+  }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function wrap(s, maxW){ var out = [], line = '';
+    for (var i=0;i<s.length;i++){ var t = line + s[i];
+      if (g.measureText(t).width > maxW && line){ out.push(line); line = s[i]; } else line = t; }
+    if (line) out.push(line); return out; }
+  var W0 = 170, H0 = 255;
+  function rimPt(deg, k){ var a = deg*Math.PI/180; return {x:HUB.x + R*k*Math.cos(a), y:HUB.y - RY*k*Math.sin(a)}; }
+  function uOf(a){ return clamp((TOP - a)/(TOP - MAIN), 0, 1); }             // 0=最上面(小) · 1=主卡位(大)
+  function alphaOf(a){                                                       // 入场淡入·滑出淡出
+    if (a > 10) return Math.max(0, 1 - (a-10)/14)*0.8;
+    if (a < -38) return Math.max(0, 1 - (-38 - a)/6);
+    return 1;
+  }
+  // ===== 状态 =====
+  var rot = 0, pulled = 0, pulledK = -1;                 // rot=轮的转角(度)·pulled=掉出进度 0..1·pulledK=掉出的那张
+  var snap = null, pullAnim = null;                       // 停位动画·掉出/回位动画
+  var dragging = false, last = null, moved = 0, vel = 0, downT = 0, downPos = null, activeId = null;
+
+  function angleOf(k){                                                   // 第 k 张卡此刻的角度(含邻卡让位)
+    var a = TOP - k*STEP + rot;
+    if (pulled > 0 && k !== pulledK) a += (k < pulledK ? 1 : -1)*STEP*0.5*pulled;
+    return a;
+  }
+  function mainK(){ return clamp(Math.round((TOP + rot - MAIN)/STEP), 0, N-1); }
+  // 一张卡：挂在轮缘·竖直(略随轮缘倾斜)·上窄下宽(竖线向灭点收拢)·可带位移(掉出)
+  function quad(a, M, ox, oy){
+    var p = rimPt(a, 1), h = DH*(0.19 + 0.08*uOf(a)), hw = h/3;
+    var ar = a*Math.PI/180, d = {x:R*Math.sin(ar), y:RY*Math.cos(ar)};
+    var lean = (d.x/d.y)*h*0.6;
+    var ty = p.y + (oy||0), by = ty + h, bx = p.x + lean + (ox||0);
+    function topX(xb){ return VP.x + (xb - VP.x)*(VP.y - ty)/(VP.y - by); }
+    var c = {};
+    c.a = {x:M.X(topX(bx-hw)), y:M.Y(ty)}; c.b = {x:M.X(topX(bx+hw)), y:M.Y(ty)};
+    c.d = {x:M.X(bx-hw), y:M.Y(by)};   c.e = {x:M.X(bx+hw), y:M.Y(by)};
+    c.TL = (c.a.x < c.b.x) ? c.a : c.b;  c.TR = (c.a.x < c.b.x) ? c.b : c.a;
+    c.BL = (c.d.x < c.e.x) ? c.d : c.e;  c.BR = (c.d.x < c.e.x) ? c.e : c.d;
+    return c;
+  }
+  function inQuad(c, x, y){                                              // 屏幕坐标是否落在卡内
+    var P = [c.TL, c.TR, c.BR, c.BL], s = 0, i;
+    for (i = 0; i < 4; i++){ var A = P[i], B = P[(i+1)%4], cr = (B.x-A.x)*(y-A.y) - (B.y-A.y)*(x-A.x); if (cr !== 0) s += cr > 0 ? 1 : -1; }
+    return Math.abs(s) === 4;
+  }
+  function drawCard(c, data, alpha){
+    var fade = Math.min(1, Math.max(0, Math.log10(Math.max(data.age,1))/2.2));
+    var paper = fade > 0.02 ? mix(PAPER, '#d9cba8', fade*0.7) : PAPER, ink = mix(INK, INK3, fade*0.8);
+    g.save(); g.setTransform(DPR,0,0,DPR,0,0); g.globalAlpha = alpha;
+    g.shadowColor = 'rgba(40,32,20,'+(0.22*alpha)+')'; g.shadowBlur = 18; g.shadowOffsetY = 9;
+    g.beginPath(); g.moveTo(c.TL.x,c.TL.y); g.lineTo(c.TR.x,c.TR.y); g.lineTo(c.BR.x,c.BR.y); g.lineTo(c.BL.x,c.BL.y); g.closePath();
+    g.fillStyle = paper; g.fill(); g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(60,48,30,.12)'; g.lineWidth = 1; g.stroke();
+    g.beginPath(); g.moveTo(c.TL.x,c.TL.y); g.lineTo(c.TR.x,c.TR.y); g.lineTo(c.BR.x,c.BR.y); g.lineTo(c.BL.x,c.BL.y); g.closePath(); g.clip();
+    g.setTransform(DPR*(c.TR.x-c.TL.x)/W0, DPR*(c.TR.y-c.TL.y)/W0, DPR*(c.BL.x-c.TL.x)/H0, DPR*(c.BL.y-c.TL.y)/H0, DPR*c.TL.x, DPR*c.TL.y);
+    g.fillStyle = ink; g.textBaseline = 'top';
+    g.font = '11px "Songti SC","STSong","SimSun",serif';
+    g.fillText('致 '+data.to, 13, 15);
+    g.strokeStyle = 'rgba(60,48,30,'+(0.18*(1-fade*0.6))+')'; g.beginPath(); g.moveTo(46, 12); g.lineTo(46, 243); g.stroke();
+    wrap(data.msg, 108).slice(0, 5).forEach(function(line, j){ g.fillText(line, 13, 44 + j*21); });
+    g.font = '10px "Songti SC","STSong","SimSun",serif';
+    g.fillText(data.from ? '—— '+data.from : '', 52, 214);
+    if (data.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')'; g.beginPath(); g.arc(33, 226, 6, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')'; g.font = '6.5px Consolas,monospace';
+    g.fillText('1 3071 0007 · 3 1 1 0 0', 13, 236);
+    g.restore();
+  }
+  function frame(){
+    g.setTransform(DPR,0,0,DPR,0,0);
+    var bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f8f2e4'); bg.addColorStop(1,'#e7dac2');
+    g.fillStyle = bg; g.fillRect(0,0,W,H);
+    var M = map(), i;
+    g.lineWidth = 1; g.strokeStyle = DEBUG ? 'rgba(181,48,42,.30)' : 'rgba(90,78,60,.085)';
+    for (var a = 30; a >= -90; a -= 12){ var e = rimPt(a, 1.04);
+      g.beginPath(); g.moveTo(M.X(HUB.x), M.Y(HUB.y)); g.lineTo(M.X(e.x), M.Y(e.y)); g.stroke(); }
+    g.strokeStyle = DEBUG ? 'rgba(181,48,42,.55)' : 'rgba(90,78,60,.17)'; g.setLineDash(DEBUG ? [4,6] : []);
+    [1, 0.9].forEach(function(kk){ g.beginPath();
+      for (i = 0; i <= 60; i++){ var p = rimPt(40 - i*2.2, kk); if (i) g.lineTo(M.X(p.x), M.Y(p.y)); else g.moveTo(M.X(p.x), M.Y(p.y)); }
+      g.stroke(); });
+    g.setLineDash([]);
+    var order = []; for (i = 0; i < N; i++) order.push(i);
+    order.sort(function(x, y){ return angleOf(y) - angleOf(x); });             // 上面的先画·下面的压在上面
+    for (i = 0; i < N; i++){
+      var k = order[i], a = angleOf(k), al = alphaOf(a);
+      if (al <= 0.01) continue;
+      var ox = 0, oy = 0;
+      if (k === pulledK && pulled > 0){ var w = DH*(0.19 + 0.08*uOf(a))/3*2; ox = -0.4*w*pulled; oy = -0.05*DH*0.27*pulled; }
+      var c = quad(a, M, ox, oy);
+      if (c.BL.y > M.Y(740)) continue;                                        // 不压小六面体领地
+      if (k === pulledK) continue;                                           // 掉出的那张放到最后画(在最上面)
+      drawCard(c, CARDS[k], al);
+    }
+    for (i = 0; i < N; i++) if (i === pulledK){ var a2 = angleOf(pulledK), w2 = DH*(0.19 + 0.08*uOf(a2))/3*2;
+      if (alphaOf(a2) > 0.01) drawCard(quad(a2, M, -0.4*w2*pulled, -0.05*DH*0.27*pulled), CARDS[pulledK], alphaOf(a2)); }
+    g.fillStyle = 'rgba(79,143,158,.85)'; g.textBaseline = 'top'; g.textAlign = 'center';
+    g.font = Math.round(15*M.s)+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText('收件箱', M.X(TITLE.x), M.Y(TITLE.y));
+    g.fillStyle='rgba(79,143,158,.35)'; g.fillRect(M.X(TITLE.x) - 13*M.s, M.Y(TITLE.y + 20), 26*M.s, 1);
+    g.textAlign = 'left';
+    if (DEBUG){ g.fillStyle='rgba(181,48,42,.8)'; g.font='11px Consolas,monospace';
+      g.fillText('rot '+rot.toFixed(1)+'  ['+ROT_MIN.toFixed(0)+' , '+ROT_MAX+']  主卡#'+mainK()+'  掉出 '+(pulledK<0?'无':'#'+pulledK+' '+pulled.toFixed(2)), 16, 30); }
+  }
+  // ===== 动画 =====
+  function easeOutBack(t){ var c1 = 1.3; return 1 + (c1+1)*Math.pow(t-1,3) + c1*Math.pow(t-1,2); }
+  function easeOutCubic(t){ return 1 - Math.pow(1-t, 3); }
+  function startSnap(v){
+    var proj = clamp(rot + v*0.14, ROT_MIN, ROT_MAX);
+    snap = {from:rot, to:Math.round((proj - (MAIN - TOP))/STEP)*STEP + (MAIN - TOP), t0:performance.now(), dur:480};   // 停到最近的卡槽(槽=某张卡正好在主卡位)
+    snap.to = clamp(snap.to, ROT_MIN, ROT_MAX);
+  }
+  function setPull(k, target){ pulledK = k; pullAnim = {from:pulled, to:target, t0:performance.now(), dur:380}; }
+  var RM = (matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function loop(){
+    var now = performance.now();
+    if (snap){ var t = clamp((now - snap.t0)/snap.dur, 0, 1);
+      rot = snap.from + (snap.to - snap.from)*(RM ? easeOutCubic(t) : easeOutBack(t)); if (t >= 1){ rot = snap.to; snap = null; } }
+    if (pullAnim){ var t2 = clamp((now - pullAnim.t0)/pullAnim.dur, 0, 1);
+      pulled = pullAnim.from + (pullAnim.to - pullAnim.from)*(RM ? easeOutCubic(t2) : easeOutBack(t2));
+      if (t2 >= 1){ pulled = pullAnim.to; if (pulled === 0) pulledK = -1; pullAnim = null; } }
+    frame(); requestAnimationFrame(loop);
+  }
+  // ===== 手势 =====
+  var TG = {x:R*Math.sin(MAIN*Math.PI/180), y:RY*Math.cos(MAIN*Math.PI/180)}, TL2 = TG.x*TG.x + TG.y*TG.y;   // 主卡位的轮缘方向
+  function rubber(r){ return r > ROT_MAX ? ROT_MAX + (r - ROT_MAX)*0.28 : (r < ROT_MIN ? ROT_MIN + (r - ROT_MIN)*0.28 : r); }   // 到头不硬停
+  function toDesign(ev){ var M = map(); return {x:M.IX(ev.clientX), y:M.IY(ev.clientY)}; }
+  cv.addEventListener('pointerdown', function(ev){
+    if (activeId !== null) return; activeId = ev.pointerId; cv.setPointerCapture(ev.pointerId);
+    var p = toDesign(ev); dragging = true; last = p; moved = 0; vel = 0; downT = performance.now(); downPos = p;
+    snap = null;
+    if (pulledK >= 0) setPull(pulledK, 0);                                   // 掉出时去拨轮：先回位
+    ev.preventDefault();
+  });
+  cv.addEventListener('pointermove', function(ev){
+    if (!dragging || ev.pointerId !== activeId) return;
+    var p = toDesign(ev), dx = p.x - last.x, dy = p.y - last.y, now = performance.now(), dt = Math.max(8, now - (last.t || now - 16));
+    moved += Math.hypot(dx, dy);
+    if (moved > 8){                                                         // 确实移动了才转轮(热区不吃轻点)
+      var dAng = -(dx*TG.x + dy*TG.y)/TL2*180/Math.PI;                      // 拖动量投影到轮缘方向
+      rot = rubber(rot + dAng); snap = null;
+      vel = vel*0.6 + (dAng/(dt/1000))*0.4;
+    }
+    p.t = now; last = p; ev.preventDefault();
+  });
+  function up(ev){
+    if (ev.pointerId !== activeId) return; activeId = null; dragging = false;
+    var quick = performance.now() - downT < 350;
+    if (moved < 8 && quick) tap(downPos); else if (Math.abs(vel) > 25) startSnap(vel); else startSnap(0);
+  }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', function(ev){ rot = rubber(rot - ev.deltaY*0.04); startSnap(0); ev.preventDefault(); }, {passive:false});
+  function tap(p){
+    var M = map(), k = mainK(), a = angleOf(k), w = DH*(0.19 + 0.08*uOf(a))/3*2;
+    var c = quad(a, M, -0.4*w*pulled, -0.05*DH*0.27*pulled);
+    if (!inQuad(c, M.X(p.x), M.Y(p.y))) return;                              // 只认主卡位那张
+    setPull(k, pulledK === k && pulled > 0.5 ? 0 : 1);                       // 轻触=掉出·再触=回位
+  }
+  if (q.has('rot')) rot = clamp(+q.get('rot'), ROT_MIN, ROT_MAX);
+  requestAnimationFrame(loop);
+  // 探针钩子
+  window.__rack = { get rot(){ return rot; }, get pulled(){ return pulled; }, get pulledK(){ return pulledK; }, get snap(){ return snap; },
+    setRot:function(r){ rot = r; snap = null; }, STEP:STEP, N:N, MAIN:MAIN, ROT_MIN:ROT_MIN, ROT_MAX:ROT_MAX,
+    angleOf:angleOf, mainK:mainK, quad:function(k){ return quad(angleOf(k), map(), 0, 0); },
+    tapMain:function(){ var M = map(), c = quad(angleOf(mainK()), M, 0, 0);
+      return {x:(c.TL.x + c.BR.x)/2, y:(c.TL.y + c.BR.y)/2}; },                    // 主卡中心的屏幕坐标(探针用它发轻点)
+    mainQuad:function(){ return quad(angleOf(mainK()), map(), 0, 0); } };
+})();
+</script>
+</body>
+</html>

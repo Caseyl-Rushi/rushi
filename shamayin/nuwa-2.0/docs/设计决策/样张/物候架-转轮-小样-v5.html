@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>物候架·摩天轮小样 v5 · 右下仰视</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3ecdc;font-family:"Songti SC","STSong","SimSun",serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;left:12px;bottom:96px;font:11px/1.5 Consolas,monospace;color:#6b5d4a;opacity:.55;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">摩天轮 v5 · 右下仰视 · ?mirror=1 镜像 · ?n 卡数 · ?step 步角 · ?debug 调试线 · ?still 静帧</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var STILL = q.has('still');
+  if (STILL) document.getElementById('hud').style.display = 'none';
+  var N      = +(q.get('n') || 6);
+  var STEP   = +(q.get('step') || 17);     // 沿轮缘每张卡的角度步长(度)
+  var MIRROR = q.get('mirror') === '1';
+
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function fit(){ DPR = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0); }
+  fit(); addEventListener('resize', fit);
+
+  var PAPER = '#f7f1e3', INK = '#2a2622', INK3 = '#7a6f60';
+  var CARDS = [
+    {to:'Casey', msg:'今天的雨落了一整天，巷口的灯比平时早亮了。', from:'如是', age:0},
+    {to:'如是', msg:'信已到巷口。风大，明日再走。', from:'邮差', age:2},
+    {to:'Casey', msg:'我把窗台上的那盆薄荷搬进来了，它长得很好。', from:'如是', age:9},
+    {to:'Casey', msg:'麦田金黄的时候，记得回来看一眼。', from:'如是', age:24},
+    {to:'Casey', msg:'你来啦。这面墙是你的写字台。', from:'如是', age:60},
+    {to:'Casey', msg:'灯还亮着，路还长，慢慢走。', from:'如是', age:120},
+    {to:'Casey', msg:'（空白）', from:'', age:150}
+  ];
+  while (CARDS.length < N) CARDS.push({to:'Casey', msg:'……', from:'如是', age:150});
+
+  // ---- 三维: 竖直的轮·观者在轮心右下方·仰头望向轮心(左上) ----
+  // 相机在原点看 +z; 轮面由 u(斜进深度) 与 v(竖直) 张成; 座舱挂在轮缘下·永远正立
+  var D = 5, R = 2.0, BETA = 55*Math.PI/180, CAMY = -1.0;   // 轮心距离·半径·轮面斜角·相机低于轮心
+  var CARD_H = 1.30, CARD_W = CARD_H*2/3, HANG = 0.06;
+  function rim(theta){                       // theta: 轮缘角(180°=最近点)
+    var c = Math.cos(theta), s = Math.sin(theta);
+    var x = -R*c*Math.cos(BETA), y = R*s, z = D + R*c*Math.sin(BETA);
+    return {x:x, y:y - CAMY, z:z};           // 相机相对坐标
+  }
+  function project(p){ return {sx: p.x/p.z, sy: -p.y/p.z, s: 1/p.z}; }
+
+  function layout(){
+    var pts = [];
+    for (var i = 0; i < N; i++){
+      var th = (180 - (MIRROR ? -1 : 1)*i*STEP) * Math.PI/180;
+      var r = rim(th), p = project(r);
+      pts.push({i:i, sx:p.sx, sy:p.sy, s:p.s, rim:r});
+    }
+    // 自适配: 主卡(i=0)中心落在 (0.64W, 0.58H), 主卡高 = 0.30H(手机)/0.44H(宽屏)
+    var m = pts[0];
+    var mainH = (W > 900 ? 0.44 : 0.30) * H;
+    var k = mainH / (CARD_H * m.s);
+    var mainCX = (MIRROR ? 0.36 : 0.64) * W, mainCY = 0.52 * H;
+    // 主卡中心 = 轮缘点 + 挂钩 + 半张卡(沿屏幕竖直)
+    var mainTopSy = m.sy + (HANG)*m.s;   // 轮缘点下方 hang 处为卡顶(投影坐标)
+    for (var j = 0; j < pts.length; j++){
+      var p = pts[j];
+      p.px = mainCX + (p.sx - m.sx) * k;
+      p.top = mainCY + ((p.sy + HANG*p.s) - mainTopSy) * k - mainH/2 + (mainH - CARD_H*p.s*k)/2;
+      p.top = mainCY - mainH/2 + ((p.sy + HANG*p.s) - mainTopSy) * k;
+      p.h = CARD_H * p.s * k; p.w = CARD_W * p.s * k;
+    }
+    // 轮心投影
+    var hub = project({x:0, y:0 - CAMY, z:D});
+    pts.hub = {x: mainCX + (hub.sx - m.sx) * k, y: mainCY - mainH/2 + (hub.sy - mainTopSy) * k};
+    return pts;
+  }
+  function smooth(t){ t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); }
+  function mix(a, b, t){
+    function h2(c){ return [parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]; }
+    var A = h2(a), B = h2(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(B[i]-v)*t); }).join(',')+')';
+  }
+  function wrap(s, maxW){ var out = [], line = '';
+    for (var i=0;i<s.length;i++){ var t = line + s[i];
+      if (g.measureText(t).width > maxW && line){ out.push(line); line = s[i]; } else line = t; }
+    if (line) out.push(line); return out; }
+
+  function drawCard(c, cx, top, w, h, alpha, fade, i){
+    // 正立 + 轻微仰视梯形(底边略宽): 从下往上看的证据
+    var key = Math.max(0, 0.035 - i*0.006);
+    var wt = w*(1-key), wb = w*(1+key);
+    g.save();
+    g.globalAlpha = alpha;
+    var paper = PAPER, ink = INK;
+    if (fade > 0.02){ paper = mix(PAPER, '#d9cba8', fade*0.7); ink = mix(INK, INK3, fade*0.8); }
+    g.shadowColor = 'rgba(40,32,20,'+(0.20*(1-i*0.12))+')'; g.shadowBlur = 16*(1-i*0.08); g.shadowOffsetY = 8*(1-i*0.08);
+    g.beginPath(); g.moveTo(cx-wt/2, top); g.lineTo(cx+wt/2, top); g.lineTo(cx+wb/2, top+h); g.lineTo(cx-wb/2, top+h); g.closePath();
+    g.fillStyle = paper; g.fill();
+    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.strokeStyle = 'rgba(60,48,30,.10)'; g.lineWidth = 1; g.stroke();
+    // 内容按矩形卡画(梯形很轻, 用 clip 保证不出界)
+    g.clip();
+    var x0 = cx - w/2;
+    var lx = x0 + w*0.07, tw = w*0.68 - w*0.07*2;
+    g.fillStyle = ink; g.textBaseline = 'top';
+    var fs = Math.max(9, w*0.062);
+    g.font = fs+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText('致 '+c.to, lx, top + h*0.06);
+    g.strokeStyle = 'rgba(60,48,30,'+(0.16*(1-fade*0.6))+')';
+    g.beginPath(); g.moveTo(x0 + w*0.25, top + h*0.05); g.lineTo(x0 + w*0.25, top + h*0.95); g.stroke();
+    wrap(c.msg, tw).slice(0, 6).forEach(function(line, j){ g.fillText(line, lx, top + h*0.16 + j*fs*1.75); });
+    g.font = (fs*0.92)+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText(c.from ? '—— '+c.from : '', lx + tw*0.35, top + h*0.84);
+    if (c.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')';
+      g.beginPath(); g.arc(x0 + w*0.25 - w*0.075, top + h*0.885, w*0.038, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')';
+    g.font = (fs*0.55)+'px Consolas,monospace';
+    g.fillText('1 3071 0007 · 3 1 1 0 0', lx, top + h*0.915);
+    g.restore();
+    // 挂钩: 轮缘到卡顶的一小段
+    g.save(); g.globalAlpha = alpha*0.35; g.strokeStyle = 'rgba(90,78,60,.7)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(cx, top - HANG*0 + 0); g.lineTo(cx, top - 0); g.stroke(); g.restore();
+  }
+
+  function frame(){
+    g.clearRect(0,0,W,H);
+    var bg = g.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#f6efe0'); bg.addColorStop(1,'#eadfca');
+    g.fillStyle = bg; g.fillRect(0,0,W,H);
+    var L = layout();
+    g.fillStyle = 'rgba(79,143,158,.85)'; g.font = '13px "Songti SC","STSong","SimSun",serif'; g.textBaseline='top';
+    g.fillText('收件箱', 16, 14);
+    g.fillStyle='rgba(79,143,158,.35)'; g.fillRect(16, 32, 26, 1);
+
+    // 轮缘: 过各挂点的淡弧
+    if (q.has('debug') || q.get('rim') === '1'){
+      g.strokeStyle = q.has('debug') ? 'rgba(181,48,42,.40)' : 'rgba(90,78,60,.13)'; g.lineWidth = 1;
+      if (q.has('debug')) g.setLineDash([4,6]);
+      g.beginPath();
+      for (var i = 0; i < L.length; i++){ var p = L[i]; if (i === 0) g.moveTo(p.px, p.top - HANG*p.s*0 + 0); else g.lineTo(p.px, p.top); }
+      g.stroke(); g.setLineDash([]);
+    }
+    for (var i = L.length-1; i >= 0; i--) {       // 远侧先画
+      var p = L[i], c = CARDS[i % CARDS.length];
+      var alpha = 1 - smooth((i-2)/2.4);
+      if (alpha <= 0.01) continue;
+      var fade = Math.min(1, Math.max(0, Math.log10(Math.max(c.age,1))/2.2));
+      drawCard(c, p.px, p.top, p.w, p.h, alpha, fade, i);
+    }
+    if (q.has('debug')){
+      g.fillStyle='rgba(181,48,42,.6)'; g.beginPath(); g.arc(L.hub.x, L.hub.y, 4,0,Math.PI*2); g.fill();
+      g.font='10px Consolas,monospace'; g.fillText('○ 轮心(在左上·仰望)', L.hub.x+8, L.hub.y-6);
+      g.strokeStyle='rgba(181,48,42,.22)'; g.beginPath(); g.arc(L.hub.x, L.hub.y, Math.hypot(L[0].px-L.hub.x, L[0].top-L.hub.y), Math.PI*0.9, Math.PI*1.9); g.stroke();
+      var r = Math.max(18, Math.min(34, Math.min(W,H)*0.062)), cyd = H - Math.max(r*2.2,36), dialTop = cyd - r*1.8;
+      g.fillStyle='rgba(181,48,42,.08)'; g.fillRect(0,dialTop,W,H-dialTop);
+      g.strokeStyle='rgba(181,48,42,.28)'; g.setLineDash([2,5]); g.beginPath(); g.moveTo(0,dialTop); g.lineTo(W,dialTop); g.stroke(); g.setLineDash([]);
+      g.fillStyle='rgba(181,48,42,.5)'; g.font='10px Consolas,monospace';
+      g.fillText('main '+Math.round(L[0].w)+'x'+Math.round(L[0].h)+'  at ('+Math.round(L[0].px)+','+Math.round(L[0].top)+')  step '+STEP+(MIRROR?'  mirror':''), 16, dialTop-14);
+    }
+  }
+  frame();
+  window.__sample = { layout: layout, frame: frame };
+})();
+</script>
+</body>
+</html>
+

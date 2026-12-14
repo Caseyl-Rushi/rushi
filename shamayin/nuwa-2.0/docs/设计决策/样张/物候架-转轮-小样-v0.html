@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>物候架·转轮小样 v0 · 画面核</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3ecdc;font-family:"Songti SC","STSong","SimSun",serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;left:12px;top:10px;font:11px/1.5 Consolas,monospace;color:#6b5d4a;opacity:.6;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">物候架·转轮小样 v0 — 只核画面<br>?n=6 卡数 · ?arc=100 弧角 · ?R=1.15 半径(卡宽倍) · ?debug 调试线 · ?still 静帧</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var STILL = q.has('still');
+  var N    = +(q.get('n') || 6);        // 卡数
+  var ARC  = +(q.get('arc') || 100);    // 可见弧角(度)
+  var RMUL = +(q.get('R') || 1.15);     // 圆环半径 = RMUL × 卡宽
+
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function fit(){ DPR = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0); }
+  fit(); addEventListener('resize', fit);
+
+  // ---- 国色(近似) ----
+  var PAPER = '#f7f1e3', INK = '#2a2622', INK3 = '#7a6f60';
+
+  // ---- 假卡(卡片格式样子: 致/留言/落款/朱印/串码) ----
+  var CARDS = [
+    {to:'Casey', msg:'今天的雨落了一整天，巷口的灯比平时早亮了。', from:'如是', age:0},
+    {to:'如是', msg:'信已到巷口。风大，明日再走。', from:'邮差', age:2},
+    {to:'Casey', msg:'我把窗台上的那盆薄荷搬进来了，它长得很好。', from:'如是', age:9},
+    {to:'Casey', msg:'麦田金黄的时候，记得回来看一眼。', from:'如是', age:24},
+    {to:'Casey', msg:'你来啦。这面墙是你的写字台。', from:'如是', age:60},
+    {to:'Casey', msg:'灯还亮着，路还长，慢慢走。', from:'如是', age:120},
+    {to:'Casey', msg:'（空白）', from:'', age:150}
+  ];
+  while (CARDS.length < N) CARDS.push({to:'Casey', msg:'……', from:'如是', age:150});
+
+  // ---- 几何: 圆心在屏幕左外侧偏下, 弧的右下段可见; 主卡在弧底端(拇指位) ----
+  function geo(){
+    var cardH = Math.min(H*0.40, W*0.62*1.5);
+    var cardW = cardH*2/3;
+    var R = cardW*RMUL;
+    var mainDeg = 58;
+    var mainCx = W*0.56, mainCy = H*0.56;
+    var ox = mainCx - R*Math.cos(mainDeg*Math.PI/180);
+    var oy = mainCy - R*Math.sin(mainDeg*Math.PI/180);
+    return {cardW:cardW, cardH:cardH, R:R, ox:ox, oy:oy, mainDeg:mainDeg};
+  }
+  function smooth(t){ return t<=0?0:t>=1?1:t*t*(3-2*t); }
+  function mix(a, b, t){
+    function h2(c){ return [parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]; }
+    var A = h2(a), B = h2(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(B[i]-v)*t); }).join(',')+')';
+  }
+  function wrap(s, maxW){ var out = [], line = '';
+    for (var i=0;i<s.length;i++){ var t = line + s[i];
+      if (g.measureText(t).width > maxW && line){ out.push(line); line = s[i]; } else line = t; }
+    if (line) out.push(line); return out; }
+
+  function drawCard(c, cx, cy, w, h, tilt, scale, alpha, fade, persp){
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(cx, cy); g.rotate(tilt*Math.PI/180); g.scale(persp*scale, scale);
+    var paper = PAPER, ink = INK;
+    if (fade > 0.02){ paper = mix(PAPER, '#d9cba8', fade*0.7); ink = mix(INK, INK3, fade*0.8); }
+    g.shadowColor = 'rgba(40,32,20,'+(0.22*scale)+')'; g.shadowBlur = 16*scale; g.shadowOffsetY = 8*scale;
+    g.fillStyle = paper; g.fillRect(-w/2, -h/2, w, h);
+    g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0;
+    g.strokeStyle = 'rgba(60,48,30,.10)'; g.lineWidth = 1; g.strokeRect(-w/2+.5, -h/2+.5, w-1, h-1);
+    var lx = -w/2 + w*0.07, tw = w*0.68 - w*0.07*2;
+    g.fillStyle = ink; g.textBaseline = 'top';
+    var fs = Math.max(9, w*0.062);
+    g.font = fs+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText('致 '+c.to, lx, -h/2 + h*0.07);
+    g.strokeStyle = 'rgba(60,48,30,'+(0.16*(1-fade*0.6))+')';
+    g.beginPath(); g.moveTo(w*0.25, -h/2+h*0.06); g.lineTo(w*0.25, h/2-h*0.06); g.stroke();
+    wrap(c.msg, tw).slice(0, 7).forEach(function(line, i){
+      g.fillText(line, lx, -h/2 + h*0.17 + i*fs*1.75); });
+    g.font = (fs*0.92)+'px "Songti SC","STSong","SimSun",serif';
+    g.fillText(c.from ? '—— '+c.from : '', lx + tw*0.35, h/2 - h*0.17);
+    if (c.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')';
+      g.beginPath(); g.arc(w*0.25 - w*0.075, h/2 - h*0.125, w*0.038, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')';
+    g.font = (fs*0.55)+'px Consolas,monospace';
+    g.fillText('1 3071 0007 · 3 1 1 0 0', lx, h/2 - h*0.085);
+    g.restore();
+  }
+
+  function frame(){
+    g.clearRect(0,0,W,H);
+    var bg = g.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#f6efe0'); bg.addColorStop(1,'#eadfca');
+    g.fillStyle = bg; g.fillRect(0,0,W,H);
+    var G = geo();
+    g.fillStyle = 'rgba(79,143,158,.85)'; g.font = '13px "Songti SC","STSong","SimSun",serif'; g.textBaseline='top';
+    g.fillText('收件箱', 16, 14);
+    g.fillStyle='rgba(79,143,158,.35)'; g.fillRect(16, 32, 26, 1);
+
+    var step = ARC / Math.max(1, N-1);
+    for (var i = N-1; i >= 0; i--) {
+      var c = CARDS[i % CARDS.length];
+      var degd = G.mainDeg - i*step;
+      var deg = degd*Math.PI/180;
+      var cx = G.ox + G.R*Math.cos(deg), cy = G.oy + G.R*Math.sin(deg);
+      var t = i/(N-1);
+      var scale = 1 - 0.46*smooth(t);
+      var alpha = 1 - 0.72*smooth(t);
+      var tilt = degd - 90;
+      var persp = 1 - 0.38*smooth(t);
+      var fade = Math.min(1, Math.max(0, Math.log10(Math.max(c.age,1))/2.2));
+      drawCard(c, cx, cy, G.cardW, G.cardH, tilt, scale, alpha, fade, persp);
+    }
+    if (q.has('debug')){ g.strokeStyle='rgba(181,48,42,.35)'; g.setLineDash([4,6]);
+      g.beginPath(); g.arc(G.ox, G.oy, G.R, (G.mainDeg-ARC)*Math.PI/180, (G.mainDeg+6)*Math.PI/180); g.stroke(); g.setLineDash([]);
+      g.fillStyle='rgba(181,48,42,.6)'; g.beginPath(); g.arc(G.ox, G.oy, 4,0,Math.PI*2); g.fill(); }
+    var r = Math.max(18, Math.min(34, Math.min(W,H)*0.062)), cyd = H - Math.max(r*2.2,36);
+    var dialTop = cyd - r*1.8;
+    g.fillStyle='rgba(181,48,42,.10)'; g.fillRect(0,dialTop,W,H-dialTop);
+    g.strokeStyle='rgba(181,48,42,.28)'; g.setLineDash([2,5]); g.beginPath(); g.moveTo(0,dialTop); g.lineTo(W,dialTop); g.stroke(); g.setLineDash([]);
+    g.fillStyle='rgba(181,48,42,.5)'; g.font='10px Consolas,monospace'; g.fillText('dialTop '+Math.round(dialTop)+'  card '+Math.round(G.cardW)+'x'+Math.round(G.cardH)+'  R '+Math.round(G.R), 16, dialTop-14);
+  }
+  frame();
+  window.__sample = { geo: geo, frame: frame };
+})();
+</script>
+</body>
+</html>

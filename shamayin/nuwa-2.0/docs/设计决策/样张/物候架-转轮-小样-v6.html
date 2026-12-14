@@ -1,0 +1,161 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>物候架·摩天轮小样 v6 · 右下仰视</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3ecdc;font-family:"Songti SC","STSong","SimSun",serif;-webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #hud{position:fixed;left:12px;bottom:96px;font:11px/1.5 Consolas,monospace;color:#6b5d4a;opacity:.55;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">摩天轮 v6 · 右下仰视 · ?mirror=1 镜像 · ?debug 调试线 · ?still 静帧</div>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search);
+  var STILL = q.has('still'), DEBUG = q.has('debug');
+  if (STILL) document.getElementById('hud').style.display = 'none';
+  var N = +(q.get('n') || 9), MIRROR = q.get('mirror') === '1';
+
+  // ---- 几何参数（tools/rack_geo.js 算出来的那一组）----
+  var GEO = { D:4.2, R:0.8, a:2.0, pitch:40, BETA:10, STEP:30, TH0:220, CH:1.3, HANG:0.05 };
+
+  var cv = document.getElementById('cv'), g = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  function fit(){ DPR = Math.min(3, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); }
+  fit(); addEventListener('resize', fit);
+
+  var PAPER = '#f7f1e3', INK = '#2a2622', INK3 = '#7a6f60', RED = '#b5302a';
+  var CARDS = [
+    {to:'Casey', msg:'今天的雨落了一整天，巷口的灯比平时早亮了。', from:'如是', age:0},
+    {to:'如是', msg:'信已到巷口。风大，明日再走。', from:'邮差', age:2},
+    {to:'Casey', msg:'我把窗台上的那盆薄荷搬进来了，它长得很好。', from:'如是', age:9},
+    {to:'Casey', msg:'麦田金黄的时候，记得回来看一眼。', from:'如是', age:24},
+    {to:'Casey', msg:'你来啦。这面墙是你的写字台。', from:'如是', age:60},
+    {to:'Casey', msg:'灯还亮着，路还长，慢慢走。', from:'如是', age:120},
+    {to:'Casey', msg:'……', from:'如是', age:150}
+  ];
+
+  // ---- 三维：竖立的轮·相机在轮心下方偏前·抬头 pitch 度看轮心 ----
+  var phi = GEO.pitch*Math.PI/180, cp = Math.cos(phi), sp = Math.sin(phi);
+  var BETA = GEO.BETA*Math.PI/180, ux = -Math.cos(BETA), uz = Math.sin(BETA);   // 轮面里的横向轴(朝屏幕左)
+  var CW = GEO.CH*2/3, FLIP = MIRROR ? -1 : 1;
+  function cam(x,y,z){ y += GEO.a; return {x:x*FLIP, y:y*cp - z*sp, z:y*sp + z*cp}; }   // 抬到相机高度 → 绕横轴俯仰
+  function prj(p){ return {x:p.x/p.z, y:-p.y/p.z, z:p.z}; }
+  function rim(deg){ var t = deg*Math.PI/180, c = Math.cos(t), s = Math.sin(t); return {x:GEO.R*c*ux, y:GEO.R*s, z:GEO.D + GEO.R*c*uz}; }
+  function cardQuad(deg){                             // 座舱四角：挂在轮缘下方·竖直·局部 x 朝屏幕右
+    var P = rim(deg), tx = P.x, ty = P.y - GEO.HANG, tz = P.z, h = CW/2, Q = {};
+    Q.TL = prj(cam(tx+h*ux, ty, tz+h*uz)); Q.TR = prj(cam(tx-h*ux, ty, tz-h*uz));
+    Q.BL = prj(cam(tx+h*ux, ty-GEO.CH, tz+h*uz)); Q.BR = prj(cam(tx-h*ux, ty-GEO.CH, tz-h*uz));
+    Q.top = prj(cam(P.x, P.y, P.z));
+    return Q;
+  }
+  var L = null;
+  function layout(){
+    if (L) return L;
+    var cards = [], i, d;
+    for (i = 0; i < N; i++) cards.push(cardQuad(GEO.TH0 - i*GEO.STEP));
+    var m = cards[0], k = (W > 900 ? 0.44 : 0.31) * H / (m.BL.y - m.TL.y);      // 主卡屏幕高
+    var ax = (MIRROR ? 0.36 : 0.64) * W, ay = 0.55 * H;                           // 主卡中心落位
+    var cx = (m.TL.x + m.BR.x)/2, cy = (m.TL.y + m.BR.y)/2;
+    var ox = ax - cx*k, oy = ay - cy*k;
+    function S(p){ return {x:p.x*k + ox, y:p.y*k + oy, z:p.z}; }
+    var rimPts = [];
+    for (d = 70; d >= -150; d -= 3){ var P = rim(GEO.TH0 + d), c = {x:P.x*FLIP, y:(P.y+GEO.a)*cp - P.z*sp, z:(P.y+GEO.a)*sp + P.z*cp};
+      if (c.z > 0.4) rimPts.push({p:S({x:c.x/c.z, y:-c.y/c.z, z:0}), d:d}); }
+    var hubRaw = cam(0,0,GEO.D);
+    L = { cards: cards.map(function(Q){ return {TL:S(Q.TL), TR:S(Q.TR), BL:S(Q.BL), BR:S(Q.BR), top:S(Q.top)}; }),
+          rim: rimPts, hub: S({x:hubRaw.x/hubRaw.z, y:-hubRaw.y/hubRaw.z}),
+          vvp: {x:ox, y:oy - (cp/sp)*k}, k:k };                                  // vvp=竖线灭点(抬头看·竖线向它收拢)
+    return L;
+  }
+  function smooth(t){ t = Math.max(0, Math.min(1, t)); return t*t*(3-2*t); }
+  function mix(a, b, t){
+    function h2(c){ return [parseInt(c.substr(1,2),16),parseInt(c.substr(3,2),16),parseInt(c.substr(5,2),16)]; }
+    var A = h2(a), B = h2(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(B[i]-v)*t); }).join(',')+')';
+  }
+  function wrap(s, maxW){ var out = [], line = '';
+    for (var i=0;i<s.length;i++){ var t = line + s[i];
+      if (g.measureText(t).width > maxW && line){ out.push(line); line = s[i]; } else line = t; }
+    if (line) out.push(line); return out; }
+  var W0 = 170, H0 = 255;                              // 卡的本地坐标(文字按这个尺寸排·再仿射到屏幕)
+
+  function drawCard(Q, c, i){
+    var alpha = i <= 2 ? 1 : 1 - smooth((i-2)/4.2);
+    if (alpha <= 0.012) return;
+    var fade = Math.min(1, Math.max(0, Math.log10(Math.max(c.age,1))/2.2));
+    var paper = fade > 0.02 ? mix(PAPER, '#d9cba8', fade*0.7) : PAPER, ink = mix(INK, INK3, fade*0.8);
+    g.save();
+    g.setTransform(DPR,0,0,DPR,0,0); g.globalAlpha = alpha;
+    g.shadowColor = 'rgba(40,32,20,'+(0.22*(1-i*0.10))+')'; g.shadowBlur = 18*(1-i*0.08); g.shadowOffsetY = 9*(1-i*0.08);
+    g.beginPath(); g.moveTo(Q.TL.x,Q.TL.y); g.lineTo(Q.TR.x,Q.TR.y); g.lineTo(Q.BR.x,Q.BR.y); g.lineTo(Q.BL.x,Q.BL.y); g.closePath();
+    g.fillStyle = paper; g.fill();
+    g.shadowColor = 'transparent';
+    g.strokeStyle = 'rgba(60,48,30,.12)'; g.lineWidth = 1; g.stroke();
+    // 挂钩：轮缘点 → 卡顶中点
+    g.strokeStyle = 'rgba(90,78,60,'+(0.40*alpha)+')'; g.beginPath(); g.moveTo(Q.top.x,Q.top.y);
+    g.lineTo((Q.TL.x+Q.TR.x)/2,(Q.TL.y+Q.TR.y)/2); g.stroke();
+    // 仿射：本地坐标 → 屏幕四边形(近似透视)
+    g.beginPath(); g.moveTo(Q.TL.x,Q.TL.y); g.lineTo(Q.TR.x,Q.TR.y); g.lineTo(Q.BR.x,Q.BR.y); g.lineTo(Q.BL.x,Q.BL.y); g.clip();
+    g.setTransform(DPR*(Q.TR.x-Q.TL.x)/W0, DPR*(Q.TR.y-Q.TL.y)/W0, DPR*(Q.BL.x-Q.TL.x)/H0, DPR*(Q.BL.y-Q.TL.y)/H0, DPR*Q.TL.x, DPR*Q.TL.y);
+    g.fillStyle = ink; g.textBaseline = 'top';
+    g.font = '11px "Songti SC","STSong","SimSun",serif';
+    g.fillText('致 '+c.to, 13, 15);
+    g.strokeStyle = 'rgba(60,48,30,'+(0.18*(1-fade*0.6))+')'; g.beginPath(); g.moveTo(46, 12); g.lineTo(46, 243); g.stroke();
+    wrap(c.msg, 108).slice(0, 5).forEach(function(line, j){ g.fillText(line, 13, 44 + j*21); });
+    g.font = '10px "Songti SC","STSong","SimSun",serif';
+    g.fillText(c.from ? '—— '+c.from : '', 52, 214);
+    if (c.from){ g.fillStyle = 'rgba(181,48,42,'+(0.82*(1-fade*0.5))+')'; g.beginPath(); g.arc(33, 226, 6, 0, Math.PI*2); g.fill(); }
+    g.fillStyle = 'rgba(90,78,60,'+(0.45*(1-fade*0.6))+')'; g.font = '6.5px Consolas,monospace';
+    g.fillText('1 3071 0007 · 3 1 1 0 0', 13, 236);
+    g.restore();
+  }
+
+  function frame(){
+    g.setTransform(DPR,0,0,DPR,0,0);
+    var bg = g.createLinearGradient(0,0,0,H);
+    bg.addColorStop(0,'#f8f2e4'); bg.addColorStop(1,'#e7dac2');            // 上轻下重：头顶是天
+    g.fillStyle = bg; g.fillRect(0,0,W,H);
+    var Lm = layout(), i;
+    // 轮缘：一段细弧·离主卡越远越淡
+    for (i = 1; i < Lm.rim.length; i++){
+      var a = Lm.rim[i-1], b = Lm.rim[i], f = Math.max(0, 1 - Math.abs(b.d)/120);
+      if (f <= 0) continue;
+      g.strokeStyle = DEBUG ? 'rgba(181,48,42,'+(0.55*f+0.05)+')' : 'rgba(90,78,60,'+(0.20*f*f)+')';
+      g.lineWidth = DEBUG ? 1 : 1.2; g.setLineDash(DEBUG ? [4,6] : []);
+      g.beginPath(); g.moveTo(a.p.x,a.p.y); g.lineTo(b.p.x,b.p.y); g.stroke();
+    }
+    g.setLineDash([]);
+    // 轮心：一枚很淡的小圆
+    g.fillStyle = DEBUG ? 'rgba(181,48,42,.8)' : 'rgba(90,78,60,.22)';
+    g.beginPath(); g.arc(Lm.hub.x, Lm.hub.y, DEBUG ? 4 : 3, 0, Math.PI*2); g.fill();
+    for (i = Lm.cards.length-1; i >= 0; i--) drawCard(Lm.cards[i], CARDS[i % CARDS.length], i);   // 远的先画
+    g.fillStyle = 'rgba(79,143,158,.85)'; g.font = '13px "Songti SC","STSong","SimSun",serif'; g.textBaseline='top';
+    g.fillText('收件箱', 16, 14); g.fillStyle='rgba(79,143,158,.35)'; g.fillRect(16, 32, 26, 1);
+    if (DEBUG){
+      var r = Math.max(18, Math.min(34, Math.min(W,H)*0.062)), cyd = H - Math.max(r*2.2,36), dialTop = cyd - r*1.8;
+      g.fillStyle='rgba(181,48,42,.07)'; g.fillRect(0,dialTop,W,H-dialTop);
+      g.strokeStyle='rgba(181,48,42,.30)'; g.setLineDash([2,5]); g.beginPath(); g.moveTo(0,dialTop); g.lineTo(W,dialTop); g.stroke(); g.setLineDash([]);
+      // 竖线灭点 + 两条示例竖线
+      g.strokeStyle='rgba(46,110,140,.45)'; g.beginPath(); g.moveTo(Lm.cards[0].TL.x, Lm.cards[0].TL.y); g.lineTo(Lm.vvp.x, Lm.vvp.y);
+      g.moveTo(Lm.cards[0].TR.x, Lm.cards[0].TR.y); g.lineTo(Lm.vvp.x, Lm.vvp.y); g.stroke();
+      g.fillStyle='rgba(46,110,140,.9)'; g.beginPath(); g.arc(Lm.vvp.x, Lm.vvp.y, 4, 0, Math.PI*2); g.fill();
+      g.font='11px Consolas,monospace'; g.fillStyle='rgba(181,48,42,.75)';
+      g.fillText('轮心 ('+Math.round(Lm.hub.x/W*100)+'%, '+Math.round(Lm.hub.y/H*100)+'%)', Lm.hub.x+8, Lm.hub.y+6);
+      g.fillStyle='rgba(46,110,140,.9)';
+      g.fillText('竖线灭点 ('+Math.round(Lm.vvp.x/W*100)+'%, '+Math.round(Lm.vvp.y/H*100)+'%)  仰角 '+GEO.pitch+'°', 16, 48);
+      var m = Lm.cards[0];
+      g.fillStyle='rgba(181,48,42,.75)';
+      g.fillText('主卡 顶宽'+Math.round(m.TR.x-m.TL.x)+' 底宽'+Math.round(m.BR.x-m.BL.x)+' 高'+Math.round(m.BL.y-m.TL.y)+' 底 '+Math.round(m.BL.y/H*100)+'%', 16, 64);
+    }
+  }
+  frame();
+  window.__sample = { layout: layout, frame: frame, geo: GEO };
+})();
+</script>
+</body>
+</html>
