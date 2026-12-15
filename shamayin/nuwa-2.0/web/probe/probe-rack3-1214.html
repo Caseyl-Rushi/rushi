@@ -157,7 +157,7 @@ function build() {
   /* 11. 长文 · 没署名的卡 */
   add('long-text', function (d) { reseed([mk(1, { msg: new Array(400).join('长') }), mk(2, { from: '', signed: false, stamps: [], msg: '没有署名的一张' })], function () { tick(10); ok('long-text-paints', dbg().cache().n >= 1 && (w.__errs || []).length === R.errs0, '小图 ' + JSON.stringify(dbg().cache())); d(); }); });
   /* 12. 改窗口：600×800 自适应；780×420 过矮，不变量要如实报出来 */
-  add('resize', function (d) { var sized = function (wq, hq, cb) { var tries = 0; F.style.width = wq + 'px'; F.style.height = hq + 'px'; until(function () { var z = w.__hostSize && w.__hostSize(); var okk = !!z && z.W === wq && z.H === hq; if (!okk && (tries++ % 6 === 0)) { try { w.dispatchEvent(new w.Event('resize')); } catch (e) {} } return okk; }, 300, function () { tick(14); cb(); }, 'resize-' + wq + 'x' + hq); };   /* 等到宿主真的排完再量（桌面口径的改窗是冻结＋松手后 120ms 排一次，这个环境里定时器又慢）；浏览器偶尔不把改窗通知送进内层页面，等不到就替它补发一次 */
+  add('resize', function (d) { var sized = function (wq, hq, cb) { var tries = 0; F.style.width = wq + 'px'; F.style.height = hq + 'px'; until(function () { var z = w.__hostSize && w.__hostSize(); var okk = !!z && z.W === wq && z.H === hq; if (!okk && z && !z.dragging && (tries++ % 6 === 0)) { try { w.dispatchEvent(new w.Event('resize')); } catch (e) {} } return okk;   /* 宿主正在等「松手后 120ms」时不补发（补发会把它的等待重置）；只在通知确实没送到时补 */ }, 300, function () { tick(14); cb(); }, 'resize-' + wq + 'x' + hq); };   /* 等到宿主真的排完再量（桌面口径的改窗是冻结＋松手后 120ms 排一次，这个环境里定时器又慢）；浏览器偶尔不把改窗通知送进内层页面，等不到就替它补发一次 */
     sized(600, 800, function () { var s = st(), l = dbg().layer(); ok('resize-600x800', dbg().gridBad().length === 0 && l.x >= -.6 && l.x + l.w <= 600.6 && Math.abs(l.bottom - (s.dialTop - 16)) < 1.2, 'lift=' + s.map.lift + ' 层 ' + JSON.stringify(l) + ' 领地线 ' + s.dialTop + ' 格子 ' + JSON.stringify(dbg().gridBad()));
     sized(780, 420, function () { dbg().setRot(-50); tick(4); var gb = dbg().gridBad(), fc = w.FaceRack; R.short = { gb: gb, st: st(), inner: [w.innerWidth, w.innerHeight], canvas: [fc.paperCanvas.width, fc.paperCanvas.height, fc.__pk], page: w.pageRect() };
       ok('too-short-window-is-flagged', gb.indexOf('主卡:进遮罩柔边') >= 0 || gb.indexOf('主卡:进遮罩') >= 0, JSON.stringify(R.short));
@@ -167,6 +167,23 @@ function build() {
     var r = w.eval('(function(){var f=FaceRack,d=window.__rackDebug,N=40,tot=0,mx=0;for(var i=0;i<N;i++){d.setRot(-50+i*.05);var t0=performance.now();f.draw(f.__g,{t:t0,pagePh:f.paper.h,pageWc:881});var dt=performance.now()-t0;tot+=dt;if(dt>mx)mx=dt;}return {avg:+(tot/N).toFixed(2),max:+mx.toFixed(1),order:d.order().length,cache:d.cache()};})()');
     ok('thousand-cards-bounded', r.avg < 30 && r.max < 250 && r.order >= 20 && r.order <= 60 && r.cache.px <= 8e6, JSON.stringify(r)); d();
   }); });
+  /* 横竖混排（Casey 12-14：按实际大小、实际长宽比挂上去）：把前几张逐张转到主卡位，横竖都查格子、查轻点能不能掉出 */
+  function shapeList(mode) { var a = [], i; for (i = 1; i <= 12; i++) a.push(mk(i, { shape: (mode === 'land' || i % 3 === 0) ? 'landscape' : 'portrait' })); return a; }
+  ['mixed', 'land'].forEach(function (mode) { add('shape-' + mode, function (d) { calm(function () { reseed(shapeList(mode), function () {
+    var n = st().n[0], k = 0, bad = [];
+    (function nextK() {
+      if (k >= Math.min(n, 6)) { ok('shape-' + mode, bad.length === 0, bad.join('；') || ('前 ' + Math.min(n, 6) + ' 张逐张转到主卡位·横竖都查过')); return d(); }
+      var cur = k++; dbg().setRot(-50 + cur * 12.413793103448283); tick(6);
+      var s = st(), sh = s.mainShape, gb = dbg().gridBad(), sz = dbg().cardSize(cur);
+      if (s.main !== cur) bad.push('#' + cur + ' 没转到主卡位'); if (gb.length) bad.push('#' + cur + '(' + sh + ') 格子:' + gb.join('|'));
+      if (sh === 'landscape' && (sz.w < sz.h || sz.w > 390.6)) bad.push('#' + cur + ' 横卡尺寸不对 ' + JSON.stringify(sz));
+      if (sh === 'portrait' && sz.h < sz.w) bad.push('#' + cur + ' 竖卡尺寸不对 ' + JSON.stringify(sz));
+      tapAt(dbg().tapMain(), function () { var s2 = st();
+        if (s2.pulledK !== cur || s2.pulled < .99) bad.push('#' + cur + '(' + sh + ') 轻点没掉出 pulled=' + s2.pulled + ' k=' + s2.pulledK);
+        var gb2 = dbg().gridBad(); if (gb2.length) bad.push('#' + cur + '(' + sh + ') 掉出后格子:' + gb2.join('|'));
+        calm(nextK); });
+    })();
+  }); }); }, 90000); });
   /* 14. 随机操作：每一步之后状态必须干净 */
   add('fuzz', function (d) { reseed(normal(), function () { fuzz(FZ, function () { ok('fuzz-clean', !R.fz.bad, R.fz.bad ? JSON.stringify(R.fz.bad) : ('' + FZ + ' 步随机操作·每步之后状态都干净')); d(); }); }); }, FZ * 1500 + 25000);
 }

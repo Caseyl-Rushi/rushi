@@ -10,7 +10,7 @@ function seed(data) {            /* 在页面脚本之前运行：数据用参�
 }
 const CARDS = (() => {
   const cards = [];
-  for (let i = 1; i <= 9; i++) cards.push({ id: i, kind: 'postcard', to: 'me', from: 'rushi', msg: MSG[i - 1], signed: true, ts: T0 - i * 14 * DAY, sentAt: T0 - i * 14 * DAY, status: 'received' });
+  for (let i = 1; i <= 9; i++) cards.push({ id: i, kind: 'postcard', to: 'me', from: 'rushi', msg: MSG[i - 1], signed: true, ts: T0 - i * 14 * DAY, sentAt: T0 - i * 14 * DAY, status: 'received', shape: (i % 3 === 0 ? 'landscape' : 'portrait') });   /* 每三张里有一张横卡 */
   for (let i = 10; i <= 12; i++) cards.push({ id: i, kind: 'postcard', to: 'rushi', from: 'me', msg: '寄出的第 ' + i + ' 张', signed: true, ts: T0 - i * 3 * DAY, sentAt: T0 - i * 3 * DAY, status: 'sent' });
   return cards;
 })();
@@ -29,6 +29,9 @@ const DATA = { cards: CARDS, kill: ['rushi.rack.v1', 'rushi.rack.seen.v1', 'rush
     await page.waitForTimeout(4500);
     const st = await page.evaluate(() => { try { const s = window.__rackDebug.state(); return { mode: mode, view: viewFace, n: s.n, front: s.front, grid: window.__rackDebug.gridBad(), errs: (window.__errs || []).length }; } catch (e) { return 'ERR ' + e; } });
     await page.screenshot({ path: path.join(out, 'rack-face-' + nm + '.png') });
+    const land = await page.evaluate(() => { const d = window.__rackDebug; for (let k = 0; k < d.state().n[0]; k++) { d.setRot(-50 + k * 12.413793103448283); if (d.state().mainShape === 'landscape') break; } return new Promise(r => setTimeout(() => { const s = d.state(); r({ main: s.main, mainShape: s.mainShape, size: d.cardSize(s.main), grid: d.gridBad() }); }, 600)); });   /* 转到一张横卡在主卡位 */
+    await page.screenshot({ path: path.join(out, 'rack-face-land-' + nm + '.png') });
+    console.log(nm + ' 横卡在主卡位: ' + JSON.stringify(land));
     console.log(nm + ' ' + JSON.stringify(st) + ' pageerrs ' + JSON.stringify(errs.slice(0, 3)));
     await ctx.close();
   }

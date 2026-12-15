@@ -33,9 +33,9 @@
     R: 596, RY: 733,                                 /* 横半径／竖半径：仰拍时下半圈更近，竖向长 23% */
     VP: Object.freeze({ x: 195, y: -760 }),          /* 竖线的灭点（头顶上方）：卡上窄下宽 */
     N: 29, TOP: 20, MAIN: -30,                       /* 挂位数 · 第一张的基准角 · 主卡位角度 */
-    CARD: Object.freeze({ h0: .25, h1: .13, aspect: 3 }),            /* 卡高＝屏高×(h0+h1×u)，宽＝高/3 */
+    CARD: Object.freeze({ h0: .25, h1: .13, aspect: 3, landK: 2 / 3 }),   /* 竖卡：高＝屏高×(h0+h1×u)，宽＝高/3。横卡＝横过来的纸·纸量不变：高＝竖卡高×landK(2/3)，宽＝竖卡高（Casey 12-14：按实际大小、实际长宽比挂上去） */
     LEAN: .6, LEANCAP: .3,                           /* 卡随轮缘微倾 · 封顶（轨道横向处不被拽歪） */
-    PULL: Object.freeze({ k: .4, up: .05, upH: .27, dur: 380 }),     /* 掉出：抽出四成 · 略上移 */
+    PULL: Object.freeze({ k: .4, up: .05, upH: .27, dur: 380, margin: 16 }),   /* 掉出：朝左抽四成 · 略上移；左边以离屏幕左缘 16px 为界（横卡宽·四成会抽出屏幕） */
     OPEN: Object.freeze({ dx: -10, dy: -40, dur: 320, go: 380 }),    /* 打开：再上抬一点 · 片刻后转面 */
     SNAP: Object.freeze({ dur: 480, over: 1.3, fling: .14, settle: 240 }),   /* 停位：微过冲 · 惯性投掷 · 轻点时补转 */
     HOLD: 350, SLOP: 8, TAP: 350,                    /* 摁住 350ms＝承诺 · 位移过 8px 才算拖 · 350ms 内松手算轻点 */
@@ -124,10 +124,11 @@
       all.filter(c => c.status === 'received' && isPost(c)).sort(byNew),
       all.filter(c => c.status === 'sent' && isPost(c) && c.from === 'me').sort(byNew),
       all.filter(c => c.picked && isPost(c)).sort(byNew),
-      drafts.concat(Array.from({ length: nb }, () => ({ blank: true, id: 'blank', ts: 0 })))
+      drafts.concat(Array.from({ length: nb }, () => ({ blank: true, id: 'blank', ts: 0, shape: 'portrait' })))
     ];
     const pid = (S.pulledK >= 0 && S.lists[S.vol][S.pulledK]) ? S.lists[S.vol][S.pulledK].id : null;   /* 重读前先记住掉出的是哪一张：按编号认，不按序号（新信插进来序号会错位） */
     S.lists = next;
+    if (DEMO_SHAPE) S.lists = S.lists.map(l => l.map((c, i) => c.blank ? c : Object.assign({}, c, { shape: (DEMO_SHAPE === 'land' || i % 3 === 2) ? 'landscape' : 'portrait' })));   /* 演示开关：只为在真机上看横卡 */
     if (S.pulledK >= 0) {
       const i = pid == null ? -1 : next[S.vol].findIndex(c => c.id === pid);
       if (i < 0) { S.pulledK = -1; S.pulled = 0; S.pullAnim = null; S.opened = false; S.openedCard = null; S.lift = 0; S.liftAnim = null; clearTimeout(S.goTimer); S.goTimer = 0; }   /* 那张卡不在了（被丢却等）：一切归位 */
@@ -188,9 +189,12 @@
     for (let v = S.vol + dir; v >= 0 && v < VOLS.length; v += dir) if (avail(v)) return v;
     return -1;
   }
+  /* 一张卡的尺寸：带着自己的形（竖 2:3 · 横 3:2）。横卡＝横过来的纸·纸量不变 */
+  const isLand = c => !!c && c.shape === 'landscape';
+  function cardSize(a, shape) { const b = cardH(a); return shape === 'landscape' ? { h: b * GRID.CARD.landK, w: b } : { h: b, w: b / GRID.CARD.aspect * 2 }; }
   /* 一张卡的四角：挂在轮缘 · 基本竖直（略随轮缘倾斜）· 上窄下宽（竖线向灭点收拢） */
-  function quad(a, ox, oy) {
-    const p = rimPt(a, 1), h = cardH(a), hw = h / GRID.CARD.aspect, ar = a * Math.PI / 180;
+  function quad(a, ox, oy, shape) {
+    const p = rimPt(a, 1), sz = cardSize(a, shape), h = sz.h, hw = sz.w / 2, ar = a * Math.PI / 180;
     const lean = clamp(GRID.R * Math.sin(ar) / (GRID.RY * Math.cos(ar)), -GRID.LEANCAP, GRID.LEANCAP) * h * GRID.LEAN;
     const ty = p.y + (oy || 0), by = ty + h, bx = p.x + lean + (ox || 0);
     const topX = xb => GRID.VP.x + (xb - GRID.VP.x) * (GRID.VP.y - ty) / (GRID.VP.y - by);
@@ -204,16 +208,20 @@
     return Math.abs(s) === 4;
   }
   const box = q => ({ x0: Math.min(q.TL.x, q.TR.x, q.BL.x, q.BR.x), x1: Math.max(q.TL.x, q.TR.x, q.BL.x, q.BR.x), y0: Math.min(q.TL.y, q.TR.y, q.BL.y, q.BR.y), y1: Math.max(q.TL.y, q.TR.y, q.BL.y, q.BR.y) });
-  function pullOffset(a) {                                           /* 掉出与打开的位移：朝左抽四成 · 略上移 · 打开再上抬 */
-    return { x: -GRID.PULL.k * (cardH(a) / GRID.CARD.aspect * 2) * S.pulled + GRID.OPEN.dx * S.lift,
+  const shapeOf = c => (isLand(c) ? 'landscape' : 'portrait');       /* 卡的形：没有这个字段的（旧数据、白纸）按竖卡 */
+  function pullOffset(a, shape) {                                    /* 掉出与打开的位移：朝左抽（四成，但左边不越过离屏幕左缘 16px 的线——横卡宽，四成会抽出屏幕）· 略上移 · 打开再上抬 */
+    const ox = Math.max(-GRID.PULL.k * cardSize(a, shape).w, GRID.PULL.margin - quad(a, 0, 0, shape).BL.x);
+    return { x: ox * S.pulled + GRID.OPEN.dx * S.lift,
              y: -GRID.PULL.up * GRID.DH * GRID.PULL.upH * S.pulled + GRID.OPEN.dy * S.lift };
   }
-  function pulledQuad() { const o = pullOffset(angleOf(S.pulledK)); return quad(angleOf(S.pulledK), o.x, o.y); }
+  function pulledShape() { return S.pulledK >= 0 ? shapeOf(S.lists[S.vol][S.pulledK]) : 'portrait'; }
+  function pulledQuad() { const sh = pulledShape(), o = pullOffset(angleOf(S.pulledK), sh); return quad(angleOf(S.pulledK), o.x, o.y, sh); }
 
   /* ══ 宿主对接：页矩形 · 纸 · 小六面体 ═════════════════════════ */
   function hostState() { try { return { mode: mode, view: viewFace }; } catch (e) { return null; } }   /* 宿主的词法全局：调用时才取（加载期碰不得） */
   function myIndex() { try { if (typeof FACES_ORDER !== 'undefined') { const i = FACES_ORDER.indexOf(face); if (i >= 0) return i; } } catch (e) {} return 2; }
   const STILL = /[?&]still(&|=|$)/.test(location.search);              /* 宿主的静帧出图（?still&face=N）：没有屋态，但要把这一面画出来 */
+  const DEMO_SHAPE = /[?&]rackLand=1/.test(location.search) ? 'land' : (/[?&]rackMix=1/.test(location.search) ? 'mix' : '');   /* 演示开关（不是设置）：?rackMix=1 每三张里一张横卡·?rackLand=1 全横卡——给 Casey 在真机上找横卡的感觉。平时为空，什么都不改 */
   function awakeHere() { const h = hostState(); return !h || h.view === myIndex(); }                               /* 宿主正对着这一面（进面、在屋、收盒、静帧） */
   function contentOn() { const h = hostState(); return !h || (h.view === myIndex() && (h.mode === 'room' || h.mode === 'fold' || h.mode === 'unfold' || (STILL && h.mode === 'cube'))); }   /* 内容可见：在这面上（进面、在屋、收盒途中、静帧） */
   function layerOn() { let vf = 0; try { vf = +dialVF; } catch (e) {} const h = hostState(); return !h || (h.mode === 'room' && h.view === myIndex() && !(vf > .02)); }   /* 手势层只在真正在屋里、页面没被拨杆松动时开 */
@@ -288,42 +296,43 @@
     }
     if (line) out.push(line); return out;
   }
-  function paintCard(x, c) {                                         /* 在 170×255 的设计单位里画一张卡：版位与小样相同 */
-    const P = window.RSPAL, CD = window.RSCard, fade = fadeOf(c);
+  function paintCard(x, c) {                                         /* 画一张卡面：竖卡在 170×255 里排·横卡在 255×170 里排（按这张卡自己的形） */
+    const P = window.RSPAL, CD = window.RSCard, fade = fadeOf(c), land = isLand(c), w0 = land ? 255 : 170, h0 = land ? 170 : 255;
     const paper = fade > .01 ? P.mix('paperHi', 'tuhuang', fade * .38) : P.hex('paperHi');   /* 纸色随天数变黄 */
     const ink = fade > .01 ? P.mix('ink1', 'ink3', fade * .75) : P.hex('ink1');               /* 字迹随之变淡 */
     x.save();
     x.shadowColor = P.rgba('xuan', .22); x.shadowBlur = 18; x.shadowOffsetY = 9;             /* 阴影画进小图：每帧不再实时模糊 */
-    x.fillStyle = paper; x.fillRect(0, 0, W0, H0);
+    x.fillStyle = paper; x.fillRect(0, 0, w0, h0);
     x.shadowColor = 'transparent';
-    x.strokeStyle = P.rgba('ink3', .16); x.lineWidth = 1; x.strokeRect(.5, .5, W0 - 1, H0 - 1);
+    x.strokeStyle = P.rgba('ink3', .16); x.lineWidth = 1; x.strokeRect(.5, .5, w0 - 1, h0 - 1);
     if (!c.blank) {
-      x.beginPath(); x.rect(0, 0, W0, H0); x.clip();
+      x.beginPath(); x.rect(0, 0, w0, h0); x.clip();
       x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = ink;
       x.font = '11px "Songti SC","STSong","SimSun",serif';
-      x.fillText('致 ' + who(c.to), 13, 15);
-      x.strokeStyle = P.rgba('ink2', .2); x.beginPath(); x.moveTo(46, 12); x.lineTo(46, 243); x.stroke();   /* 分栏线 */
-      wrap(x, String(c.msg || ''), 108).slice(0, 5).forEach((line, j) => x.fillText(line, 13, 44 + j * 21));
+      x.fillText('致 ' + who(c.to), 13, land ? 14 : 15);
+      x.strokeStyle = P.rgba('ink2', .2); x.beginPath(); x.moveTo(46, land ? 10 : 12); x.lineTo(46, land ? 160 : 243); x.stroke();   /* 分栏线 */
+      wrap(x, String(c.msg || ''), land ? 198 : 108).slice(0, land ? 3 : 5).forEach((line, j) => x.fillText(line, 13, (land ? 42 : 44) + j * 21));   /* 横卡三行·竖卡五行 */
       x.font = '10px "Songti SC","STSong","SimSun",serif';
-      x.fillText('—— ' + who(c.from), 52, 214);
+      x.fillText('—— ' + who(c.from), land ? 192 : 52, land ? 124 : 214);   /* 横卡的署名在右下：下一张卡压在主卡左下，右边是露出来的 */
       let sealed = !!c.signed; try { sealed = sealed || !!(CD && CD.hasSeal(c)); } catch (e) {}
-      if (sealed) { x.fillStyle = P.rgba('zhuSeal', .82 * (1 - fade * .5)); x.beginPath(); x.arc(33, 226, 6, 0, Math.PI * 2); x.fill(); }   /* 朱印 */
+      if (sealed) { x.fillStyle = P.rgba('zhuSeal', .82 * (1 - fade * .5)); x.beginPath(); x.arc(land ? 176 : 33, land ? 131 : 226, 6, 0, Math.PI * 2); x.fill(); }   /* 朱印 */
       let code = ''; try { const s = CD.code(c); code = s.slice(0, 1) + ' ' + s.slice(1, 5) + ' ' + s.slice(5, 9) + ' · ' + s.slice(9, 15).split('').join(' '); } catch (e) {}
       x.fillStyle = P.rgba('ink2', .5 * (1 - fade * .5)); x.font = '6.5px Consolas,monospace';
-      x.fillText(code, 13, 236);                                     /* 串码：名字 · 面单 */
+      x.fillText(code, 13, land ? 148 : 236);                                     /* 串码：名字 · 面单 */
     }
     x.restore();
   }
   function bitmap(c, big) {                                          /* 取（或画）一张卡的小图：大卡清一档；总量有预算 */
     const tier = big ? GRID.CACHE.tierBig : GRID.CACHE.tierSmall;
-    const key = (c.blank ? 'blank' : 'c' + c.id + ':' + (c.status || '')) + '|' + tier;
+    const land = isLand(c), w0 = land ? 255 : 170, h0 = land ? 170 : 255;
+    const key = (c.blank ? 'blank' : 'c' + c.id + ':' + (c.status || '')) + '|' + tier + '|' + (land ? 'L' : 'P');   /* 小图按形分开存 */
     let e = cache.get(key);
     if (!e) {
       const p = GRID.CACHE.pad, cv = document.createElement('canvas');
-      cv.width = Math.round(W0 * tier + p * 2); cv.height = Math.round(H0 * tier + p * 2);
+      cv.width = Math.round(w0 * tier + p * 2); cv.height = Math.round(h0 * tier + p * 2);
       const x = cv.getContext('2d'); x.scale(tier, tier); x.translate(p / tier, p / tier);
       paintCard(x, c);
-      e = { cv: cv, tier: tier, px: cv.width * cv.height, at: ++cacheClock };
+      e = { cv: cv, tier: tier, w0: w0, h0: h0, px: cv.width * cv.height, at: ++cacheClock };
       cachePx += e.px; cache.set(key, e);
       while (cachePx > GRID.CACHE.px && cache.size > 2) {            /* 超预算：淘汰最久没用的 */
         let old = null; cache.forEach((v2, k2) => { if (!old || v2.at < old[1].at) old = [k2, v2]; });
@@ -333,7 +342,7 @@
     e.at = ++cacheClock; return e;
   }
   function blit(g2, M, q, e) {                                       /* 把小图贴到四边形上：以上边为基准的仿射（与小样同一种贴法） */
-    const Wi = W0 * e.tier, Hi = H0 * e.tier, p = GRID.CACHE.pad;
+    const Wi = e.w0 * e.tier, Hi = e.h0 * e.tier, p = GRID.CACHE.pad;
     const ex = q.TR.x - q.TL.x, ey = q.TR.y - q.TL.y, fx = q.BL.x - q.TL.x, fy = q.BL.y - q.TL.y;
     const a = ex * M.s / Wi, b = ey * M.s / Wi, c = fx * M.s / Hi, d = fy * M.s / Hi;
     g2.save();
@@ -370,8 +379,9 @@
     if (v === S.vol) S.drawOrder = ord.slice();
     for (let i = 0; i < vis.length; i++) {
       const k = vis[i].k, a = vis[i].a;
-      const o = (k === S.pulledK && v === S.vol && S.pulled > .01) ? pullOffset(a) : { x: 0, y: 0 };
-      const q = quad(a, o.x, o.y), b = box(q);
+      const sh = shapeOf(list[k]);                                             /* 这张卡自己的形（横竖） */
+      const o = (k === S.pulledK && v === S.vol && S.pulled > .01) ? pullOffset(a, sh) : { x: 0, y: 0 };
+      const q = quad(a, o.x, o.y, sh), b = box(q);
       if (b.y1 <= 0 || b.y0 >= my || b.x1 <= 0 || b.x0 >= GRID.DW) continue;   /* 画面外的、整张沉在台面下的：不画 */
       if (dense && ringDist(k, mk, N, v) > GRID.DENSE.near) { silhouette(g2, M, q, P); continue; }
       blit(g2, M, q, bitmap(list[k], cardH(normA(a)) >= GRID.CACHE.bigAt * GRID.DH));
@@ -421,8 +431,9 @@
     if (!count(S.vol)) return bad;
     const top = (dialTop() - M.R.y) * M.k, tl = X(M, 0), tr = X(M, GRID.DW), tt = Y(M, 0), tb = Y(M, GRID.DH);
     const chk = (nm, q) => { const b = box(q); if (X(M, b.x0) < tl - .5 || X(M, b.x1) > tr + .5 || Y(M, b.y0) < tt - .5 || Y(M, b.y1) > tb + .5) bad.push(nm + ':出画'); return b; };
-    chk('主卡', quad(angleOf(mainK()), 0, 0));
-    if (Y(M, box(quad(angleOf(mainK()), 0, 0)).y1) > Y(M, my - GRID.MASK.feather) + .5) bad.push('主卡:进遮罩柔边');
+    const mq = () => quad(angleOf(mainK()), 0, 0, shapeOf(S.lists[S.vol][mainK()]));   /* 主卡带着自己的形（横竖都查） */
+    chk('主卡', mq());
+    if (Y(M, box(mq()).y1) > Y(M, my - GRID.MASK.feather) + .5) bad.push('主卡:进遮罩柔边');
     if (my < GRID.DH && Y(M, my) > top - GRID.MASK.gap * M.s + .5) bad.push('遮罩:离领地线不足16');
     if (S.pulledK >= 0 && S.pulled > .01) { chk('掉出的卡', pulledQuad()); const pb = box(pulledQuad()); if (pb.y1 > my) bad.push('掉出的卡:进遮罩'); if (pb.y0 < GRID.TITLE.dotsY + 8) bad.push('掉出的卡:压卷名'); }
     if (layer && layer.style.display !== 'none') { const b = layer.getBoundingClientRect(); if (b.bottom > Y(M, my) / M.k + M.R.y + 1.6) bad.push('手势层:进领地'); }   /* 间隙按设计单位算（画面缩小时同比缩小）：层的底边不得越过遮罩线 */
@@ -521,7 +532,7 @@
   function tap(p) {
     if (S.opened) { closeCard(); return; }                           /* 已打开：轻点哪里都是放回 */
     if (!count(S.vol)) return;
-    const k = mainK(), a = angleOf(k), o = pullOffset(a), q = quad(a, o.x, o.y);
+    const k = mainK(), a = angleOf(k), sh = shapeOf(S.lists[S.vol][k]), o = pullOffset(a, sh), q = quad(a, o.x, o.y, sh);
     if (!inQuad(q, p.x, p.y)) return;                                /* 只认主卡位那张 */
     const st = stepOf(S.vol); let slot = rotMin() + k * st;          /* 轮还在滑、或停在两个槽之间：平滑补转到这张卡正好在主卡位 */
     if (looped(S.vol)) slot += 360 * Math.round((S.rot[S.vol] - slot) / 360);
@@ -578,17 +589,19 @@
     has: cardId => docs.filter(d => d.cardId === cardId).length,
     docs: () => docs.length,
     state: () => ({ vol: S.vol, label: VOLS[S.vol].key, n: S.lists.map(l => l.length), rot: +S.rot[S.vol].toFixed(2), pulled: +S.pulled.toFixed(3), pulledK: S.pulledK,
-                    opened: S.opened, opens: S.opens, activeId: S.activeId, dragging: S.dragging, cancels: S.cancels, lastCancel: S.lastCancel, volX: +S.volX.toFixed(1), snap: !!S.snap, main: mainK(), loop: looped(S.vol), pulledId: (S.pulledK >= 0 && S.lists[S.vol][S.pulledK]) ? (S.lists[S.vol][S.pulledK].blank ? 'blank' : S.lists[S.vol][S.pulledK].id) : null, cardId: (count(S.vol) && S.lists[S.vol][mainK()] && !S.lists[S.vol][mainK()].blank) ? S.lists[S.vol][mainK()].id : null, unread: S.lists[0].filter(c => !seen[c.id]).length,
+                    opened: S.opened, opens: S.opens, activeId: S.activeId, dragging: S.dragging, cancels: S.cancels, lastCancel: S.lastCancel, volX: +S.volX.toFixed(1), snap: !!S.snap, main: mainK(), mainShape: count(S.vol) ? shapeOf(S.lists[S.vol][mainK()]) : null, loop: looped(S.vol), pulledId: (S.pulledK >= 0 && S.lists[S.vol][S.pulledK]) ? (S.lists[S.vol][S.pulledK].blank ? 'blank' : S.lists[S.vol][S.pulledK].id) : null, cardId: (count(S.vol) && S.lists[S.vol][mainK()] && !S.lists[S.vol][mainK()].blank) ? S.lists[S.vol][mainK()].id : null, unread: S.lists[0].filter(c => !seen[c.id]).length,
                     front: layerOn(), dialTop: +dialTop().toFixed(1), mask: +maskY(map(null)).toFixed(1), map: (() => { const M = map(null); return { s: +M.s.toFixed(3), x0: +M.x0.toFixed(1), y0: +M.y0.toFixed(1), lift: +M.lift.toFixed(1), php: M.php }; })() }),
     vol: v => { endVolReset(v); },
     setRot: r => { S.rot[S.vol] = r; S.snap = null; S.restT = 0; S.restMain = -1; },
     rot: () => S.rot[S.vol],
     mainK: mainK, angleOf: k => angleOf(k), step: () => stepOf(S.vol),
-    quad: k => { const q = quad(angleOf(k), 0, 0); return { TL: q.TL, TR: q.TR, BR: q.BR, BL: q.BL }; },
+    quad: k => { const q = quad(angleOf(k), 0, 0, shapeOf(S.lists[S.vol][k])); return { TL: q.TL, TR: q.TR, BR: q.BR, BL: q.BL }; },
+    cardSize: k => cardSize(angleOf(k), shapeOf(S.lists[S.vol][k])),               /* 这张卡此刻的高与宽（设计 px） */
+    shape: k => shapeOf(S.lists[S.vol][k]),
     order: () => S.drawOrder.slice(),
-    tapMain: () => { const M = map(null), q = quad(angleOf(mainK()), 0, 0); return toCss(M, (q.TL.x + q.BR.x) / 2, (q.TL.y + q.BR.y) / 2); },        /* 主卡中心（CSS px）：探针从这里发轻点 */
+    tapMain: () => { const M = map(null), q = quad(angleOf(mainK()), 0, 0, shapeOf(S.lists[S.vol][mainK()])); return toCss(M, (q.TL.x + q.BR.x) / 2, (q.TL.y + q.BR.y) / 2); },        /* 主卡中心（CSS px）：探针从这里发轻点 */
     pullCenter: () => { const M = map(null), q = pulledQuad(); return toCss(M, (q.TL.x + q.BR.x) / 2, (q.TL.y + q.BR.y) / 2); },
-    cardCss: k => { const M = map(null), q = quad(angleOf(k), 0, 0), b = box(q); return toCss(M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); },
+    cardCss: k => { const M = map(null), q = quad(angleOf(k), 0, 0, shapeOf(S.lists[S.vol][k])), b = box(q); return toCss(M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2); },
     fade: c => fadeOf(c), gridBad: gridBad,
     cache: () => ({ n: cache.size, px: cachePx }),                 /* 卡面小图：张数与总像素（查内存预算用） */
     cacheClear: () => { cacheClear(); cacheFp = 0; },               /* 探针量「冷首帧」用 */
