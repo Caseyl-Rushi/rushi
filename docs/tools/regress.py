@@ -64,6 +64,9 @@ CASES = [
     ("card-corner2", "probe/probe-corner2-1206.html", "PASS", 60000),   # 12-06: 角上轻点不被吃(篓/致)·背面拉角翻形·角上轻点进编辑·编辑态角上起笔照画
     ("card-signpad-dpr", "probe/probe-signpad-dpr-1206.html", "PASS", 60000),   # 12-06: 签字板手机 DPR·笔迹落点=手指位(不偏左上)·章能拖进手写区
     ("card-signpad2", "probe/probe-signpad2-1206.html", "PASS", 60000),   # 12-06: 签名/章即时上卡·存盘后第二笔仍在(孤儿引用守卫)·撤一笔·重置清字与印·手写板高
+    ("card-rack",     "probe/probe-rack2-1214.html?w=390&h=844", "PASS", 60000),   # 12-14 物候架 v2 转轮并入正式: 进面·四卷·手势层不进领地·遮罩线以下是台面·叠放·转轮/轻点掉出/摁住打开/左右换卷·去门口(拨杆转面)·离面收干净(手机)
+    ("card-rackN",    "probe/probe-rack2-1214.html?w=1180&h=840", "PASS", 60000),   # 12-14 同上·电脑宽窗(Casey 真机尺寸): 画面等比贴右·主卡不清时整幅上移
+    ("card-rack3",    "probe/probe-rack3-1214.html?w=390&h=844&fz=40", "PASS", 60000),   # 12-14 自检: 空卷·一张卡·28/29/30 张的循环分界·抖动不吃掉摁住·手势孤儿·系统取消·捕获丢失·横移中途被抓住·来新信时掉出的卡·改窗口·一千张卡·40 步随机操作
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),

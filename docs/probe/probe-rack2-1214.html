@@ -1,0 +1,159 @@
+<!doctype html><html><head><meta charset="utf-8"><title>probe-rack2-1214</title></head><body style="margin:0">
+<!-- 12-14 物候架 v2「转轮」并入正式代码：进面 → 格子表不变量 → 像素(主卡有卡·遮罩线以下是台面) → 叠放顺序 → 手势(转轮·到头回弹·轻点掉出·左右换卷)
+     → 摁住打开与去门口 → 风化与看过 → 离面收干净 → 零报错。外壳同 probe-layerglue-1206：禁 rAF + 手推 loop。
+     ?w= ?h= 定窗口（默认 390×844 手机；1180×840 是 Casey 的电脑宽窗）。卡数据在 iframe 加载前种进同一个源的 localStorage。 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; };
+var Q = new URLSearchParams(location.search), WQ = +(Q.get('w') || 390), HQ = +(Q.get('h') || 844);
+var F = document.getElementById('f'); F.style.width = WQ + 'px'; F.style.height = HQ + 'px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+
+/* ── 种卡：6 封收件（第 6 封放了 120 天）· 4 张寄出（第 8 张收藏）· 1 张在写 · 1 张未认领的白纸 ── */
+var DAY = 864e5, T0 = Date.now();
+function card(i, o) { return Object.assign({ id: i, kind: 'postcard', to: 'me', msg: '信 ' + i, from: 'rushi', signed: true, shape: 'portrait', stamps: [{ kind: 'seal', at: T0 - i * DAY, by: 'rushi' }], ts: T0 - i * DAY, sentAt: T0 - i * DAY, status: 'received' }, o || {}); }
+var cards = [], i;
+for (i = 1; i <= 6; i++) cards.push(card(i, { msg: '收件箱第 ' + i + ' 封：巷口的灯亮了，我就知道你回来了。' + (i === 1 ? '这句话长一点，看看折行。' : '') }));
+cards[5].ts = cards[5].sentAt = T0 - 120 * DAY;                    /* 第 6 封：放了 120 天 → 风化封顶 */
+for (i = 7; i <= 10; i++) cards.push(card(i, { to: 'rushi', from: 'me', status: 'sent', msg: '寄出的第 ' + i + ' 张：灯还亮着，路还长。' }));
+cards[7].picked = true;
+cards.push(card(11, { to: 'rushi', from: 'me', status: 'writing', msg: '在写的一张：麦田金黄的时候。' }));
+cards.push(card(12, { to: '', from: '', status: 'writing', msg: '', from: '' }));
+localStorage.setItem('rushi.card.v1', JSON.stringify({ v: 1, seq: 12, cards: cards }));
+['rushi.rack.v1', 'rushi.rack.seen.v1', 'rushi.lamp.mail.v1', 'rushi.card.folded'].forEach(function (k) { localStorage.removeItem(k); });
+
+var R = { MODE: 'rack2-' + WQ + 'x' + HQ, caught: [], ok: {} }, w = null, _dumped = false;
+function ok(k, v, info) { R.ok[k] = !!v; if (info !== undefined) R[k + '_i'] = info; }
+function dump() { if (_dumped) return; _dumped = true; R.failed = Object.keys(R.ok).filter(function (k) { return !R.ok[k]; }); R.verdict = (!R.failed.length && !R.loopErr && !(R.caught || []).length && !R.fatal) ? 'PASS' : 'FAIL'; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + R.verdict + ' ' + R.failed.join(','); }
+function dbg() { return w.__rackDebug; }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { try { w.loop(t0 + 4000 + (R._k = (R._k || 0) + 1) * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 300); } } }
+function until(pred, max, cb, stage) { var k = 0; (function step() { tick(4); var good = false; try { good = pred(); } catch (e) {} if (good) return cb(); if (k++ >= max) { R.fatal = R.fatal || ('timeout at ' + (stage || 'hold-open') + ' mode=' + w.mode + ' view=' + w.viewFace); return dump(); } setTimeout(step, 5); })(); }   /* stage 没给时写清楚是哪一类（揃住打开那一步没单独命名） */
+function wait(ms, cb) { setTimeout(cb, ms); }
+function enterRack(cb, stage) { try { w.armHold(); w.fireHold(); w.unfoldFace = 2; } catch (e) { R.fatal = 'enter ' + e; return dump(); } until(function () { return w.mode === 'room' && w.viewFace === 2 && !!w.__rackDebug && !!w.FaceRack; }, 600, function () { tick(12); cb(); }, stage || 'enter'); }
+
+/* ── 坐标与像素 ── */
+function cssAt(dx, dy) { var m = dbg().state().map, Rp = w.pageRect(), k = 1024 / Rp.w; return { x: Rp.x + (m.x0 + dx * m.s) / k, y: Rp.y + (m.y0 + (dy - (m.lift || 0)) * m.s) / k }; }   /* 设计 → CSS（含宽屏上的整幅上移 lift） */
+function px(x, y) { var fc = w.FaceRack, Rp = w.pageRect(), pk = fc.__pk || 1, k = 1024 / Rp.w; return Array.from(fc.__g.getImageData(Math.max(0, Math.round((x - Rp.x) * k * pk)), Math.max(0, Math.round((y - Rp.y) * k * pk)), 1, 1).data).slice(0, 3); }
+function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function near(a, b, tol) { return Math.abs(a[0] - b[0]) <= tol && Math.abs(a[1] - b[1]) <= tol && Math.abs(a[2] - b[2]) <= tol; }
+function qPoint(q, u, v) { return { x: q.TL.x + (q.TR.x - q.TL.x) * u + (q.BL.x - q.TL.x) * v, y: q.TL.y + (q.TR.y - q.TL.y) * u + (q.BL.y - q.TL.y) * v }; }   /* 卡内归一坐标 → 设计坐标 */
+function bb(q) { return { x0: Math.min(q.TL.x, q.TR.x, q.BL.x, q.BR.x), x1: Math.max(q.TL.x, q.TR.x, q.BL.x, q.BR.x), y0: Math.min(q.TL.y, q.TR.y), y1: Math.max(q.BL.y, q.BR.y) }; }
+function ovl(a, b) { var A = bb(a), B = bb(b); return A.x1 > B.x0 && A.x0 < B.x1 && A.y1 > B.y0 && A.y0 < B.y1; }
+var norm = function (a) { return ((a % 360) + 540) % 360 - 180; };
+
+/* ── 合成手势（打在手势层上）── */
+function pev(type, x, y) { var el = w.document.getElementById('rackTouch'); el.dispatchEvent(new w.PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 })); }
+function drag(x0, y0, x1, y1, steps, settle, cb, gap) { pev('pointerdown', x0, y0); var i = 0; (function nx() { i++; if (i > steps) { pev('pointerup', x1, y1); tick(2); return wait(settle, function () { tick(8); cb(); }); } var k = i / steps; pev('pointermove', x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); tick(1); wait(gap || 60, nx); })(); }   /* 慢慢拖（默认每步 60ms·惯性小）；松手后推几帧动画才走 */
+function tapAt(p, cb) { var el = w.document.getElementById('rackTouch'), o = { pointerId: 7, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0 }; el.dispatchEvent(new w.PointerEvent('pointerdown', Object.assign({ buttons: 1 }, o))); el.dispatchEvent(new w.PointerEvent('pointerup', Object.assign({ buttons: 0 }, o))); tick(6); wait(300, function () { tick(6); cb(); }); }   /* 轻点在页面内一次发完：这个环境的定时器被拖慢，隔着远程调用去掐 350ms 会把轻点误判成长按 */
+function newestReceived() { var cs = JSON.parse(localStorage.getItem('rushi.card.v1')).cards.filter(function (c) { return c.status === 'received' && (c.kind || 'postcard') === 'postcard'; }).sort(function (a, b) { return (b.sentAt || b.ts) - (a.sentAt || b.ts); }); return cs[0]; }   /* 最新的那封收件（开机时灯语壁会自己放进「如是的第一封来信」，所以不能写死是几号） */
+function onSlot(st) { var r = st.rot, m = (r + 50) / 12.413793103448283; return Math.abs(m - Math.round(m)) < .02 && !st.snap; }
+
+setTimeout(function () {
+  w = F.contentWindow; if (!w) { R.fatal = 'no window'; return dump(); }
+  try { w.addEventListener('blur', function (e) { e.stopImmediatePropagation(); R.blurStopped = (R.blurStopped || 0) + 1; }, true); } catch (e) {}   /* 无头浏览器启动时焦点会自己晃：窗口失焦本应取消手势（页面的行为是对的），探针里拦掉并计数，不让它干扰 */
+  until(function () { return typeof w.loop === 'function' && !!w.__rackDebug && !!w.FaceRack && w.mode === 'cube' && typeof w.armHold === 'function'; }, 300, function () {   /* 先等盒子真的起来：冷启动慢的时候 1.5 秒不够 */
+  try { w.FaceRack.on('rack.open', function (m) { R.openMsg = m && m.payload; }); } catch (e) { R.fatal = 'bus ' + e; return dump(); }
+  enterRack(function () {
+    R.errs0 = (w.__errs || []).length;
+    /* 1. 进面：四卷张数 · 最新一张在主卡位 · 手势层在 · 格子表不变量 */
+    var st = dbg().state(), ly = dbg().layer(), NR = newestReceived(); R.N0 = st.n[0]; R.newest = NR.id;
+    ok('face', w.FaceRack.id === 'almanac-rack' && st.vol === 0 && st.n[0] >= 6 && st.n[1] === 4 && st.n[2] === 1 && st.n[3] === 29, JSON.stringify(st.n));
+    ok('newest-at-main', st.main === 0 && Math.abs(st.rot + 50) < .01, 'main=' + st.main + ' rot=' + st.rot);
+    ok('layer-on-above-territory', ly && ly.display === 'block' && ly.bottom <= st.dialTop - 16 + .6 && ly.w > 300, ly ? JSON.stringify(ly) : 'none');
+    var gb = dbg().gridBad(); ok('grid-ok', gb.length === 0, JSON.stringify(gb));
+    ok('anchored-right-on-wide', WQ <= 600 || st.map.x0 > 0, 'x0=' + st.map.x0 + ' s=' + st.map.s);
+    /* 2. 像素：主卡右上是卡的纸色；主卡下面那张在遮罩线以上是卡的纸色、线以下是台面 */
+    var base = hex2rgb(w.RSPAL.mix('paper', 'tianqing', .05)), cardC = hex2rgb(w.RSPAL.hex('paperHi'));
+    var mq = dbg().quad(0), pIn = cssAt.apply(null, [qPoint(mq, .85, .08).x, qPoint(mq, .85, .08).y]);
+    R.pxMain = px(pIn.x, pIn.y); ok('pixel-main-is-card', near(R.pxMain, cardC, 8), JSON.stringify(R.pxMain));
+    var st2 = dbg().state(), low = dbg().cardCss(1), above = cssAt.apply(null, [0, 0]);
+    var pa = cssAt(0, 0), xLow = low.x, yA = cssAt(0, st2.mask - 40).y, yB = cssAt(0, st2.mask + 14).y;
+    R.pxAbove = px(xLow, yA); R.pxBelow = px(xLow, yB);
+    ok('pixel-card-above-mask', !near(R.pxAbove, base, 5), JSON.stringify(R.pxAbove));
+    ok('pixel-mask-is-table', near(R.pxBelow, base, 4), JSON.stringify(R.pxBelow) + ' base=' + JSON.stringify(base));
+    /* 3. 叠放顺序：把轮扫一圈多，靠下的卡必须盖住靠上的卡 */
+    var zbad = 0, rots = 0;
+    for (var rot = -60; rot <= 22; rot += 2.1) { dbg().setRot(rot); tick(1); var ord = dbg().order(), cs = {}; ord.forEach(function (k) { cs[k] = { a: norm(dbg().angleOf(k)), q: dbg().quad(k) }; });
+      for (var a = 0; a < ord.length; a++) for (var b = a + 1; b < ord.length; b++) { var A = cs[ord[a]], B = cs[ord[b]]; if (Math.abs(A.a - B.a) < .5) continue; var lo = A.a < B.a ? A : B, hi = A.a < B.a ? B : A; if (ovl(lo.q, hi.q) && lo === A) zbad++; } rots++; }
+    ok('stacking-order', zbad === 0, 'bad=' + zbad + ' rots=' + rots);
+    dbg().setRot(-50); tick(3);
+    /* 4. 上下拖＝转轮：往上拖一格 → 第 2 新的到主卡位；往下拖过头 → 回弹到最新那张 */
+    var c0 = dbg().tapMain();
+    drag(c0.x, c0.y, c0.x, c0.y - 160, 8, 800, function () {
+      var s1 = dbg().state(); ok('drag-up-rotates', s1.main === 1 && onSlot(s1), 'main=' + s1.main + ' rot=' + s1.rot);
+      var c1 = dbg().tapMain();
+      drag(c1.x, c1.y, c1.x, c1.y + 330, 10, 800, function () {
+        var s2 = dbg().state(); ok('drag-past-end-springs-back', s2.main === 0 && Math.abs(s2.rot + 50) < .05, 'main=' + s2.main + ' rot=' + s2.rot);
+        /* 5. 轻点＝掉出 · 再点＝回位 */
+        var c2 = dbg().tapMain();
+        tapAt(c2, function () {
+          var s3 = dbg().state(); ok('tap-pulls-card', s3.pulled > .99 && s3.pulledK === 0 && !s3.opened, 'pulled=' + s3.pulled + ' k=' + s3.pulledK);
+          ok('grid-ok-when-pulled', dbg().gridBad().length === 0, JSON.stringify(dbg().gridBad()));
+          var c3 = dbg().tapMain();
+          tapAt(c3, function () {
+            var s4 = dbg().state(); ok('tap-again-returns', s4.pulled === 0 && s4.pulledK === -1, 'pulled=' + s4.pulled);
+            /* 6. 左右拖＝换卷：往左 → 已发送；往右 → 收件箱；在第一卷往右 → 不动 */
+            var c4 = dbg().tapMain();
+            drag(c4.x, c4.y, c4.x - 200, c4.y + 4, 8, 700, function () {
+              var s5 = dbg().state(); ok('swipe-left-next-vol', s5.vol === 1 && s5.label === 'sent' && s5.n[1] === 4, 'vol=' + s5.vol + ' n=' + JSON.stringify(s5.n));
+              ok('grid-ok-vol2', dbg().gridBad().length === 0, JSON.stringify(dbg().gridBad()));
+              var c5 = dbg().tapMain();
+              drag(c5.x, c5.y, c5.x + 200, c5.y - 4, 8, 700, function () {
+                var s6 = dbg().state(); ok('swipe-right-back', s6.vol === 0, 'vol=' + s6.vol);
+                drag(c5.x, c5.y, c5.x + 200, c5.y - 4, 8, 700, function () {
+                  var s7 = dbg().state(); ok('swipe-past-first-stays', s7.vol === 0 && s7.volX === 0, 'vol=' + s7.vol);
+                  /* 7. 竖拖时不换卷·横拖时不转轮（先定轴） */
+                  var r0 = dbg().rot(), c6 = dbg().tapMain();
+                  drag(c6.x, c6.y, c6.x + 60, c6.y, 6, 700, function () { var s8 = dbg().state(); ok('horizontal-short-does-nothing', Math.abs(s8.rot - r0) < .3 && s8.volX === 0 && s8.vol === 0, 'rot ' + r0 + '→' + s8.rot + ' vol=' + s8.vol); done7(); }, 70);
+                  function done7() {
+                  /* 8. 风化与看过 */
+                  var CD = w.RSCard, all6 = JSON.parse(localStorage.getItem(CD.KEY)).cards;
+                  ok('weather-cap-99', Math.abs(dbg().fade(all6[5]) - 1) < 1e-6 && dbg().fade(all6[0]) < .2, 'old=' + dbg().fade(all6[5]) + ' new=' + dbg().fade(all6[0]).toFixed(3));
+                  tick(40); wait(60, function () { tick(4); var s9 = dbg().state(); ok('rest-marks-seen', s9.unread >= 1 && s9.unread < R.N0, 'unread=' + s9.unread + '/' + R.N0); openTest(); });   /* 停稳的 600ms 按帧时间攒：推 40 帧（途中在主卡位停过的别的卡也算看过，所以只断言「至少当前这张被记下」） */
+                  }
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+    function openTest() {
+      /* 9. 掉出的卡上摁住：200ms 还没开 · 350ms 后开 · 片刻后去门口（发 rack.open 带卡号；拨杆开着就转去契约壁） */
+      var c7 = dbg().tapMain();
+      tapAt(c7, function () {
+        var pc = dbg().pullCenter(), o0 = dbg().state().opens; R.c0 = dbg().state(); pev('pointerdown', pc.x, pc.y);
+        wait(200, function () { tick(2); R.c1 = dbg().state(); R.o200 = (R.c1.opens > o0); until(function () { R.c2 = dbg().state(); return R.c2.opens > o0; }, 80, function () { R.o460 = true; pev('pointerup', pc.x, pc.y);   /* 摁住到时间：看「打开」的计数涨没涨（打开后片刻就转面·标记一闪而过，不能看标记）；真不开就超时判红 */
+          wait(600, function () { tick(4); var m = R.openMsg;
+            ok('hold-opens', R.o200 === false && R.o460 === true, '200ms=' + R.o200 + ' 460ms=' + R.o460);
+            ok('open-goes-to-door', !!m && m.cardId === R.newest && m.dest === 0 && m.vol === 'inbox', JSON.stringify(m) + ' newest=' + R.newest);
+            R.went = !!(m && m.went);
+            var fin = function () { R.viewAfterOpen = w.viewFace; var l0 = dbg().layer(); ok('layer-hidden-on-other-face', !R.went || !l0 || l0.display === 'none', JSON.stringify(l0)); ok('open-lands-on-wall', !R.went || w.viewFace === 0, 'went=' + R.went + ' view=' + w.viewFace); ok('go-room-really-backs-off', !R.went || (R.maxVF || 0) > .8, '转面过程中页面松动度最高到 ' + (R.maxVF || 0).toFixed(2) + '（不到 .8＝没有后退·是硬切）'); leaveTest(); };
+            if (R.went) until(function () { R.maxVF = Math.max(R.maxVF || 0, +w.dialVF || 0); return w.mode === 'room' && w.viewFace === 0; }, 300, fin, 'goRoom'); else fin();
+          });
+        });
+      });
+      });
+    }
+    function leaveTest() {
+      /* 10. 离面：手势层收干净 · 再进面还在 · 看过的记到盘上 · 没有新报错 */
+      w.beginRetract();
+      until(function () { return w.mode === 'cube'; }, 300, function () {
+        tick(40); var l1 = dbg().layer(); ok('layer-hidden-after-leave', !l1 || l1.display === 'none', JSON.stringify(l1));
+        var sn = {}; try { sn = JSON.parse(localStorage.getItem('rushi.rack.seen.v1') || '{}'); } catch (e) {}
+        ok('seen-saved', Object.keys(sn).length >= 1 && sn[String(R.newest)] > 0, JSON.stringify(sn));
+        enterRack(function () {
+          tick(6); var l2 = dbg().layer(), s10 = dbg().state();
+          ok('layer-back-on-reenter', l2 && l2.display === 'block' && s10.opened === false && s10.pulled === 0, JSON.stringify(l2));
+          ok('grid-ok-reenter', dbg().gridBad().length === 0, JSON.stringify(dbg().gridBad()));
+          R.caught = (w.__errs || []).slice(R.errs0, R.errs0 + 5);
+          ok('no-new-errors', (w.__errs || []).length === R.errs0, JSON.stringify(R.caught));
+          dump();
+        }, 'reenter');
+      }, 'leave');
+    }
+  }); }, 'boot');
+}, 1500);
+F.src = '../box.html?spin=0&idb=0&cb=' + Date.now();
+</script></body></html>
