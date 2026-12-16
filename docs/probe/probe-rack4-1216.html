@@ -1,0 +1,135 @@
+<!doctype html><html><head><meta charset="utf-8"><title>probe-rack4-1216</title></head><body style="margin:0">
+<!-- 12-16 锚点规则探针（Casey 12-15 定：卡消失的下角＝锚点 · 从锚点往上画弧 · 入口算出来 · 卡不拉伸 · 背景铺满）。
+     手机 / 折叠屏 / 电脑宽屏都跑：?w=&h=
+     查：画幅铺满整幅纸 · 锚点与入口和手机同位 · 锚点在雾线以上 · 左缘那一条也染了卷的颜色（像素·旧版宽屏的竖缝来处）·
+         格子表不变量（含锚点三条）· 手势层盖满整幅宽 · 卡不拉伸 · 主卡在右半 · 上下拖转轮 · 横拖换卷（随屏宽）· 轻点掉出 ·
+         改窗到另一种宽 · 改回来 · 离面收干净。外壳同 probe-rack3：禁 rAF + 手推 loop。 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; };
+var Q = new URLSearchParams(location.search), WQ = +(Q.get('w') || 390), HQ = +(Q.get('h') || 844);
+var F = document.getElementById('f'); F.style.width = WQ + 'px'; F.style.height = HQ + 'px';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+
+/* ── 种卡 ── */
+var T0 = Date.now(), D = 864e5;
+function mk(i, o) { return Object.assign({ id: i, kind: 'postcard', to: 'me', from: 'rushi', msg: '信 ' + i + '：巷口的灯亮了，我就知道你回来了。', signed: true, stamps: [{ kind: 'seal', at: T0, by: 'rushi' }], ts: T0 - i * D, sentAt: T0 - i * D, status: 'received' }, o || {}); }
+function normal() { var a = [], i; for (i = 1; i <= 6; i++) a.push(mk(i)); for (i = 7; i <= 10; i++) a.push(mk(i, { to: 'rushi', from: 'me', status: 'sent' })); a[7].picked = true; return a; }
+localStorage.setItem('rushi.card.v1', JSON.stringify({ v: 1, seq: 2000, cards: normal() }));
+['rushi.rack.v1', 'rushi.rack.seen.v1', 'rushi.lamp.mail.v1', 'rushi.card.folded'].forEach(function (k) { localStorage.removeItem(k); });
+
+var R = { MODE: 'rack4-' + WQ + 'x' + HQ, caught: [], ok: {} }, w = null, _dumped = false;
+function ok(k, v, info) { R.ok[k] = !!v; if (info !== undefined) R[k + '_i'] = info; }
+function dump() { if (_dumped) return; _dumped = true; R.failed = Object.keys(R.ok).filter(function (k) { return !R.ok[k]; }); R.verdict = (!R.failed.length && !R.loopErr && !R.fatal && !(R.caught || []).length) ? 'PASS' : 'FAIL'; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + R.verdict + ' ' + R.failed.join(','); }
+function dbg() { return w.__rackDebug; }
+function st() { return dbg().state(); }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { try { w.loop(t0 + 4000 + (R._k = (R._k || 0) + 1) * 25); } catch (e) { R.loopErr = R.loopErr || String(e.stack || e).slice(0, 300); } } }
+function until(pred, max, cb, stage) { var k = 0; (function step() { tick(4); var good = false; try { good = pred(); } catch (e) {} if (good) return cb(); if (k++ >= max) { R.fatal = R.fatal || ('timeout at ' + stage + ' mode=' + w.mode + ' view=' + w.viewFace + ' 宿主尺寸=' + JSON.stringify(w.__hostSize ? w.__hostSize() : null) + ' 内窗=' + w.innerWidth + 'x' + w.innerHeight); return dump(); } setTimeout(step, 5); })(); }
+function wait(ms, cb) { setTimeout(cb, ms); }
+function enterRack(cb, stage) { try { w.armHold(); w.fireHold(); w.unfoldFace = 2; } catch (e) { R.fatal = 'enter ' + e; return dump(); } until(function () { return w.mode === 'room' && w.viewFace === 2 && !!w.__rackDebug; }, 600, function () { tick(10); cb(); }, stage || 'enter'); }
+function backToRack(cb, stage) {
+  until(function () { return w.mode !== 'room' || !(+w.dialVF > .02 || w.dialGo); }, 400, function () {
+    if (w.mode === 'room' && w.viewFace === 2) { tick(4); return cb(); }
+    if (w.mode === 'room') { w.beginRetract(); return until(function () { return w.mode === 'cube'; }, 300, function () { enterRack(cb, stage); }, stage + '-retract'); }
+    enterRack(cb, stage);
+  }, stage + '-settle');
+}
+
+/* ── 合成手势 ── */
+function el() { return w.document.getElementById('rackTouch'); }
+function pev(type, x, y, pid) { el().dispatchEvent(new w.PointerEvent(type, { pointerId: pid || 7, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0, buttons: (type === 'pointerup' || type === 'pointercancel') ? 0 : 1 })); }
+function settle(cb) { tick(6); wait(40, function () { tick(8); cb && cb(); }); }
+function tapAt(p, cb) { w.__probeTap(p.x, p.y); settle(cb); }   /* 轻点在页面内部一次发完 */
+function calm(cb, tries) { if (st().pulledK < 0 && !st().opened) return cb(); if ((tries || 0) >= 4) return cb(); tapAt(dbg().tapMain(), function () { calm(cb, (tries || 0) + 1); }); }
+function drag(p, dx, dy, steps, gap, cb) { pev('pointerdown', p.x, p.y); var i = 0; (function nx() { i++; if (i > steps) { pev('pointerup', p.x + dx, p.y + dy); return settle(cb); } var k = i / steps; pev('pointermove', p.x + dx * k, p.y + dy * k); tick(1); wait(gap, nx); })(); }
+function onSlot(s) { var m = (s.rot + 50) / dbg().step(); return Math.abs(m - Math.round(m)) < .02; }
+function invariants() {                                              /* 每一步之后必须成立 */
+  var s = st(), bad = [], gb; try { gb = dbg().gridBad(); } catch (e) { gb = ['gridBad threw ' + e]; }
+  if (s.dragging || s.activeId !== null) bad.push('指针没松');
+  if (s.volX !== 0) bad.push('横移没归位 ' + s.volX);
+  if (s.snap) bad.push('还在停位');
+  if ((s.pulled === 0) !== (s.pulledK === -1)) bad.push('掉出状态不一致 pulled=' + s.pulled + ' k=' + s.pulledK);
+  if (s.opened) bad.push('停在已打开');
+  if (gb.length) bad.push('格子:' + gb.join('|'));
+  if ((w.__errs || []).length !== R.errs0) bad.push('新报错 ' + JSON.stringify((w.__errs || []).slice(R.errs0, R.errs0 + 2)));
+  return bad;
+}
+function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+
+/* ── 步骤队列 ── */
+var QU = [];
+function add(name, fn, budget) { QU.push([name, fn, budget]); }
+function next() {
+  if (_dumped) return;
+  if (!QU.length) return finish();
+  var s = QU.shift(); R.stage = s[0]; var fin = false;
+  var tm = setTimeout(function () { if (!fin) { fin = true; R.fatal = 'step timeout: ' + s[0] + ' ' + JSON.stringify(st()); dump(); } }, s[2] || 12000);
+  var d = function () { if (fin) return; fin = true; clearTimeout(tm); next(); };
+  try { s[1](d); } catch (e) { fin = true; clearTimeout(tm); R.fatal = s[0] + ' threw ' + (e && e.stack ? e.stack.slice(0, 300) : e); dump(); }
+}
+function finish() {
+  w.beginRetract();
+  until(function () { return w.mode === 'cube'; }, 300, function () {
+    tick(30); var l = dbg().layer();
+    ok('leave-clean', !l || l.display === 'none', JSON.stringify(l));
+    R.caught = (w.__errs || []).slice(R.errs0, R.errs0 + 5);
+    dump();
+  }, 'leave');
+}
+function sized(wq, hq, cb) {
+  var tries = 0; F.style.width = wq + 'px'; F.style.height = hq + 'px';
+  until(function () {
+    var iw = w.innerWidth, ih = w.innerHeight;                     /* 读一次内窗尺寸：逼浏览器把改窗排出来（这个环境关了渲染循环，改窗事件是跟着渲染更新发的，不一定送得进来） */
+    var z = w.__hostSize && w.__hostSize(), okk = !!z && z.W === wq && z.H === hq;
+    if (!okk && iw === wq && ih === hq && tries++ % 6 === 0) { try { if (typeof w.resize === 'function') w.resize(); else w.dispatchEvent(new w.Event('resize')); } catch (e) {} }   /* 内窗已经变了、宿主还没排：直接走它的完整重排。内窗≥600 宽时宿主走桌面拖窗口径（最后一次通知后 120ms 才排）——这时候替它补发通知只会把等待一次次重置；那 120ms 是宿主自己的事，另有探针管 */
+    return okk;
+  }, 300, function () { tick(14); cb(); }, 'resize-' + wq + 'x' + hq);
+}
+
+function build() {
+  var s = st(), m = s.map, l = dbg().layer(), gb = dbg().gridBad();
+  /* 1. 画幅铺满整幅纸 */
+  ok('frame-fills', m.x0 === 0 && Math.abs(m.wd * m.s - 1024) < 1 && m.wd >= 389.9, 'x0=' + m.x0 + ' 画幅宽=' + m.wd + ' s=' + m.s + ' λ=' + m.lam + ' 挂位=' + m.N + ' 上移=' + m.lift + ' 量高=' + m.kH);
+  /* 2. 锚点与入口：与手机同位；锚点在雾线以上 */
+  ok('anchor-at-lower-left', Math.abs(m.anchor[0]) < .5 && Math.abs(m.anchor[1] - 676.4) < 1 && (s.mask - 24 - 8) >= m.anchor[1], '锚点=' + JSON.stringify(m.anchor) + ' 雾线(画坐标)=' + (s.mask - 24).toFixed(1) + ' 上移=' + m.lift);
+  ok('entry-at-top-right', Math.abs(m.entry[1]) < .5 && Math.abs(m.entry[0] / m.wd - .887) < .01, '入口=' + JSON.stringify(m.entry) + '＝' + (m.entry[0] / m.wd * 100).toFixed(1) + '% 宽');
+  /* 3. 格子表不变量（含锚点规则三条） */
+  ok('grid-ok', gb.length === 0, JSON.stringify(gb));
+  /* 4. 手势层盖满整幅宽、不进领地 */
+  ok('layer-spans-width', !!l && l.display === 'block' && l.x >= -.6 && l.x + l.w <= WQ + .6 && l.bottom <= s.dialTop - 16 + .6, JSON.stringify(l) + ' 领地线 ' + s.dialTop);
+  /* 5. 像素：左缘那一条（离左边 2%–5%、高 18%–34%）也染了卷的颜色——旧版宽屏上这里是没染的素底，竖缝的来处 */
+  try {
+    var fc = w.FaceRack, Rp = w.pageRect(), pk = fc.__pk || 1, kk = 1024 / Rp.w;
+    var dta = fc.__g.getImageData(Math.round((WQ * .02 - Rp.x) * kk * pk), Math.round((HQ * .18 - Rp.y) * kk * pk), Math.max(1, Math.round(WQ * .03 * kk * pk)), Math.max(1, Math.round(HQ * .16 * kk * pk))).data, ch = [[], [], []], i;
+    for (i = 0; i < dta.length; i += 4) { ch[0].push(dta[i]); ch[1].push(dta[i + 1]); ch[2].push(dta[i + 2]); }
+    var med = ch.map(function (a) { a.sort(function (p, q) { return p - q; }); return a[a.length >> 1]; });
+    var tinted = hex2rgb(w.RSPAL.mix('paper', 'tianqing', .05)), plain = hex2rgb(w.RSPAL.hex('paper'));
+    var dT = Math.max.apply(null, med.map(function (v, j) { return Math.abs(v - tinted[j]); })), dP = Math.max.apply(null, med.map(function (v, j) { return Math.abs(v - plain[j]); }));
+    ok('left-edge-is-tinted', dT <= 6 && dP - dT >= 3, '左缘中色 ' + med.join(',') + ' 离染色的 ' + dT + ' · 离素底的 ' + dP + '（染色 ' + tinted.join(',') + ' 素底 ' + plain.join(',') + '）');
+  } catch (e) { ok('left-edge-is-tinted', false, 'threw ' + e); }
+  /* 6. 卡不拉伸：前五张，上/下边比在 0.7–1 之间、竖边倾角 <35° */
+  var badShape = [], k, q, tw, bw, hgt, lean;
+  for (k = 0; k < Math.min(5, s.n[0]); k++) { q = dbg().quad(k); tw = Math.hypot(q.TR.x - q.TL.x, q.TR.y - q.TL.y); bw = Math.hypot(q.BR.x - q.BL.x, q.BR.y - q.BL.y); hgt = Math.max(1, q.BL.y - q.TL.y); lean = Math.max(Math.abs(q.BL.x - q.TL.x), Math.abs(q.BR.x - q.TR.x)) / hgt;
+    if (tw / bw < .7 || tw / bw > 1.001) badShape.push('#' + k + ' 上/下=' + (tw / bw).toFixed(3)); if (lean > Math.tan(35 * Math.PI / 180)) badShape.push('#' + k + ' 倾角 ' + (lean * 57.3).toFixed(1) + '°'); }
+  ok('cards-not-stretched', badShape.length === 0, badShape.join('；') || ('前 ' + Math.min(5, s.n[0]) + ' 张过'));
+  /* 7. 主卡在右半 */
+  q = dbg().quad(0); var cx = (Math.min(q.TL.x, q.BL.x) + Math.max(q.TR.x, q.BR.x)) / 2;
+  ok('main-in-right-half', cx / m.wd >= .5 && cx / m.wd <= .95, '主卡中心 ' + (cx / m.wd * 100).toFixed(1) + '% 宽');
+  /* 8–11. 手势与改窗 */
+  add('drag', function (d) { var c = dbg().tapMain(), r0 = dbg().rot(); drag(c, 0, -Math.min(300, Math.round(HQ * .3)), 8, 60, function () { var s2 = st(); ok('drag-up-rotates', s2.main >= 1 && invariants().length === 0, 'main=' + s2.main + ' rot ' + r0 + '→' + s2.rot + ' ' + JSON.stringify(invariants())); d(); }); });
+  add('swipe', function (d) { calm(function () { var c = dbg().tapMain(), SW = Math.max(200, Math.round(WQ * .3)); drag(c, -SW, 3, 8, 60, function () { var s2 = st(); ok('swipe-left-next-vol', s2.vol === 1 && dbg().gridBad().length === 0, 'vol=' + s2.vol + ' 拖 ' + SW + 'px 格子 ' + JSON.stringify(dbg().gridBad())); d(); }); }); });
+  add('tap', function (d) { calm(function () { tapAt(dbg().tapMain(), function () { var s2 = st(); ok('tap-pulls-in-frame', s2.pulled > .99 && s2.pulledK >= 0 && dbg().gridBad().length === 0, 'pulled=' + s2.pulled + ' k=' + s2.pulledK + ' 格子 ' + JSON.stringify(dbg().gridBad())); calm(d); }); }); });
+  add('resize', function (d) { var W2 = WQ >= 1000 ? 1180 : 1920, H2 = WQ >= 1000 ? 840 : 1048;
+    sized(W2, H2, function () { var s2 = st(), gb2 = dbg().gridBad(), l2 = dbg().layer(); ok('resize-other-width-holds', gb2.length === 0 && s2.map.x0 === 0 && Math.abs(s2.map.anchor[1] - 676.4) < 1 && !!l2 && l2.x >= -1 && l2.x + l2.w <= W2 + 1, JSON.stringify(s2.map) + ' 格子 ' + JSON.stringify(gb2) + ' 层 ' + JSON.stringify(l2));
+      sized(WQ, HQ, function () { var s3 = st(); ok('resize-back', dbg().gridBad().length === 0 && s3.map.wd === m.wd, JSON.stringify(s3.map)); d(); }); }); }, 90000);
+}
+
+setTimeout(function () {
+  w = F.contentWindow; if (!w) { R.fatal = 'no window'; return dump(); }
+  w.__probeTap = function (x, y) { var el = w.document.getElementById('rackTouch'); ['pointerdown', 'pointerup'].forEach(function (type) { el.dispatchEvent(new PointerEvent(type, { pointerId: 7, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1 })); }); };
+  try { w.addEventListener('blur', function (e) { e.stopImmediatePropagation(); R.blurStopped = (R.blurStopped || 0) + 1; }, true); } catch (e) {}
+  until(function () { return typeof w.loop === 'function' && !!w.__rackDebug && !!w.FaceRack && w.mode === 'cube' && typeof w.armHold === 'function'; }, 300, function () { enterRack(function () { R.errs0 = (w.__errs || []).length; build(); next(); }); }, 'boot');
+}, 1500);
+F.src = '../box.html?spin=0&idb=0&cb=' + Date.now();
+</script></body></html>

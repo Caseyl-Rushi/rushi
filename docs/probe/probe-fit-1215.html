@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>铺满探针 · 12-15</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2e2f33}#out{position:fixed;left:8px;top:8px;z-index:9;font:12px/1.5 Consolas,monospace;color:#eee;background:rgba(0,0,0,.7);padding:6px 8px;white-space:pre}</style></head><body>
+<div id="out">加载中</div>
+<script>
+/* 铺满探针（12-15）——回答两个问题：
+   ① 转轮画面在这个窗口里占多少、贴哪边；
+   ② 手机上两条浅色边到底是什么（窗口比屏幕窄？画布没盖住？还是画面自己留的边）。
+   做法：把 box.html 装进一个固定尺寸的框里，进物候架（面2），读数 + 在成图上横扫找颜色分段。 */
+(function () {
+  const q = new URLSearchParams(location.search);
+  const W = +q.get('w') || 390, H = +q.get('h') || 801;      /* 框的尺寸（CSS px）；默认取手机竖屏 */
+  const out = document.getElementById('out');
+  const R = { inner: [innerWidth, innerHeight], vv: null, frame: [W, H], host: null, map: null, runs: [], errs: [] };
+  if (window.visualViewport) R.vv = [visualViewport.width, visualViewport.height, +visualViewport.scale.toFixed(3)];
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;left:0;top:0;width:' + W + 'px;height:' + H + 'px;border:0';
+  document.body.appendChild(frame);
+  frame.src = '../box.html?spin=0&idb=0&cb=' + Date.now();
+  let seeded = false;
+  frame.onload = function () {
+    const w = frame.contentWindow;
+    try {
+      if (!seeded) { seeded = true; w.localStorage.setItem('rushi.card.v1', SEED()); }
+      w.armHold(); w.fireHold(); w.unfoldFace = 2;              /* 进面 2（物候架） */
+    } catch (e) { R.errs.push('进面:' + e.message); }
+    setTimeout(dump, 2800);
+  };
+  function SEED() {                                             /* 六张已收到的卡（纯数据） */
+    const T = Date.now(), D = 864e5, a = [];
+    for (let i = 1; i <= 6; i++) a.push({ id: i, kind: 'postcard', to: 'me', from: 'rushi', msg: '信 ' + i + '：巷口的灯亮了，我就知道你回来了。', signed: true, ts: T - i * D, sentAt: T - i * D, status: 'received' });
+    return JSON.stringify({ v: 1, seq: 6, cards: a });
+  }
+  function dump() {
+    if (R._done) return; R._done = true;                        /* 防重复（守卫用 _done，不用 R.verdict） */
+    const w = frame.contentWindow, d = w.document, cv = d.getElementById('cv');
+    try {
+      const hs = w.__hostSize(), st = w.__rackDebug.state(), pr = w.pageRect();
+      R.host = { W: hs.W, H: hs.H, CVW: hs.CVW, CVH: hs.CVH, dpr: w.DPR, canvasCss: [cv.clientWidth, cv.clientHeight], page: [pr.x, pr.y, pr.w, pr.h] };
+      R.map = st.map; R.main = st.main;
+      /* 框内画布 → 拷回本页扫描：同源才能读像素 */
+      const k = cv.width / Math.max(1, hs.W);
+      const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 8;
+      const g2 = c2.getContext('2d');
+      for (let i = 0; i < 64; i++) {                            /* 在 30% 高那条线上取 64 个点 */
+        const x = Math.min(cv.width - 1, Math.round(i / 63 * (cv.width - 1))), y = Math.round(cv.height * .30);
+        const dd = w.document.getElementById('cv').getContext('2d').getImageData(x, y, 1, 1).data;
+        R.runs.push([Math.round(i / 63 * 100), dd[0], dd[1], dd[2]]);
+      }
+      /* 找分界：相邻两点色差超过阈值的地方 */
+      const edges = [];
+      for (let i = 1; i < R.runs.length; i++) {
+        const a = R.runs[i - 1], b = R.runs[i];
+        if (Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]) >= 6) edges.push(a[0] + '→' + b[0] + '%');
+      }
+      R.edges = edges;
+    } catch (e) { R.errs.push('读数:' + e.message); }
+    out.textContent = 'verdict ' + JSON.stringify(R);
+    document.title = 'done';
+  }
+})();
+</script></body></html>

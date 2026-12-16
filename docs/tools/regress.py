@@ -65,8 +65,11 @@ CASES = [
     ("card-signpad-dpr", "probe/probe-signpad-dpr-1206.html", "PASS", 60000),   # 12-06: 签字板手机 DPR·笔迹落点=手指位(不偏左上)·章能拖进手写区
     ("card-signpad2", "probe/probe-signpad2-1206.html", "PASS", 60000),   # 12-06: 签名/章即时上卡·存盘后第二笔仍在(孤儿引用守卫)·撤一笔·重置清字与印·手写板高
     ("card-rack",     "probe/probe-rack2-1214.html?w=390&h=844", "PASS", 60000),   # 12-14 物候架 v2 转轮并入正式: 进面·四卷·手势层不进领地·遮罩线以下是台面·叠放·转轮/轻点掉出/摁住打开/左右换卷·去门口(拨杆转面)·离面收干净(手机)
-    ("card-rackN",    "probe/probe-rack2-1214.html?w=1180&h=840", "PASS", 60000),   # 12-14 同上·电脑宽窗(Casey 真机尺寸): 画面等比贴右·主卡不清时整幅上移
+    ("card-rackN",    "probe/probe-rack2-1214.html?w=1180&h=840", "PASS", 60000),   # 12-14 同上·电脑宽窗(Casey 真机尺寸): 12-16 锚点规则后改为画幅铺满·换卷横拖随屏宽(SW)；原「画面等比贴右」断言已换成 frame-fills-and-anchor-corner
     ("card-rack3",    "probe/probe-rack3-1214.html?w=390&h=844&fz=40", "PASS", 60000),   # 12-14 自检: 空卷·一张卡·28/29/30 张的循环分界·抖动不吃掉摁住·手势孤儿·系统取消·捕获丢失·横移中途被抓住·来新信时掉出的卡·改窗口·一千张卡·40 步随机操作
+    ("card-rack4",    "probe/probe-rack4-1216.html?w=390&h=844", "PASS", 60000),   # 12-16 锚点规则(Casey 12-15 定): 画幅铺满·锚点左下角与手机同位·入口右上·左缘染色无缝·卡不拉伸·主卡在右半·手势层盖满·拖/换卷/轻点·改窗(手机)
+    ("card-rack4W",   "probe/probe-rack4-1216.html?w=1920&h=1048", "PASS", 60000),  # 同上·电脑全屏宽(λ≈3.96·挂位 55)
+    ("card-rack4F",   "probe/probe-rack4-1216.html?w=720&h=808", "PASS", 60000),    # 同上·折叠屏近方形(λ≈1.93·挂位 35·上移 45)
 ]
 SKIP = [("grain-1123", "retired 11-24 (paper=light)"),
         ("lamp/lamp2-1123", "six-lamp system retired 11-8; crystal breathing closed by card001-B2 real-device (sigma<=0.4)"),
