@@ -7,6 +7,7 @@
 <script>
 window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; };
 var Q = new URLSearchParams(location.search), WQ = +(Q.get('w') || 390), HQ = +(Q.get('h') || 844);
+var SW = Math.max(200, Math.round(WQ * .3));   /* 换卷的横拖：拖过四分之一屏才换——宽屏上要跟着屏宽走 */
 var F = document.getElementById('f'); F.style.width = WQ + 'px'; F.style.height = HQ + 'px';
 F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
 
@@ -47,7 +48,7 @@ function pev(type, x, y) { var el = w.document.getElementById('rackTouch'); el.d
 function drag(x0, y0, x1, y1, steps, settle, cb, gap) { pev('pointerdown', x0, y0); var i = 0; (function nx() { i++; if (i > steps) { pev('pointerup', x1, y1); tick(2); return wait(settle, function () { tick(8); cb(); }); } var k = i / steps; pev('pointermove', x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); tick(1); wait(gap || 60, nx); })(); }   /* 慢慢拖（默认每步 60ms·惯性小）；松手后推几帧动画才走 */
 function tapAt(p, cb) { var el = w.document.getElementById('rackTouch'), o = { pointerId: 7, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, button: 0 }; el.dispatchEvent(new w.PointerEvent('pointerdown', Object.assign({ buttons: 1 }, o))); el.dispatchEvent(new w.PointerEvent('pointerup', Object.assign({ buttons: 0 }, o))); tick(6); wait(300, function () { tick(6); cb(); }); }   /* 轻点在页面内一次发完：这个环境的定时器被拖慢，隔着远程调用去掐 350ms 会把轻点误判成长按 */
 function newestReceived() { var cs = JSON.parse(localStorage.getItem('rushi.card.v1')).cards.filter(function (c) { return c.status === 'received' && (c.kind || 'postcard') === 'postcard'; }).sort(function (a, b) { return (b.sentAt || b.ts) - (a.sentAt || b.ts); }); return cs[0]; }   /* 最新的那封收件（开机时灯语壁会自己放进「如是的第一封来信」，所以不能写死是几号） */
-function onSlot(st) { var r = st.rot, m = (r + 50) / 12.413793103448283; return Math.abs(m - Math.round(m)) < .02 && !st.snap; }
+function onSlot(st) { var r = st.rot, m = (r + 50) / dbg().step(); return Math.abs(m - Math.round(m)) < .02 && !st.snap; }   /* 卡槽间距读实际的（挂位数随屏变：手机 12.41°·宽屏更小） */
 
 setTimeout(function () {
   w = F.contentWindow; if (!w) { R.fatal = 'no window'; return dump(); }
@@ -58,11 +59,11 @@ setTimeout(function () {
     R.errs0 = (w.__errs || []).length;
     /* 1. 进面：四卷张数 · 最新一张在主卡位 · 手势层在 · 格子表不变量 */
     var st = dbg().state(), ly = dbg().layer(), NR = newestReceived(); R.N0 = st.n[0]; R.newest = NR.id;
-    ok('face', w.FaceRack.id === 'almanac-rack' && st.vol === 0 && st.n[0] >= 6 && st.n[1] === 4 && st.n[2] === 1 && st.n[3] === 29, JSON.stringify(st.n));
+    ok('face', w.FaceRack.id === 'almanac-rack' && st.vol === 0 && st.n[0] >= 6 && st.n[1] === 4 && st.n[2] === 1 && st.n[3] === st.map.N, JSON.stringify(st.n));
     ok('newest-at-main', st.main === 0 && Math.abs(st.rot + 50) < .01, 'main=' + st.main + ' rot=' + st.rot);
     ok('layer-on-above-territory', ly && ly.display === 'block' && ly.bottom <= st.dialTop - 16 + .6 && ly.w > 300, ly ? JSON.stringify(ly) : 'none');
     var gb = dbg().gridBad(); ok('grid-ok', gb.length === 0, JSON.stringify(gb));
-    ok('anchored-right-on-wide', WQ <= 600 || st.map.x0 > 0, 'x0=' + st.map.x0 + ' s=' + st.map.s);
+    ok('frame-fills-and-anchor-corner', st.map.x0 === 0 && Math.abs(st.map.wd * st.map.s - 1024) < 1 && Math.abs(st.map.anchor[0]) < .5 && Math.abs(st.map.anchor[1] - 676.4) < 1 && Math.abs(st.map.entry[1]) < .5 && Math.abs(st.map.entry[0] / st.map.wd - .887) < .01, 'x0=' + st.map.x0 + ' wd=' + st.map.wd + ' λ=' + st.map.lam + ' N=' + st.map.N + ' s=' + st.map.s + ' 锚点=' + JSON.stringify(st.map.anchor) + ' 入口=' + JSON.stringify(st.map.entry));   /* 12-16 锚点规则（取代「宽屏贴右」）：画幅铺满·锚点在左下角与手机同位·入口在右上 */
     /* 2. 像素：主卡右上是卡的纸色；主卡下面那张在遮罩线以上是卡的纸色、线以下是台面 */
     var base = hex2rgb(w.RSPAL.mix('paper', 'tianqing', .05)), cardC = hex2rgb(w.RSPAL.hex('paperHi'));
     var mq = dbg().quad(0), pIn = cssAt.apply(null, [qPoint(mq, .85, .08).x, qPoint(mq, .85, .08).y]);
@@ -95,13 +96,13 @@ setTimeout(function () {
             var s4 = dbg().state(); ok('tap-again-returns', s4.pulled === 0 && s4.pulledK === -1, 'pulled=' + s4.pulled);
             /* 6. 左右拖＝换卷：往左 → 已发送；往右 → 收件箱；在第一卷往右 → 不动 */
             var c4 = dbg().tapMain();
-            drag(c4.x, c4.y, c4.x - 200, c4.y + 4, 8, 700, function () {
+            drag(c4.x, c4.y, c4.x - SW, c4.y + 4, 8, 700, function () {
               var s5 = dbg().state(); ok('swipe-left-next-vol', s5.vol === 1 && s5.label === 'sent' && s5.n[1] === 4, 'vol=' + s5.vol + ' n=' + JSON.stringify(s5.n));
               ok('grid-ok-vol2', dbg().gridBad().length === 0, JSON.stringify(dbg().gridBad()));
               var c5 = dbg().tapMain();
-              drag(c5.x, c5.y, c5.x + 200, c5.y - 4, 8, 700, function () {
+              drag(c5.x, c5.y, c5.x + SW, c5.y - 4, 8, 700, function () {
                 var s6 = dbg().state(); ok('swipe-right-back', s6.vol === 0, 'vol=' + s6.vol);
-                drag(c5.x, c5.y, c5.x + 200, c5.y - 4, 8, 700, function () {
+                drag(c5.x, c5.y, c5.x + SW, c5.y - 4, 8, 700, function () {
                   var s7 = dbg().state(); ok('swipe-past-first-stays', s7.vol === 0 && s7.volX === 0, 'vol=' + s7.vol);
                   /* 7. 竖拖时不换卷·横拖时不转轮（先定轴） */
                   var r0 = dbg().rot(), c6 = dbg().tapMain();
