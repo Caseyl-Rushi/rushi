@@ -1,0 +1,197 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>国色300 · 调色台</title>
+<script src="js/palette.js"></script>
+<script src="js/layout-phi.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper,#ECEAE2); color:var(--ink1,#2C2822);
+    font-family:"Songti SC","STSong","SimSun",serif; font-size:15px; line-height:1.8;
+    padding:34px 22px 60px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  header{border-bottom:1px solid var(--ink4,#B3AC9E);padding-bottom:18px;margin-bottom:26px}
+  .top{display:flex;justify-content:space-between;gap:16px;font-family:Consolas,monospace;font-size:10.5px;letter-spacing:.12em;color:var(--ink3,#8A8378)}
+  h1{margin:16px 0 6px;font-size:38px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+  .sub{margin:0;color:var(--ink2,#555046);font-size:16px}
+  .note{font-size:12.5px;color:var(--ink3,#8A8378);margin:12px 0 0}
+  nav{margin-top:14px;font-family:Consolas,monospace;font-size:11px}
+  nav a{color:var(--ink2,#555046);text-decoration:none;border-bottom:1px solid var(--ink4,#B3AC9E);margin-right:18px}
+  h2{font-size:21px;margin:34px 0 10px;font-weight:600;border-top:1px solid var(--ink4,#B3AC9E);padding-top:16px}
+  h2 span{font-family:Consolas,monospace;font-size:10px;letter-spacing:.1em;color:var(--ink3,#8A8378);margin-right:10px}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.65}
+  th{font-family:Consolas,monospace;font-size:9.5px;letter-spacing:.08em;font-weight:400;color:var(--ink3,#8A8378);text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--ink3,#8A8378)}
+  td{padding:8px 10px 8px 0;border-bottom:1px solid var(--ink4,#B3AC9E);vertical-align:middle;white-space:nowrap}
+  td.note-cell{white-space:normal;color:var(--ink3,#8A8378)}
+  .sw{display:inline-block;width:20px;height:20px;border:1px solid var(--ink4,#B3AC9E);vertical-align:-5px;margin-right:8px}
+  .mono{font-family:Consolas,monospace;font-size:11px;color:var(--ink2,#555046)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px}
+  .card{border:1px solid var(--ink4,#B3AC9E);padding:10px 12px 9px;background:transparent}
+  .card .bar{height:46px;border:1px solid var(--ink4,#B3AC9E);margin:-10px -12px 9px}
+  .card .tk{font-family:Consolas,monospace;font-size:11px;color:var(--ink2,#555046)}
+  .card .nm{font-size:16px;margin-top:2px}
+  .card .meta{font-family:Consolas,monospace;font-size:9.5px;color:var(--ink3,#8A8378);line-height:1.6;margin-top:5px}
+  .card .role{font-size:12px;color:var(--ink2,#555046);margin-top:4px}
+  .phi{display:grid;grid-template-columns:minmax(0,640px) minmax(0,1fr);gap:28px;align-items:start;margin-top:14px}
+  canvas{width:100%;height:auto;display:block;border:1px solid var(--ink4,#B3AC9E);background:var(--paper,#ECEAE2)}
+  .philist{font-family:Consolas,monospace;font-size:10.5px;line-height:2;color:var(--ink2,#555046)}
+  .philist b{font-family:"Songti SC",serif;font-size:13px;font-weight:600;color:var(--ink1,#2C2822)}
+  .audit{font-size:12.5px;color:var(--ink2,#555046);border:1px solid var(--ink4,#B3AC9E);padding:12px 14px;margin-top:12px}
+  .audit b{color:var(--ink1,#2C2822)}
+  footer{margin-top:40px;border-top:1px solid var(--ink4,#B3AC9E);padding-top:12px;font-family:Consolas,monospace;font-size:10px;color:var(--ink3,#8A8378)}
+  @media(max-width:760px){
+    body{padding:24px 14px 44px}
+    h1{font-size:30px}
+    .phi{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top"><span>如是 · 调色台</span><span>国色300 唯一色源 · 2026-10-23</span></div>
+    <h1>国色300·调色台</h1>
+    <p class="sub">国色300 是色源；九色是角色锚名；token 是代码里的手。</p>
+    <p class="note">本页只读：所有色值来自 <span class="mono">js/palette.js</span>，φ 网格来自 <span class="mono">js/layout-phi.js</span>。面代码不得写裸 hex。</p>
+    <nav>
+      <a href="box.html">回盒子</a>
+      <a href="spring.html">手感探针</a>
+      <a href="../docs/设计决策/国色300-用色定本-2026-10-23.md">用色定本</a>
+      <a href="../docs/设计决策/如是-版式与颜色基准-phi-国色-2026-10-23.html">版式与颜色基准</a>
+    </nav>
+  </header>
+
+  <h2><span>01</span>九色锚 → 国色300</h2>
+  <div class="tablewrap">
+    <table id="anchors">
+      <thead><tr><th>九色锚</th><th>国色300 名</th><th>hex</th><th>COLORO</th><th>页</th><th>备注</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2><span>02</span>token 表</h2>
+  <div class="grid" id="tokens"></div>
+
+  <h2><span>03</span>φ 网格（1024 纸）</h2>
+  <div class="phi" id="phi-sec">
+    <canvas id="phi" width="1024" height="1024"></canvas>
+    <div class="philist" id="philist"></div>
+  </div>
+
+  <h2><span>04</span>现状审计</h2>
+  <div class="audit">
+    <b>web/box.html</b> 当前 30 个唯一 hex（43 次）：<b>7</b> 个国色300 原名、<b>2</b> 个重复（纸 / 印）、<b>8</b> 个中性灰、<b>13</b> 个夜色散值。<br>
+    迁移顺序：建 palette → 面 0／1／2 归化 → 面 3／4／5 → 裸 hex 归零、夜色只剩 night-0…3。<br>
+    <span class="mono">node web/tools/palette-audit.js</span> 可随时重跑审计。
+  </div>
+
+  <footer>如是 · 2026-10-23 · 国色300 调色台 · 所有颜色可追到色名 / hex / COLORO / 页码</footer>
+</div>
+
+<script>
+/* 页面里的颜色变量都从 RSPAL 来；CSS 不写死色值 */
+(function(){
+  const P = window.RSPAL, H = window.RSPHI;
+  if (!P || !H) { document.body.innerHTML = '<p style="padding:24px">palette.js / layout-phi.js 未加载。</p>'; return; }
+  const root = document.documentElement.style;
+  root.setProperty('--paper', P.hex('paper'));
+  root.setProperty('--ink1', P.hex('ink1'));
+  root.setProperty('--ink2', P.hex('ink2'));
+  root.setProperty('--ink3', P.hex('ink3'));
+  root.setProperty('--ink4', P.hex('ink4'));
+  root.setProperty('--ink5', P.hex('ink5'));
+  root.setProperty('--zhu', P.hex('zhu'));
+
+  /* 九色锚表 */
+  const tb = document.querySelector('#anchors tbody');
+  P.ANCHORS.forEach(a => {
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><span class="sw" style="background:' + a.hex + '"></span>' + a.anchor + '</td>' +
+      '<td>' + a.name + '</td>' +
+      '<td class="mono">' + a.hex + '</td>' +
+      '<td class="mono">' + a.coloro + '</td>' +
+      '<td class="mono">' + a.page + '</td>' +
+      '<td class="note-cell">' + a.note + '</td>';
+    tb.appendChild(tr);
+  });
+
+  /* token 卡片 */
+  const grid = document.querySelector('#tokens');
+  P.tokens.forEach(t => {
+    const m = P.META[t];
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.innerHTML =
+      '<div class="bar" style="background:' + P.hex(t) + '"></div>' +
+      '<div class="tk">' + t + '</div>' +
+      '<div class="nm">' + m.name + '</div>' +
+      '<div class="meta">' + P.hex(t) + (m.coloro && m.coloro !== '—' ? ' · ' + m.coloro + ' · p' + m.page : ' · ' + m.source) + '</div>' +
+      '<div class="role">' + m.role + '</div>';
+    grid.appendChild(d);
+  });
+
+  /* φ 网格：1024 纸，五线三框 */
+  const cv = document.getElementById('phi');
+  const g = cv.getContext('2d');
+  const W = 1024, Hh = 1024;
+  const gridInfo = H.grid(W, Hh);
+  g.fillStyle = P.hex('paper'); g.fillRect(0, 0, W, Hh);
+  /* 五线 */
+  g.lineWidth = 2;
+  g.strokeStyle = P.hex('ink4');
+  gridInfo.x.forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); });
+  gridInfo.y.forEach(y => { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); });
+  /* 中心轴：朱红，一屏一处 */
+  g.strokeStyle = P.hex('zhu');
+  g.beginPath(); g.moveTo(gridInfo.cx, 0); g.lineTo(gridInfo.cx, Hh); g.stroke();
+  g.beginPath(); g.moveTo(0, gridInfo.cy); g.lineTo(W, gridInfo.cy); g.stroke();
+  /* 三框 */
+  const frames = [
+    { k: 'main',   color: P.hex('ink1'), w: 3, dash: [] },
+    { k: 'focus',  color: P.hex('ink3'), w: 2, dash: [12, 10] },
+    { k: 'whisper',color: P.hex('ink4'), w: 2, dash: [4, 12] }
+  ];
+  frames.forEach(f => {
+    const r = H.rect(f.k, W, Hh);
+    g.strokeStyle = f.color; g.lineWidth = f.w; g.setLineDash(f.dash);
+    g.strokeRect(r.x, r.y, r.w, r.h);
+  });
+  g.setLineDash([]);
+  /* 标注 */
+  g.fillStyle = P.hex('ink3');
+  g.font = '24px Consolas, monospace';
+  g.textAlign = 'center';
+  H.LINES.forEach((u, i) => {
+    g.fillText(u.toFixed(3), u * W, 34);
+    g.fillText(u.toFixed(3), u * W, Hh - 18);
+  });
+  g.fillStyle = P.hex('ink2');
+  g.font = '28px "Songti SC", "STSong", "SimSun", serif';
+  g.textAlign = 'left';
+  g.fillText('主区 0.618', 60, 90);
+  g.fillText('聚焦 0.382', 60, 132);
+  g.fillText('独点 0.236', 60, 174);
+
+  /* 右侧说明 */
+  const f = H.frame(1024);
+  document.querySelector('#philist').innerHTML =
+    '<b>φ = 1.618</b><br>' +
+    '纸 1024 × 1024<br>' +
+    '主区 ' + f.main.toFixed(1) + ' × ' + f.main.toFixed(1) + '<br>' +
+    '聚焦 ' + f.focus.toFixed(1) + ' × ' + f.focus.toFixed(1) + '<br>' +
+    '独点 ' + f.whisper.toFixed(1) + ' × ' + f.whisper.toFixed(1) + '<br><br>' +
+    '字号 ' + H.TYPE.join(' / ') + '<br>' +
+    '间距 ' + H.SPACE.join(' / ') + '<br><br>' +
+    '<b>组守 φ，件等距</b><br>' +
+    H.group(6).map(u => u.toFixed(3)).join(' · ');
+})();
+</script>
+</body>
+</html>

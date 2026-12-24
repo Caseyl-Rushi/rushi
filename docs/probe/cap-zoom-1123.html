@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>cap-zoom-1123</title>
+<!-- 11-23 P-06 二轮: 山脚带放大截屏——驱动 60 帧后把 (top-40..top+70) 竖带放大 3x 落到可见画布, 供人工判读波点 vs 山腿 -->
+<body style="margin:0">
+<iframe id="f" src="../box.html" style="position:absolute;left:-9999px;width:400px;height:760px;border:0"></iframe>
+<canvas id="z" width="1200" height="330"></canvas>
+<script>
+setTimeout(function () {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    var origSea = w.bgSea;
+    w.bgSea = function (g, C, hY, hor, tMs, sun, moon) {
+      w.__seaTop = hY + 8;
+      return origSea.call(this, g, C, hY, hor, tMs, sun, moon);
+    };
+    w.requestAnimationFrame = function () { return 0; };
+    var t0 = w.performance.now();
+    for (var i = 0; i < 60; i++) { try { w.loop(t0 + 4000 + i * 16.7); } catch (e) {} }
+    var cv = w.document.querySelector('canvas');
+    var top = w.__seaTop || 388;
+    var z = document.getElementById('z'), zx = z.getContext('2d');
+    zx.imageSmoothingEnabled = false;
+    /* 源区: CSS 0..400 × (top-40)..(top+70) → 设备像素后 drawImage 放大 3x */
+    var d = w.DPR || 1;
+    zx.drawImage(cv, 0, (top - 40) * d, 400 * d, 110 * d, 0, 0, 1200, 330);
+    zx.font = '20px monospace'; zx.fillStyle = '#fff';
+    zx.fillText('top-40', 4, 24); zx.fillText('top', 4, 40 * 3 + 6); zx.fillText('top+26', 4, 66 * 3 + 6); zx.fillText('top+70', 4, 110 * 3 - 6);
+  } catch (e) { document.title = 'FAIL ' + e.message; }
+}, 2500);
+</script>
+</html>

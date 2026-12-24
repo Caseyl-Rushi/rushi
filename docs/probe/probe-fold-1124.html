@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-fold-1124</title>
+<!-- 11-24 收盒尺寸探针: 展开→收回全程异步驱动; 断言 ①收缩目标=盒尺寸(旧病≈屏大) ②收完那拍 mode=cube 且目标与盆景实投影差<=8% ③零报错; ?hold=0.85 冻结在收缩末尾(截屏亲判) -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+if (new URLSearchParams(location.search).get('v') === '1') { document.getElementById('f').style.left = '0px'; }
+var HOLD = new URLSearchParams(location.search).get('hold'); HOLD = HOLD != null ? +HOLD : null;
+document.getElementById('f').src = '../box.html';
+var R = { snapS: -1, foldT: -1, mode: null, bonsaiSide: -1, errs: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+document.getElementById('f').addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+});
+setTimeout(function () {
+  var w = document.getElementById('f').contentWindow;
+  if (!w.loop || !w.armHold || !w.beginRetract) { document.getElementById('out').textContent = 'PROBE_FAIL no loop/armHold/beginRetract'; return; }
+  w.requestAnimationFrame = function () { return 0; };
+  var t0 = w.performance.now(), step = 0, snapped = false;
+  function tick() {
+    step++;
+    try { w.loop(t0 + 4000 + step * 25); } catch (e) {}
+    if (step === 24) { try { w.armHold(); w.fireHold(); } catch (e) {} }
+    if (w.mode === 'room' && !snapped) { snapped = true; try { w.beginRetract(); } catch (e) {} }
+    if (snapped && R.snapS < 0 && w.__snapS) { R.snapS = w.__snapS; }
+    if (snapped && R.snapS > 0 && R.bonsaiSide < 0 && w.mode === 'cube') {
+      try { var b0 = w.faceSnapCalc(3); R.bonsaiSide = b0 ? Math.round(b0.side) : -1; } catch (e) { R.bonsaiSide = -3; }
+    }
+    if (step % 40 === 0) document.getElementById('out').textContent = 'TICK ' + step + ' mode=' + w.mode + ' snapS=' + (w.__snapS || '-');
+    if (step < 320) { if (!(HOLD != null && snapped && w.__foldT != null && w.__foldT >= HOLD)) { setTimeout(tick, 25); return; } }
+    R.foldT = w.__foldT; R.mode = w.mode;
+    R.errs = (w.__errs && w.__errs.slice) ? w.__errs.slice(0, 5) : null;
+    var lim2 = 400 * 0.9;
+    R.verdict = (snapped && R.snapS > 0 && R.snapS < lim2 && R.mode === 'cube' && R.bonsaiSide > 0 && Math.abs(R.snapS - R.bonsaiSide) <= Math.max(12, R.bonsaiSide * 0.08) && R.errs && R.errs.length === 0) ? 'PASS' : 'FAIL';
+    dump();
+  }
+  setTimeout(tick, 16);
+}, 2500);
+</script>
+</html>

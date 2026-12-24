@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>cap-sea-1123</title>
+<!-- 11-23 P-06 二轮: 竖屏截屏定位——驱动 60 帧后在画布上标 hY(红)/雾带下缘(黄) 辅助线, Edge --screenshot 出图人工判读 -->
+<body style="margin:0">
+<iframe id="f" src="../box.html" style="width:400px;height:760px;border:0"></iframe>
+<script>
+setTimeout(function () {
+  try {
+    var w = document.getElementById('f').contentWindow;
+    var origSea = w.bgSea;
+    w.bgSea = function (g, C, hY, hor, tMs, sun, moon) {
+      w.__seaTop = hY + 8;
+      return origSea.call(this, g, C, hY, hor, tMs, sun, moon);
+    };
+    w.requestAnimationFrame = function () { return 0; };
+    var t0 = w.performance.now();
+    for (var i = 0; i < 60; i++) { try { w.loop(t0 + 4000 + i * 16.7); } catch (e) {} }
+    var cv = w.document.querySelector('canvas');
+    var cx = cv.getContext('2d');
+    cx.save();
+    cx.setTransform(w.DPR, 0, 0, w.DPR, 0, 0);
+    cx.lineWidth = 1.5;
+    if (w.__seaTop != null) {
+      cx.strokeStyle = 'rgba(255,0,0,.9)'; cx.beginPath(); cx.moveTo(0, w.__seaTop - 8); cx.lineTo(400, w.__seaTop - 8); cx.stroke();
+      cx.strokeStyle = 'rgba(255,220,0,.9)'; cx.beginPath(); cx.moveTo(0, w.__seaTop + 26); cx.lineTo(400, w.__seaTop + 26); cx.stroke();
+    }
+    cx.restore();
+  } catch (e) {}
+}, 2500);
+</script>
+</html>

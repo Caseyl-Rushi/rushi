@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>probe-cw-1222</title>
+<!-- 12-22 A1 探针: FaceContractWall 从 box.html 搬到 js/wall-contract.js·零行为变更
+     确定性: ?time=12:00 钉时辰(cwTimeK=0·底图烘焙稳定) + 手推帧钉 t=5000(布字 seed=5·三团光轨迹纯函数)
+     ① 模块到位: FaceContractWall 是对象(id=contract-wall·name=契约壁·paper 1024²)·window.__cwSet/__cwRelayout/__cwDebug 在
+     ② 布字: __cwDebug.state() → v=9·五字(CHARS 六选五·seed 确定)·embers=3·emberMax=60
+     ③ 纸面哈希: paperCanvas(t=5000) 字节哈希(底图+刻字+三团光+余光全画进)
+     ④ hi 层哈希: __hiExtract()(夜幕补光层) 同帧字节哈希
+     ⑤ 字库种子: seedDump() 六字齐全(裂钟光净陪慢)
+     ⑥ 零报错: __errs 空
+     哈希值随版本比对(搬家前基线 = 搬家后必须逐字节同值) → PASS -->
+<body style="margin:0">
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var R = { tgt: null, cwId: null, name: null, v: null, chars: null, embers: null, emberMax: null, paperHash: null, hiHash: null, glyphs: null, errs: 0, verdict: null };
+function dump() { document.getElementById('out').textContent = 'PROBE_RESULT ' + JSON.stringify(R); }
+function fail(m) { R.verdict = 'FAIL'; R.why = m; dump(); }
+var ERRS = [];
+var Q = new URLSearchParams(location.search);
+var TGT = Q.get('target') || 'box.html';   /* target=box-a1base.html → 跑搬家前(HEAD)基线 */
+R.tgt = TGT;
+var F = document.getElementById('f');
+F.addEventListener('load', function () {
+  try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {}
+  try { this.contentWindow.onerror = function (m, s, l, c, e) { ERRS.push(String((e && e.message) || m).slice(0, 200)); R.errs = ERRS.length; dump(); }; } catch (e) {}
+});
+/* 哈希: 在 box 页上下文跑(词法全局/闭包都在那一侧), djb2 十六进制·逐字节确定 */
+function cvHash(w, cvExpr) {
+  try {
+    return w.eval('(function(){var c=' + cvExpr + ',x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height).data,h=5381;' +
+      'for(var i=0;i<d.length;i++){h=((h*33)^d[i])>>>0;}return ("0000000"+h.toString(16)).slice(-8);})()');
+  } catch (e) { return 'ERR:' + String((e && e.message) || e).slice(0, 120); }
+}
+F.src = '../' + TGT + '?time=12:00&cwProbe=1';   /* target 均为 web 根下页面(探针在 /probe/ · 现有探针同法 ../) */
+var TRIES = 0;
+(function tryReady() {          /* 轮询等模块(virtual-time 下 setTimeout 可能早于 iframe 网络加载) */
+  R.poll = ++TRIES;
+  try {
+    var w0 = F.contentWindow;
+    R.readyState = w0.document.readyState;
+    R.dT = {};
+    ['qs', 'stubFace', 'FaceLampWall', 'FaceContractWall', 'loop'].forEach(function (n) {
+      try { R.dT[n] = w0.eval('typeof ' + n); } catch (e) { R.dT[n] = 'EVALERR'; }
+    });
+    try { R.errN = (w0.__errs || []).length; R.err0 = (w0.__errs || [])[0] || ''; } catch (e) {}
+  } catch (e) { R.readyState = 'X:' + String(e).slice(0, 60); }
+  dump();
+  if (TRIES > 30) return fail('等模块超时(30×200ms)');
+  var w;
+  try { w = F.contentWindow; } catch (e) { return setTimeout(tryReady, 200); }
+  var has = false;
+  try { has = w.eval('typeof FaceContractWall') !== 'undefined'; } catch (e) { has = false; }
+  if (!has) return setTimeout(tryReady, 200);
+  setTimeout(function () { run(w); }, 150);   /* 模块在→主流程(稍歇一拍让宿主初始化完) */
+})();
+function run(w) {
+  try {
+    var D = w.document;
+    /* ① 模块到位(词法全局取法·两版兼容: 搬家前 const 词法/搬家后 window 属性) */
+    var CW = w.eval('FaceContractWall');
+    if (!CW || typeof CW !== 'object') return fail('FaceContractWall 不在(id=' + (CW && CW.id) + ')');
+    R.cwId = CW.id; R.name = CW.name;
+    if (CW.id !== 'contract-wall' || CW.name !== '契约壁') return fail('id/name 不符');
+    if (!CW.paper || CW.paper.w !== 1024 || CW.paper.h !== 1024) return fail('paper 尺寸');
+    if (typeof w.__cwSet !== 'function' || typeof w.__cwRelayout !== 'function') return fail('调试口子缺失');
+    /* 手推帧到 t=5000(布字 seed=5): rAF 已冻·直接 loop */
+    try { w.loop(w.performance.now() + 4000); } catch (e) {}
+    for (var t0 = 4000, n = 0; n <= 40; n++) { lastT = w.performance.now() + t0 + n * 25; try { w.loop(lastT); } catch (e) { if (ERRS.length < 3) ERRS.push('loop:' + String(e).slice(0, 150)); } }
+    /* ② 布字状态 */
+    var st = w.eval('__cwDebug.state()');
+    R.v = st.v; R.chars = st.layout.join(''); R.embers = st.embers; R.emberMax = st.emberMax;
+    if (st.v !== 9 || st.embers !== 3 || st.emberMax !== 60) return fail('state v/embers');
+    if (st.layout.length !== 5) return fail('布字数=' + st.layout.length);
+    var seedChars = '裂钟光净陪慢';
+    for (var i = 0; i < 5; i++) if (seedChars.indexOf(st.layout[i]) < 0) return fail('布字越库:' + st.layout[i]);
+    /* ③④ 纸面/hi 层字节哈希(t=5000 确定态) */
+    R.paperHash = cvHash(w, 'FaceContractWall.paperCanvas');
+    R.hiHash = cvHash(w, 'FaceContractWall.__hiExtract()');
+    if (String(R.paperHash).indexOf('ERR') === 0) return fail('paperHash ' + R.paperHash);
+    if (String(R.hiHash).indexOf('ERR') === 0) return fail('hiHash ' + R.hiHash);
+    /* ⑦ 防恒过(12-22 验收): 上面几条只「报」哈希不断言——探针自己得证明这把尺子量得到东西。
+         同一 t 再推一帧 → 纸面哈希须与首次相同(纸面是 t 的确定函数); hi 层(夜幕补光)逐帧有微动·重推必变, 只报不断言
+         (搬家前后两页的 hi 二次哈希是否一致, 由实测件 tools/a1_accept_20261222.js 对照)。
+         尺子灵敏度: 直接调面的 draw 把墙画到纸面, 四况(晴/阴/雨/雪)各画一次 → 至少两况画面不同(尺子量得到颜色变化);
+         与「按当前天况直接画的那张」相同的须恰好一况(认得出当前天况); 切回去再画须复原。
+         (为什么不推帧: 盒子的醒眠调度下, 纸面烘好就不再逐帧重画, 推帧触发不了重画——dt=0、dt>0 都试过, 搬家前后两页一样;
+           也不用「把 t 推远」来验: 纸面在 t=5000 之后不随 t 大跳而变。) */
+    var loopErr = '';
+    try { w.loop(lastT); } catch (e) { loopErr = String(e).slice(0, 120); }
+    R.sameTLoopErr = loopErr;
+    R.paperHash2 = cvHash(w, 'FaceContractWall.paperCanvas'); R.hiHash2 = cvHash(w, 'FaceContractWall.__hiExtract()');
+    if (loopErr) return fail('防恒过·同t重推报错: ' + loopErr);
+    if (R.paperHash2 !== R.paperHash) return fail('防恒过·同t纸面不同画: ' + R.paperHash2);
+    var WK = ['clear', 'overcast', 'rain', 'snow'], wh = {}, k0 = [];
+    var wxDraw = function () { return cvHash(w, '(FaceContractWall.draw(FaceContractWall.__g, { t: 5000, ambient: .5 }), FaceContractWall.paperCanvas)'); };
+    var wxRef = wxDraw();                                        /* 先按当前天况直接画一张, 作对照 */
+    if (String(wxRef).indexOf('ERR') === 0) return fail('防恒过·直画报错: ' + wxRef);
+    for (var wi = 0; wi < WK.length; wi++) {
+      try { w.eval('FaceContractWall.setWeather("' + WK[wi] + '")'); } catch (e) { return fail('防恒过·切天候报错: ' + String(e).slice(0, 120)); }
+      wh[WK[wi]] = wxDraw();
+      if (String(wh[WK[wi]]).indexOf('ERR') === 0) return fail('防恒过·直画报错: ' + wh[WK[wi]]);
+      if (wh[WK[wi]] === wxRef) k0.push(WK[wi]);
+    }
+    var wxUniq = WK.filter(function (k, i) { return WK.findIndex(function (k2, j) { return wh[k2] === wh[k] && j < i; }) < 0; }).length;   /* 四况里画面互不相同的张数 */
+    R.wxHashes = wh; R.wxBack = k0.length === 1 ? k0[0] : null;
+    if (wxUniq < 2) return fail('防恒过·四况纸面全同(尺子量不到颜色变化)');
+    if (k0.length !== 1) return fail('防恒过·与当前天况画面相同的天况数=' + k0.length);
+    try { w.eval('FaceContractWall.setWeather("' + k0[0] + '")'); } catch (e) {}
+    R.paperHashBack = wxDraw();
+    if (R.paperHashBack !== wxRef) return fail('防恒过·切回原天况后画面未复原');
+    /* ⑤ 字库种子六字 —— 第 6 个字(布字没选中的那个)是宿主在「空闲时」才提取的: 慢机/冷启动下此刻可能还没到。
+       没到就让出主线程等一会儿再数(最多 10 次×150ms), 免得把「还没来得及」误判成「字库缺字」(12-22 验收: 实时跑的实测件里冷启动撞到过一次) */
+    if (Object.keys(JSON.parse(w.eval('__cwDebug.seedDump()'))).length < 6 && GLYPH_TRIES < 10) { GLYPH_TRIES++; R.glyphTries = GLYPH_TRIES; dump(); return setTimeout(function () { finish(w); }, 150); }
+    finish(w);
+  } catch (e) { fail('探针异常: ' + String((e && e.stack) || e).slice(0, 300)); }
+}
+var GLYPH_TRIES = 0;
+function finish(w) {
+  try {
+    var sd = w.eval('__cwDebug.seedDump()'), sdj = JSON.parse(sd);
+    R.glyphs = Object.keys(sdj).length;
+    if (R.glyphs !== 6) return fail('seed 字数=' + R.glyphs);
+    /* ⑥ 零报错 */
+    R.errs = ERRS.length;
+    if (R.errs) return fail('页面报错: ' + ERRS.join(' | '));
+    R.verdict = 'PASS'; dump();
+  } catch (e) { fail('探针异常: ' + String((e && e.stack) || e).slice(0, 300)); }
+}
+</script>
+</body>
+</html>

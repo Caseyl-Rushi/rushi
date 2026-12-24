@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-04 Casey bug1: 素面编辑后收回六面体·字迹(编辑层 #lampArt)与工具条仍浮在最上 — 复现: 翻素面→落笔→收回盒态→查层状态 + 调用链打点 -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var F = document.getElementById('f');
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: 'leak', caught: [] };
+function tickLoop(w) { var t0 = w.performance.now(), n = 0; var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 900) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+setTimeout(function () {
+  var w = F.contentWindow, n = 0;
+  if (!w.loop || !w.__lampDebug) { R.why = 'no loop/__lampDebug'; dump(); return; }
+  var stop = tickLoop(w);
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; stop(); dump(); return; }
+  (function wait() {
+    n++; var ready = false;
+    try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95; } catch (e) {}
+    if (!ready && n < 600) return setTimeout(wait, 25);
+    try {
+      var D = w.document, DBG = w.__lampDebug, A = function () { return DBG.art(); };
+      DBG.flip('back');                                     /* 先翻素面: 编辑层(#lampArt)翻面时才建 */
+      setTimeout(function () {
+      var lay = DBG.layer(), tools = D.getElementById('lampTools'), chain = [];
+      var snap = function (tag) { chain.push({ tag: tag, mode: w.mode, side: A().side, edit: DBG.editing(), on: lay.classList.contains('on'), tools: tools.className }); };
+      var fw = w.FaceLampWall, _w = fw.wake, _s = fw.sleep;                    /* 直接打点 wake/sleep 调用(含调用栈头) */
+      fw.wake = function () { chain.push({ tag: 'WAKE', mode: w.mode, st: String(new Error().stack || '').split('\n')[2] || '' }); return _w.apply(this, arguments); };
+      fw.sleep = function () { chain.push({ tag: 'SLEEP', mode: w.mode, st: String(new Error().stack || '').split('\n')[2] || '' }); return _s.apply(this, arguments); };
+      R.hooked = (fw.wake !== _w);
+      var mo = new w.MutationObserver(function () { snap('layer'); }); mo.observe(lay, { attributes: true, attributeFilter: ['class'] });
+      var mo2 = new w.MutationObserver(function () { snap('tools'); }); mo2.observe(tools, { attributes: true, attributeFilter: ['class'] });
+      R.readyN = n; snap('ready');
+      setTimeout(function () {
+        snap('flipped'); var rc = A().rect || { x: 16, y: 63, w: 368, h: 552 };
+        function ev(type, x, y) { return new w.PointerEvent(type, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12 }); }
+        var x = rc.x + rc.w * .3, y = rc.y + rc.h * .4;
+        lay.dispatchEvent(ev('pointerdown', x, y));
+        for (var i = 1; i <= 6; i++) { x += rc.w * .05; lay.dispatchEvent(ev('pointermove', x, y)); }
+        lay.dispatchEvent(ev('pointerup', x, y));
+        setTimeout(function () {
+          snap('inked'); R.afterInk = { side: A().side, edit: DBG.editing(), toolsOn: DBG.toolsOn(), layerOn: lay.classList.contains('on'), strokes: A().strokes };
+          w.beginRetract(); snap('retract');
+          (function w2(k) {
+            if (w.mode !== 'cube' && k < 300) return setTimeout(function () { w2(k + 1); }, 25);
+            if (k < 40) return setTimeout(function () { w2(100); }, 25);   /* 到盒态后再走 ~1s: 让 sleep/toolsShow 定时器都跑完 */
+            snap('end'); R.modeEnd = w.mode; R.kEnd = k;
+            R.end = { side: A().side, edit: DBG.editing(), toolsOn: DBG.toolsOn(), layerOn: lay.classList.contains('on'), toolsCls: tools.className, layerDisplay: w.getComputedStyle(lay).display, toolsDisplay: w.getComputedStyle(tools).display, faceState: w.FaceLampWall.__state };
+            R.chain = chain.slice(-16);
+            R.verdict = (R.end.layerOn === false && R.end.toolsOn === false && R.end.layerDisplay === 'none' && R.end.toolsDisplay === 'none' && R.modeEnd === 'cube') ? 'PASS' : 'FAIL';
+            stop(); dump();
+          })(0);
+        }, 150);
+      }, 150);
+      }, 150);
+    } catch (e) { R.why = 'ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]; stop(); dump(); }
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

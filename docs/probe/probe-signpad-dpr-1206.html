@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-06 验签字板修复(手机 DPR): 笔迹落在手指位置(不偏左上·不缩) · 章能拖进手写区落下 -->
+<iframe id="f" style="position:absolute;left:0;top:0;width:390px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var F = document.getElementById('f'), R = { MODE: 'signpad-dpr' }, w = null, K = 0;
+window.onerror = function (m, s, l) { document.getElementById('out').textContent = 'ERR ' + m + ' L' + l; try { R.jsErr = m + ' L' + l; dump(); } catch (e) {} };
+F.addEventListener('load', function () { try { var cw = this.contentWindow; cw.__rsRAFq = []; cw.requestAnimationFrame = function (fn) { if (fn && fn.name === 'loop') return 0; cw.__rsRAFq.push(fn); return 0; }; } catch (e) {} });
+function dump() { if (R._dumped) return; R._dumped = true; var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); document.getElementById('out').textContent = 'DONE ' + (R.verdict || '') + ' ' + (R.why || ''); }
+function fail(why) { R.why = why; R.verdict = 'FAIL'; dump(); }
+function tick(n) { var t0 = w.performance.now(); for (var q = 0; q < n; q++) { K++; try { w.loop(t0 + 4000 + K * 25); } catch (e) { R.loopErr = String(e).slice(0, 120); } } }
+function flushRaf() { var rq = w.__rsRAFq; if (rq) { while (rq.length) { try { rq.shift()(); } catch (e) { R.rafErr = String(e).slice(0, 120); } } } }
+function until(pred, max, cb) { var k = 0; (function step() { tick(2); var ok = false; try { ok = pred(); } catch (e) {} if (ok) return cb(); if (k++ >= max) return fail('timeout ' + (R.stage || '?')); setTimeout(step, 5); })(); }
+function PE(type, x, y, el, pid) { (el || w.document.getElementById('lampTouch')).dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: pid || 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1, width: 10 })); }
+function tap(x, y, el) { PE('pointerdown', x, y, el); PE('pointerup', x, y, el); }
+function cardScr() { var d = w.__lampDebug.face(), Rc = w.pageRect(), k = Rc.w / d.pageW, ky = Rc.h / d.pageH; return { x: Rc.x + d.card.x * k, y: Rc.y + d.card.y * ky, w: d.card.w * k, h: d.card.h * ky }; }
+function afterPad() {
+  var pad = w.document.getElementById('rsSignPad'); R.padOpen = !!(pad && pad.classList.contains('on'));
+  if (!R.padOpen) { R.zone = w.__lampDebug.zone(); return fail('pad not open'); }
+  var ink = pad.querySelector('.rsPadInk'), cv = ink.querySelector('canvas'), ir = ink.getBoundingClientRect();
+  R.dpr = w.devicePixelRatio; R.cv = [cv.width, cv.height]; R.ink = [Math.round(ir.width), Math.round(ir.height)];
+  var y0 = ir.top + ir.height * .5, x0 = ir.left + ir.width * .35, x1 = ir.left + ir.width * .65;
+  cv.addEventListener('pointerdown', function () { R.downSeen = (R.downSeen || 0) + 1; });
+  PE('pointerdown', x0, y0, cv); tick(1); R.cvAfterDown = [cv.width, cv.height];
+  for (var i = 1; i <= 6; i++) { PE('pointermove', x0 + (x1 - x0) * i / 6, y0, cv); tick(1); }
+  PE('pointerup', x1, y0, cv); tick(3);
+  var a0 = null;
+  try { var g = cv.getContext('2d'), W = cv.width, H = cv.height; a0 = function (fx, fy) { return g.getImageData(Math.max(0, Math.min(W - 1, Math.round(fx * W))), Math.max(0, Math.min(H - 1, Math.round(fy * H))), 1, 1).data[3]; };
+    R.px = { mid: a0(.5, .5), q1: a0(.42, .5), q3: a0(.58, .5), left: a0(.1, .5), right: a0(.9, .5), top: a0(.5, .1), bottom: a0(.5, .9), upLeft: a0(.25, .25) }; } catch (e) { R.pxErr = String(e); }
+  var seal = pad.querySelector('.rsSeal:not(.rsAdd)'), sr = seal ? seal.getBoundingClientRect() : null; R.hasSeal = !!seal;
+  if (seal) { PE('pointerdown', sr.left + sr.width / 2, sr.top + sr.height / 2, seal, 9); tick(1); PE('pointermove', ir.left + ir.width * .7, y0, seal, 9); tick(1); PE('pointerup', ir.left + ir.width * .7, y0, seal, 9); tick(3);
+    R.touchAction = w.getComputedStyle(seal).touchAction; R.hasSealNow = w.__lampDebug.hasSeal(); if (a0) { try { R.px.seal = a0(.7, .5); } catch (e) {} } }
+  R.caught = (w.__errs || []).slice(0, 3);
+  var p = R.px || {};
+  R.verdict = (R.downSeen === 1 && R.cvAfterDown[0] === R.cv[0] && R.cv[0] === Math.round(R.ink[0] * Math.min(2, R.dpr))
+    && p.mid > 40 && p.q1 > 40 && p.q3 > 40 && p.left === 0 && p.right === 0 && p.top === 0 && p.bottom === 0 && p.upLeft === 0
+    && R.hasSeal && R.hasSealNow === true && p.seal > 40 && R.touchAction === 'none' && !R.rafErr && R.caught.length === 0) ? 'PASS' : 'FAIL';
+  dump();
+}
+setTimeout(function () { try {
+  w = F.contentWindow; if (!w.loop || !w.__lampDebug) return fail('no loop');
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) {}
+  R.stage = 'enter';
+  until(function () { return w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95 && !!w.__lampDebug.face(); }, 400, function () {
+    tick(10); var c = cardScr();
+    R.stage = 'open-pad'; if (w.__rsRAFq) w.__rsRAFq.length = 0;   /* 只推签字板打开后排的那次重画(开机时排队的其它回调不在此跑) */
+    tap(c.x + c.w * .3, c.y + c.h * .86); tick(8);
+    until(function () { var p0 = w.document.getElementById('rsSignPad'); return !!(p0 && p0.classList.contains('on')); }, 40, function () { flushRaf(); tick(2); afterPad(); });
+  });
+} catch (e) { fail('body: ' + String(e && e.stack || e).slice(0, 200)); } }, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>

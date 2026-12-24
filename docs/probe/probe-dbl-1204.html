@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">
+<!-- 12-04 Casey 规范②: 小六面体双击=退回主界面 — 进灯语壁后在小盒中心两次轻触(120ms 间隔) → 应 fold → cube; 对照: 单击只弹设置中心·mode 仍 room -->
+<iframe id="f" style="position:absolute;left:-9999px;top:0;width:400px;height:760px;border:0"></iframe>
+<pre id="out" style="position:fixed;left:0;top:0;color:#123;background:#fff8;z-index:9">PENDING</pre>
+<script>
+var Q = new URLSearchParams(location.search), F = document.getElementById('f');
+var MODE = Q.get('m') || 'double';
+F.addEventListener('load', function () { try { this.contentWindow.requestAnimationFrame = function () { return 0; }; } catch (e) {} });
+var R = { MODE: MODE, caught: [] };
+function tickLoop(w) { var t0 = w.performance.now(), n = 0; var iv = setInterval(function () { n++; try { w.loop(t0 + 4000 + n * 25); } catch (e) { if (!R.loopErr) R.loopErr = String((e && e.stack) || e).slice(0, 300); } if (n > 900) clearInterval(iv); }, 25); return function () { clearInterval(iv); }; }
+function dump() { var d = document.createElement('pre'); d.id = 'PROBE_RESULT'; d.textContent = 'PROBE_RESULT ' + JSON.stringify(R); document.body.appendChild(d); }
+setTimeout(function () {
+  var w = F.contentWindow;
+  if (!w.loop) { R.why = 'no loop'; dump(); return; }
+  var stop = tickLoop(w), n = 0;
+  try { w.armHold(); w.fireHold(); w.unfoldFace = 1; } catch (e) { R.why = 'fire ' + e.message; stop(); dump(); return; }
+  (function wait() {
+    n++; var ready = false;
+    try { ready = w.mode === 'room' && w.viewFace === 1 && w.contentAOf(1) > .95; } catch (e) {}
+    if (!ready && n < 600) return setTimeout(wait, 25);
+    try {
+      R.caught = []; try { w.addEventListener('error', function (ev) { R.caught.push(String(ev.message).slice(0, 120)); }); } catch (e) {}
+      var g = w.RushiDial.geo(); R.geo = g; R.mode0 = w.mode; R.setOn0 = w.__rsSet ? w.__rsSet.isOn() : null;
+      w.onDown(g.cx, g.cy); setTimeout(function () { w.onUp(g.cx, g.cy);                 /* 第一击(80ms) */
+        if (MODE === 'single') { finish(); return; }
+        setTimeout(function () { w.onDown(g.cx, g.cy); setTimeout(function () { w.onUp(g.cx, g.cy);   /* 第二击(再 120ms) */
+          R.modeAfter2 = w.mode; R.setOnAfter2 = w.__rsSet ? w.__rsSet.isOn() : null;
+          (function w2(k) { if (w.mode !== 'cube' && k < 300) return setTimeout(function () { w2(k + 1); }, 25); finish(); })(0);
+        }, 80); }, 120);
+      }, 80);
+      function finish() {
+        R.modeEnd = w.mode; R.setOnEnd = w.__rsSet ? w.__rsSet.isOn() : null; R.lastTap = w.RushiDial.lastTap();
+        R.errs = (w.__errs || []).slice(0, 4);
+        if (MODE === 'double') R.verdict = (R.modeEnd === 'cube' && R.setOnEnd === false && R.caught.length === 0 && R.errs.length === 0) ? 'PASS' : 'FAIL';
+        else R.verdict = (R.modeEnd === 'room' && R.setOnEnd === true) ? 'PASS' : 'FAIL';    /* 单击: 只弹设置·不回盒 */
+        stop(); dump();
+      }
+    } catch (e) { R.why = 'ex ' + e.message + ' @' + String(e.stack || '').split('\n')[1]; stop(); dump(); }
+  })();
+}, 1500);
+F.src = '../box.html?spin=0&lampFresh=1&idb=0&cb=' + Date.now();
+</script></body></html>
